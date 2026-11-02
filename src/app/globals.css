@@ -178,6 +178,11 @@ input:autofill {
   100% { transform: translate(-220px,110vh) rotate(540deg); opacity: 0; }
 }
 
+@keyframes soundwave {
+  0%, 100% { height: 6px; }
+  50% { height: 22px; }
+}
+
 @keyframes navUnderline {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }

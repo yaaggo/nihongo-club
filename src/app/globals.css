@@ -270,3 +270,18 @@ input:autofill {
   .petal, .animate-pulse-btn, .animate-shine, .animate-moon { animation: none; }
   .module-fade-item { animation: none; }
 }
+
+/* Jornada: trilha tracejada animada e halo do nó atual */
+@keyframes march {
+  to { stroke-dashoffset: -28; }
+}
+@keyframes halo {
+  0% { transform: scale(.9); opacity: .8; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.trail-march { animation: march 1.6s linear infinite; }
+.node-halo { animation: halo 2s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .trail-march, .node-halo { animation: none; }
+}

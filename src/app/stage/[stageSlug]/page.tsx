@@ -378,7 +378,7 @@ export default async function StagePage({
 
                         {/* Direita: Botão CTA "Continuar" com Pulsação e Brilho Fluído */}
                         <Link
-                          href={`/stage/hiragana/learn/${mod.id}`}
+                          href={`/stage/hiragana/module/${mod.id}`}
                           className="w-full sm:w-[145px] h-[46px] sm:h-[50px] rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] overflow-hidden flex items-center justify-center gap-2 text-sm sm:text-[15px] font-semibold text-white relative cursor-pointer animate-pulse-btn hover:scale-[1.03] transition-transform duration-150 shadow-lg shrink-0"
                         >
                           {/* Brilho Animado Contínuo sem congelamentos */}

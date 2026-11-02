@@ -11,8 +11,9 @@ import { Petals } from '@/components/ui/Petals';
 import { JourneyMap, JourneyNode } from '@/components/journey/JourneyMap';
 
 function stepHref(stageSlug: string, moduleId: string, step: (typeof JOURNEY_STEPS)[number]) {
-  if (step.exerciseId) return `/stage/${stageSlug}/exercise/${step.exerciseId}`;
   if (step.key === 'writing') return `/stage/${stageSlug}/module/${moduleId}/write`;
+  if (step.key === 'words') return `/stage/${stageSlug}/module/${moduleId}/words`;
+  if (step.exerciseId) return `/stage/${stageSlug}/exercise/${step.exerciseId}`;
   return `/stage/${stageSlug}/learn/${moduleId}`;
 }
 

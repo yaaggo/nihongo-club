@@ -1,0 +1,224 @@
+'use client';
+
+import React, { useRef, useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-react';
+import type { Character, Word } from '@/types';
+import type { ClientQuestion } from '@/lib/exercises/generator';
+import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
+import { breakdownWord, type GuidedItem } from '@/lib/words/tutorial';
+
+interface WordsTutorialProps {
+  words: Word[];
+  characters: Character[];
+  items: GuidedItem[];
+  exerciseHref: string;
+  journeyHref: string;
+}
+
+type Stage = 'present' | 'practice' | 'done';
+
+export function WordsTutorial({ words, characters, items, exerciseHref, journeyHref }: WordsTutorialProps) {
+  const [stage, setStage] = useState<Stage>('present');
+  const [wordIndex, setWordIndex] = useState(0);
+  const [itemIndex, setItemIndex] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const [feedback, setFeedback] = useState<'right' | 'wrong' | null>(null);
+  const advancing = useRef(false);
+
+  const total = items.length;
+
+  function restart() {
+    setStage('present');
+    setWordIndex(0);
+    setItemIndex(0);
+    setAttempt(0);
+    setFeedback(null);
+  }
+
+  function handleAnswer(item: GuidedItem, value: string) {
+    if (advancing.current) return;
+    if (value === item.answer) {
+      advancing.current = true;
+      setFeedback('right');
+      setTimeout(() => {
+        advancing.current = false;
+        setFeedback(null);
+        setAttempt(0);
+        if (itemIndex + 1 >= total) setStage('done');
+        else setItemIndex((i) => i + 1);
+      }, 700);
+    } else {
+      setFeedback('wrong');
+      setAttempt((a) => a + 1); // reinicia a área de resposta para tentar de novo
+    }
+  }
+
+  return (
+    <div className="max-w-lg mx-auto px-4 py-4">
+      <div className="flex items-center justify-between mb-4">
+        <Link href={journeyHref} className="inline-flex items-center gap-1.5 text-xs text-[#c4bfbd] hover:text-white transition-colors">
+          <ArrowLeft className="w-4 h-4" />
+          Voltar à jornada
+        </Link>
+        <span className="text-[11px] tracking-[.2em] text-[#e5484d]">
+          {stage === 'present' ? '一 · CONHEÇA' : stage === 'practice' ? '二 · PRATIQUE COM AJUDA' : '三 · PRONTO'}
+        </span>
+      </div>
+
+      {stage === 'present' && (
+        <PresentCard
+          word={words[wordIndex]}
+          characters={characters}
+          index={wordIndex}
+          count={words.length}
+          onPrev={() => setWordIndex((i) => Math.max(0, i - 1))}
+          onNext={() => (wordIndex + 1 >= words.length ? setStage('practice') : setWordIndex((i) => i + 1))}
+        />
+      )}
+
+      {stage === 'practice' && items[itemIndex] && (
+        <PracticeCard
+          item={items[itemIndex]}
+          characters={characters}
+          index={itemIndex}
+          total={total}
+          attempt={attempt}
+          feedback={feedback}
+          onAnswer={(value) => handleAnswer(items[itemIndex], value)}
+        />
+      )}
+
+      {stage === 'done' && (
+        <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] p-6 text-center">
+          <div className="w-14 h-14 mx-auto mb-4 rounded-lg bg-[#c23439] text-white flex items-center justify-center text-3xl font-serif-jp rotate-6 shadow-[0_0_24px_rgba(229,72,77,.45)]" aria-hidden>
+            完
+          </div>
+          <h2 className="text-xl font-bold mb-1">Você já conhece as {words.length} palavras</h2>
+          <p className="text-sm text-[#c4bfbd] mb-6">Agora o exercício vale tempo e não tem ajuda: monte, escreva e escolha sozinho.</p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <button onClick={restart} className="h-11 px-5 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-sm inline-flex items-center justify-center gap-2 transition-colors">
+              <RotateCcw className="w-4 h-4" />
+              Rever as palavras
+            </button>
+            <Link href={exerciseHref} className="h-11 px-6 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white inline-flex items-center justify-center gap-2">
+              Fazer o exercício
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Parts({ word, characters, size = 'lg' }: { word: Word; characters: Character[]; size?: 'lg' | 'sm' }) {
+  const parts = breakdownWord(word, characters);
+  return (
+    <div className="flex items-center justify-center gap-2" aria-label={`${word.kana} se lê ${word.romaji}`}>
+      {parts.map((p, i) => (
+        <React.Fragment key={`${p.kana}-${i}`}>
+          {i > 0 && <span className="text-[#8e898a]">+</span>}
+          <div className={`rounded-xl bg-white/[0.07] border border-white/[0.08] text-center ${size === 'lg' ? 'w-16 py-2' : 'w-12 py-1'}`}>
+            <div className={`${size === 'lg' ? 'text-3xl' : 'text-xl'} font-serif-jp`}>{p.kana}</div>
+            <div className={`${size === 'lg' ? 'text-sm' : 'text-xs'} text-[#e5484d] font-mono`}>{p.romaji}</div>
+          </div>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+function PresentCard({ word, characters, index, count, onPrev, onNext }: { word: Word; characters: Character[]; index: number; count: number; onPrev: () => void; onNext: () => void }) {
+  return (
+    <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-6 text-center">
+      <div className="flex items-center justify-between text-xs text-[#8e898a] mb-1">
+        <span>Palavra {index + 1} de {count}</span>
+        <span>formada só com vogais</span>
+      </div>
+      <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden mb-5">
+        <div className="bg-[#e5484d] h-full transition-all duration-300" style={{ width: `${((index + 1) / count) * 100}%` }} />
+      </div>
+
+      <div className="text-[96px] leading-none font-serif-jp my-4 select-none">{word.kana}</div>
+      <Parts word={word} characters={characters} />
+
+      <div className="mt-5 text-2xl font-semibold">
+        <span className="text-[#e5484d] font-mono mr-3">{word.romaji}</span>
+        <span className="text-[#d0cbc9]">=</span>
+        <span className="ml-3">{word.meaning}</span>
+      </div>
+      <p className="mt-2 text-xs text-[#8e898a]">Cada hiragana tem um som; juntos formam a palavra.</p>
+
+      <div className="mt-6 flex justify-between gap-3">
+        <button onClick={onPrev} disabled={index === 0} className="h-11 px-4 rounded-[10px] bg-white/[0.06] border border-white/[0.1] text-sm disabled:opacity-35 inline-flex items-center gap-2">
+          <ArrowLeft className="w-4 h-4" />
+          Anterior
+        </button>
+        <button onClick={onNext} className="h-11 px-5 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white inline-flex items-center gap-2">
+          {index + 1 >= count ? 'Praticar com ajuda' : 'Próxima'}
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PracticeCard({
+  item,
+  characters,
+  index,
+  total,
+  attempt,
+  feedback,
+  onAnswer,
+}: {
+  item: GuidedItem;
+  characters: Character[];
+  index: number;
+  total: number;
+  attempt: number;
+  feedback: 'right' | 'wrong' | null;
+  onAnswer: (value: string) => void;
+}) {
+  const question: ClientQuestion =
+    item.kind === 'build'
+      ? { id: `b-${index}-${attempt}`, format: 'tiles', type: 'romaji_to_char', prompt: item.word.meaning, promptSubtext: 'Monte a palavra copiando o modelo', options: item.options }
+      : { id: `m-${index}-${attempt}`, format: 'choice', type: 'char_to_romaji', prompt: item.word.kana, promptSubtext: 'O que esta palavra significa?', options: item.options };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between text-xs text-[#8e898a] mb-1">
+        <span>{item.kind === 'build' ? 'Com o modelo à vista' : 'Sem ajuda'}</span>
+        <span>{index + 1}/{total}</span>
+      </div>
+      <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden mb-4">
+        <div className="bg-[#e5484d] h-full transition-all duration-300" style={{ width: `${((index + 1) / total) * 100}%` }} />
+      </div>
+
+      {item.kind === 'build' && (
+        <div className="mb-3 rounded-2xl border border-[#e5484d]/25 bg-[#e5484d]/[0.06] p-3 text-center">
+          <div className="text-[11px] tracking-[.2em] text-[#e5484d] mb-1">MODELO</div>
+          <div className="text-5xl font-serif-jp mb-2">{item.word.kana}</div>
+          <Parts word={item.word} characters={characters} size="sm" />
+        </div>
+      )}
+
+      <div className="bg-[#151619] border border-[#292B30] rounded-3xl p-6 text-center shadow-lg mb-4">
+        <p className="text-xs text-[#777980] mb-2">{question.promptSubtext}</p>
+        <div className={`${item.kind === 'meaning' ? 'text-7xl font-serif-jp' : 'text-4xl font-semibold'} text-[#E8E8E8] my-2 select-none`}>{question.prompt}</div>
+      </div>
+
+      <div role="status" className="h-6 mb-2 text-center text-sm">
+        {feedback === 'right' && (
+          <span className="inline-flex items-center gap-1.5 text-[#6F9B80]">
+            <Check className="w-4 h-4" /> Isso mesmo!
+          </span>
+        )}
+        {feedback === 'wrong' && <span className="text-[#ff8a8e]">Quase! Olhe de novo e tente outra vez.</span>}
+      </div>
+
+      <QuestionAnswer key={question.id} question={question} onAnswer={onAnswer} disabled={feedback === 'right'} />
+    </div>
+  );
+}

@@ -5,7 +5,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 ## Estado
 - Etapa 1 Hiragana ativa; só o módulo Vogais (あいうえお) é jogável. "Continuar" abre a jornada `/stage/hiragana/module/hiragana-vogais` (6 níveis até o cume do Fuji: Aprender, Perguntas, Escrita, Romaji, Palavras, Cume = Desafio Misto). Há também o desafio da etapa (elimina no 3º erro). Demais módulos/etapas aparecem bloqueados.
 - Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).
-- Testes: `npm test` (93 verdes). Build: `npm run build`. Dev: `npm run dev`.
+- Testes: `npm test` (100 verdes). Build: `npm run build`. Dev: `npm run dev`.
 
 ## Mapa de código
 - `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
@@ -13,6 +13,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - `src/lib/journey/steps.ts` (regras puras de desbloqueio) e `service.ts` (`getCompletedSteps`, `completeStep`): níveis com exercício são derivados de tentativas com 0 erros; só Aprender/Escrita gravam em `module_step_progress`. Tela: `src/app/stage/[stageSlug]/module/[moduleId]/page.tsx` + `components/journey/JourneyMap.tsx`.
 - `src/lib/writing/` (pincel `perfect-freehand`, histórico desfazer/refazer, apagador, SVG seguro) e `components/writing/WritingPractice.tsx`: nível Escrita em `/module/[id]/write` com 3 fases por caractere (一 siga o traço, 二 copie, 三 de cabeça), revisão por caractere (Passar / Fazer de novo) e tela final com todos (refazer qualquer vogal); desenhos em `writing_drawings` (chave com `phase`, SVG leve sanitizado) + rascunho no localStorage. O servidor só conclui `writing` com todos os caracteres nas 3 fases (`stroke_count`, em `data.ts`). Não reconhece a forma.
 - `src/lib/exercises/*` — gerador de perguntas (9 tipos em 3 formatos: `choice` clicar, `typed` escrever, `tiles` montar com hiraganas), `answers.ts` (validação tolerante a acentos/maiúsculas e sinônimos, feita no servidor) e sessões ativas no servidor (cliente não forja gabarito nem tempo). UI: `components/exercises/QuestionAnswer.tsx`, usada por SpeedrunRunner e ChallengeRunner.
+- Nível Palavras: antes do exercício cronometrado há `/module/[id]/words` (`components/words/WordsTutorial.tsx`, `lib/words/tutorial.ts`): 1) apresenta as 8 palavras com os hiraganas e sons de cada, 2) prática guiada (monta com o modelo à vista; depois escolhe o significado sem ajuda), 3) leva ao exercício. O progresso do tutorial não é gravado (só orienta o aluno). Exercícios: 8/8/10/12 perguntas.
 - Modo Tempo (`challenge-vogais-tempo`): 60 s, primeiro erro encerra, relógio no servidor; abre ao concluir o Desafio final (`isChallengeUnlocked`); ranking em Rankings (mesma tabela de tentativas de desafio).
 - `src/app/stage/[stageSlug]/page.tsx` — tela Aprender (grade: Etapas | cabeçalho + módulos | Seu Progresso; progresso alinhado à linha de "Módulos").
 - `src/components/ui/Navbar.tsx` (barra 112px), `Petals.tsx` (pétalas), `PageSkeleton.tsx` (usado pelos `loading.tsx`), `src/components/stage/StageEmblem.tsx` (círculo de etapa, igual para todas).

@@ -1,0 +1,48 @@
+import { NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth/get-user';
+import { CHARACTERS, MODULES } from '@/lib/content/data';
+import { saveWritingDrawing } from '@/lib/db';
+import { getCompletedSteps } from '@/lib/journey/service';
+import { computeStepStates } from '@/lib/journey/steps';
+import { buildSvg, extractPaths } from '@/lib/writing/svg';
+
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ moduleId: string; characterId: string }> }
+) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
+    }
+
+    const { moduleId, characterId } = await params;
+    const moduleItem = MODULES.find((m) => m.id === moduleId && m.is_available);
+    const character = CHARACTERS.find((c) => c.id === characterId && c.module_id === moduleId);
+    if (!moduleItem || !character) {
+      return NextResponse.json({ error: 'Módulo ou caractere não encontrados.' }, { status: 404 });
+    }
+
+    const done = await getCompletedSteps(user.id, moduleItem.id);
+    if (computeStepStates(done).writing === 'locked') {
+      return NextResponse.json({ error: 'Etapa ainda bloqueada.' }, { status: 409 });
+    }
+
+    const body = (await request.json().catch(() => null)) as { svg?: unknown } | null;
+    const paths = typeof body?.svg === 'string' ? extractPaths(body.svg) : null;
+    if (!paths) {
+      return NextResponse.json({ error: 'Desenho inválido.' }, { status: 400 });
+    }
+
+    await saveWritingDrawing(user.id, moduleItem.id, {
+      character_id: character.id,
+      svg: buildSvg(paths),
+      stroke_count: paths.length,
+    });
+
+    return NextResponse.json({ success: true, stroke_count: paths.length });
+  } catch (error) {
+    console.error('Save drawing error:', error);
+    return NextResponse.json({ error: 'Erro ao salvar o desenho.' }, { status: 500 });
+  }
+}

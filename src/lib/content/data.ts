@@ -157,6 +157,7 @@ export const MODULES: Module[] = [
 export const CHARACTERS: Character[] = [
   {
     id: 'hiragana-a',
+    stroke_count: 3,
     module_id: 'hiragana-vogais',
     japanese_character: 'あ',
     romaji: 'a',
@@ -166,6 +167,7 @@ export const CHARACTERS: Character[] = [
   },
   {
     id: 'hiragana-i',
+    stroke_count: 2,
     module_id: 'hiragana-vogais',
     japanese_character: 'い',
     romaji: 'i',
@@ -175,6 +177,7 @@ export const CHARACTERS: Character[] = [
   },
   {
     id: 'hiragana-u',
+    stroke_count: 2,
     module_id: 'hiragana-vogais',
     japanese_character: 'う',
     romaji: 'u',
@@ -184,6 +187,7 @@ export const CHARACTERS: Character[] = [
   },
   {
     id: 'hiragana-e',
+    stroke_count: 2,
     module_id: 'hiragana-vogais',
     japanese_character: 'え',
     romaji: 'e',
@@ -193,6 +197,7 @@ export const CHARACTERS: Character[] = [
   },
   {
     id: 'hiragana-o',
+    stroke_count: 3,
     module_id: 'hiragana-vogais',
     japanese_character: 'お',
     romaji: 'o',

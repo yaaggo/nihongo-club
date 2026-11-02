@@ -23,9 +23,13 @@ export async function POST(
 
     const result = await completeStep(user.id, moduleItem.id, stepItem.key as StepKey);
     if (!result.ok) {
-      const status = result.reason === 'locked' ? 409 : 400;
-      const error = result.reason === 'locked' ? 'Etapa ainda bloqueada.' : 'Esta etapa é concluída pelo exercício.';
-      return NextResponse.json({ error }, { status });
+      if (result.reason === 'locked') {
+        return NextResponse.json({ error: 'Etapa ainda bloqueada.' }, { status: 409 });
+      }
+      if (result.reason === 'incomplete') {
+        return NextResponse.json({ error: 'Faltam desenhos para concluir a escrita.' }, { status: 409 });
+      }
+      return NextResponse.json({ error: 'Esta etapa é concluída pelo exercício.' }, { status: 400 });
     }
 
     return NextResponse.json({ success: true });

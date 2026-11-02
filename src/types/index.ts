@@ -42,6 +42,7 @@ export interface Character {
   romaji: string;
   pronunciation: string;
   mnemonic?: string | null;
+  stroke_count?: number;
   order_index: number;
 }
 

@@ -1,4 +1,5 @@
-import { getStoredSteps, storeStep, getUserExerciseBest } from '@/lib/db';
+import { getStoredSteps, storeStep, getUserExerciseBest, getWritingDrawings } from '@/lib/db';
+import { CHARACTERS } from '@/lib/content/data';
 import { JOURNEY_STEPS, StepKey, canComplete } from './steps';
 
 export async function getCompletedSteps(userId: string, moduleId: string): Promise<Set<StepKey>> {
@@ -15,13 +16,25 @@ export async function getCompletedSteps(userId: string, moduleId: string): Promi
   return done;
 }
 
-export type CompleteResult = { ok: true } | { ok: false; reason: 'locked' | 'not_manual' };
+export type CompleteResult = { ok: true } | { ok: false; reason: 'locked' | 'not_manual' | 'incomplete' };
+
+async function hasAllDrawings(userId: string, moduleId: string): Promise<boolean> {
+  const drawings = await getWritingDrawings(userId, moduleId);
+  const byCharacter = new Map(drawings.map((d) => [d.character_id, d.stroke_count]));
+  return CHARACTERS.filter((c) => c.module_id === moduleId).every(
+    (c) => (byCharacter.get(c.id) ?? 0) >= (c.stroke_count ?? 1)
+  );
+}
 
 export async function completeStep(userId: string, moduleId: string, step: StepKey): Promise<CompleteResult> {
   if (step !== 'learn' && step !== 'writing') return { ok: false, reason: 'not_manual' };
 
   const done = await getCompletedSteps(userId, moduleId);
   if (!canComplete(done, step)) return { ok: false, reason: 'locked' };
+
+  if (step === 'writing' && !(await hasAllDrawings(userId, moduleId))) {
+    return { ok: false, reason: 'incomplete' };
+  }
 
   await storeStep(userId, moduleId, step);
   return { ok: true };

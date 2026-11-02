@@ -27,6 +27,13 @@ interface DBStore {
   exerciseAttempts: Map<string, ExerciseAttempt>;
   challengeAttempts: Map<string, StageChallengeAttempt>;
   stepProgress: Set<string>;
+  writingDrawings: Map<string, WritingDrawing>;
+}
+
+export interface WritingDrawing {
+  character_id: string;
+  svg: string;
+  stroke_count: number;
 }
 
 // Global store attached to globalThis so it persists across Next.js dev server hot-reloads
@@ -38,10 +45,12 @@ if (!globalStore.__nihongoDbStore) {
     exerciseAttempts: new Map(),
     challengeAttempts: new Map(),
     stepProgress: new Set(),
+    writingDrawings: new Map(),
   };
 }
 const localDb = globalStore.__nihongoDbStore;
 if (!localDb.stepProgress) localDb.stepProgress = new Set();
+if (!localDb.writingDrawings) localDb.writingDrawings = new Map();
 
 export async function getUserByUsername(username: string): Promise<User | null> {
   const normalized = username.trim().toLowerCase();
@@ -663,4 +672,45 @@ export async function storeStep(userId: string, moduleId: string, step: ManualSt
   }
 
   localDb.stepProgress.add(`${userId}|${moduleId}|${step}`);
+}
+
+// ==============================================================================
+// DESENHOS DO NÍVEL ESCRITA (SVG leve por caractere)
+// ==============================================================================
+export async function getWritingDrawings(userId: string, moduleId: string): Promise<WritingDrawing[]> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('writing_drawings')
+      .select('character_id, svg, stroke_count')
+      .eq('user_id', userId)
+      .eq('module_id', moduleId);
+
+    if (error || !data) return [];
+    return data as WritingDrawing[];
+  }
+
+  const prefix = `${userId}|${moduleId}|`;
+  return [...localDb.writingDrawings.entries()]
+    .filter(([key]) => key.startsWith(prefix))
+    .map(([, drawing]) => drawing);
+}
+
+export async function saveWritingDrawing(userId: string, moduleId: string, drawing: WritingDrawing): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase.from('writing_drawings').upsert(
+      {
+        user_id: userId,
+        module_id: moduleId,
+        character_id: drawing.character_id,
+        svg: drawing.svg,
+        stroke_count: drawing.stroke_count,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,module_id,character_id' }
+    );
+    if (error) throw new Error(`Erro ao salvar desenho: ${error.message}`);
+    return;
+  }
+
+  localDb.writingDrawings.set(`${userId}|${moduleId}|${drawing.character_id}`, { ...drawing });
 }

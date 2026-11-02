@@ -2,6 +2,20 @@
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 
+## [1.3.2] - 2026-11-02
+### Refinamento Visual Conforme Referência Exata
+- **Fundo Nítido & Resolução 2K**:
+  - Remoção da camada de gradiente escuro artificial que turvava o fundo, restaurando a nitidez do céu estrelado, da névoa e das montanhas.
+  - Background noturno japonês atualizado com upscale 2K (2048x1152) e filtro de nitidez Lanczos para visualização perfeita em qualquer resolução.
+- **Barra Superior Transparente e Reorganizada**:
+  - Fundo 100% transparente (`bg-transparent`) e sem borda inferior, integrando-se organicamente com o céu e os galhos de sakura.
+  - Navegação reposicionada à esquerda, posicionada logo após o logotipo, deixando a metade direita totalmente livre para o Monte Fuji e a lua vermelha.
+  - Ícone de `Início` com preenchimento sólido carmesim (`House` com `fill-current`) quando ativo, igual à referência.
+  - Ícone de `Perfil` padronizado com silhueta reta `User` (substituindo `UserRound`).
+- **Posicionamento Vertical & Escrita em Japonês**:
+  - Conteúdo reposicionado verticalmente mais para baixo (`pt-16 sm:pt-24 lg:pt-32 xl:pt-36`), com distribuição equilibrada no eixo vertical.
+  - Escrita em japonês `おかえりなさい` ampliada (`text-lg sm:text-[22px] lg:text-[24px]`) com a listra sutil vermelha carmesim ao lado (`bg-[#B83C45]/80`).
+
 ## [1.3.1] - 2026-11-02
 ### Ajustes de Escala e Fidelidade Visual da Home (Dashboard)
 - **Alinhamento e Escala da Home**:

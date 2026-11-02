@@ -53,29 +53,26 @@ export default async function DashboardPage() {
 
   return (
     <div className="relative min-h-screen bg-[#101114] text-[#E8E8E8] overflow-x-hidden">
-      {/* 1. Imagem de Fundo Japonesa Noturna Cinematográfica */}
+      {/* 1. Imagem de Fundo Japonesa Noturna Cinematográfica (2K Nítida) */}
       <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 scale-100"
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0"
         style={{ backgroundImage: `url('/images/japanese-night-bg.png')` }}
       />
 
-      {/* Camada atmosférica suave que escurece a lateral esquerda para legibilidade dos cards e texto */}
-      <div className="fixed inset-0 bg-gradient-to-r from-[#101114]/90 via-[#101114]/65 to-transparent z-0 pointer-events-none" />
-
-      {/* 2. Barra de Navegação Superior */}
+      {/* 2. Barra de Navegação Superior Transparente e Integrada */}
       <Navbar user={user} />
 
-      {/* 3. Conteúdo Principal Alinhado à Esquerda (~13% da viewport) */}
-      <main className="relative z-10 w-full max-w-[1600px] mx-auto px-6 sm:px-12 lg:px-16 xl:px-24 pt-12 sm:pt-16 lg:pt-20 pb-16">
-        <div className="w-full max-w-[730px]">
+      {/* 3. Conteúdo Principal Posicionado Harmoniosamente Mais Abaixo */}
+      <main className="relative z-10 w-full px-6 sm:px-12 lg:px-20 xl:pl-[12.5vw] xl:pr-8 pt-16 sm:pt-24 lg:pt-32 xl:pt-36 pb-20">
+        <div className="w-full max-w-[760px] lg:max-w-[800px] xl:max-w-[840px]">
           {/* Seção de Boas-Vindas */}
           <div className="mb-10 sm:mb-12">
-            <div className="flex items-center gap-2.5 mb-3 text-[#92949B] text-sm sm:text-[15px] font-normal tracking-wide">
-              <span>おかえりなさい</span>
-              <span className="inline-block w-10 h-[1px] bg-[#92949B]/60" />
+            <div className="flex items-center gap-3 mb-4 text-[#E8E8E8]/90 font-normal tracking-wider">
+              <span className="text-lg sm:text-[22px] lg:text-[24px]">おかえりなさい</span>
+              <span className="inline-block w-8 sm:w-11 h-[2px] bg-[#B83C45]/80 rounded-full" />
             </div>
 
-            <h1 className="text-4xl sm:text-[52px] lg:text-[56px] font-bold text-[#E8E8E8] leading-[1.08] tracking-tight">
+            <h1 className="text-4xl sm:text-[52px] lg:text-[58px] font-bold text-[#E8E8E8] leading-[1.08] tracking-tight">
               Bem-vindo de volta,
               <span className="block text-[#B83C45]">{displayName}!</span>
             </h1>
@@ -86,7 +83,7 @@ export default async function DashboardPage() {
           </div>
 
           {/* Card de Continuidade da Aprendizagem */}
-          <div className="w-full max-w-[730px] bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[24px] p-6 sm:p-7 mb-4 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="w-full bg-[#151619]/95 backdrop-blur-md border border-[#292B30] rounded-[24px] p-6 sm:p-7 mb-4 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="flex items-center gap-5">
               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-[20px] bg-[#B83C45]/15 border border-[#B83C45]/30 flex items-center justify-center shrink-0">
                 <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#B83C45]" strokeWidth={1.8} />
@@ -122,9 +119,9 @@ export default async function DashboardPage() {
           </div>
 
           {/* Cards de Estatísticas em Grade Horizontal */}
-          <div className="w-full max-w-[730px] grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+          <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
             {/* Card 1: Melhor tempo */}
-            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-md min-h-[114px] sm:min-h-[122px]">
+            <div className="bg-[#151619]/95 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-xl min-h-[114px] sm:min-h-[122px]">
               <Timer className="w-7 h-7 sm:w-8 sm:h-8 text-[#92949B] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
                 <span className="text-[13px] sm:text-[14px] text-[#92949B] font-medium leading-tight block">
@@ -140,7 +137,7 @@ export default async function DashboardPage() {
             </div>
 
             {/* Card 2: Melhor resultado */}
-            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-md min-h-[114px] sm:min-h-[122px]">
+            <div className="bg-[#151619]/95 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-xl min-h-[114px] sm:min-h-[122px]">
               <ChartNoAxesColumnIncreasing className="w-7 h-7 sm:w-8 sm:h-8 text-[#92949B] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
                 <span className="text-[13px] sm:text-[14px] text-[#92949B] font-medium leading-tight block">
@@ -156,7 +153,7 @@ export default async function DashboardPage() {
             </div>
 
             {/* Card 3: Sua posição */}
-            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-md min-h-[114px] sm:min-h-[122px]">
+            <div className="bg-[#151619]/95 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-xl min-h-[114px] sm:min-h-[122px]">
               <Trophy className="w-7 h-7 sm:w-8 sm:h-8 text-[#92949B] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
                 <span className="text-[13px] sm:text-[14px] text-[#92949B] font-medium leading-tight block">

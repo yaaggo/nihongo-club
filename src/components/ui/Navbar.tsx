@@ -10,7 +10,7 @@ import {
   House,
   BookOpen,
   Trophy,
-  UserRound,
+  User,
   ChevronDown,
   LogOut,
   ExternalLink,
@@ -48,65 +48,67 @@ export function Navbar({ user }: NavbarProps) {
   }
 
   const navItems = [
-    { href: '/dashboard', label: 'Início', icon: House },
+    { href: '/dashboard', label: 'Início', icon: House, isHome: true },
     { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen },
     { href: '/leaderboard', label: 'Rankings', icon: Trophy },
-    { href: '/profile', label: 'Perfil', icon: UserRound },
+    { href: '/profile', label: 'Perfil', icon: User },
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#101114]/50 backdrop-blur-md border-b border-[#292B30]/35">
-      <div className="w-full max-w-[1600px] mx-auto px-6 sm:px-12 lg:px-16 xl:px-24 h-[88px] sm:h-[90px] flex items-center justify-between">
-        {/* Lado Esquerdo: Logo oficial e Nome da Marca */}
-        <Link href="/dashboard" className="flex items-center gap-3 group">
-          <Image
-            src="/images/logo-sun.png"
-            alt="日"
-            width={40}
-            height={34}
-            className="h-8 sm:h-9 w-auto object-contain select-none transition-transform group-hover:scale-105"
-            priority
-          />
-          <span className="font-normal tracking-tight text-[#E8E8E8] text-[17px] sm:text-[19px]">
-            Nihongo <span className="text-[#B83C45]">Club</span>
-          </span>
-        </Link>
+    <header className="sticky top-0 z-40 w-full bg-transparent">
+      <div className="w-full px-6 sm:px-10 lg:px-14 xl:px-16 h-[76px] sm:h-[84px] flex items-center justify-between">
+        <div className="flex items-center gap-8 sm:gap-12 lg:gap-16">
+          {/* Lado Esquerdo: Logo oficial e Nome da Marca */}
+          <Link href="/dashboard" className="flex items-center gap-3 group">
+            <Image
+              src="/images/logo-sun.png"
+              alt="日"
+              width={40}
+              height={34}
+              className="h-8 sm:h-9 w-auto object-contain select-none transition-transform group-hover:scale-105"
+              priority
+            />
+            <span className="font-normal tracking-tight text-[#E8E8E8] text-[17px] sm:text-[19px]">
+              Nihongo <span className="text-[#B83C45]">Club</span>
+            </span>
+          </Link>
 
-        {/* Centro: Navegação com 4 Itens (Início, Aprender, Rankings, Perfil) */}
-        <nav className="flex items-center gap-6 sm:gap-10 h-full">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              item.href === '/dashboard'
-                ? pathname === '/dashboard'
-                : pathname.startsWith(item.href);
+          {/* Navegação: Posicionada à esquerda logo após o logotipo */}
+          <nav className="flex items-center gap-6 sm:gap-8 lg:gap-10 h-full">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === '/dashboard'
+                  ? pathname === '/dashboard'
+                  : pathname.startsWith(item.href);
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`relative flex items-center gap-2.5 h-full text-[14px] sm:text-[15px] font-normal transition-colors ${
-                  isActive
-                    ? 'text-[#B83C45] font-medium'
-                    : 'text-[#92949B] hover:text-[#E8E8E8]'
-                }`}
-              >
-                <Icon
-                  className={`w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] ${
-                    isActive ? 'text-[#B83C45]' : 'text-[#92949B]'
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`relative flex items-center gap-2.5 h-[76px] sm:h-[84px] text-[14px] sm:text-[15px] font-normal transition-colors ${
+                    isActive
+                      ? 'text-[#B83C45] font-medium'
+                      : 'text-[#92949B] hover:text-[#E8E8E8]'
                   }`}
-                  strokeWidth={isActive ? 2 : 1.75}
-                />
-                <span>{item.label}</span>
+                >
+                  <Icon
+                    className={`w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] ${
+                      isActive ? 'text-[#B83C45]' : 'text-[#92949B]'
+                    } ${item.isHome && isActive ? 'fill-current' : ''}`}
+                    strokeWidth={isActive ? 2 : 1.75}
+                  />
+                  <span>{item.label}</span>
 
-                {/* Indicador inferior vermelho da página ativa */}
-                {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#B83C45] rounded-full" />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+                  {/* Indicador inferior vermelho da página ativa */}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#B83C45] rounded-full" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
 
         {/* Lado Direito: Avatar com Indicador e Dropdown */}
         <div className="relative" ref={dropdownRef}>
@@ -145,7 +147,7 @@ export function Navbar({ user }: NavbarProps) {
                 onClick={() => setDropdownOpen(false)}
                 className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#92949B] hover:text-[#E8E8E8] hover:bg-[#1D1F23] transition-colors"
               >
-                <UserRound className="w-4 h-4 text-[#85878D]" />
+                <User className="w-4 h-4 text-[#85878D]" />
                 Meu Perfil
               </Link>
 

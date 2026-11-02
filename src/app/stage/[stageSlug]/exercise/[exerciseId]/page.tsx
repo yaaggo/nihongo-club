@@ -36,7 +36,7 @@ export default async function ExercisePage({
   }
 
   return (
-    <div className="min-h-screen bg-[#101114] text-[#E8E8E8]">
+    <div className="min-h-screen text-[#E8E8E8]">
       <Navbar user={user} />
       <main className="py-6">
         <SpeedrunRunner

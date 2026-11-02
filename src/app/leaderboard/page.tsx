@@ -76,7 +76,7 @@ export default async function LeaderboardPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#101114] text-[#E8E8E8]">
+    <div className="min-h-screen text-[#E8E8E8]">
       <Navbar user={user} />
 
       <main className="max-w-4xl mx-auto px-4 py-8">

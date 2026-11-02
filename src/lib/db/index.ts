@@ -30,8 +30,12 @@ interface DBStore {
   writingDrawings: Map<string, WritingDrawing>;
 }
 
+export type WritingPhase = 'trace' | 'copy' | 'memory';
+export const WRITING_PHASES: WritingPhase[] = ['trace', 'copy', 'memory'];
+
 export interface WritingDrawing {
   character_id: string;
+  phase: WritingPhase;
   svg: string;
   stroke_count: number;
 }
@@ -681,7 +685,7 @@ export async function getWritingDrawings(userId: string, moduleId: string): Prom
   if (supabase) {
     const { data, error } = await supabase
       .from('writing_drawings')
-      .select('character_id, svg, stroke_count')
+      .select('character_id, phase, svg, stroke_count')
       .eq('user_id', userId)
       .eq('module_id', moduleId);
 
@@ -702,15 +706,33 @@ export async function saveWritingDrawing(userId: string, moduleId: string, drawi
         user_id: userId,
         module_id: moduleId,
         character_id: drawing.character_id,
+        phase: drawing.phase,
         svg: drawing.svg,
         stroke_count: drawing.stroke_count,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: 'user_id,module_id,character_id' }
+      { onConflict: 'user_id,module_id,character_id,phase' }
     );
     if (error) throw new Error(`Erro ao salvar desenho: ${error.message}`);
     return;
   }
 
-  localDb.writingDrawings.set(`${userId}|${moduleId}|${drawing.character_id}`, { ...drawing });
+  localDb.writingDrawings.set(`${userId}|${moduleId}|${drawing.character_id}|${drawing.phase}`, { ...drawing });
+}
+
+export async function deleteWritingDrawings(userId: string, moduleId: string, characterId: string): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase
+      .from('writing_drawings')
+      .delete()
+      .eq('user_id', userId)
+      .eq('module_id', moduleId)
+      .eq('character_id', characterId);
+    if (error) throw new Error(`Erro ao apagar desenhos: ${error.message}`);
+    return;
+  }
+
+  for (const phase of WRITING_PHASES) {
+    localDb.writingDrawings.delete(`${userId}|${moduleId}|${characterId}|${phase}`);
+  }
 }

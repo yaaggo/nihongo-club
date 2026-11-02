@@ -1,4 +1,4 @@
-import { getStoredSteps, storeStep, getUserExerciseBest, getWritingDrawings } from '@/lib/db';
+import { getStoredSteps, storeStep, getUserExerciseBest, getWritingDrawings, WRITING_PHASES } from '@/lib/db';
 import { CHARACTERS } from '@/lib/content/data';
 import { JOURNEY_STEPS, StepKey, canComplete } from './steps';
 
@@ -20,9 +20,9 @@ export type CompleteResult = { ok: true } | { ok: false; reason: 'locked' | 'not
 
 async function hasAllDrawings(userId: string, moduleId: string): Promise<boolean> {
   const drawings = await getWritingDrawings(userId, moduleId);
-  const byCharacter = new Map(drawings.map((d) => [d.character_id, d.stroke_count]));
-  return CHARACTERS.filter((c) => c.module_id === moduleId).every(
-    (c) => (byCharacter.get(c.id) ?? 0) >= (c.stroke_count ?? 1)
+  const strokes = new Map(drawings.map((d) => [`${d.character_id}|${d.phase}`, d.stroke_count]));
+  return CHARACTERS.filter((c) => c.module_id === moduleId).every((c) =>
+    WRITING_PHASES.every((phase) => (strokes.get(`${c.id}|${phase}`) ?? 0) >= (c.stroke_count ?? 1))
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createUser, startExerciseAttempt, finishExerciseAttempt, saveWritingDrawing, getWritingDrawings } from '@/lib/db';
+import { createUser, startExerciseAttempt, finishExerciseAttempt, saveWritingDrawing, getWritingDrawings, deleteWritingDrawings } from '@/lib/db';
 import { CHARACTERS } from '@/lib/content/data';
 import { getCompletedSteps, completeStep } from '../service';
 
@@ -52,18 +52,21 @@ describe('journey service', () => {
   });
 
   describe('writing step', () => {
+    const PHASES = ['trace', 'copy', 'memory'] as const;
+    const vowels = CHARACTERS.filter((c) => c.module_id === MODULE);
+
     async function readyForWriting(name: string) {
       const id = await newUser(name);
       await completeStep(id, MODULE, 'learn');
       await finishExercise(id, 'ex-hiragana-vowels-char-to-romaji', 0);
       return id;
     }
-    const vowels = CHARACTERS.filter((c) => c.module_id === MODULE);
 
-    async function draw(userId: string, count: number, delta = 0) {
+    async function draw(userId: string, count: number, phases: readonly (typeof PHASES)[number][] = PHASES) {
       for (const c of vowels.slice(0, count)) {
-        const strokes = (c.stroke_count ?? 1) + delta;
-        await saveWritingDrawing(userId, MODULE, { character_id: c.id, svg: '<svg></svg>', stroke_count: strokes });
+        for (const phase of phases) {
+          await saveWritingDrawing(userId, MODULE, { character_id: c.id, phase, svg: '<svg></svg>', stroke_count: c.stroke_count ?? 1 });
+        }
       }
     }
 
@@ -78,28 +81,44 @@ describe('journey service', () => {
       expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: false, reason: 'incomplete' });
     });
 
-    it('refuses writing when a character has too few strokes', async () => {
-      const id = await readyForWriting('escrita_poucos');
-      await draw(id, 5);
-      const first = vowels[0];
-      await saveWritingDrawing(id, MODULE, { character_id: first.id, svg: '<svg></svg>', stroke_count: (first.stroke_count ?? 1) - 1 });
+    it('refuses writing when one phase is missing', async () => {
+      const id = await readyForWriting('escrita_fase');
+      await draw(id, 5, ['trace', 'copy']);
       expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: false, reason: 'incomplete' });
     });
 
-    it('accepts writing with all five drawn enough', async () => {
+    it('refuses writing when a phase has too few strokes', async () => {
+      const id = await readyForWriting('escrita_poucos');
+      await draw(id, 5);
+      const first = vowels[0];
+      await saveWritingDrawing(id, MODULE, { character_id: first.id, phase: 'memory', svg: '<svg></svg>', stroke_count: (first.stroke_count ?? 1) - 1 });
+      expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: false, reason: 'incomplete' });
+    });
+
+    it('accepts writing with all five characters in all three phases', async () => {
       const id = await readyForWriting('escrita_ok');
       await draw(id, 5);
       expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: true });
     });
 
-    it('replaces a drawing saved twice for the same character', async () => {
+    it('replaces a drawing saved twice for the same character and phase', async () => {
       const id = await newUser('escrita_dupla');
       const c = vowels[0];
-      await saveWritingDrawing(id, MODULE, { character_id: c.id, svg: '<svg>1</svg>', stroke_count: 1 });
-      await saveWritingDrawing(id, MODULE, { character_id: c.id, svg: '<svg>2</svg>', stroke_count: 3 });
+      await saveWritingDrawing(id, MODULE, { character_id: c.id, phase: 'trace', svg: '<svg>1</svg>', stroke_count: 1 });
+      await saveWritingDrawing(id, MODULE, { character_id: c.id, phase: 'trace', svg: '<svg>2</svg>', stroke_count: 3 });
       const all = await getWritingDrawings(id, MODULE);
       expect(all).toHaveLength(1);
       expect(all[0].stroke_count).toBe(3);
+    });
+
+    it('deletes every phase of one character and breaks completion', async () => {
+      const id = await readyForWriting('escrita_refazer');
+      await draw(id, 5);
+      await deleteWritingDrawings(id, MODULE, vowels[1].id);
+      const left = await getWritingDrawings(id, MODULE);
+      expect(left.some((d) => d.character_id === vowels[1].id)).toBe(false);
+      expect(left).toHaveLength(12);
+      expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: false, reason: 'incomplete' });
     });
   });
 });

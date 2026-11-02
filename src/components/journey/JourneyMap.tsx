@@ -13,134 +13,152 @@ const ICONS: Record<StepKey, string> = {
   writing: 'M16 3l5 5L8 21H3v-5zM13 6l5 5',
   romaji: 'M7 7h11l-3-3M17 17H6l3 3M4 12h16',
   words: 'M5 21V4M5 4h13l-2 4 2 4H5',
-  summit: 'M2 20l7-12 4 6 3-4 6 10z',
+  summit: 'M3 8l4.5 4L12 4l4.5 8L21 8l-2 11H5z',
 };
 
-// Coordenadas no viewBox 1000x440: a trilha sobe da esquerda até o cume do Fuji (direita, alto).
-const W = 1000;
-const H = 440;
-const XS = [70, 242, 414, 586, 758, 930];
-const YS = [300, 215, 290, 205, 280, 90];
+// Coordenadas do design (canvas 1672x941): o caminho sobe de baixo-esquerda até o topo do Fuji.
+const CANVAS_W = 1672;
+const CANVAS_H = 941;
+const POINTS: Array<[number, number]> = [
+  [470, 770],
+  [680, 690],
+  [890, 610],
+  [1080, 540],
+  [1250, 470],
+  [1500, 330],
+];
+const SEGMENTS = [
+  'M470 770 C560 770 590 690 680 690',
+  'M680 690 C770 690 800 610 890 610',
+  'M890 610 C980 610 990 540 1080 540',
+  'M1080 540 C1170 540 1160 470 1250 470',
+  'M1250 470 C1340 470 1400 330 1500 330',
+];
 
-function nodeStyle(state: StepState) {
+const R = 34; // raio dos nós (menor que o design original, que usava 44)
+const R_SUMMIT = 42;
+
+function nodeStyle(state: StepState, summit: boolean) {
   if (state === 'current') {
-    return {
-      bg: 'linear-gradient(145deg,#e0484d,#8f272b)',
-      bd: '#ff8a8e',
-      sh: '0 0 40px rgba(229,72,77,.55), inset 0 1px 0 rgba(255,255,255,.3)',
-      ic: '#fff',
-    };
+    return { fill: 'url(#nodeCurrent)', stroke: '#ff8a8e', icon: '#fff', glow: 'drop-shadow(0 0 14px rgba(229,72,77,.65))' };
   }
   if (state === 'completed') {
-    return {
-      bg: 'linear-gradient(145deg,rgba(90,32,36,.95),rgba(30,18,20,.95))',
-      bd: '#b8383b',
-      sh: '0 0 22px rgba(229,72,77,.3), inset 0 1px 0 rgba(255,255,255,.15)',
-      ic: '#ff8a8e',
-    };
+    return { fill: 'url(#nodeDone)', stroke: '#c9444a', icon: '#ff8a8e', glow: 'drop-shadow(0 0 9px rgba(229,72,77,.35))' };
   }
   return {
-    bg: 'linear-gradient(145deg,rgba(30,28,31,.9),rgba(16,15,17,.9))',
-    bd: '#4a4447',
-    sh: 'inset 0 -6px 12px rgba(0,0,0,.4)',
-    ic: '#8e898a',
+    fill: 'url(#nodeLocked)',
+    stroke: summit ? '#a8393d' : '#4a4447',
+    icon: summit ? '#e5484d' : '#8e898a',
+    glow: 'none',
   };
 }
 
-function segment(i: number) {
-  const mx = (XS[i] + XS[i + 1]) / 2;
-  return `M${XS[i]} ${YS[i]} C${mx} ${YS[i]} ${mx} ${YS[i + 1]} ${XS[i + 1]} ${YS[i + 1]}`;
-}
-
-function NodeBody({ node, index }: { node: JourneyNode; index: number }) {
-  const isSummit = node.key === 'summit';
-  const st = nodeStyle(node.state);
-  const size = isSummit ? 104 : 88;
+function MapNode({ node, index }: { node: JourneyNode; index: number }) {
+  const [cx, cy] = POINTS[index];
+  const summit = node.key === 'summit';
+  const r = summit ? R_SUMMIT : R;
+  const st = nodeStyle(node.state, summit);
   const interactive = node.state !== 'locked';
+  const delay = `${0.35 + index * 0.12}s`;
 
-  const circle = (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <div
-        className="absolute inset-0 rounded-full flex items-center justify-center transition-transform duration-200 hover:scale-[1.07]"
-        style={{ background: st.bg, border: `2px solid ${st.bd}`, boxShadow: st.sh, cursor: interactive ? 'pointer' : 'not-allowed' }}
-      >
+  const body = (
+    <g className="animate-up" style={{ animationDelay: delay, cursor: interactive ? 'pointer' : 'not-allowed' }}>
+      {node.state === 'current' && (
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#e5484d" strokeWidth="2" className="node-halo" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+      )}
+      <g className="journey-node" style={{ transformBox: 'fill-box', transformOrigin: 'center', filter: st.glow }}>
+        <circle cx={cx} cy={cy} r={r} fill={st.fill} stroke={st.stroke} strokeWidth="2" />
         {node.state === 'completed' ? (
-          <Check className="w-9 h-9" style={{ color: st.ic }} strokeWidth={2.4} />
+          <path d="M-9 0l6 6 12-12" transform={`translate(${cx} ${cy})`} fill="none" stroke={st.icon} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         ) : (
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke={st.ic} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d={ICONS[node.key]} />
-          </svg>
+          <path
+            d={ICONS[node.key]}
+            transform={`translate(${cx - 14} ${cy - 14}) scale(1.1667)`}
+            fill="none"
+            stroke={st.icon}
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         )}
-      </div>
-      {node.state === 'current' && <div className="absolute inset-0 rounded-full border-2 border-[#e5484d] node-halo" />}
-      <div
-        className="absolute -right-1.5 -top-1.5 w-7 h-7 rounded-full bg-[#0d0c0e] flex items-center justify-center text-[13px] font-semibold"
-        style={{ border: `1px solid ${st.bd}`, color: st.ic }}
-      >
+      </g>
+      <circle cx={cx + r * 0.72} cy={cy - r * 0.72} r="11" fill="#0d0c0e" stroke={st.stroke} strokeWidth="1" />
+      <text x={cx + r * 0.72} y={cy - r * 0.72 + 4.5} textAnchor="middle" fontSize="12" fontWeight="600" fill={st.icon}>
         {node.number}
-      </div>
-    </div>
+      </text>
+      <text
+        x={cx}
+        y={cy + r + 26}
+        textAnchor="middle"
+        fontSize="16"
+        fontWeight="600"
+        fill={node.state === 'locked' ? '#b9b3b3' : '#fff'}
+        style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.75)', strokeWidth: 4, strokeLinejoin: 'round' }}
+      >
+        {node.title}
+      </text>
+    </g>
   );
 
-  const above = index % 2 === 1 && !isSummit;
-  const locked = node.state === 'locked';
-  const card = (
-    <div
-      className="w-[190px] rounded-[14px] px-[18px] py-4 backdrop-blur-[10px] shadow-[0_12px_34px_rgba(0,0,0,.4),inset_0_1px_0_rgba(255,255,255,.05)]"
-      style={{
-        background: node.state === 'current' ? 'linear-gradient(180deg,rgba(60,22,26,.7),rgba(22,20,22,.85))' : 'linear-gradient(180deg,rgba(16,15,17,.72),rgba(20,19,21,.62))',
-        border: `1px solid ${node.state === 'current' ? 'rgba(229,72,77,.4)' : 'rgba(255,255,255,.06)'}`,
-      }}
-    >
-      <div className="text-[17px] font-semibold" style={{ color: locked ? '#cfcbca' : '#fff' }}>{node.title}</div>
-      <div className="mt-1.5 text-[13.5px] leading-[19px]" style={{ color: locked ? '#8e898a' : '#d0cbc9' }}>{node.description}</div>
-    </div>
-  );
-
-  const content = (
-    <div className="flex flex-col items-center gap-3.5" style={{ flexDirection: above ? 'column-reverse' : 'column' }}>
-      {circle}
-      {card}
-    </div>
-  );
-
-  // O centro do círculo fica exatamente sobre o ponto (XS, YS) da trilha.
-  const offset = above ? `calc(-100% + ${size / 2}px)` : `-${size / 2}px`;
-  return (
-    <div
-      className="absolute animate-up"
-      style={{ left: `${(XS[index] / W) * 100}%`, top: `${(YS[index] / H) * 100}%`, transform: `translate(-50%, ${offset})`, animationDelay: `${0.35 + index * 0.12}s` }}
-    >
-      {interactive ? <Link href={node.href} aria-label={`${node.number}. ${node.title}`}>{content}</Link> : content}
-    </div>
+  return interactive ? (
+    <Link href={node.href} aria-label={`${node.number}. ${node.title}`}>
+      {body}
+    </Link>
+  ) : (
+    <g aria-label={`${node.number}. ${node.title} (bloqueado)`}>{body}</g>
   );
 }
 
 export function JourneyMap({ nodes }: { nodes: JourneyNode[] }) {
   return (
     <>
-      {/* Desktop: mapa em SVG subindo ao Fuji */}
-      <div className="relative hidden lg:block w-full mb-16" style={{ aspectRatio: `${W} / ${H}`, maxHeight: 460 }}>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full pointer-events-none animate-fade" fill="none" strokeLinecap="round" aria-hidden>
-          {nodes.slice(0, -1).map((n, i) => (
-            <g key={n.key}>
-              <path d={segment(i)} stroke="rgba(0,0,0,.5)" strokeWidth="12" vectorEffect="non-scaling-stroke" />
-              <path d={segment(i)} stroke="#5a5256" strokeWidth="3" strokeDasharray="2 12" vectorEffect="non-scaling-stroke" className="trail-march" />
-              {n.state === 'completed' && (
-                <path d={segment(i)} stroke="#e5484d" strokeWidth="4" strokeDasharray="14 14" vectorEffect="non-scaling-stroke" className="trail-march" style={{ filter: 'drop-shadow(0 0 6px rgba(229,72,77,.8))' }} />
+      {/* Desktop: caminho sobre a imagem de fundo, alinhado ao enquadramento "cover" */}
+      <svg
+        viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
+        preserveAspectRatio="xMidYMid slice"
+        className="hidden lg:block fixed inset-0 w-full h-full z-[8] pointer-events-none"
+        fill="none"
+        strokeLinecap="round"
+        role="group"
+        aria-label="Caminho até o topo do Monte Fuji"
+      >
+        <defs>
+          <linearGradient id="nodeCurrent" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#e0484d" />
+            <stop offset="1" stopColor="#8f272b" />
+          </linearGradient>
+          <linearGradient id="nodeDone" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#5a2024" />
+            <stop offset="1" stopColor="#1e1214" />
+          </linearGradient>
+          <linearGradient id="nodeLocked" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#1e1c1f" />
+            <stop offset="1" stopColor="#100f11" />
+          </linearGradient>
+        </defs>
+
+        <g className="animate-fade">
+          {SEGMENTS.map((d, i) => (
+            <g key={d}>
+              <path d={d} stroke="rgba(0,0,0,.6)" strokeWidth="14" />
+              <path d={d} stroke="#8a7f84" strokeWidth="3.5" strokeDasharray="2 12" className="trail-march" />
+              {nodes[i].state === 'completed' && (
+                <path d={d} stroke="#e5484d" strokeWidth="5" strokeDasharray="14 14" className="trail-march" style={{ filter: 'drop-shadow(0 0 7px rgba(229,72,77,.85))' }} />
               )}
             </g>
           ))}
-        </svg>
-        {nodes.map((node, i) => (
-          <NodeBody key={node.key} node={node} index={i} />
-        ))}
-      </div>
+        </g>
+
+        <g className="pointer-events-auto">
+          {nodes.map((node, i) => (
+            <MapNode key={node.key} node={node} index={i} />
+          ))}
+        </g>
+      </svg>
 
       {/* Mobile: lista vertical */}
       <ol className="lg:hidden space-y-3">
         {nodes.map((node) => {
-          const st = nodeStyle(node.state);
           const row = (
             <div
               className="flex items-center gap-4 rounded-[14px] px-4 py-3 border backdrop-blur-[10px]"
@@ -149,13 +167,13 @@ export function JourneyMap({ nodes }: { nodes: JourneyNode[] }) {
                 borderColor: node.state === 'current' ? 'rgba(229,72,77,.4)' : 'rgba(255,255,255,.06)',
               }}
             >
-              <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold border shrink-0" style={{ borderColor: st.bd, color: st.ic }}>
+              <div
+                className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold border shrink-0"
+                style={{ borderColor: nodeStyle(node.state, false).stroke, color: nodeStyle(node.state, false).icon }}
+              >
                 {node.state === 'completed' ? <Check className="w-5 h-5" /> : node.state === 'locked' ? <Lock className="w-4 h-4" /> : node.number}
               </div>
-              <div className="min-w-0">
-                <div className="font-semibold text-white">{node.title}</div>
-                <div className="text-[13px] text-[#b5b0ae]">{node.description}</div>
-              </div>
+              <div className="font-semibold text-white">{node.title}</div>
             </div>
           );
           return <li key={node.key}>{node.state === 'locked' ? row : <Link href={node.href}>{row}</Link>}</li>;

@@ -285,3 +285,6 @@ input:autofill {
 @media (prefers-reduced-motion: reduce) {
   .trail-march, .node-halo { animation: none; }
 }
+
+.journey-node { transition: transform .25s; }
+.journey-node:hover { transform: scale(1.07); }

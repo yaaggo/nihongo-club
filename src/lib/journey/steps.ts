@@ -10,12 +10,12 @@ export interface JourneyStep {
 }
 
 export const JOURNEY_STEPS: JourneyStep[] = [
-  { key: 'learn', number: 1, title: 'Aprender', description: 'Conheça os caracteres e o que cada um representa.' },
-  { key: 'questions', number: 2, title: 'Perguntas e Respostas', description: 'Teste o que aprendeu com os caracteres.', exerciseId: 'ex-hiragana-vowels-char-to-romaji' },
-  { key: 'writing', number: 3, title: 'Escrita', description: 'Pratique o traçado de cada caractere.' },
-  { key: 'romaji', number: 4, title: 'Romaji', description: 'Exercício inverso: leia o romaji e escolha o caractere.', exerciseId: 'ex-hiragana-vowels-romaji-to-char' },
-  { key: 'words', number: 5, title: 'Palavras', description: 'Aplique tudo em palavras formadas só com vogais.', exerciseId: 'ex-hiragana-vowels-words' },
-  { key: 'summit', number: 6, title: 'Cume do Fuji', description: 'Teste final do módulo.', exerciseId: 'ex-hiragana-vowels-mixed' },
+  { key: 'learn', number: 1, title: 'Aprender os caracteres', description: 'Conheça os caracteres e o que cada um representa.' },
+  { key: 'questions', number: 2, title: 'Perguntas e respostas', description: 'Teste o que aprendeu com os caracteres.', exerciseId: 'ex-hiragana-vowels-char-to-romaji' },
+  { key: 'writing', number: 3, title: 'Escrita dos caracteres', description: 'Pratique o traçado de cada caractere.' },
+  { key: 'romaji', number: 4, title: 'Romaji para caractere', description: 'Exercício inverso: leia o romaji e escolha o caractere.', exerciseId: 'ex-hiragana-vowels-romaji-to-char' },
+  { key: 'words', number: 5, title: 'Palavras com vogais', description: 'Aplique tudo em palavras formadas só com vogais.', exerciseId: 'ex-hiragana-vowels-words' },
+  { key: 'summit', number: 6, title: 'Desafio final', description: 'Teste final do módulo.', exerciseId: 'ex-hiragana-vowels-mixed' },
 ];
 
 export function computeStepStates(done: ReadonlySet<StepKey>): Record<StepKey, StepState> {

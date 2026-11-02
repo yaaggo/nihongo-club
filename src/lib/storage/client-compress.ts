@@ -53,7 +53,7 @@ export async function compressImageToFitLimit(
         }
 
         // Fundo escuro harmonizado com o tema caso a imagem tenha transparência ao converter para JPEG
-        ctx.fillStyle = '#171A20';
+        ctx.fillStyle = '#151619';
         ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
 

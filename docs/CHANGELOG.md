@@ -2,6 +2,21 @@
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 
+## [1.2.0] - 2026-11-02
+### Reformulado com Fidelidade Rigorosa à Referência
+- **Reprodução Fiel da Tela de Login & Cadastro**:
+  - Implementação precisa do card central de 414px × 497px com bordas de 23px (`#151619`, borda `#292B30`).
+  - Utilização do asset oficial do logotipo caligráfico `日` com o círculo vermelho em alta fidelidade (`public/images/logo-sun.png`).
+  - Tipografia unificada com Google Font `Inter` (`400`, `500`, `600`, `700`) e título oficial com `Nihongo` em `#E8E8E8` e `Club` em `#B83C45`.
+  - Subtítulo `Aprenda japonês. Supere seus amigos.` em 13px e cor `#777980`.
+  - Campos de entrada de 50px de altura (`#1D1F23`, raio 15px, ícones `UserRound` e `LockKeyhole` em `#85878D`) com alternador de visibilidade de senha funcional (`EyeOff`/`Eye`).
+  - Botão principal `Entrar` em 44px de altura, raio 14px, cor `#B83C45` (hover `#C94A52`, active `#9E323A`).
+  - Divisor `ou` com linha fina `#292B30` e texto `#65666B` em 12px.
+  - Botão secundário `Criar Conta` com 44px, raio 15px, contorno `#303238` e texto `#E8E8E8`.
+  - Background noturno japonês escurecido como cenário atmosférico suave atrás do card centralizado.
+- **Harmonização do Sistema de Cores Global**:
+  - Todas as páginas internas (Dashboard, Etapas, Flashcards, Speedruns, Desafios, Leaderboards e Perfil) sincronizadas com a paleta exata: Fundo `#101114`, superfícies `#151619`, inputs `#1D1F23`, bordas `#292B30`, texto principal `#E8E8E8`, ícones `#85878D` e carmesim `#B83C45`.
+
 ## [1.1.0] - 2026-11-02
 ### Adicionado & Reformulado
 - **Identidade Visual Japonesa Noturna**:

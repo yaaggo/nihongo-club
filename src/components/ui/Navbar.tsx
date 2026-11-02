@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { SessionUser } from '@/types';
@@ -32,19 +33,22 @@ export function Navbar({ user }: NavbarProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#0B0C0F]/95 backdrop-blur-md border-b border-[#292D35]">
+    <header className="sticky top-0 z-40 w-full bg-[#101114]/95 backdrop-blur-md border-b border-[#292B30]">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        {/* Brand with Hanko Motif */}
-        <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="relative w-8 h-8 rounded-lg bg-[#171A20] border border-[#292D35] flex items-center justify-center text-[#F1F0ED] font-serif font-bold text-sm transition-colors group-hover:border-[#B8323C]">
-            <span>日</span>
-            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#B8323C]" />
-          </div>
+        {/* Brand with Official Logo Asset */}
+        <Link href="/dashboard" className="flex items-center gap-2.5 group">
+          <Image
+            src="/images/logo-sun.png"
+            alt="日"
+            width={32}
+            height={26}
+            className="h-6 w-auto object-contain select-none transition-transform group-hover:scale-105"
+          />
           <div className="flex items-baseline gap-1.5">
-            <span className="font-semibold tracking-tight text-[#F1F0ED] text-base">
-              Nihongo<span className="text-[#B8323C]">Club</span>
+            <span className="font-normal tracking-tight text-[#E8E8E8] text-base">
+              Nihongo<span className="text-[#B83C45]">Club</span>
             </span>
-            <span className="text-[10px] text-[#A1A3AA] font-serif tracking-widest hidden sm:inline opacity-70">
+            <span className="text-[10px] text-[#777980] font-serif tracking-widest hidden sm:inline opacity-70">
               日本語
             </span>
           </div>
@@ -63,12 +67,12 @@ export function Navbar({ user }: NavbarProps) {
                 href={item.href}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'text-[#F1F0ED] bg-[#171A20] border border-[#292D35] shadow-sm'
-                    : 'text-[#A1A3AA] hover:text-[#F1F0ED] hover:bg-[#171A20]/60'
+                    ? 'text-[#E8E8E8] bg-[#151619] border border-[#292B30] shadow-sm'
+                    : 'text-[#777980] hover:text-[#E8E8E8] hover:bg-[#151619]/60'
                 }`}
               >
                 <Icon
-                  className={`w-4 h-4 ${isActive ? 'text-[#B8323C]' : 'text-[#666A73]'}`}
+                  className={`w-4 h-4 ${isActive ? 'text-[#B83C45]' : 'text-[#85878D]'}`}
                 />
                 <span className="hidden sm:inline">{item.label}</span>
               </Link>
@@ -80,10 +84,10 @@ export function Navbar({ user }: NavbarProps) {
         <div className="flex items-center gap-3">
           <Link
             href="/profile"
-            className="flex items-center gap-2.5 py-1 px-2.5 rounded-xl bg-[#171A20] border border-[#292D35] hover:border-[#B8323C]/50 transition-colors"
+            className="flex items-center gap-2.5 py-1 px-2.5 rounded-xl bg-[#151619] border border-[#292B30] hover:border-[#B83C45]/50 transition-colors"
           >
             <Avatar src={user.avatar_url} name={user.display_name} size="sm" />
-            <span className="text-xs font-medium text-[#F1F0ED] hidden md:inline max-w-[120px] truncate">
+            <span className="text-xs font-medium text-[#E8E8E8] hidden md:inline max-w-[120px] truncate">
               {user.display_name}
             </span>
           </Link>
@@ -91,7 +95,7 @@ export function Navbar({ user }: NavbarProps) {
           <button
             onClick={handleLogout}
             title="Sair da conta"
-            className="p-2 rounded-xl text-[#A1A3AA] hover:text-[#B8323C] hover:bg-[#171A20] border border-transparent hover:border-[#292D35] transition-colors"
+            className="p-2 rounded-xl text-[#777980] hover:text-[#B83C45] hover:bg-[#151619] border border-transparent hover:border-[#292B30] transition-colors"
           >
             <LogOut className="w-4 h-4" />
           </button>

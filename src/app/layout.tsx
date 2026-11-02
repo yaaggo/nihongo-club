@@ -1,15 +1,11 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono, Noto_Serif_JP, Noto_Sans_JP } from 'next/font/google';
+import { Inter, Noto_Serif_JP, Noto_Sans_JP } from 'next/font/google';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const inter = Inter({
+  variable: '--font-inter',
   subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
 const notoSerifJP = Noto_Serif_JP({
@@ -39,9 +35,9 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} ${notoSerifJP.variable} ${notoSansJP.variable} h-full antialiased dark`}
+      className={`${inter.variable} ${notoSerifJP.variable} ${notoSansJP.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-[#0B0C0F] text-[#F1F0ED]">
+      <body className="min-h-full flex flex-col bg-[#101114] text-[#E8E8E8] font-sans">
         {children}
       </body>
     </html>

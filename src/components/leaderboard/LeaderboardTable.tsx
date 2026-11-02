@@ -30,24 +30,24 @@ export function LeaderboardTable({
   const isSpeedrun = type === 'speedrun';
 
   return (
-    <div className="bg-[#171A20] border border-[#292D35] rounded-xl overflow-hidden">
+    <div className="bg-[#151619] border border-[#292B30] rounded-xl overflow-hidden">
       {/* Table Header */}
-      <div className="p-4 sm:p-5 border-b border-[#292D35] flex items-center justify-between">
+      <div className="p-4 sm:p-5 border-b border-[#292B30] flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-[#F1F0ED] flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-[#B8323C]" />
+          <h3 className="text-sm font-semibold text-[#E8E8E8] flex items-center gap-2">
+            <Trophy className="w-4 h-4 text-[#B83C45]" />
             {title}
           </h3>
-          {subtitle && <p className="text-xs text-[#A1A3AA] mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-[#777980] mt-0.5">{subtitle}</p>}
         </div>
-        <div className="text-xs text-[#A1A3AA] font-mono flex items-center gap-1.5">
+        <div className="text-xs text-[#777980] font-mono flex items-center gap-1.5">
           {isSpeedrun ? (
             <>
-              <Clock className="w-3.5 h-3.5 text-[#B8323C]" /> Menor tempo
+              <Clock className="w-3.5 h-3.5 text-[#B83C45]" /> Menor tempo
             </>
           ) : (
             <>
-              <Flame className="w-3.5 h-3.5 text-[#B8323C]" /> Mais acertos
+              <Flame className="w-3.5 h-3.5 text-[#B83C45]" /> Mais acertos
             </>
           )}
         </div>
@@ -55,11 +55,11 @@ export function LeaderboardTable({
 
       {/* Rows */}
       {rows.length === 0 ? (
-        <div className="p-8 text-center text-xs text-[#A1A3AA]">
+        <div className="p-8 text-center text-xs text-[#777980]">
           Nenhum recorde registrado ainda. Seja o primeiro a completar este desafio!
         </div>
       ) : (
-        <div className="divide-y divide-[#292D35]">
+        <div className="divide-y divide-[#292B30]">
           {rows.map((row) => {
             const isMe = row.userId === currentUserId;
             const isTop3 = row.rankPosition <= 3;
@@ -69,8 +69,8 @@ export function LeaderboardTable({
                 key={row.userId}
                 className={`flex items-center justify-between px-4 sm:px-5 py-3 transition-colors ${
                   isMe
-                    ? 'bg-[#B8323C]/5 border-l-2 border-[#B8323C]'
-                    : 'hover:bg-[#1E222A]/50'
+                    ? 'bg-[#B83C45]/5 border-l-2 border-[#B83C45]'
+                    : 'hover:bg-[#1D1F23]/50'
                 }`}
               >
                 {/* Left: Rank & User */}
@@ -78,9 +78,9 @@ export function LeaderboardTable({
                   <div
                     className={`w-6 text-center text-xs font-semibold ${
                       row.rankPosition === 1
-                        ? 'text-[#B8323C] font-bold'
+                        ? 'text-[#B83C45] font-bold'
                         : row.rankPosition === 2
-                        ? 'text-[#A1A3AA]'
+                        ? 'text-[#777980]'
                         : row.rankPosition === 3
                         ? 'text-[#C49A5A]'
                         : 'text-[#666A73]'
@@ -99,16 +99,16 @@ export function LeaderboardTable({
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-medium text-[#F1F0ED] truncate">
+                      <span className="text-xs font-medium text-[#E8E8E8] truncate">
                         {row.displayName}
                       </span>
                       {isMe && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#B8323C]/15 text-[#D15A61] font-medium">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#B83C45]/15 text-[#D15A61] font-medium">
                           você
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-[#A1A3AA] block truncate">
+                    <span className="text-[11px] text-[#777980] block truncate">
                       @{row.username}
                     </span>
                   </div>
@@ -116,11 +116,11 @@ export function LeaderboardTable({
 
                 {/* Right: Scores */}
                 <div className="text-right shrink-0">
-                  <div className="text-xs font-bold text-[#F1F0ED] font-mono">
+                  <div className="text-xs font-bold text-[#E8E8E8] font-mono">
                     {row.primaryValue}
                   </div>
                   {row.secondaryValue && (
-                    <div className="text-[10px] text-[#A1A3AA]">
+                    <div className="text-[10px] text-[#777980]">
                       {row.secondaryValue}
                     </div>
                   )}

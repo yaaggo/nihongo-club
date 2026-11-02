@@ -35,6 +35,7 @@ export default async function LearnPage({
           characters={characters}
           moduleTitle={moduleItem.title}
           stageSlug={stage.slug}
+          moduleId={moduleItem.id}
         />
       </main>
     </div>

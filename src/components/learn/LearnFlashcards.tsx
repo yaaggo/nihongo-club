@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Link from 'next/link';
 import { Character } from '@/types';
 import { ArrowLeft, ArrowRight, Volume2, CheckCircle2, RotateCcw } from 'lucide-react';
@@ -9,9 +9,12 @@ interface LearnFlashcardsProps {
   characters: Character[];
   moduleTitle: string;
   stageSlug: string;
+  moduleId: string;
 }
 
-export function LearnFlashcards({ characters, moduleTitle, stageSlug }: LearnFlashcardsProps) {
+export function LearnFlashcards({ characters, moduleTitle, stageSlug, moduleId }: LearnFlashcardsProps) {
+  const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
+  const reported = useRef(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
 
@@ -23,6 +26,10 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug }: LearnFla
       setCurrentIndex((prev) => prev + 1);
     } else {
       setCompleted(true);
+      if (!reported.current) {
+        reported.current = true;
+        fetch(`/api/modules/${moduleId}/steps/learn/complete`, { method: 'POST' }).catch(() => {});
+      }
     }
   }
 
@@ -62,10 +69,10 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug }: LearnFla
             Rever Caracteres
           </button>
           <Link
-            href={`/stage/${stageSlug}`}
+            href={journeyHref}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#B83C45] hover:bg-[#D15A61] active:bg-[#81242D] text-xs font-semibold text-[#E8E8E8] transition-all shadow-md"
           >
-            Ir para os Exercícios
+            Voltar à jornada
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -78,11 +85,11 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug }: LearnFla
       {/* Top Bar */}
       <div className="flex items-center justify-between mb-4">
         <Link
-          href={`/stage/${stageSlug}`}
+          href={journeyHref}
           className="inline-flex items-center gap-2 text-xs text-[#777980] hover:text-[#E8E8E8] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Voltar para a etapa
+          Voltar à jornada
         </Link>
         <span className="text-xs font-mono text-[#777980]">
           {currentIndex + 1} / {characters.length}

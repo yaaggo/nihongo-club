@@ -208,11 +208,14 @@ export const CHARACTERS: Character[] = [
 ];
 
 export const WORDS: Word[] = [
-  { id: 'word-ai', module_id: 'hiragana-vogais', kana: 'あい', romaji: 'ai', meaning: 'amor' },
-  { id: 'word-ie', module_id: 'hiragana-vogais', kana: 'いえ', romaji: 'ie', meaning: 'casa' },
-  { id: 'word-ue', module_id: 'hiragana-vogais', kana: 'うえ', romaji: 'ue', meaning: 'em cima' },
-  { id: 'word-ao', module_id: 'hiragana-vogais', kana: 'あお', romaji: 'ao', meaning: 'azul' },
-  { id: 'word-oi', module_id: 'hiragana-vogais', kana: 'おい', romaji: 'oi', meaning: 'sobrinho' },
+  { id: 'word-ai', module_id: 'hiragana-vogais', kana: 'あい', romaji: 'ai', meaning: 'amor', aliases: ['o amor', 'amar'] },
+  { id: 'word-ie', module_id: 'hiragana-vogais', kana: 'いえ', romaji: 'ie', meaning: 'casa', aliases: ['lar', 'a casa'] },
+  { id: 'word-ue', module_id: 'hiragana-vogais', kana: 'うえ', romaji: 'ue', meaning: 'em cima', aliases: ['cima', 'acima', 'sobre'] },
+  { id: 'word-ao', module_id: 'hiragana-vogais', kana: 'あお', romaji: 'ao', meaning: 'azul', aliases: ['o azul'] },
+  { id: 'word-oi', module_id: 'hiragana-vogais', kana: 'おい', romaji: 'oi', meaning: 'sobrinho', aliases: ['o sobrinho'] },
+  { id: 'word-ii', module_id: 'hiragana-vogais', kana: 'いい', romaji: 'ii', meaning: 'bom', aliases: ['boa', 'bem', 'legal'] },
+  { id: 'word-au', module_id: 'hiragana-vogais', kana: 'あう', romaji: 'au', meaning: 'encontrar', aliases: ['encontro', 'se encontrar', 'conhecer', 'ver'] },
+  { id: 'word-uo', module_id: 'hiragana-vogais', kana: 'うお', romaji: 'uo', meaning: 'peixe', aliases: ['o peixe'] },
 ];
 
 export const EXERCISES: Exercise[] = [
@@ -270,6 +273,16 @@ export const STAGE_CHALLENGES: StageChallenge[] = [
     title: 'Desafio Geral — Hiragana',
     description: 'Responda o máximo de perguntas consecutivas que conseguir antes de cometer 3 erros. A cada módulo novo liberado, novos caracteres entram no sorteio.',
     max_errors: 3,
+    is_available: true,
+  },
+  {
+    id: 'challenge-vogais-tempo',
+    stage_id: 'hiragana',
+    slug: 'modo-tempo-vogais',
+    title: 'Modo Tempo — Vogais',
+    description: 'Responda o máximo que conseguir em 60 segundos, com todos os tipos de exercício. O primeiro erro encerra a partida.',
+    max_errors: 1,
+    time_limit_ms: 60000,
     is_available: true,
   },
 ];

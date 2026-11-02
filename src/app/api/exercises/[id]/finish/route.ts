@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { finishExerciseAttempt, getExerciseLeaderboard, getUserExerciseBest } from '@/lib/db';
 import { activeExercises } from '@/lib/exercises/active-sessions';
+import { isAnswerCorrect } from '@/lib/exercises/answers';
 
 interface SubmittedAnswer {
   questionId: string;
@@ -49,7 +50,7 @@ export async function POST(
 
     for (const q of session.questions) {
       const selected = answerMap.get(q.id);
-      const isCorrect = selected === q.correctAnswer;
+      const isCorrect = selected !== undefined && isAnswerCorrect(q.format, selected, q.accepted);
       if (isCorrect) {
         correctCount++;
       } else {

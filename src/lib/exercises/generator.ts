@@ -1,21 +1,44 @@
 import { CHARACTERS, WORDS } from '@/lib/content/data';
-import { ExerciseType, Character } from '@/types';
+import { ExerciseType, Character, Word } from '@/types';
+import { QuestionFormat } from './answers';
+
+export type QuestionKind =
+  | 'char-choice-romaji'
+  | 'char-type-romaji'
+  | 'romaji-choice-char'
+  | 'romaji-tiles-chars'
+  | 'word-choice-romaji'
+  | 'word-type-romaji'
+  | 'word-type-meaning'
+  | 'meaning-tiles-word'
+  | 'romaji-tiles-word';
 
 export interface GeneratedQuestion {
   id: string;
+  kind: QuestionKind;
+  format: QuestionFormat;
   prompt: string;
   promptSubtext?: string;
   type: 'char_to_romaji' | 'romaji_to_char';
+  /** Alternativas (choice) ou peças embaralhadas (tiles); vazio quando se digita. */
   options: string[];
+  /** Respostas aceitas. O servidor é o único que as conhece. */
+  accepted: string[];
+  /** Resposta principal, mostrada como gabarito depois de responder. */
   correctAnswer: string;
 }
 
 export interface ClientQuestion {
   id: string;
+  format: QuestionFormat;
   prompt: string;
   promptSubtext?: string;
   type: 'char_to_romaji' | 'romaji_to_char';
   options: string[];
+}
+
+export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
+  return { id: q.id, format: q.format, prompt: q.prompt, promptSubtext: q.promptSubtext, type: q.type, options: q.options };
 }
 
 function shuffleArray<T>(array: T[]): T[] {
@@ -27,36 +50,126 @@ function shuffleArray<T>(array: T[]): T[] {
   return result;
 }
 
-function generateWordQuestions(count: number): GeneratedQuestion[] {
-  let selections = [] as typeof WORDS;
-  while (selections.length < count) {
-    selections = selections.concat(shuffleArray(WORDS));
-  }
-  selections = selections.slice(0, count);
+const pickOne = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
 
-  return selections.map((word, index) => {
-    const others = WORDS.filter((w) => w.id !== word.id);
-    if (index % 2 === 0) {
-      const distractors = shuffleArray(others.map((w) => w.romaji)).slice(0, 4);
+const CHAR_KINDS: QuestionKind[] = ['char-choice-romaji', 'char-type-romaji'];
+const REVERSE_KINDS: QuestionKind[] = ['romaji-choice-char', 'romaji-tiles-chars'];
+const WORD_KINDS: QuestionKind[] = ['word-choice-romaji', 'word-type-romaji', 'word-type-meaning', 'meaning-tiles-word', 'romaji-tiles-word'];
+const ALL_KINDS: QuestionKind[] = [...CHAR_KINDS, ...REVERSE_KINDS, ...WORD_KINDS];
+
+const KINDS_BY_EXERCISE: Record<ExerciseType, QuestionKind[]> = {
+  char_to_romaji: CHAR_KINDS,
+  romaji_to_char: REVERSE_KINDS,
+  word: WORD_KINDS,
+  mixed: ALL_KINDS,
+};
+
+const isWordKind = (kind: QuestionKind) => WORD_KINDS.includes(kind);
+
+/** Peças para montar `answer`: as letras da resposta mais algumas que não servem, embaralhadas. */
+function tilesFor(answer: string, allKana: string[], extras = 2): string[] {
+  const used = new Set([...answer]);
+  const distractors = shuffleArray(allKana.filter((k) => !used.has(k))).slice(0, extras);
+  return shuffleArray([...answer, ...distractors]);
+}
+
+interface Source {
+  characters: Character[];
+  words: Word[];
+}
+
+function build(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character): GeneratedQuestion {
+  const allKana = source.characters.map((c) => c.japanese_character);
+
+  switch (kind) {
+    case 'char-choice-romaji': {
+      const char = item as Character;
+      const distractors = shuffleArray(source.characters.filter((c) => c.id !== char.id).map((c) => c.romaji)).slice(0, 4);
       return {
-        id: `q_${index}_${word.id}`,
-        prompt: word.kana,
-        promptSubtext: `Como se lê? (${word.meaning})`,
-        type: 'char_to_romaji' as const,
-        options: shuffleArray([word.romaji, ...distractors]),
-        correctAnswer: word.romaji,
+        id, kind, format: 'choice', type: 'char_to_romaji', prompt: char.japanese_character,
+        promptSubtext: 'Qual é o romaji correspondente?',
+        options: shuffleArray([char.romaji, ...distractors]), accepted: [char.romaji], correctAnswer: char.romaji,
       };
     }
-    const distractors = shuffleArray(others.map((w) => w.kana)).slice(0, 4);
-    return {
-      id: `q_${index}_${word.id}`,
-      prompt: word.romaji,
-      promptSubtext: `Qual palavra é esta? (${word.meaning})`,
-      type: 'romaji_to_char' as const,
-      options: shuffleArray([word.kana, ...distractors]),
-      correctAnswer: word.kana,
-    };
-  });
+    case 'char-type-romaji': {
+      const char = item as Character;
+      return {
+        id, kind, format: 'typed', type: 'char_to_romaji', prompt: char.japanese_character,
+        promptSubtext: 'Digite o romaji deste caractere',
+        options: [], accepted: [char.romaji], correctAnswer: char.romaji,
+      };
+    }
+    case 'romaji-choice-char': {
+      const char = item as Character;
+      const distractors = shuffleArray(source.characters.filter((c) => c.id !== char.id).map((c) => c.japanese_character)).slice(0, 4);
+      return {
+        id, kind, format: 'choice', type: 'romaji_to_char', prompt: char.romaji,
+        promptSubtext: 'Qual é o caractere Hiragana correspondente?',
+        options: shuffleArray([char.japanese_character, ...distractors]),
+        accepted: [char.japanese_character], correctAnswer: char.japanese_character,
+      };
+    }
+    case 'romaji-tiles-chars': {
+      const first = item as Character;
+      const second = secondChar ?? first;
+      const answer = first.japanese_character + second.japanese_character;
+      return {
+        id, kind, format: 'tiles', type: 'romaji_to_char', prompt: first.romaji + second.romaji,
+        promptSubtext: 'Toque nos hiraganas na ordem certa',
+        options: tilesFor(answer, allKana), accepted: [answer], correctAnswer: answer,
+      };
+    }
+    case 'word-choice-romaji': {
+      const word = item as Word;
+      const distractors = shuffleArray(source.words.filter((w) => w.id !== word.id).map((w) => w.romaji)).slice(0, 4);
+      return {
+        id, kind, format: 'choice', type: 'char_to_romaji', prompt: word.kana,
+        promptSubtext: 'Como se lê esta palavra?',
+        options: shuffleArray([word.romaji, ...distractors]), accepted: [word.romaji], correctAnswer: word.romaji,
+      };
+    }
+    case 'word-type-romaji': {
+      const word = item as Word;
+      return {
+        id, kind, format: 'typed', type: 'char_to_romaji', prompt: word.kana,
+        promptSubtext: 'Digite a leitura em romaji',
+        options: [], accepted: [word.romaji], correctAnswer: word.romaji,
+      };
+    }
+    case 'word-type-meaning': {
+      const word = item as Word;
+      return {
+        id, kind, format: 'typed', type: 'char_to_romaji', prompt: word.kana,
+        promptSubtext: 'Digite o significado em português',
+        options: [], accepted: [word.meaning, ...(word.aliases ?? [])], correctAnswer: word.meaning,
+      };
+    }
+    case 'meaning-tiles-word': {
+      const word = item as Word;
+      return {
+        id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.meaning,
+        promptSubtext: 'Monte a palavra com os hiraganas',
+        options: tilesFor(word.kana, allKana), accepted: [word.kana], correctAnswer: word.kana,
+      };
+    }
+    case 'romaji-tiles-word': {
+      const word = item as Word;
+      return {
+        id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.romaji,
+        promptSubtext: 'Monte a palavra com os hiraganas',
+        options: tilesFor(word.kana, allKana), accepted: [word.kana], correctAnswer: word.kana,
+      };
+    }
+  }
+}
+
+/** Sorteia itens sem repetir enquanto houver alternativa, reabastecendo quando acabar. */
+function makeDrawer<T>(items: T[]) {
+  let pool: T[] = [];
+  return () => {
+    if (pool.length === 0) pool = shuffleArray(items);
+    return pool.pop() as T;
+  };
 }
 
 export function generateExerciseQuestions(
@@ -64,62 +177,25 @@ export function generateExerciseQuestions(
   count = 5,
   availableCharacters: Character[] = CHARACTERS
 ): GeneratedQuestion[] {
-  if (exerciseType === 'word') {
-    return generateWordQuestions(count);
-  }
+  const source: Source = { characters: availableCharacters, words: WORDS };
+  const kinds = KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS;
 
-  const questions: GeneratedQuestion[] = [];
-  const charsPool = [...availableCharacters];
+  // Cada rodada usa todos os formatos uma vez, em ordem aleatória, para cobrir a variedade.
+  const sequence: QuestionKind[] = [];
+  while (sequence.length < count) sequence.push(...shuffleArray(kinds));
+  sequence.length = count;
 
-  // If count exceeds pool size, repeat shuffled pool
-  let selections: Character[] = [];
-  while (selections.length < count) {
-    selections = selections.concat(shuffleArray(charsPool));
-  }
-  selections = selections.slice(0, count);
+  const nextChar = makeDrawer(availableCharacters);
+  const nextWord = makeDrawer(WORDS);
 
-  selections.forEach((char, index) => {
-    let mode: 'char_to_romaji' | 'romaji_to_char' =
-      exerciseType === 'mixed'
-        ? index % 2 === 0
-          ? 'char_to_romaji'
-          : 'romaji_to_char'
-        : exerciseType;
-
-    if (mode === 'char_to_romaji') {
-      const allRomaji = availableCharacters.map((c) => c.romaji);
-      const otherOptions = allRomaji.filter((r) => r !== char.romaji);
-      const shuffledDistractors = shuffleArray(otherOptions).slice(0, 4);
-      const options = shuffleArray([char.romaji, ...shuffledDistractors]);
-
-      questions.push({
-        id: `q_${index}_${char.id}`,
-        prompt: char.japanese_character,
-        promptSubtext: 'Qual é o romaji correspondente?',
-        type: 'char_to_romaji',
-        options,
-        correctAnswer: char.romaji,
-      });
-    } else {
-      const allChars = availableCharacters.map((c) => c.japanese_character);
-      const otherOptions = allChars.filter((c) => c !== char.japanese_character);
-      const shuffledDistractors = shuffleArray(otherOptions).slice(0, 4);
-      const options = shuffleArray([char.japanese_character, ...shuffledDistractors]);
-
-      questions.push({
-        id: `q_${index}_${char.id}`,
-        prompt: char.romaji,
-        promptSubtext: 'Qual é o caractere Hiragana correspondente?',
-        type: 'romaji_to_char',
-        options,
-        correctAnswer: char.japanese_character,
-      });
-    }
+  return sequence.map((kind, index) => {
+    const item = isWordKind(kind) ? nextWord() : nextChar();
+    const second = kind === 'romaji-tiles-chars' ? nextChar() : undefined;
+    return build(kind, `q_${index}_${kind}_${item.id}`, source, item, second);
   });
-
-  return questions;
 }
 
+/** Desafio por sobrevivência (3 erros): só múltipla escolha com caracteres, como sempre foi. */
 export function generateSingleChallengeQuestion(
   lastCharacterId?: string,
   availableCharacters: Character[] = CHARACTERS
@@ -129,34 +205,23 @@ export function generateSingleChallengeQuestion(
       ? availableCharacters.filter((c) => c.id !== lastCharacterId)
       : availableCharacters;
 
-  const char = pool[Math.floor(Math.random() * pool.length)];
-  const isRomajiToChar = Math.random() > 0.5;
+  const char = pickOne(pool);
+  const kind: QuestionKind = Math.random() > 0.5 ? 'romaji-choice-char' : 'char-choice-romaji';
+  return build(kind, `${char.id}_${Date.now()}`, { characters: availableCharacters, words: WORDS }, char);
+}
 
-  if (isRomajiToChar) {
-    const allChars = availableCharacters.map((c) => c.japanese_character);
-    const otherOptions = allChars.filter((c) => c !== char.japanese_character);
-    const options = shuffleArray([char.japanese_character, ...shuffleArray(otherOptions).slice(0, 4)]);
-
-    return {
-      id: `${char.id}_${Date.now()}`,
-      prompt: char.romaji,
-      promptSubtext: 'Identifique o Hiragana correto',
-      type: 'romaji_to_char',
-      options,
-      correctAnswer: char.japanese_character,
-    };
-  } else {
-    const allRomaji = availableCharacters.map((c) => c.romaji);
-    const otherOptions = allRomaji.filter((r) => r !== char.romaji);
-    const options = shuffleArray([char.romaji, ...shuffleArray(otherOptions).slice(0, 4)]);
-
-    return {
-      id: `${char.id}_${Date.now()}`,
-      prompt: char.japanese_character,
-      promptSubtext: 'Identifique a leitura em Romaji',
-      type: 'char_to_romaji',
-      options,
-      correctAnswer: char.romaji,
-    };
+/** Modo Tempo: perguntas ilimitadas, sorteando entre todos os formatos. */
+export function generateTimeModeQuestion(
+  lastId?: string,
+  availableCharacters: Character[] = CHARACTERS
+): GeneratedQuestion {
+  const source: Source = { characters: availableCharacters, words: WORDS };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const kind = pickOne(ALL_KINDS);
+    const item = isWordKind(kind) ? pickOne(WORDS) : pickOne(availableCharacters);
+    const second = kind === 'romaji-tiles-chars' ? pickOne(availableCharacters) : undefined;
+    const id = `t_${Date.now()}_${Math.floor(Math.random() * 1e6)}_${kind}_${item.id}`;
+    if (id !== lastId) return build(kind, id, source, item, second);
   }
+  return build('char-choice-romaji', `t_${Date.now()}_fallback`, source, availableCharacters[0]);
 }

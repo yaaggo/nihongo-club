@@ -1,67 +1,121 @@
 import { describe, it, expect } from 'vitest';
-import { generateExerciseQuestions, generateSingleChallengeQuestion } from '../generator';
-import { WORDS, EXERCISES } from '@/lib/content/data';
+import {
+  generateExerciseQuestions,
+  generateSingleChallengeQuestion,
+  generateTimeModeQuestion,
+  toClientQuestion,
+  GeneratedQuestion,
+} from '../generator';
+import { isAnswerCorrect } from '../answers';
+import { WORDS, EXERCISES, CHARACTERS } from '@/lib/content/data';
 
-describe('Exercise & Challenge Question Generators', () => {
-  it('generates the specified count of questions for char_to_romaji', () => {
-    const questions = generateExerciseQuestions('char_to_romaji', 5);
-    expect(questions.length).toBe(5);
+const KANA = ['あ', 'い', 'う', 'え', 'お'];
 
+function expectValidShape(q: GeneratedQuestion) {
+  expect(q.accepted.length).toBeGreaterThan(0);
+  expect(q.correctAnswer).toBe(q.accepted[0]);
+  expect(isAnswerCorrect(q.format, q.correctAnswer, q.accepted)).toBe(true);
+
+  if (q.format === 'choice') {
+    expect(q.options.length).toBeGreaterThanOrEqual(2);
+    expect(q.options).toContain(q.correctAnswer);
+    expect(new Set(q.options).size).toBe(q.options.length);
+  } else if (q.format === 'typed') {
+    expect(q.options).toEqual([]);
+  } else {
+    // tiles: a resposta precisa ser formável com as peças (contando repetições)
+    const pool = [...q.options];
+    for (const ch of [...q.correctAnswer]) {
+      const i = pool.indexOf(ch);
+      expect(i).toBeGreaterThanOrEqual(0);
+      pool.splice(i, 1);
+    }
+    expect(q.options.length).toBeGreaterThan(q.correctAnswer.length);
+  }
+}
+
+describe('Exercise question generators', () => {
+  it('char_to_romaji mixes clicking and typing the romaji of a character', () => {
+    const questions = generateExerciseQuestions('char_to_romaji', 6);
+    expect(questions).toHaveLength(6);
     questions.forEach((q) => {
-      expect(q.type).toBe('char_to_romaji');
-      expect(q.options.length).toBe(5);
-      expect(q.options).toContain(q.correctAnswer);
-      expect(['あ', 'い', 'う', 'え', 'お']).toContain(q.prompt);
+      expectValidShape(q);
+      expect(['choice', 'typed']).toContain(q.format);
+      expect(KANA).toContain(q.prompt);
+      expect(['a', 'i', 'u', 'e', 'o']).toContain(q.correctAnswer);
     });
+    expect(new Set(questions.map((q) => q.format)).size).toBe(2);
   });
 
-  it('generates questions for romaji_to_char', () => {
-    const questions = generateExerciseQuestions('romaji_to_char', 5);
-    expect(questions.length).toBe(5);
-
+  it('romaji_to_char mixes clicking and building with hiragana tiles', () => {
+    const questions = generateExerciseQuestions('romaji_to_char', 6);
     questions.forEach((q) => {
+      expectValidShape(q);
+      expect(['choice', 'tiles']).toContain(q.format);
       expect(q.type).toBe('romaji_to_char');
-      expect(q.options.length).toBe(5);
-      expect(q.options).toContain(q.correctAnswer);
-      expect(['a', 'i', 'u', 'e', 'o']).toContain(q.prompt);
     });
+    expect(new Set(questions.map((q) => q.format)).size).toBe(2);
   });
 
-  it('generates mixed mode questions with alternating directions', () => {
-    const questions = generateExerciseQuestions('mixed', 4);
-    expect(questions.length).toBe(4);
-    expect(questions[0].type).toBe('char_to_romaji');
-    expect(questions[1].type).toBe('romaji_to_char');
+  it('word covers all five word formats in five questions', () => {
+    const questions = generateExerciseQuestions('word', 5);
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(5);
+    questions.forEach(expectValidShape);
+
+    const typedMeaning = questions.find((q) => q.kind === 'word-type-meaning');
+    const word = WORDS.find((w) => w.kana === typedMeaning?.prompt);
+    expect(word).toBeDefined();
+    expect(typedMeaning!.accepted).toEqual(expect.arrayContaining([word!.meaning, ...(word!.aliases ?? [])]));
   });
 
-  it('generates single challenge question avoiding last character when possible', () => {
+  it('mixed uses every format', () => {
+    const questions = generateExerciseQuestions('mixed', 10);
+    expect(questions).toHaveLength(10);
+    questions.forEach(expectValidShape);
+    expect(new Set(questions.map((q) => q.format))).toEqual(new Set(['choice', 'typed', 'tiles']));
+  });
+
+  it('gives each question a unique id', () => {
+    const ids = generateExerciseQuestions('mixed', 10).map((q) => q.id);
+    expect(new Set(ids).size).toBe(10);
+  });
+
+  it('strips answers before sending a question to the client', () => {
+    const q = generateExerciseQuestions('word', 5)[0];
+    const client = toClientQuestion(q) as unknown as Record<string, unknown>;
+    expect(client.accepted).toBeUndefined();
+    expect(client.correctAnswer).toBeUndefined();
+    expect(client.format).toBe(q.format);
+  });
+
+  it('keeps the survival challenge generator multiple-choice only', () => {
+    for (let i = 0; i < 20; i++) {
+      const q = generateSingleChallengeQuestion();
+      expect(q.format).toBe('choice');
+      expect(q.options).toContain(q.correctAnswer);
+    }
     const q1 = generateSingleChallengeQuestion();
-    expect(q1.options.length).toBe(5);
-    expect(q1.options).toContain(q1.correctAnswer);
-
-    // Call again passing q1 character id
     const q2 = generateSingleChallengeQuestion(q1.id.split('_')[0]);
     expect(q2.options).toContain(q2.correctAnswer);
   });
 
-  it('generates word questions from the module words', () => {
-    const questions = generateExerciseQuestions('word', 5);
-    expect(questions.length).toBe(5);
-
-    questions.forEach((q) => {
-      expect(q.options).toContain(q.correctAnswer);
-      expect(new Set(q.options).size).toBe(q.options.length);
-      if (q.type === 'char_to_romaji') {
-        expect(WORDS.map((w) => w.kana)).toContain(q.prompt);
-      } else {
-        expect(WORDS.map((w) => w.romaji)).toContain(q.prompt);
-      }
-    });
+  it('time mode produces valid questions of every format over many draws', () => {
+    const formats = new Set<string>();
+    let last: string | undefined;
+    for (let i = 0; i < 200; i++) {
+      const q = generateTimeModeQuestion(last);
+      expectValidShape(q);
+      expect(q.id).not.toBe(last);
+      formats.add(q.format);
+      last = q.id;
+    }
+    expect(formats).toEqual(new Set(['choice', 'typed', 'tiles']));
   });
 
   it('registers the words exercise as available', () => {
     const ex = EXERCISES.find((e) => e.id === 'ex-hiragana-vowels-words');
     expect(ex?.exercise_type).toBe('word');
     expect(ex?.is_available).toBe(true);
+    expect(CHARACTERS.length).toBeGreaterThan(0);
   });
 });

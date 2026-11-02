@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createUser, startExerciseAttempt, finishExerciseAttempt, saveWritingDrawing, getWritingDrawings, deleteWritingDrawings } from '@/lib/db';
 import { CHARACTERS } from '@/lib/content/data';
-import { getCompletedSteps, completeStep, isExerciseUnlocked } from '../service';
+import { getCompletedSteps, completeStep, isExerciseUnlocked, isChallengeUnlocked } from '../service';
 
 const MODULE = 'hiragana-vogais';
 
@@ -143,6 +143,32 @@ describe('journey service', () => {
     it('does not guard exercises outside the journey', async () => {
       const id = await newUser('guarda_livre');
       expect(await isExerciseUnlocked(id, 'qualquer-outro-exercicio')).toBe(true);
+    });
+  });
+
+  describe('time mode unlock', () => {
+    const PHASES = ['trace', 'copy', 'memory'] as const;
+
+    it('stays locked until the final challenge is done, and only guards the time mode', async () => {
+      const id = await newUser('tempo_bloqueado');
+      expect(await isChallengeUnlocked(id, 'challenge-vogais-tempo')).toBe(false);
+      expect(await isChallengeUnlocked(id, 'challenge-hiragana')).toBe(true);
+    });
+
+    it('unlocks after the whole journey is finished', async () => {
+      const id = await newUser('tempo_liberado');
+      await completeStep(id, MODULE, 'learn');
+      await finishExercise(id, 'ex-hiragana-vowels-char-to-romaji', 0);
+      for (const c of CHARACTERS.filter((ch) => ch.module_id === MODULE)) {
+        for (const phase of PHASES) {
+          await saveWritingDrawing(id, MODULE, { character_id: c.id, phase, svg: '<svg></svg>', stroke_count: c.stroke_count ?? 1 });
+        }
+      }
+      expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: true });
+      for (const ex of ['ex-hiragana-vowels-romaji-to-char', 'ex-hiragana-vowels-words', 'ex-hiragana-vowels-mixed']) {
+        await finishExercise(id, ex, 0);
+      }
+      expect(await isChallengeUnlocked(id, 'challenge-vogais-tempo')).toBe(true);
     });
   });
 });

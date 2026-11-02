@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { updateChallengeAttempt, getStageChallengeLeaderboard, getUserChallengeBest } from '@/lib/db';
-import { generateSingleChallengeQuestion, ClientQuestion } from '@/lib/exercises/generator';
+import { generateSingleChallengeQuestion, generateTimeModeQuestion, toClientQuestion } from '@/lib/exercises/generator';
+import { isAnswerCorrect } from '@/lib/exercises/answers';
+import { STAGE_CHALLENGES } from '@/lib/content/data';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
 
 export async function POST(
@@ -33,16 +35,26 @@ export async function POST(
       );
     }
 
-    const isCorrect = selectedOption === session.currentQuestion.correctAnswer;
-    const correctOption = session.currentQuestion.correctAnswer;
+    const challenge = STAGE_CHALLENGES.find((c) => c.id === challengeId);
+    const maxErrors = challenge?.max_errors ?? 3;
+    const timeLimit = challenge?.time_limit_ms;
 
-    if (isCorrect) {
-      session.correctAnswers++;
-    } else {
-      session.incorrectAnswers++;
+    // Modo Tempo: o relógio é do servidor. Resposta depois do fim do tempo não conta.
+    const timedOut = timeLimit != null && Date.now() - session.startedAt > timeLimit;
+
+    const correctOption = session.currentQuestion.correctAnswer;
+    const isCorrect =
+      !timedOut && isAnswerCorrect(session.currentQuestion.format, String(selectedOption ?? ''), session.currentQuestion.accepted);
+
+    if (!timedOut) {
+      if (isCorrect) {
+        session.correctAnswers++;
+      } else {
+        session.incorrectAnswers++;
+      }
     }
 
-    const isFinished = session.incorrectAnswers >= 3;
+    const isFinished = timedOut || session.incorrectAnswers >= maxErrors;
 
     if (isFinished) {
       const completedAttempt = await updateChallengeAttempt(
@@ -63,6 +75,7 @@ export async function POST(
         success: true,
         isCorrect,
         correctOption,
+        timedOut,
         isFinished: true,
         correctCount: session.correctAnswers,
         incorrectCount: session.incorrectAnswers,
@@ -84,16 +97,12 @@ export async function POST(
       false
     );
 
-    const nextQuestion = generateSingleChallengeQuestion(session.currentQuestion.id);
+    const nextQuestion = timeLimit
+      ? generateTimeModeQuestion(session.currentQuestion.id)
+      : generateSingleChallengeQuestion(session.currentQuestion.id);
     session.currentQuestion = nextQuestion;
 
-    const clientNext: ClientQuestion = {
-      id: nextQuestion.id,
-      prompt: nextQuestion.prompt,
-      promptSubtext: nextQuestion.promptSubtext,
-      type: nextQuestion.type,
-      options: nextQuestion.options,
-    };
+    const clientNext = toClientQuestion(nextQuestion);
 
     return NextResponse.json({
       success: true,

@@ -50,3 +50,16 @@ export async function isExerciseUnlocked(userId: string, exerciseId: string): Pr
   const done = await getCompletedSteps(userId, exercise.module_id);
   return computeStepStates(done)[step.key] !== 'locked';
 }
+
+/** Desafios que só abrem depois de concluir um nível da jornada. */
+const CHALLENGE_UNLOCKS: Record<string, { moduleId: string; step: StepKey }> = {
+  'challenge-vogais-tempo': { moduleId: 'hiragana-vogais', step: 'summit' },
+};
+
+export async function isChallengeUnlocked(userId: string, challengeId: string): Promise<boolean> {
+  const rule = CHALLENGE_UNLOCKS[challengeId];
+  if (!rule) return true;
+
+  const done = await getCompletedSteps(userId, rule.moduleId);
+  return computeStepStates(done)[rule.step] === 'completed';
+}

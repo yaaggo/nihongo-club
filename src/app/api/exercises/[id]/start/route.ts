@@ -3,7 +3,7 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 import { EXERCISES } from '@/lib/content/data';
 import { startExerciseAttempt } from '@/lib/db';
 import { isExerciseUnlocked } from '@/lib/journey/service';
-import { generateExerciseQuestions, ClientQuestion } from '@/lib/exercises/generator';
+import { generateExerciseQuestions, toClientQuestion } from '@/lib/exercises/generator';
 import { activeExercises } from '@/lib/exercises/active-sessions';
 
 export async function POST(
@@ -42,13 +42,7 @@ export async function POST(
     });
 
     // Strip answers before sending to client
-    const clientQuestions: ClientQuestion[] = questions.map((q) => ({
-      id: q.id,
-      prompt: q.prompt,
-      promptSubtext: q.promptSubtext,
-      type: q.type,
-      options: q.options,
-    }));
+    const clientQuestions = questions.map(toClientQuestion);
 
     return NextResponse.json({
       success: true,

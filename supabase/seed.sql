@@ -59,7 +59,8 @@ ON CONFLICT (id) DO UPDATE SET
 
 -- 5. DESAFIO GERAL DA ETAPA (3 Erros / Sobrevivência)
 INSERT INTO stage_challenges (id, stage_id, slug, title, description, max_errors, is_available) VALUES
-('challenge-hiragana', 'hiragana', 'desafio-geral-hiragana', 'Desafio Geral — Hiragana', 'Responda o máximo de perguntas consecutivas que conseguir antes de cometer 3 erros. A cada módulo novo liberado, novos caracteres entram no sorteio.', 3, TRUE)
+('challenge-hiragana', 'hiragana', 'desafio-geral-hiragana', 'Desafio Geral — Hiragana', 'Responda o máximo de perguntas consecutivas que conseguir antes de cometer 3 erros. A cada módulo novo liberado, novos caracteres entram no sorteio.', 3, TRUE),
+('challenge-vogais-tempo', 'hiragana', 'modo-tempo-vogais', 'Modo Tempo — Vogais', 'Responda o máximo que conseguir em 60 segundos, com todos os tipos de exercício. O primeiro erro encerra a partida.', 1, TRUE)
 ON CONFLICT (id) DO UPDATE SET 
     title = EXCLUDED.title,
     description = EXCLUDED.description,

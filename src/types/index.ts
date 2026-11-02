@@ -54,6 +54,8 @@ export interface Word {
   kana: string;
   romaji: string;
   meaning: string;
+  /** Outras traduções aceitas ao digitar. */
+  aliases?: string[];
 }
 
 export interface Exercise {
@@ -88,6 +90,8 @@ export interface StageChallenge {
   title: string;
   description: string;
   max_errors: number;
+  /** Quando definido, a partida acaba após esse tempo (Modo Tempo). */
+  time_limit_ms?: number;
   is_available: boolean;
 }
 

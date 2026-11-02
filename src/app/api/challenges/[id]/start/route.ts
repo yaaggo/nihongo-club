@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { STAGE_CHALLENGES } from '@/lib/content/data';
 import { startChallengeAttempt } from '@/lib/db';
-import { generateSingleChallengeQuestion, ClientQuestion } from '@/lib/exercises/generator';
+import { generateSingleChallengeQuestion, generateTimeModeQuestion, toClientQuestion } from '@/lib/exercises/generator';
+import { isChallengeUnlocked } from '@/lib/journey/service';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
 
 export async function POST(
@@ -21,11 +22,15 @@ export async function POST(
       return NextResponse.json({ error: 'Desafio não encontrado ou indisponível.' }, { status: 404 });
     }
 
+    if (!(await isChallengeUnlocked(user.id, challenge.id))) {
+      return NextResponse.json({ error: 'Conclua o Desafio final da jornada para liberar este modo.' }, { status: 409 });
+    }
+
     // Start DB attempt
     const attempt = await startChallengeAttempt(user.id, challenge.id);
 
     // Generate first question
-    const firstQuestion = generateSingleChallengeQuestion();
+    const firstQuestion = challenge.time_limit_ms ? generateTimeModeQuestion() : generateSingleChallengeQuestion();
 
     activeChallenges.set(attempt.id, {
       attemptId: attempt.id,
@@ -37,19 +42,14 @@ export async function POST(
       incorrectAnswers: 0,
     });
 
-    const clientQuestion: ClientQuestion = {
-      id: firstQuestion.id,
-      prompt: firstQuestion.prompt,
-      promptSubtext: firstQuestion.promptSubtext,
-      type: firstQuestion.type,
-      options: firstQuestion.options,
-    };
+    const clientQuestion = toClientQuestion(firstQuestion);
 
     return NextResponse.json({
       success: true,
       attemptId: attempt.id,
       challengeTitle: challenge.title,
       maxErrors: challenge.max_errors,
+      timeLimitMs: challenge.time_limit_ms ?? null,
       firstQuestion: clientQuestion,
       correctCount: 0,
       incorrectCount: 0,

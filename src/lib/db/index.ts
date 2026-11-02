@@ -28,6 +28,7 @@ interface DBStore {
   challengeAttempts: Map<string, StageChallengeAttempt>;
   stepProgress: Set<string>;
   writingDrawings: Map<string, WritingDrawing>;
+  userMnemonics: Map<string, string>;
 }
 
 export type WritingPhase = 'trace' | 'copy' | 'memory';
@@ -50,11 +51,13 @@ if (!globalStore.__nihongoDbStore) {
     challengeAttempts: new Map(),
     stepProgress: new Set(),
     writingDrawings: new Map(),
+    userMnemonics: new Map(),
   };
 }
 const localDb = globalStore.__nihongoDbStore;
 if (!localDb.stepProgress) localDb.stepProgress = new Set();
 if (!localDb.writingDrawings) localDb.writingDrawings = new Map();
+if (!localDb.userMnemonics) localDb.userMnemonics = new Map();
 
 export async function getUserByUsername(username: string): Promise<User | null> {
   const normalized = username.trim().toLowerCase();
@@ -757,3 +760,78 @@ export async function deleteWritingDrawings(userId: string, moduleId: string, ch
     localDb.writingDrawings.delete(`${userId}|${moduleId}|${characterId}|${phase}`);
   }
 }
+
+// ==============================================================================
+// MNEMÔNICAS PERSONALIZADAS DO USUÁRIO ("Com o que se parece?")
+// ==============================================================================
+
+export async function getUserCharacterMnemonics(
+  userId: string,
+  characterIds: string[]
+): Promise<Record<string, string>> {
+  if (!characterIds.length) return {};
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('user_character_mnemonics')
+      .select('character_id, mnemonic')
+      .eq('user_id', userId)
+      .in('character_id', characterIds);
+
+    if (!error && data) {
+      const map: Record<string, string> = {};
+      for (const row of data) {
+        map[row.character_id] = row.mnemonic;
+      }
+      return map;
+    }
+    return {};
+  }
+
+  const map: Record<string, string> = {};
+  for (const charId of characterIds) {
+    const saved = localDb.userMnemonics.get(`${userId}:${charId}`);
+    if (saved) map[charId] = saved;
+  }
+  return map;
+}
+
+export async function saveUserCharacterMnemonic(
+  userId: string,
+  characterId: string,
+  mnemonic: string
+): Promise<void> {
+  const trimmed = mnemonic.trim();
+
+  if (supabase) {
+    if (!trimmed) {
+      const { error } = await supabase
+        .from('user_character_mnemonics')
+        .delete()
+        .eq('user_id', userId)
+        .eq('character_id', characterId);
+      if (error) throw new Error(`Erro ao remover mnemônica: ${error.message}`);
+      return;
+    }
+
+    const { error } = await supabase.from('user_character_mnemonics').upsert(
+      {
+        user_id: userId,
+        character_id: characterId,
+        mnemonic: trimmed,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,character_id' }
+    );
+    if (error) throw new Error(`Erro ao salvar mnemônica: ${error.message}`);
+    return;
+  }
+
+  const key = `${userId}:${characterId}`;
+  if (!trimmed) {
+    localDb.userMnemonics.delete(key);
+  } else {
+    localDb.userMnemonics.set(key, trimmed);
+  }
+}
+

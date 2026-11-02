@@ -79,7 +79,7 @@ export default async function DashboardPage() {
       <Navbar user={user} />
 
       {/* 3. Conteúdo Principal Posicionado Harmoniosamente Mais Abaixo com Animação Fluida */}
-      <main className="relative z-10 w-full px-6 sm:px-12 lg:px-20 xl:pl-[12.5vw] xl:pr-8 pt-16 sm:pt-24 lg:pt-32 xl:pt-36 pb-20 animate-page-enter">
+      <main className="relative z-10 w-full px-6 sm:px-12 lg:px-20 xl:pl-[12.5vw] xl:pr-8 pt-8 sm:pt-12 lg:pt-14 xl:pt-16 pb-12 animate-page-enter">
         <div className="w-full max-w-[760px] lg:max-w-[800px] xl:max-w-[840px]">
           {/* Seção de Boas-Vindas */}
           <div className="mb-10 sm:mb-12">

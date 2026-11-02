@@ -26,6 +26,7 @@ interface DBStore {
   profiles: Map<string, Profile>;
   exerciseAttempts: Map<string, ExerciseAttempt>;
   challengeAttempts: Map<string, StageChallengeAttempt>;
+  stepProgress: Set<string>;
 }
 
 // Global store attached to globalThis so it persists across Next.js dev server hot-reloads
@@ -36,9 +37,11 @@ if (!globalStore.__nihongoDbStore) {
     profiles: new Map(),
     exerciseAttempts: new Map(),
     challengeAttempts: new Map(),
+    stepProgress: new Set(),
   };
 }
 const localDb = globalStore.__nihongoDbStore;
+if (!localDb.stepProgress) localDb.stepProgress = new Set();
 
 export async function getUserByUsername(username: string): Promise<User | null> {
   const normalized = username.trim().toLowerCase();
@@ -626,4 +629,38 @@ export async function getAllUserStats(userId: string) {
         }
       : null,
   };
+}
+
+// ==============================================================================
+// PROGRESSO MANUAL DA JORNADA (Aprender e Escrita)
+// ==============================================================================
+export type ManualStep = 'learn' | 'writing';
+
+export async function getStoredSteps(userId: string, moduleId: string): Promise<ManualStep[]> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('module_step_progress')
+      .select('step')
+      .eq('user_id', userId)
+      .eq('module_id', moduleId);
+
+    if (error || !data) return [];
+    return data.map((row) => row.step as ManualStep);
+  }
+
+  return (['learn', 'writing'] as ManualStep[]).filter((step) =>
+    localDb.stepProgress.has(`${userId}|${moduleId}|${step}`)
+  );
+}
+
+export async function storeStep(userId: string, moduleId: string, step: ManualStep): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase
+      .from('module_step_progress')
+      .upsert({ user_id: userId, module_id: moduleId, step }, { onConflict: 'user_id,module_id,step', ignoreDuplicates: true });
+    if (error) throw new Error(`Erro ao salvar progresso: ${error.message}`);
+    return;
+  }
+
+  localDb.stepProgress.add(`${userId}|${moduleId}|${step}`);
 }

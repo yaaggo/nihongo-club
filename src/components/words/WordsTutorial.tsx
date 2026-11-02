@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, RotateCcw, Volume2 } from 'lucide-react';
 import type { Character, Word } from '@/types';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { breakdownWord, type GuidedItem } from '@/lib/words/tutorial';
+import { playJapaneseText } from '@/lib/audio/speech';
 
 interface WordsTutorialProps {
   words: Word[];
@@ -130,6 +131,10 @@ function Parts({ word, characters, size = 'lg' }: { word: Word; characters: Char
 }
 
 function PresentCard({ word, characters, index, count, onPrev, onNext }: { word: Word; characters: Character[]; index: number; count: number; onPrev: () => void; onNext: () => void }) {
+  useEffect(() => {
+    playJapaneseText(word.kana);
+  }, [word.id]);
+
   return (
     <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-6 text-center">
       <div className="flex items-center justify-between text-xs text-[#8e898a] mb-1">
@@ -140,7 +145,23 @@ function PresentCard({ word, characters, index, count, onPrev, onNext }: { word:
         <div className="bg-[#e5484d] h-full transition-all duration-300" style={{ width: `${((index + 1) / count) * 100}%` }} />
       </div>
 
-      <div className="text-[96px] leading-none font-serif-jp my-4 select-none">{word.kana}</div>
+      <div className="my-3">
+        <button
+          type="button"
+          onClick={() => playJapaneseText(word.kana)}
+          title="Ouvir pronúncia"
+          className="group inline-flex flex-col items-center focus:outline-none"
+        >
+          <span className="text-[96px] leading-none font-serif-jp select-none group-hover:scale-102 transition-transform">
+            {word.kana}
+          </span>
+          <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs text-[#c4bfbd] transition-colors">
+            <Volume2 className="w-3.5 h-3.5 text-[#e5484d]" />
+            Ouvir pronúncia
+          </span>
+        </button>
+      </div>
+
       <Parts word={word} characters={characters} />
 
       <div className="mt-5 text-2xl font-semibold">
@@ -199,14 +220,34 @@ function PracticeCard({
       {item.kind === 'build' && (
         <div className="mb-3 rounded-2xl border border-[#e5484d]/25 bg-[#e5484d]/[0.06] p-3 text-center">
           <div className="text-[11px] tracking-[.2em] text-[#e5484d] mb-1">MODELO</div>
-          <div className="text-5xl font-serif-jp mb-2">{item.word.kana}</div>
+          <button
+            type="button"
+            onClick={() => playJapaneseText(item.word.kana)}
+            title="Ouvir pronúncia"
+            className="group inline-flex items-center gap-2 mb-2 focus:outline-none"
+          >
+            <span className="text-5xl font-serif-jp">{item.word.kana}</span>
+            <Volume2 className="w-4 h-4 text-[#e5484d] opacity-75 group-hover:opacity-100 transition-opacity" />
+          </button>
           <Parts word={item.word} characters={characters} size="sm" />
         </div>
       )}
 
       <div className="bg-[#151619] border border-[#292B30] rounded-3xl p-6 text-center shadow-lg mb-4">
         <p className="text-xs text-[#777980] mb-2">{question.promptSubtext}</p>
-        <div className={`${item.kind === 'meaning' ? 'text-7xl font-serif-jp' : 'text-4xl font-semibold'} text-[#E8E8E8] my-2 select-none`}>{question.prompt}</div>
+        {item.kind === 'meaning' ? (
+          <button
+            type="button"
+            onClick={() => playJapaneseText(item.word.kana)}
+            title="Ouvir pronúncia"
+            className="group inline-flex items-center justify-center gap-2.5 my-2 focus:outline-none"
+          >
+            <span className="text-7xl font-serif-jp text-[#E8E8E8] select-none">{question.prompt}</span>
+            <Volume2 className="w-5 h-5 text-[#B83C45] opacity-75 group-hover:opacity-100 transition-opacity" />
+          </button>
+        ) : (
+          <div className="text-4xl font-semibold text-[#E8E8E8] my-2 select-none">{question.prompt}</div>
+        )}
       </div>
 
       <div role="status" className="h-6 mb-2 text-center text-sm">

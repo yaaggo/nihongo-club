@@ -1,5 +1,5 @@
 export const SVG_SIZE = 300;
-export const MAX_SVG_BYTES = 24 * 1024;
+export const MAX_SVG_BYTES = 96 * 1024;
 export const MAX_STROKES = 40;
 
 const VALID_D = /^[MmLlHhVvCcSsQqTtAaZz0-9eE+\-.,\s]+$/;

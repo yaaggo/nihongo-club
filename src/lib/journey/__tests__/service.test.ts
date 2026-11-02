@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createUser, startExerciseAttempt, finishExerciseAttempt, saveWritingDrawing, getWritingDrawings, deleteWritingDrawings } from '@/lib/db';
 import { CHARACTERS } from '@/lib/content/data';
-import { getCompletedSteps, completeStep } from '../service';
+import { getCompletedSteps, completeStep, isExerciseUnlocked } from '../service';
 
 const MODULE = 'hiragana-vogais';
 
@@ -119,6 +119,30 @@ describe('journey service', () => {
       expect(left.some((d) => d.character_id === vowels[1].id)).toBe(false);
       expect(left).toHaveLength(12);
       expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: false, reason: 'incomplete' });
+    });
+  });
+
+  describe('exercise unlock guard', () => {
+    it('keeps journey exercises locked until the previous steps are done', async () => {
+      const id = await newUser('guarda_ex');
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-mixed')).toBe(false);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-char-to-romaji')).toBe(false);
+      await completeStep(id, MODULE, 'learn');
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-char-to-romaji')).toBe(true);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-mixed')).toBe(false);
+    });
+
+    it('does not show the summit as done for a user who only did it long ago', async () => {
+      const id = await newUser('guarda_legado');
+      await finishExercise(id, 'ex-hiragana-vowels-mixed', 0);
+      const done = await getCompletedSteps(id, MODULE);
+      expect(done.has('summit')).toBe(true);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-mixed')).toBe(false);
+    });
+
+    it('does not guard exercises outside the journey', async () => {
+      const id = await newUser('guarda_livre');
+      expect(await isExerciseUnlocked(id, 'qualquer-outro-exercicio')).toBe(true);
     });
   });
 });

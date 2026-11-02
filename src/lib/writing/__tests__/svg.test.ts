@@ -36,4 +36,10 @@ describe('svg helpers', () => {
       { x: 10, y: 20 }, { x: 30.5, y: 40 }, { x: 50, y: 60 },
     ]);
   });
+
+  it('accepts a realistic drawing of long, slow strokes', () => {
+    const slow = 'M ' + Array.from({ length: 1400 }, (_, i) => `${i % 300}.5 ${i % 200}.5`).join(' ') + ' Z';
+    expect(slow.length).toBeGreaterThan(8000);
+    expect(extractPaths(buildSvg([slow, slow, slow, slow]))).toHaveLength(4);
+  });
 });

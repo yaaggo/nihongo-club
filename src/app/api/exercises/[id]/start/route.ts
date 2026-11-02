@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { EXERCISES } from '@/lib/content/data';
 import { startExerciseAttempt } from '@/lib/db';
+import { isExerciseUnlocked } from '@/lib/journey/service';
 import { generateExerciseQuestions, ClientQuestion } from '@/lib/exercises/generator';
 import { activeExercises } from '@/lib/exercises/active-sessions';
 
@@ -19,6 +20,10 @@ export async function POST(
     const exercise = EXERCISES.find((e) => e.id === exerciseId);
     if (!exercise || !exercise.is_available) {
       return NextResponse.json({ error: 'Exercício não encontrado ou indisponível.' }, { status: 404 });
+    }
+
+    if (!(await isExerciseUnlocked(user.id, exercise.id))) {
+      return NextResponse.json({ error: 'Este nível ainda está bloqueado na jornada.' }, { status: 409 });
     }
 
     // Start DB attempt (server recorded started_at)

@@ -1,6 +1,7 @@
 import { getStoredSteps, storeStep, getUserExerciseBest, getWritingDrawings, WRITING_PHASES } from '@/lib/db';
 import { CHARACTERS } from '@/lib/content/data';
-import { JOURNEY_STEPS, StepKey, canComplete } from './steps';
+import { JOURNEY_STEPS, StepKey, canComplete, computeStepStates } from './steps';
+import { EXERCISES } from '@/lib/content/data';
 
 export async function getCompletedSteps(userId: string, moduleId: string): Promise<Set<StepKey>> {
   const exerciseSteps = JOURNEY_STEPS.filter((s) => s.exerciseId);
@@ -38,4 +39,14 @@ export async function completeStep(userId: string, moduleId: string, step: StepK
 
   await storeStep(userId, moduleId, step);
   return { ok: true };
+}
+
+/** Exercícios da jornada só podem ser jogados quando o nível correspondente está liberado. */
+export async function isExerciseUnlocked(userId: string, exerciseId: string): Promise<boolean> {
+  const step = JOURNEY_STEPS.find((s) => s.exerciseId === exerciseId);
+  const exercise = EXERCISES.find((e) => e.id === exerciseId);
+  if (!step || !exercise) return true;
+
+  const done = await getCompletedSteps(userId, exercise.module_id);
+  return computeStepStates(done)[step.key] !== 'locked';
 }

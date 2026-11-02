@@ -116,7 +116,7 @@ export function JourneyMap({ nodes }: { nodes: JourneyNode[] }) {
       <svg
         viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
         preserveAspectRatio="xMidYMid slice"
-        className="hidden lg:block fixed inset-0 w-full h-full z-[8] pointer-events-none"
+        className="journey-map-svg fixed inset-0 w-full h-full z-[8] pointer-events-none"
         fill="none"
         strokeLinecap="round"
         role="group"
@@ -157,7 +157,7 @@ export function JourneyMap({ nodes }: { nodes: JourneyNode[] }) {
       </svg>
 
       {/* Mobile: lista vertical */}
-      <ol className="lg:hidden space-y-3">
+      <ol className="journey-list space-y-3">
         {nodes.map((node) => {
           const row = (
             <div

@@ -22,7 +22,7 @@ export function computeStepStates(done: ReadonlySet<StepKey>): Record<StepKey, S
   const states = {} as Record<StepKey, StepState>;
   let currentAssigned = false;
   for (const step of JOURNEY_STEPS) {
-    if (done.has(step.key)) {
+    if (done.has(step.key) && !currentAssigned) {
       states[step.key] = 'completed';
     } else if (!currentAssigned) {
       states[step.key] = 'current';

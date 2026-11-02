@@ -35,7 +35,7 @@ export async function PUT(
     }
     const paths = typeof body?.svg === 'string' ? extractPaths(body.svg) : null;
     if (!paths) {
-      return NextResponse.json({ error: 'Desenho inválido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Desenho inválido ou grande demais (máximo de 40 traços). Apague alguns traços e tente de novo.' }, { status: 400 });
     }
 
     await saveWritingDrawing(user.id, moduleItem.id, {

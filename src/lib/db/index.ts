@@ -383,8 +383,19 @@ export async function getUserExerciseBest(
   userId: string,
   exerciseId: string
 ): Promise<ExerciseAttempt | null> {
-  const leaderboard = await getExerciseLeaderboard(exerciseId);
-  const found = leaderboard.find((e) => e.user_id === userId);
+  let found: ExerciseLeaderboardEntry | undefined;
+  if (supabase) {
+    // Consulta direta: o ranking público é limitado a 50 linhas e esconderia quem está abaixo disso.
+    const { data, error } = await supabase
+      .from('view_exercise_leaderboard')
+      .select('*')
+      .eq('exercise_id', exerciseId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (!error && data) found = data as ExerciseLeaderboardEntry;
+  } else {
+    found = (await getExerciseLeaderboard(exerciseId)).find((e) => e.user_id === userId);
+  }
   if (!found) return null;
 
   return {
@@ -590,8 +601,18 @@ export async function getUserChallengeBest(
   userId: string,
   challengeId: string
 ): Promise<StageChallengeAttempt | null> {
-  const leaderboard = await getStageChallengeLeaderboard(challengeId);
-  const found = leaderboard.find((e) => e.user_id === userId);
+  let found: ChallengeLeaderboardEntry | undefined;
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('view_stage_challenge_leaderboard')
+      .select('*')
+      .eq('challenge_id', challengeId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (!error && data) found = data as ChallengeLeaderboardEntry;
+  } else {
+    found = (await getStageChallengeLeaderboard(challengeId)).find((e) => e.user_id === userId);
+  }
   if (!found) return null;
 
   return {

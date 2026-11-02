@@ -5,7 +5,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 ## Estado
 - Etapa 1 Hiragana ativa; só o módulo Vogais (あいうえお) é jogável. "Continuar" abre a jornada `/stage/hiragana/module/hiragana-vogais` (6 níveis até o cume do Fuji: Aprender, Perguntas, Escrita, Romaji, Palavras, Cume = Desafio Misto). Há também o desafio da etapa (elimina no 3º erro). Demais módulos/etapas aparecem bloqueados.
 - Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).
-- Testes: `npm test` (73 verdes). Build: `npm run build`. Dev: `npm run dev`.
+- Testes: `npm test` (80 verdes). Build: `npm run build`. Dev: `npm run dev`.
 
 ## Mapa de código
 - `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
@@ -28,6 +28,12 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 
 ## Performance (por que cada clique era lento)
 Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe com `cache`, `Promise.all`, `loading.tsx` com esqueleto. Se ainda lento na Vercel, alinhe a região da função com a do Supabase (`vercel.json` → `regions`).
+
+## Dívidas conhecidas (revisão final, menores)
+- `stroke_count` é o número de `<path>` enviados e a ordem das fases não é validada no servidor (só afeta o próprio usuário; é treino).
+- Rascunho local perde para o desenho já salvo ao recarregar; `finishStroke` pode perder os últimos pontos; POST de conclusão do Aprender é fire-and-forget; `getWritingDrawings` esconde erro do Supabase; nó bloqueado do mapa sem `role`.
+- `JOURNEY_STEPS` fixa os exercícios das vogais (generalizar por `module_id` ao criar o módulo 2).
+- Jornada: mapa só em telas >= 16:10 (`.journey-map-svg`); senão lista.
 
 ## Próximos passos
 Módulos Linha K em diante (jornada e escrita já são dirigidas por `data.ts`: adicionar caracteres com `stroke_count`, palavras e exercícios). Migrações a rodar no Supabase: `20261103_module_step_progress.sql` e `20261104_writing_drawings.sql` e `20261105_writing_drawings_phase.sql`.

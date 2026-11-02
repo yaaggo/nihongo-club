@@ -51,4 +51,18 @@ describe('journey steps', () => {
     expect(exerciseIdForStep('summit')).toBe('ex-hiragana-vowels-mixed');
     expect(exerciseIdForStep('learn')).toBeUndefined();
   });
+
+  it('does not count a step as completed before the ones that precede it', () => {
+    const states = computeStepStates(new Set<StepKey>(['summit']));
+    expect(states.learn).toBe('current');
+    expect(states.summit).toBe('locked');
+    expect(canComplete(new Set<StepKey>(['summit']), 'summit')).toBe(false);
+  });
+
+  it('keeps later steps locked when an earlier one is missing', () => {
+    const states = computeStepStates(new Set<StepKey>(['learn', 'writing', 'words']));
+    expect(states.questions).toBe('current');
+    expect(states.writing).toBe('locked');
+    expect(states.words).toBe('locked');
+  });
 });

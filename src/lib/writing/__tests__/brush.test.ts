@@ -27,4 +27,9 @@ describe('strokeToPath', () => {
     const pts: Point[] = Array.from({ length: 60 }, (_, i) => ({ x: i * 4, y: 150 + Math.sin(i / 4) * 30 }));
     expect(strokeToPath(pts).length).toBeLessThan(1500);
   });
+
+  it('keeps a slow, dense stroke small', () => {
+    const pts: Point[] = Array.from({ length: 600 }, (_, i) => ({ x: 40 + i * 0.4, y: 150 + Math.sin(i / 40) * 60 + Math.sin(i * 12.9898) * 1.2 }));
+    expect(strokeToPath(pts).length).toBeLessThan(3500);
+  });
 });

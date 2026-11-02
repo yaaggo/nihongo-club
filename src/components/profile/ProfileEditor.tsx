@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { SessionUser } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
+import { compressImageToFitLimit } from '@/lib/storage/client-compress';
 import { Camera, Check, AlertCircle, Loader2 } from 'lucide-react';
 
 interface ProfileEditorProps {
@@ -22,7 +23,9 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
   const [nameError, setNameError] = useState<string | null>(null);
 
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<string>('');
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarSuccess, setAvatarSuccess] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -66,24 +69,31 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
     if (!file) return;
 
     setAvatarError(null);
+    setAvatarSuccess(false);
 
-    // Validate size (2MB)
-    if (file.size > 2 * 1024 * 1024) {
-      setAvatarError('A imagem não pode ultrapassar 2MB.');
-      return;
-    }
-
-    // Validate format
+    // Valida formato aceito
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
       setAvatarError('Formato inválido. Aceitamos apenas PNG, JPG e WebP.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
     setUploadingAvatar(true);
-    const formData = new FormData();
-    formData.append('file', file);
 
     try {
+      // Se a imagem for maior que 2MB ou alta resolução, comprime automaticamente no navegador
+      if (file.size > 1.8 * 1024 * 1024) {
+        setUploadStatus('Comprimindo imagem para caber no limite...');
+      } else {
+        setUploadStatus('Otimizando imagem...');
+      }
+
+      const processedFile = await compressImageToFitLimit(file, 2 * 1024 * 1024);
+
+      setUploadStatus('Enviando foto...');
+      const formData = new FormData();
+      formData.append('file', processedFile);
+
       const res = await fetch('/api/profile/avatar', {
         method: 'POST',
         body: formData,
@@ -93,15 +103,22 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
       if (!res.ok) {
         setAvatarError(data.error || 'Erro no envio da imagem.');
         setUploadingAvatar(false);
+        setUploadStatus('');
         return;
       }
 
       setAvatarUrl(data.avatarUrl);
       setUploadingAvatar(false);
+      setUploadStatus('');
+      setAvatarSuccess(true);
       router.refresh();
-    } catch {
-      setAvatarError('Erro ao enviar imagem para o servidor.');
+      setTimeout(() => setAvatarSuccess(false), 3000);
+    } catch (err: any) {
+      setAvatarError(err?.message || 'Erro ao processar e enviar imagem.');
       setUploadingAvatar(false);
+      setUploadStatus('');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }
 
@@ -112,6 +129,7 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
         <div className="relative group">
           <Avatar src={avatarUrl} name={displayName} size="xl" />
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploadingAvatar}
             title="Alterar foto de perfil"
@@ -138,6 +156,20 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
           <p className="text-[11px] text-[#9297A1]/70 mt-2">
             Membro desde {createdAtText}
           </p>
+
+          {uploadingAvatar && uploadStatus && (
+            <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#A78BFA]/10 border border-[#A78BFA]/20 text-xs text-[#A78BFA]">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              {uploadStatus}
+            </div>
+          )}
+
+          {avatarSuccess && (
+            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10B981]/10 border border-[#10B981]/20 text-xs text-[#10B981]">
+              <Check className="w-3.5 h-3.5" />
+              Foto de perfil atualizada com sucesso!
+            </div>
+          )}
 
           {avatarError && (
             <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/20 text-xs text-[#EF4444]">

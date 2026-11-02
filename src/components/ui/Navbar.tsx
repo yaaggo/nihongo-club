@@ -55,25 +55,25 @@ export function Navbar({ user }: NavbarProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#101114]/40 backdrop-blur-md border-b border-[#292B30]/30">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-[68px] flex items-center justify-between">
+    <header className="sticky top-0 z-40 w-full bg-[#101114]/50 backdrop-blur-md border-b border-[#292B30]/35">
+      <div className="w-full max-w-[1600px] mx-auto px-6 sm:px-12 lg:px-16 xl:px-24 h-[88px] sm:h-[90px] flex items-center justify-between">
         {/* Lado Esquerdo: Logo oficial e Nome da Marca */}
-        <Link href="/dashboard" className="flex items-center gap-2.5 group">
+        <Link href="/dashboard" className="flex items-center gap-3 group">
           <Image
             src="/images/logo-sun.png"
             alt="日"
-            width={34}
-            height={28}
-            className="h-7 w-auto object-contain select-none transition-transform group-hover:scale-105"
+            width={40}
+            height={34}
+            className="h-8 sm:h-9 w-auto object-contain select-none transition-transform group-hover:scale-105"
             priority
           />
-          <span className="font-normal tracking-tight text-[#E8E8E8] text-base">
+          <span className="font-normal tracking-tight text-[#E8E8E8] text-[17px] sm:text-[19px]">
             Nihongo <span className="text-[#B83C45]">Club</span>
           </span>
         </Link>
 
         {/* Centro: Navegação com 4 Itens (Início, Aprender, Rankings, Perfil) */}
-        <nav className="flex items-center gap-5 sm:gap-8">
+        <nav className="flex items-center gap-6 sm:gap-10 h-full">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -85,14 +85,14 @@ export function Navbar({ user }: NavbarProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex items-center gap-2 py-5 text-[13px] font-normal transition-colors ${
+                className={`relative flex items-center gap-2.5 h-full text-[14px] sm:text-[15px] font-normal transition-colors ${
                   isActive
                     ? 'text-[#B83C45] font-medium'
                     : 'text-[#92949B] hover:text-[#E8E8E8]'
                 }`}
               >
                 <Icon
-                  className={`w-[18px] h-[18px] ${
+                  className={`w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] ${
                     isActive ? 'text-[#B83C45]' : 'text-[#92949B]'
                   }`}
                   strokeWidth={isActive ? 2 : 1.75}
@@ -101,7 +101,7 @@ export function Navbar({ user }: NavbarProps) {
 
                 {/* Indicador inferior vermelho da página ativa */}
                 {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#B83C45] rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#B83C45] rounded-full" />
                 )}
               </Link>
             );
@@ -118,11 +118,11 @@ export function Navbar({ user }: NavbarProps) {
             <Avatar
               src={user.avatar_url}
               name={user.display_name}
-              size="sm"
-              className="w-8 h-8 ring-1 ring-[#292B30]"
+              size="md"
+              className="w-9 h-9 sm:w-10 sm:h-10 ring-1 ring-[#292B30]"
             />
             <ChevronDown
-              className={`w-3.5 h-3.5 text-[#92949B] transition-transform duration-200 ${
+              className={`w-4 h-4 text-[#92949B] transition-transform duration-200 ${
                 dropdownOpen ? 'rotate-180 text-[#E8E8E8]' : ''
               }`}
             />

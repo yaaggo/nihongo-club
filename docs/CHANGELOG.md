@@ -2,6 +2,20 @@
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 
+## [1.3.1] - 2026-11-02
+### Ajustes de Escala e Fidelidade Visual da Home (Dashboard)
+- **Alinhamento e Escala da Home**:
+  - Container do conteúdo reposicionado a ~13% da viewport (`max-w-[1600px]`, `px-6 sm:px-12 lg:px-16 xl:px-24`), eliminando o espaçamento comprimido anterior e alinhando verticalmente o logotipo do cabeçalho com o conteúdo.
+  - Seção de boas-vindas com escala tipográfica expandida (`text-4xl sm:text-[52px] lg:text-[56px]`), com o nome do usuário em destaque carmesim (`#B83C45`).
+  - Atualização do subtítulo motivacional para `"Continue sua jornada no japonês e seja o melhor do papo da madrugada."`.
+  - Ampliação do card principal de aprendizagem para largura total de ~730px e altura proporcional, com ícone `BookOpen` maior, barra de progresso mais ampla e botão `Continuar` expandido (`w-full sm:w-[178px] h-[52px] sm:h-[58px]`).
+  - Ampliação dos 3 cards inferiores de estatísticas para preencher harmonicamente os mesmos 730px, com fontes numéricas ampliadas e remoção de truncamento em "Sem classificação" para evitar corte de texto.
+- **Cabeçalho Mais Espaçoso**:
+  - Altura do cabeçalho aumentada para ~90px (`h-[88px] sm:h-[90px]`).
+  - Logotipo `日.` e tipografia da marca aumentados.
+  - Navegação central com espaçamento generoso (`gap-6 sm:gap-10`) e indicador inferior alinhado à borda inferior da barra.
+  - Avatar do usuário aumentado para `w-9 h-9 sm:w-10 sm:h-10`.
+
 ## [1.3.0] - 2026-11-02
 ### Implementação Fiel da Tela Inicial (Dashboard)
 - **Tela Inicial (Dashboard) Baseada na Referência Oficial**:

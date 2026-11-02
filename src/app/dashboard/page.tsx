@@ -65,47 +65,47 @@ export default async function DashboardPage() {
       {/* 2. Barra de Navegação Superior */}
       <Navbar user={user} />
 
-      {/* 3. Conteúdo Principal Alinhado à Esquerda */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-14">
-        <div className="max-w-[560px]">
+      {/* 3. Conteúdo Principal Alinhado à Esquerda (~13% da viewport) */}
+      <main className="relative z-10 w-full max-w-[1600px] mx-auto px-6 sm:px-12 lg:px-16 xl:px-24 pt-12 sm:pt-16 lg:pt-20 pb-16">
+        <div className="w-full max-w-[730px]">
           {/* Seção de Boas-Vindas */}
-          <div className="mb-8">
-            <div className="flex items-center gap-2 mb-2 text-[#92949B] text-[13px] font-normal tracking-wide">
+          <div className="mb-10 sm:mb-12">
+            <div className="flex items-center gap-2.5 mb-3 text-[#92949B] text-sm sm:text-[15px] font-normal tracking-wide">
               <span>おかえりなさい</span>
-              <span className="inline-block w-8 h-[1px] bg-[#92949B]/60" />
+              <span className="inline-block w-10 h-[1px] bg-[#92949B]/60" />
             </div>
 
-            <h1 className="text-3xl sm:text-[40px] font-bold text-[#E8E8E8] leading-tight tracking-tight">
+            <h1 className="text-4xl sm:text-[52px] lg:text-[56px] font-bold text-[#E8E8E8] leading-[1.08] tracking-tight">
               Bem-vindo de volta,
               <span className="block text-[#B83C45]">{displayName}!</span>
             </h1>
 
-            <p className="text-sm font-normal text-[#92949B] mt-3">
-              Continue sua jornada no japonês e supere seus amigos.
+            <p className="text-[15px] sm:text-[16px] font-normal text-[#92949B] mt-4">
+              Continue sua jornada no japonês e seja o melhor do papo da madrugada.
             </p>
           </div>
 
           {/* Card de Continuidade da Aprendizagem */}
-          <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 mb-3.5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-[16px] bg-[#B83C45]/15 border border-[#B83C45]/30 flex items-center justify-center shrink-0">
-                <BookOpen className="w-5 h-5 text-[#B83C45]" strokeWidth={1.8} />
+          <div className="w-full max-w-[730px] bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[24px] p-6 sm:p-7 mb-4 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-[20px] bg-[#B83C45]/15 border border-[#B83C45]/30 flex items-center justify-center shrink-0">
+                <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#B83C45]" strokeWidth={1.8} />
               </div>
               <div>
-                <span className="text-[11px] font-normal text-[#92949B] block">
+                <span className="text-[12px] sm:text-[13px] font-normal text-[#92949B] block">
                   Continuar aprendendo
                 </span>
-                <h3 className="text-[15px] font-semibold text-[#E8E8E8] tracking-tight mt-0.5">
+                <h3 className="text-base sm:text-[18px] font-semibold text-[#E8E8E8] tracking-tight mt-0.5">
                   Hiragana — Vogais
                 </h3>
-                <div className="flex items-center gap-3 mt-2.5">
-                  <div className="w-36 sm:w-44 h-1.5 bg-[#292B30] rounded-full overflow-hidden">
+                <div className="flex items-center gap-4 mt-3">
+                  <div className="w-44 sm:w-60 h-2 bg-[#292B30] rounded-full overflow-hidden">
                     <div
                       className="h-full bg-[#B83C45] rounded-full transition-all duration-300"
                       style={{ width: `${progressPercent}%` }}
                     />
                   </div>
-                  <span className="text-[11px] font-mono text-[#92949B]">
+                  <span className="text-xs sm:text-[13px] font-mono text-[#92949B]">
                     {learnedCount} / 5
                   </span>
                 </div>
@@ -114,58 +114,64 @@ export default async function DashboardPage() {
 
             <Link
               href="/stage/hiragana/learn/hiragana-vogais"
-              className="h-[42px] px-5 rounded-[14px] bg-[#B83C45] hover:bg-[#C94A52] active:bg-[#9E323A] text-white text-[14px] font-medium transition-colors flex items-center justify-center gap-2 shrink-0 shadow-sm"
+              className="w-full sm:w-[178px] h-[52px] sm:h-[58px] rounded-[18px] bg-[#B83C45] hover:bg-[#C94A52] active:bg-[#9E323A] text-white text-[15px] sm:text-[16px] font-semibold transition-colors flex items-center justify-center gap-2.5 shrink-0 shadow-md"
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
+              <Play className="w-4 h-4 fill-current" />
               <span>Continuar</span>
             </Link>
           </div>
 
           {/* Cards de Estatísticas em Grade Horizontal */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="w-full max-w-[730px] grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
             {/* Card 1: Melhor tempo */}
-            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[18px] p-4 flex items-center gap-3.5 shadow-md">
-              <Timer className="w-6 h-6 text-[#92949B] shrink-0" strokeWidth={1.5} />
+            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-md min-h-[114px] sm:min-h-[122px]">
+              <Timer className="w-7 h-7 sm:w-8 sm:h-8 text-[#92949B] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
-                <span className="text-[12px] text-[#92949B] font-medium leading-tight block">
+                <span className="text-[13px] sm:text-[14px] text-[#92949B] font-medium leading-tight block">
                   Melhor tempo
                 </span>
-                <span className="text-[10px] text-[#777980] leading-tight block mt-0.5">
+                <span className="text-[11px] sm:text-[12px] text-[#777980] leading-tight block mt-0.5">
                   (exercícios)
                 </span>
-                <span className="text-[17px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2">
+                <span className="text-[20px] sm:text-[22px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2.5">
                   {bestSpeedrunMs ? formatTime(bestSpeedrunMs) : '--'}
                 </span>
               </div>
             </div>
 
             {/* Card 2: Melhor resultado */}
-            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[18px] p-4 flex items-center gap-3.5 shadow-md">
-              <ChartNoAxesColumnIncreasing className="w-6 h-6 text-[#92949B] shrink-0" strokeWidth={1.5} />
+            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-md min-h-[114px] sm:min-h-[122px]">
+              <ChartNoAxesColumnIncreasing className="w-7 h-7 sm:w-8 sm:h-8 text-[#92949B] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
-                <span className="text-[12px] text-[#92949B] font-medium leading-tight block">
+                <span className="text-[13px] sm:text-[14px] text-[#92949B] font-medium leading-tight block">
                   Melhor resultado
                 </span>
-                <span className="text-[10px] text-[#777980] leading-tight block mt-0.5">
+                <span className="text-[11px] sm:text-[12px] text-[#777980] leading-tight block mt-0.5">
                   (desafio geral)
                 </span>
-                <span className="text-[17px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2">
+                <span className="text-[20px] sm:text-[22px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2.5">
                   {challengeBest ? `${challengeBest.correct_answers} acertos` : '--'}
                 </span>
               </div>
             </div>
 
             {/* Card 3: Sua posição */}
-            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[18px] p-4 flex items-center gap-3.5 shadow-md">
-              <Trophy className="w-6 h-6 text-[#92949B] shrink-0" strokeWidth={1.5} />
+            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 flex items-center gap-4 shadow-md min-h-[114px] sm:min-h-[122px]">
+              <Trophy className="w-7 h-7 sm:w-8 sm:h-8 text-[#92949B] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
-                <span className="text-[12px] text-[#92949B] font-medium leading-tight block">
+                <span className="text-[13px] sm:text-[14px] text-[#92949B] font-medium leading-tight block">
                   Sua posição
                 </span>
-                <span className="text-[10px] text-[#777980] leading-tight block mt-0.5">
+                <span className="text-[11px] sm:text-[12px] text-[#777980] leading-tight block mt-0.5">
                   (no geral)
                 </span>
-                <span className="text-[17px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2 truncate">
+                <span
+                  className={`leading-tight block mt-2.5 text-[#E8E8E8] ${
+                    userRank === 'Sem classificação'
+                      ? 'text-[14px] sm:text-[15px] font-medium tracking-tight'
+                      : 'text-[20px] sm:text-[22px] font-bold font-mono'
+                  }`}
+                >
                   {userRank}
                 </span>
               </div>

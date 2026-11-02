@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Noto_Serif_JP, Noto_Sans_JP } from 'next/font/google';
 import './globals.css';
 
 const geistSans = Geist({
@@ -12,9 +12,23 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+const notoSerifJP = Noto_Serif_JP({
+  variable: '--font-noto-serif-jp',
+  subsets: ['latin'],
+  weight: ['400', '600', '700'],
+  preload: false,
+});
+
+const notoSansJP = Noto_Sans_JP({
+  variable: '--font-noto-sans-jp',
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  preload: false,
+});
+
 export const metadata: Metadata = {
-  title: 'Nihongo Club — Plataforma de Aprendizado de Japonês',
-  description: 'Aprenda caracteres japoneses com velocidade, precisão e competição amigável.',
+  title: 'Nihongo Club — 日本語クラブ',
+  description: 'Aprenda japonês. Supere seus amigos. Plataforma minimalista com estética japonesa noturna.',
 };
 
 export default function RootLayout({
@@ -25,9 +39,9 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${geistSans.variable} ${geistMono.variable} ${notoSerifJP.variable} ${notoSansJP.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-[#101114] text-[#F1F1F1]">
+      <body className="min-h-full flex flex-col bg-[#0B0C0F] text-[#F1F0ED]">
         {children}
       </body>
     </html>

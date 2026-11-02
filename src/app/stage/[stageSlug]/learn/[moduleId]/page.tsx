@@ -28,7 +28,7 @@ export default async function LearnPage({
   );
 
   return (
-    <div className="min-h-screen bg-[#101114] text-[#F1F1F1]">
+    <div className="min-h-screen bg-[#0B0C0F] text-[#F1F0ED]">
       <Navbar user={user} />
       <main className="py-8">
         <LearnFlashcards

@@ -132,8 +132,8 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
   if (loading) {
     return (
       <div className="max-w-md mx-auto text-center py-20">
-        <div className="w-8 h-8 border-2 border-[#A78BFA] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-xs text-[#9297A1]">Preparando o desafio de sobrevivência...</p>
+        <div className="w-8 h-8 border-2 border-[#B8323C] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-xs text-[#A1A3AA]">Preparando o desafio de sobrevivência...</p>
       </div>
     );
   }
@@ -146,52 +146,52 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
     return (
       <div className="max-w-md mx-auto py-8 px-4 text-center">
         {/* Banner */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#EF4444] text-xs font-medium mb-6">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B8323C]/10 border border-[#B8323C]/30 text-[#D15A61] text-xs font-medium mb-6">
           <XCircle className="w-3.5 h-3.5" />
           3 Erros — Desafio Encerrado
         </div>
 
-        <h2 className="text-2xl font-bold text-[#F1F1F1] mb-1">
+        <h2 className="text-3xl font-serif font-bold text-[#F1F0ED] mb-1">
           {finishedResult.correctCount} {finishedResult.correctCount === 1 ? 'Acerto' : 'Acertos'}
         </h2>
-        <p className="text-xs text-[#9297A1] mb-8">{challengeTitle}</p>
+        <p className="text-xs text-[#A1A3AA] mb-8">{challengeTitle}</p>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-3 mb-8">
-          <div className="bg-[#191B20] border border-[#2B2F38] rounded-xl p-4">
-            <span className="text-[11px] font-medium text-[#9297A1] block mb-1">
+          <div className="bg-[#171A20] border border-[#292D35] rounded-xl p-4">
+            <span className="text-[11px] font-medium text-[#A1A3AA] block mb-1">
               Duração da Tentativa
             </span>
-            <span className="text-xl font-bold text-[#F1F1F1]">
+            <span className="text-xl font-bold text-[#F1F0ED]">
               {formatDuration(finishedResult.duration_ms)}
             </span>
           </div>
 
-          <div className="bg-[#191B20] border border-[#2B2F38] rounded-xl p-4">
-            <span className="text-[11px] font-medium text-[#9297A1] block mb-1">
+          <div className="bg-[#171A20] border border-[#292D35] rounded-xl p-4">
+            <span className="text-[11px] font-medium text-[#A1A3AA] block mb-1">
               Erros Cometidos
             </span>
-            <span className="text-xl font-bold text-[#EF4444]">
+            <span className="text-xl font-bold text-[#D15A61]">
               3 / 3
             </span>
           </div>
         </div>
 
         {/* Rank & Personal Best Info */}
-        <div className="bg-[#101114] border border-[#22252B] rounded-xl p-4 mb-8 text-left space-y-2">
+        <div className="bg-[#111318] border border-[#292D35] rounded-xl p-4 mb-8 text-left space-y-2">
           {finishedResult.rankPosition && (
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#9297A1] flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5 text-[#A78BFA]" /> Posição no Ranking da Etapa:
+              <span className="text-[#A1A3AA] flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5 text-[#B8323C]" /> Posição no Ranking da Etapa:
               </span>
-              <span className="font-semibold text-[#F1F1F1]">#{finishedResult.rankPosition}</span>
+              <span className="font-semibold text-[#F1F0ED]">#{finishedResult.rankPosition}</span>
             </div>
           )}
 
           {finishedResult.personalBest && (
-            <div className="flex items-center justify-between text-xs pt-2 border-t border-[#191B20]">
-              <span className="text-[#9297A1]">Seu recorde anterior:</span>
-              <span className="font-medium text-[#A78BFA]">
+            <div className="flex items-center justify-between text-xs pt-2 border-t border-[#292D35]">
+              <span className="text-[#A1A3AA]">Seu recorde anterior:</span>
+              <span className="font-medium text-[#D15A61]">
                 {finishedResult.personalBest.correct_answers} acertos
               </span>
             </div>
@@ -202,7 +202,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             onClick={startChallenge}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#A78BFA] hover:bg-[#906ffa] text-[#101114] text-sm font-semibold transition-colors"
+            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#B8323C] hover:bg-[#D15A61] active:bg-[#81242D] text-[#F1F0ED] text-sm font-semibold transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
             Tentar Novamente
@@ -210,7 +210,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
 
           <Link
             href={`/stage/${stageSlug}`}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#191B20] hover:bg-[#22252B] border border-[#2B2F38] text-sm text-[#F1F1F1] transition-colors"
+            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#171A20] hover:bg-[#1E222A] border border-[#292D35] text-sm text-[#F1F0ED] transition-colors"
           >
             Voltar à Etapa
           </Link>
@@ -228,15 +228,15 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
       <div className="flex items-center justify-between mb-6">
         <Link
           href={`/stage/${stageSlug}`}
-          className="inline-flex items-center gap-1.5 text-xs text-[#9297A1] hover:text-[#F1F1F1] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs text-[#A1A3AA] hover:text-[#F1F0ED] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Desistir
         </Link>
 
         {/* Score Counter */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#191B20] border border-[#2B2F38] text-xs font-semibold text-[#F1F1F1]">
-          <Flame className="w-3.5 h-3.5 text-[#A78BFA]" />
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#171A20] border border-[#292D35] text-xs font-semibold text-[#F1F0ED]">
+          <Flame className="w-3.5 h-3.5 text-[#B8323C]" />
           <span>{correctCount} acertos</span>
         </div>
 
@@ -249,8 +249,8 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
                 key={strikeIndex}
                 className={`w-7 h-7 rounded-lg flex items-center justify-center border transition-all ${
                   isLost
-                    ? 'bg-[#191B20] border-[#2B2F38] text-[#9297A1]/30'
-                    : 'bg-[#EF4444]/10 border-[#EF4444]/40 text-[#EF4444]'
+                    ? 'bg-[#171A20] border-[#292D35] text-[#666A73]/30'
+                    : 'bg-[#B8323C]/15 border-[#B8323C]/40 text-[#D15A61]'
                 }`}
               >
                 <Heart className={`w-3.5 h-3.5 ${isLost ? 'opacity-20' : 'fill-current'}`} />
@@ -261,9 +261,9 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
       </div>
 
       {/* Question Card */}
-      <div className="bg-[#191B20] border border-[#2B2F38] rounded-2xl p-8 text-center shadow-md mb-6">
-        <p className="text-xs text-[#9297A1] mb-2">{currentQuestion?.promptSubtext}</p>
-        <div className="text-7xl sm:text-8xl font-bold text-[#F1F1F1] my-4 select-none tracking-normal">
+      <div className="bg-[#171A20] border border-[#292D35] rounded-2xl p-8 text-center shadow-md mb-6">
+        <p className="text-xs text-[#A1A3AA] mb-2">{currentQuestion?.promptSubtext}</p>
+        <div className="text-7xl sm:text-8xl font-serif font-bold text-[#F1F0ED] my-4 select-none tracking-normal">
           {currentQuestion?.prompt}
         </div>
       </div>
@@ -272,12 +272,12 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
       <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
         {currentQuestion?.options.map((option, idx) => {
           const isSelected = feedback?.selected === option;
-          let colorStyle = 'bg-[#191B20] hover:bg-[#22252B] border-[#2B2F38] text-[#F1F1F1]';
+          let colorStyle = 'bg-[#171A20] hover:bg-[#1E222A] border-[#292D35] text-[#F1F0ED]';
 
           if (isSelected) {
             colorStyle = feedback.isCorrect
-              ? 'bg-[#10B981] border-[#10B981] text-[#101114]'
-              : 'bg-[#EF4444] border-[#EF4444] text-[#F1F1F1]';
+              ? 'bg-[#6F9B80] border-[#6F9B80] text-[#0B0C0F]'
+              : 'bg-[#B8323C] border-[#B8323C] text-[#F1F0ED]';
           }
 
           return (

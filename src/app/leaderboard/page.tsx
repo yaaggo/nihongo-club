@@ -76,16 +76,16 @@ export default async function LeaderboardPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#101114] text-[#F1F1F1]">
+    <div className="min-h-screen bg-[#0B0C0F] text-[#F1F0ED]">
       <Navbar user={user} />
 
       <main className="max-w-4xl mx-auto px-4 py-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-[#F1F1F1] tracking-tight flex items-center gap-2.5">
-            <Trophy className="w-6 h-6 text-[#A78BFA]" />
+          <h1 className="text-2xl font-serif font-bold text-[#F1F0ED] tracking-tight flex items-center gap-2.5">
+            <Trophy className="w-6 h-6 text-[#B8323C]" />
             Leaderboards Globais
           </h1>
-          <p className="text-xs text-[#9297A1] mt-1">
+          <p className="text-xs text-[#A1A3AA] mt-1">
             Recordes reais registrados entre você e seus amigos. Sem bots, sem dados fictícios.
           </p>
         </div>
@@ -100,11 +100,11 @@ export default async function LeaderboardPage({
                 href={`/leaderboard?challenge=${ch.id}`}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
                   isSelected
-                    ? 'bg-[#A78BFA] text-[#101114] font-semibold'
-                    : 'bg-[#191B20] text-[#9297A1] hover:text-[#F1F1F1] border border-[#2B2F38]'
+                    ? 'bg-[#B8323C] text-[#F1F0ED] font-semibold'
+                    : 'bg-[#171A20] text-[#A1A3AA] hover:text-[#F1F0ED] border border-[#292D35]'
                 }`}
               >
-                <Flame className={`w-3.5 h-3.5 ${isSelected ? 'text-[#101114]' : 'text-[#A78BFA]'}`} />
+                <Flame className={`w-3.5 h-3.5 ${isSelected ? 'text-[#F1F0ED]' : 'text-[#B8323C]'}`} />
                 {ch.title}
               </Link>
             );
@@ -118,11 +118,11 @@ export default async function LeaderboardPage({
                 href={`/leaderboard?exercise=${ex.id}`}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
                   isSelected
-                    ? 'bg-[#A78BFA] text-[#101114] font-semibold'
-                    : 'bg-[#191B20] text-[#9297A1] hover:text-[#F1F1F1] border border-[#2B2F38]'
+                    ? 'bg-[#B8323C] text-[#F1F0ED] font-semibold'
+                    : 'bg-[#171A20] text-[#A1A3AA] hover:text-[#F1F0ED] border border-[#292D35]'
                 }`}
               >
-                <Clock className={`w-3.5 h-3.5 ${isSelected ? 'text-[#101114]' : 'text-[#A78BFA]'}`} />
+                <Clock className={`w-3.5 h-3.5 ${isSelected ? 'text-[#F1F0ED]' : 'text-[#B8323C]'}`} />
                 {ex.title}
               </Link>
             );

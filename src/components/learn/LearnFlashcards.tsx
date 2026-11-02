@@ -40,27 +40,30 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug }: LearnFla
   if (completed) {
     return (
       <div className="max-w-md mx-auto text-center py-12 px-4">
-        <div className="w-16 h-16 rounded-2xl bg-[#191B20] border border-[#2B2F38] text-[#10B981] flex items-center justify-center mx-auto mb-6">
+        <div className="w-16 h-16 rounded-2xl bg-[#171A20] border border-[#292D35] text-[#6F9B80] flex items-center justify-center mx-auto mb-6 shadow-lg">
           <CheckCircle2 className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-semibold text-[#F1F1F1] mb-2">
-          Estudo Concluído!
+        <div className="font-serif text-xs text-[#B8323C] uppercase tracking-widest mb-1">
+          完了 • CONCLUÍDO
+        </div>
+        <h2 className="text-xl font-bold text-[#F1F0ED] mb-2 tracking-tight">
+          Estudo Concluído
         </h2>
-        <p className="text-sm text-[#9297A1] mb-8">
-          Você passou pelas 5 vogais do Hiragana. Agora coloque sua memória à prova nos exercícios cronometrados ou no desafio geral!
+        <p className="text-xs text-[#A1A3AA] mb-8 leading-relaxed">
+          Você passou pelas 5 vogais do Hiragana. Coloque sua memorização à prova nos exercícios de velocidade ou no desafio de sobrevivência.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             onClick={handleReset}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#191B20] hover:bg-[#22252B] border border-[#2B2F38] text-sm text-[#F1F1F1] transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#171A20] hover:bg-[#1E222A] border border-[#292D35] text-xs font-medium text-[#F1F0ED] transition-colors"
           >
-            <RotateCcw className="w-4 h-4 text-[#9297A1]" />
+            <RotateCcw className="w-4 h-4 text-[#A1A3AA]" />
             Rever Caracteres
           </button>
           <Link
             href={`/stage/${stageSlug}`}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#A78BFA] hover:bg-[#906ffa] text-sm font-medium text-[#101114] transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#B8323C] hover:bg-[#D15A61] active:bg-[#81242D] text-xs font-semibold text-[#F1F0ED] transition-all shadow-md"
           >
             Ir para os Exercícios
             <ArrowRight className="w-4 h-4" />
@@ -73,60 +76,65 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug }: LearnFla
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
       {/* Top Bar */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-4">
         <Link
           href={`/stage/${stageSlug}`}
-          className="inline-flex items-center gap-2 text-xs text-[#9297A1] hover:text-[#F1F1F1] transition-colors"
+          className="inline-flex items-center gap-2 text-xs text-[#A1A3AA] hover:text-[#F1F0ED] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Voltar para a etapa
         </Link>
-        <span className="text-xs font-medium text-[#9297A1]">
-          {currentIndex + 1} de {characters.length}
+        <span className="text-xs font-mono text-[#A1A3AA]">
+          {currentIndex + 1} / {characters.length}
         </span>
       </div>
 
-      {/* Progress Bar */}
-      <div className="w-full bg-[#191B20] h-1.5 rounded-full overflow-hidden mb-8 border border-[#2B2F38]">
+      {/* Progress Bar in Crimson */}
+      <div className="w-full bg-[#171A20] h-1 rounded-full overflow-hidden mb-8 border border-[#292D35]/50">
         <div
-          className="bg-[#A78BFA] h-full transition-all duration-300 ease-out"
+          className="bg-[#B8323C] h-full transition-all duration-300 ease-out"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
 
-      {/* Study Card */}
-      <div className="bg-[#191B20] border border-[#2B2F38] rounded-2xl p-8 sm:p-12 text-center shadow-lg transition-all">
-        {/* Japanese Character */}
-        <div className="text-8xl sm:text-9xl font-bold text-[#F1F1F1] my-4 tracking-normal select-none">
+      {/* Study Card with Prominent Japanese Typographic Centerpiece */}
+      <div className="bg-[#171A20] border border-[#292D35] rounded-3xl p-8 sm:p-12 text-center shadow-2xl relative">
+        {/* Subtle Japanese Hanko watermark in top right */}
+        <div className="absolute top-5 right-5 text-[11px] font-serif text-[#666A73]/40 select-none">
+          第{current.order_index}文字
+        </div>
+
+        {/* Japanese Character - Big, clean, serene */}
+        <div className="text-8xl sm:text-9xl font-serif font-bold text-[#F1F0ED] my-6 select-none tracking-normal">
           {current.japanese_character}
         </div>
 
         {/* Romaji */}
-        <div className="text-2xl font-semibold text-[#A78BFA] tracking-wide mb-6">
+        <div className="text-2xl font-bold font-mono text-[#B8323C] tracking-widest mb-6">
           {current.romaji}
         </div>
 
         {/* Divider */}
-        <div className="w-12 h-px bg-[#2B2F38] mx-auto mb-6" />
+        <div className="w-12 h-px bg-[#292D35] mx-auto mb-6" />
 
         {/* Phonetics & Pronunciation Guide */}
-        <div className="space-y-3 text-left bg-[#101114] p-4 rounded-xl border border-[#22252B]">
+        <div className="space-y-3 text-left bg-[#0B0C0F] p-4 rounded-2xl border border-[#292D35]/70">
           <div className="flex items-start gap-2.5">
-            <Volume2 className="w-4 h-4 text-[#A78BFA] shrink-0 mt-0.5" />
+            <Volume2 className="w-4 h-4 text-[#B8323C] shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-medium text-[#F1F1F1]">Pronúncia:</p>
-              <p className="text-xs text-[#9297A1] mt-0.5 leading-relaxed">
+              <p className="text-xs font-semibold text-[#F1F0ED]">Pronúncia Japonesa:</p>
+              <p className="text-xs text-[#A1A3AA] mt-0.5 leading-relaxed">
                 {current.pronunciation}
               </p>
             </div>
           </div>
 
           {current.mnemonic && (
-            <div className="pt-2 border-t border-[#191B20]">
-              <p className="text-[11px] font-medium text-[#9297A1] uppercase tracking-wider mb-0.5">
+            <div className="pt-2 border-t border-[#171A20]">
+              <p className="text-[10px] font-medium text-[#666A73] uppercase tracking-wider mb-0.5">
                 Dica de Memorização:
               </p>
-              <p className="text-xs text-[#F1F1F1]/80 italic">
+              <p className="text-xs text-[#F1F0ED]/80 italic">
                 &ldquo;{current.mnemonic}&rdquo;
               </p>
             </div>
@@ -139,7 +147,7 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug }: LearnFla
         <button
           onClick={handlePrev}
           disabled={currentIndex === 0}
-          className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#191B20] hover:bg-[#22252B] border border-[#2B2F38] text-sm text-[#F1F1F1] font-medium transition-colors disabled:opacity-30 disabled:pointer-events-none"
+          className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#171A20] hover:bg-[#1E222A] border border-[#292D35] text-xs text-[#F1F0ED] font-medium transition-colors disabled:opacity-30 disabled:pointer-events-none"
         >
           <ArrowLeft className="w-4 h-4" />
           Anterior
@@ -147,7 +155,7 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug }: LearnFla
 
         <button
           onClick={handleNext}
-          className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#A78BFA] hover:bg-[#906ffa] text-[#101114] text-sm font-semibold transition-colors"
+          className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#B8323C] hover:bg-[#D15A61] active:bg-[#81242D] text-[#F1F0ED] text-xs font-semibold transition-all shadow-md"
         >
           {currentIndex === characters.length - 1 ? 'Concluir Estudo' : 'Próximo'}
           <ArrowRight className="w-4 h-4" />

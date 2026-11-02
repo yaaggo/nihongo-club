@@ -15,8 +15,11 @@ O **Nihongo Club** é uma plataforma web completa para um pequeno grupo de amigo
 - Autenticação ativa (apenas username + senha) com cookies HTTP-only.
 - Banco de dados Supabase PostgreSQL + Supabase Storage para fotos de perfil, com fallback local robusto para testes.
 - Leaderboards independentes em tempo real.
-- Suíte de 27 testes unitários e de integração verdes.
+- Suíte de 30 testes unitários e de integração verdes (incluindo compressão de imagem e sessão).
 - Build de produção verificado e pronto para deploy na Vercel.
+- Identidade visual refinada: estética noturna japonesa com paleta neutra profunda (`#0B0C0F`, `#171A20`, `#1E222A`, `#292D35`), carmesim pontual (`#B8323C`), e tipografia Noto Serif JP / Noto Sans JP.
+- Regra de Leaderboard Speedrun: Apenas tentativas com **0 erros** qualificam para a tabela de líderes.
+- Imagens de perfil comprimidas automaticamente no client-side para ficarem abaixo de 2MB antes de subir ao Supabase Storage.
 
 ## 3. Arquitetura de Código
 - `src/lib/content/data.ts`: Onde estão declarados os dados das etapas, módulos, caracteres, exercícios e desafios. **Adicionar novos caracteres ou módulos NÃO exige alterar páginas ou regras de negócio.**

@@ -123,9 +123,9 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
   }
 
   return (
-    <div className="bg-[#191B20] border border-[#2B2F38] rounded-2xl p-6 sm:p-8">
+    <div className="bg-[#171A20] border border-[#292D35] rounded-2xl p-6 sm:p-8">
       {/* Avatar & Basic Info */}
-      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pb-8 border-b border-[#22252B]">
+      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pb-8 border-b border-[#292D35]">
         <div className="relative group">
           <Avatar src={avatarUrl} name={displayName} size="xl" />
           <button
@@ -133,10 +133,10 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
             onClick={() => fileInputRef.current?.click()}
             disabled={uploadingAvatar}
             title="Alterar foto de perfil"
-            className="absolute bottom-0 right-0 p-2 rounded-full bg-[#101114] border border-[#2B2F38] text-[#F1F1F1] hover:text-[#A78BFA] hover:border-[#A78BFA] transition-colors shadow-md disabled:opacity-50"
+            className="absolute bottom-0 right-0 p-2 rounded-full bg-[#0B0C0F] border border-[#292D35] text-[#F1F0ED] hover:text-[#B8323C] hover:border-[#B8323C] transition-colors shadow-md disabled:opacity-50"
           >
             {uploadingAvatar ? (
-              <Loader2 className="w-4 h-4 animate-spin text-[#A78BFA]" />
+              <Loader2 className="w-4 h-4 animate-spin text-[#B8323C]" />
             ) : (
               <Camera className="w-4 h-4" />
             )}
@@ -151,28 +151,28 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
         </div>
 
         <div className="text-center sm:text-left flex-1">
-          <h2 className="text-lg font-bold text-[#F1F1F1]">{displayName}</h2>
-          <p className="text-xs text-[#9297A1] mt-0.5">@{user.username}</p>
-          <p className="text-[11px] text-[#9297A1]/70 mt-2">
+          <h2 className="text-lg font-bold text-[#F1F0ED]">{displayName}</h2>
+          <p className="text-xs text-[#A1A3AA] mt-0.5">@{user.username}</p>
+          <p className="text-[11px] text-[#666A73] mt-2">
             Membro desde {createdAtText}
           </p>
 
           {uploadingAvatar && uploadStatus && (
-            <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#A78BFA]/10 border border-[#A78BFA]/20 text-xs text-[#A78BFA]">
+            <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#B8323C]/10 border border-[#B8323C]/30 text-xs text-[#D15A61]">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               {uploadStatus}
             </div>
           )}
 
           {avatarSuccess && (
-            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10B981]/10 border border-[#10B981]/20 text-xs text-[#10B981]">
+            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#6F9B80]/15 border border-[#6F9B80]/30 text-xs text-[#6F9B80]">
               <Check className="w-3.5 h-3.5" />
               Foto de perfil atualizada com sucesso!
             </div>
           )}
 
           {avatarError && (
-            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/20 text-xs text-[#EF4444]">
+            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#B8323C]/15 border border-[#B8323C]/30 text-xs text-[#D15A61]">
               <AlertCircle className="w-3.5 h-3.5" />
               {avatarError}
             </div>
@@ -183,7 +183,7 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
       {/* Edit Form */}
       <form onSubmit={handleSaveName} className="pt-6 space-y-4 max-w-md">
         <div>
-          <label className="block text-xs font-medium text-[#9297A1] mb-1.5">
+          <label className="block text-xs font-medium text-[#A1A3AA] mb-1.5">
             Nome de exibição
           </label>
           <input
@@ -191,33 +191,33 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             required
-            className="w-full px-3 py-2 text-sm bg-[#101114] border border-[#2B2F38] rounded-lg text-[#F1F1F1] focus:outline-none focus:border-[#A78BFA] transition-colors"
+            className="w-full px-3 py-2 text-sm bg-[#0B0C0F] border border-[#292D35] rounded-lg text-[#F1F0ED] focus:outline-none focus:border-[#B8323C] transition-colors"
           />
-          <span className="text-[10px] text-[#9297A1]/70 mt-1 block">
+          <span className="text-[10px] text-[#666A73] mt-1 block">
             Esse é o nome visível nas leaderboards e rankings para seus amigos.
           </span>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#9297A1] mb-1.5">
+          <label className="block text-xs font-medium text-[#A1A3AA] mb-1.5">
             Nome de usuário (imutável)
           </label>
           <input
             type="text"
             value={user.username}
             disabled
-            className="w-full px-3 py-2 text-sm bg-[#101114]/50 border border-[#22252B] rounded-lg text-[#9297A1] cursor-not-allowed"
+            className="w-full px-3 py-2 text-sm bg-[#0B0C0F]/60 border border-[#292D35]/50 rounded-lg text-[#666A73] cursor-not-allowed"
           />
         </div>
 
         {nameError && (
-          <div className="p-3 text-xs rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#EF4444]">
+          <div className="p-3 text-xs rounded-lg bg-[#B8323C]/15 border border-[#B8323C]/30 text-[#D15A61]">
             {nameError}
           </div>
         )}
 
         {nameSuccess && (
-          <div className="p-3 text-xs rounded-lg bg-[#10B981]/10 border border-[#10B981]/20 text-[#10B981] flex items-center gap-1.5">
+          <div className="p-3 text-xs rounded-lg bg-[#6F9B80]/15 border border-[#6F9B80]/30 text-[#6F9B80] flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5" />
             Nome alterado com sucesso!
           </div>
@@ -226,7 +226,7 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
         <button
           type="submit"
           disabled={nameSaving}
-          className="inline-flex items-center gap-2 py-2 px-4 rounded-lg bg-[#A78BFA] hover:bg-[#906ffa] text-[#101114] text-xs font-semibold transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 py-2 px-4 rounded-lg bg-[#B8323C] hover:bg-[#D15A61] active:bg-[#81242D] text-[#F1F0ED] text-xs font-semibold transition-colors disabled:opacity-50"
         >
           {nameSaving ? 'Salvando...' : 'Salvar Alterações'}
         </button>

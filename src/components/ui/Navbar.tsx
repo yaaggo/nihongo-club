@@ -26,40 +26,50 @@ export function Navbar({ user }: NavbarProps) {
   }
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: BookOpen },
-    { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
-    { href: '/profile', label: 'Perfil', icon: UserIcon },
+    { href: '/dashboard', label: 'Início', sublabel: 'ホーム', icon: BookOpen },
+    { href: '/leaderboard', label: 'Rankings', sublabel: '順位', icon: Trophy },
+    { href: '/profile', label: 'Perfil', sublabel: '個人', icon: UserIcon },
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#101114]/90 backdrop-blur-md border-b border-[#22252B]">
+    <header className="sticky top-0 z-40 w-full bg-[#0B0C0F]/95 backdrop-blur-md border-b border-[#292D35]">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        {/* Brand */}
+        {/* Brand with Hanko Motif */}
         <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="w-8 h-8 rounded-lg bg-[#191B20] border border-[#2B2F38] flex items-center justify-center text-[#A78BFA] font-semibold text-sm transition-colors group-hover:border-[#A78BFA]/50">
-            日
+          <div className="relative w-8 h-8 rounded-lg bg-[#171A20] border border-[#292D35] flex items-center justify-center text-[#F1F0ED] font-serif font-bold text-sm transition-colors group-hover:border-[#B8323C]">
+            <span>日</span>
+            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#B8323C]" />
           </div>
-          <span className="font-medium tracking-tight text-[#F1F1F1] text-base">
-            Nihongo<span className="text-[#A78BFA]">Club</span>
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-semibold tracking-tight text-[#F1F0ED] text-base">
+              Nihongo<span className="text-[#B8323C]">Club</span>
+            </span>
+            <span className="text-[10px] text-[#A1A3AA] font-serif tracking-widest hidden sm:inline opacity-70">
+              日本語
+            </span>
+          </div>
         </Link>
 
         {/* Navigation Links */}
-        <nav className="flex items-center gap-1 md:gap-2">
+        <nav className="flex items-center gap-1 sm:gap-2">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+            const isActive =
+              pathname === item.href ||
+              (item.href !== '/dashboard' && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'text-[#F1F1F1] bg-[#191B20] border border-[#2B2F38]'
-                    : 'text-[#9297A1] hover:text-[#F1F1F1] hover:bg-[#191B20]/60'
+                    ? 'text-[#F1F0ED] bg-[#171A20] border border-[#292D35] shadow-sm'
+                    : 'text-[#A1A3AA] hover:text-[#F1F0ED] hover:bg-[#171A20]/60'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-[#A78BFA]' : 'text-[#9297A1]'}`} />
+                <Icon
+                  className={`w-4 h-4 ${isActive ? 'text-[#B8323C]' : 'text-[#666A73]'}`}
+                />
                 <span className="hidden sm:inline">{item.label}</span>
               </Link>
             );
@@ -70,10 +80,10 @@ export function Navbar({ user }: NavbarProps) {
         <div className="flex items-center gap-3">
           <Link
             href="/profile"
-            className="flex items-center gap-2.5 py-1 px-2 rounded-lg bg-[#191B20]/70 border border-[#2B2F38] hover:border-[#A78BFA]/40 transition-colors"
+            className="flex items-center gap-2.5 py-1 px-2.5 rounded-xl bg-[#171A20] border border-[#292D35] hover:border-[#B8323C]/50 transition-colors"
           >
             <Avatar src={user.avatar_url} name={user.display_name} size="sm" />
-            <span className="text-xs font-medium text-[#F1F1F1] hidden md:inline max-w-[120px] truncate">
+            <span className="text-xs font-medium text-[#F1F0ED] hidden md:inline max-w-[120px] truncate">
               {user.display_name}
             </span>
           </Link>
@@ -81,7 +91,7 @@ export function Navbar({ user }: NavbarProps) {
           <button
             onClick={handleLogout}
             title="Sair da conta"
-            className="p-1.5 rounded-lg text-[#9297A1] hover:text-[#EF4444] hover:bg-[#191B20] border border-transparent hover:border-[#2B2F38] transition-colors"
+            className="p-2 rounded-xl text-[#A1A3AA] hover:text-[#B8323C] hover:bg-[#171A20] border border-transparent hover:border-[#292D35] transition-colors"
           >
             <LogOut className="w-4 h-4" />
           </button>

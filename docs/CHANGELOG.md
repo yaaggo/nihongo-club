@@ -2,6 +2,22 @@
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 
+## [1.1.0] - 2026-11-02
+### Adicionado & Reformulado
+- **Identidade Visual Japonesa Noturna**:
+  - Nova paleta inspirada no cenário noturno japonês: Fundo principal `#0B0C0F`, superfícies `#171A20`, bordas discretas `#292D35` e acento carmesim `#B8323C` (lua de sangue e carimbo Hanko).
+  - Background oficial na autenticação (`public/images/japanese-night-bg.png`): Monte Fuji, Torii em silhueta, lua vermelha e sakura, com overlay atmosférico translúcido preservando os elementos centrais.
+  - Tipografia japonesa com `Noto Serif JP` para títulos e caracteres em destaque, combinada com `Noto Sans JP` e `Geist`.
+  - Marca e carimbo Hanko tradicional (`日`) com a tagline "Aprenda japonês. Supere seus amigos."
+- **Autenticação & UX**:
+  - Botão de alternância para mostrar/ocultar senha (`Eye`/`EyeOff`) em login e cadastro.
+- **Integridade Competitiva**:
+  - Regra de Leaderboard Speedrun: Apenas tentativas sem erros (0 erros / 100% precisão) se qualificam para o ranking. Tentativas com erros registram feedback ao usuário sem poluir a tabela.
+- **Otimização de Mídia**:
+  - Compressão de fotos de perfil no cliente via Canvas API (`compressImageToFitLimit`) com redução de resolução e qualidade progressiva para respeitar rigorosamente o limite de 2MB do Supabase Storage.
+- **Suíte de Testes**:
+  - 30 testes unitários e de integração verdes cobrindo autenticação, sessões, compressão de imagens, geradores de exercício e banco de dados.
+
 ## [1.0.0] - 2026-11-02
 ### Adicionado
 - **Arquitetura Base**: Next.js 16 (App Router), React 19, TypeScript e Tailwind CSS com tema Dark Mode minimalista (`#101114`, `#191B20`, `#22252B`, `#A78BFA`).

@@ -105,3 +105,23 @@ A arquitetura do **Nihongo Club** segue os princípios de separação de respons
 ### 3.3. Autenticação Simples com Username
 - Usuários autenticam-se com `username` e `password`.
 - Para integrações e provedores que exigem sintaxe de e-mail válida internamente, utilizamos o formato determinístico `[username]@nihongo.local`. O e-mail nunca é exposto na interface do usuário nem solicitado durante o cadastro.
+
+### 3.4. Sistema de Design Japonês Noturno
+- **Tokens de Cor**:
+  - Fundo principal: `#0B0C0F`
+  - Fundo secundário: `#111318`
+  - Superfícies: `#171A20`
+  - Superfícies elevadas: `#1E222A`
+  - Bordas discretas: `#292D35`
+  - Texto principal: `#F1F0ED`
+  - Texto secundário: `#A1A3AA`
+  - Texto desabilitado: `#666A73`
+  - Vermelho destaque (lua/carimbo Hanko): `#B8323C` (Hover: `#D15A61`, Active: `#81242D`)
+  - Sucesso: `#6F9B80`
+  - Aviso / Medalha 3: `#C49A5A`
+- **Tipografia**:
+  - `Noto Serif JP`: Utilizada para títulos e destaque dos caracteres japoneses nos cartões de estudo e desafios.
+  - `Geist` / `Noto Sans JP`: Interface geral, formulários, botões e texto auxiliar.
+- **Identidade de Entrada**:
+  - Fundo noturno japonês (`japanese-night-bg.png` em `public/images/`) com overlay gradiente atmosférico nas páginas de Login e Cadastro, preservando a visão de Monte Fuji, Torii e lua vermelha.
+  - Símbolo Hanko vermelho (`日`) com tipografia nítida e tagline "Aprenda japonês. Supere seus amigos."

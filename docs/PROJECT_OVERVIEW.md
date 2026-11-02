@@ -10,7 +10,7 @@ A plataforma combina rigor educacional (respeitando a ordem pedagógica da líng
 - **Competição Baseada em Domínio**:
   - *Exercícios Individuais (Speedrun)*: Menor tempo válido para resolver conjuntos de caracteres sem erros.
   - *Desafio Geral da Etapa (Modo Sobrevivência)*: Acertar o maior número de caracteres possíveis até cometer 3 erros (*3 strikes*).
-- **Design Minimalista & Elegante**: Dark mode refinado por padrão, paleta sóbria (preto/grafite com detalhes sutis em lavanda `#A78BFA`), tipografia nítida, zero poluição visual e animações rápidas.
+- **Design Japonês Noturno & Minimalista**: Atmosfera imersiva inspirada na noite japonesa (céu escuro `#0B0C0F`, névoa, Monte Fuji, Torii em silhueta, pétalas de sakura e lua vermelha carmesim `#B8323C` como destaque sutil e disciplinado). Tipografia editorial com Noto Serif JP para caracteres e títulos, Noto Sans JP e Geist, zero neon/glow extravagante e alta legibilidade.
 - **Arquitetura Extensível & Custo Zero**: Estrutura de dados desacoplada que suporta adição de novos módulos (linhas K, S, T...), etapas (Katakana, Kanji) e exercícios sem alterações estruturais, operando 100% nas camadas gratuitas da Vercel e Supabase.
 
 ## 3. Escopo da Versão 1 (MVP)

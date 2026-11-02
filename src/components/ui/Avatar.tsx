@@ -26,7 +26,7 @@ export function Avatar({ src, name, size = 'md', className = '' }: AvatarProps) 
   if (src) {
     return (
       <div
-        className={`relative inline-block rounded-full overflow-hidden bg-[#22252B] border border-[#2B2F38] ${sizeClasses[size]} ${className}`}
+        className={`relative inline-block rounded-full overflow-hidden bg-[#171A20] border border-[#292D35] ${sizeClasses[size]} ${className}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -40,7 +40,7 @@ export function Avatar({ src, name, size = 'md', className = '' }: AvatarProps) 
 
   return (
     <div
-      className={`inline-flex items-center justify-center rounded-full bg-[#1F2228] border border-[#2B2F38] text-[#F1F1F1] font-medium select-none ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full bg-[#171A20] border border-[#292D35] text-[#F1F0ED] font-medium select-none ${sizeClasses[size]} ${className}`}
     >
       {initials}
     </div>

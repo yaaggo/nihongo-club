@@ -1,0 +1,60 @@
+import { NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth/get-user';
+import { EXERCISES } from '@/lib/content/data';
+import { startExerciseAttempt } from '@/lib/db';
+import { generateExerciseQuestions, ClientQuestion } from '@/lib/exercises/generator';
+import { activeExercises } from '@/lib/exercises/active-sessions';
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
+    }
+
+    const { id: exerciseId } = await params;
+    const exercise = EXERCISES.find((e) => e.id === exerciseId);
+    if (!exercise || !exercise.is_available) {
+      return NextResponse.json({ error: 'Exercício não encontrado ou indisponível.' }, { status: 404 });
+    }
+
+    // Start DB attempt (server recorded started_at)
+    const attempt = await startExerciseAttempt(user.id, exercise.id);
+
+    // Generate questions with server-side secrets
+    const questions = generateExerciseQuestions(exercise.exercise_type, exercise.question_count);
+
+    // Save in active server session store
+    activeExercises.set(attempt.id, {
+      attemptId: attempt.id,
+      userId: user.id,
+      exerciseId: exercise.id,
+      startedAt: Date.now(),
+      questions,
+    });
+
+    // Strip answers before sending to client
+    const clientQuestions: ClientQuestion[] = questions.map((q) => ({
+      id: q.id,
+      prompt: q.prompt,
+      promptSubtext: q.promptSubtext,
+      type: q.type,
+      options: q.options,
+    }));
+
+    return NextResponse.json({
+      success: true,
+      attemptId: attempt.id,
+      exerciseTitle: exercise.title,
+      exerciseType: exercise.exercise_type,
+      questions: clientQuestions,
+      startedAt: attempt.started_at,
+    });
+  } catch (error: any) {
+    console.error('Start exercise error:', error);
+    return NextResponse.json({ error: 'Erro ao iniciar o exercício.' }, { status: 500 });
+  }
+}

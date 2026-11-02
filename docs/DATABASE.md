@@ -1,0 +1,217 @@
+# DATABASE — Nihongo Club
+
+## 1. Visão Geral
+O banco de dados do **Nihongo Club** utiliza PostgreSQL hospedado no Supabase. O modelo foi desenhado para normalização, integridade referencial estrita, performance em consultas analíticas de leaderboard e proteção de dados via Row Level Security (RLS).
+
+## 2. Tabelas e Relacionamentos
+
+### 2.1. `users` (Gerenciado pelo sistema de Auth)
+Tabela de autenticação que guarda as credenciais seguras:
+- `id` (UUID, Primary Key)
+- `username` (VARCHAR(50), Unique, Not Null)
+- `password_hash` (TEXT, Not Null)
+- `internal_email` (VARCHAR(255), Unique, Not Null)
+- `created_at` (TIMESTAMPTZ, Default NOW())
+- `updated_at` (TIMESTAMPTZ, Default NOW())
+
+### 2.2. `profiles`
+Informações de exibição e identidade pública dos amigos:
+- `id` (UUID, Primary Key, Foreign Key -> `users(id)` ON DELETE CASCADE)
+- `username` (VARCHAR(50), Unique, Not Null)
+- `display_name` (VARCHAR(100), Not Null)
+- `avatar_url` (TEXT, Nullable)
+- `created_at` (TIMESTAMPTZ, Default NOW())
+- `updated_at` (TIMESTAMPTZ, Default NOW())
+
+### 2.3. `stages`
+Etapas macro da evolução no idioma japonês (Hiragana, Katakana, Vocabulário, Gramática, Kanji):
+- `id` (VARCHAR(50), Primary Key) — ex: `'hiragana'`
+- `slug` (VARCHAR(50), Unique, Not Null)
+- `title` (VARCHAR(150), Not Null) — ex: `'Etapa 1 — Hiragana'`
+- `description` (TEXT)
+- `order_index` (INTEGER, Not Null)
+- `is_available` (BOOLEAN, Default FALSE)
+
+### 2.4. `modules`
+Módulos de aprendizagem pertencentes a uma etapa:
+- `id` (VARCHAR(50), Primary Key) — ex: `'hiragana-vogais'`
+- `stage_id` (VARCHAR(50), Foreign Key -> `stages(id)` ON DELETE CASCADE)
+- `slug` (VARCHAR(50), Not Null)
+- `title` (VARCHAR(150), Not Null) — ex: `'Módulo 1: Vogais'`
+- `description` (TEXT)
+- `order_index` (INTEGER, Not Null)
+- `is_available` (BOOLEAN, Default FALSE)
+
+### 2.5. `characters`
+Caracteres japoneses e metadados fonéticos:
+- `id` (VARCHAR(50), Primary Key) — ex: `'hiragana-a'`
+- `module_id` (VARCHAR(50), Foreign Key -> `modules(id)` ON DELETE CASCADE)
+- `japanese_character` (VARCHAR(10), Not Null) — ex: `'あ'`
+- `romaji` (VARCHAR(20), Not Null) — ex: `'a'`
+- `pronunciation` (TEXT, Not Null) — ex: `'Som de "a" aberto em português'`
+- `mnemonic` (TEXT, Nullable)
+- `order_index` (INTEGER, Not Null)
+
+### 2.6. `exercises`
+Exercícios individuais cronometrados associados a módulos:
+- `id` (VARCHAR(50), Primary Key) — ex: `'ex-hiragana-vowels-char-to-romaji'`
+- `module_id` (VARCHAR(50), Foreign Key -> `modules(id)` ON DELETE CASCADE)
+- `slug` (VARCHAR(50), Not Null)
+- `title` (VARCHAR(150), Not Null)
+- `description` (TEXT)
+- `exercise_type` (VARCHAR(50), Not Null) — `'char_to_romaji' | 'romaji_to_char' | 'mixed'`
+- `question_count` (INTEGER, Not Null)
+- `order_index` (INTEGER, Not Null)
+- `is_available` (BOOLEAN, Default TRUE)
+
+### 2.7. `exercise_attempts`
+Histórico de tentativas individuais cronometradas:
+- `id` (UUID, Primary Key, Default gen_random_uuid())
+- `user_id` (UUID, Foreign Key -> `profiles(id)` ON DELETE CASCADE)
+- `exercise_id` (VARCHAR(50), Foreign Key -> `exercises(id)` ON DELETE CASCADE)
+- `started_at` (TIMESTAMPTZ, Not Null, Default NOW())
+- `completed_at` (TIMESTAMPTZ, Nullable)
+- `duration_ms` (INTEGER, Nullable) — Tempo oficial calculado pelo servidor
+- `correct_answers` (INTEGER, Default 0)
+- `incorrect_answers` (INTEGER, Default 0)
+- `is_completed` (BOOLEAN, Default FALSE)
+- `status` (VARCHAR(30), Default 'in_progress') — `'in_progress' | 'completed' | 'abandoned'`
+
+*Índices*:
+- `idx_exercise_attempts_user_ex`: `(user_id, exercise_id)`
+- `idx_exercise_attempts_ranking`: `(exercise_id, is_completed, duration_ms ASC, incorrect_answers ASC)`
+
+### 2.8. `stage_challenges`
+Desafios gerais com regra de eliminação por 3 erros:
+- `id` (VARCHAR(50), Primary Key) — ex: `'challenge-hiragana'`
+- `stage_id` (VARCHAR(50), Foreign Key -> `stages(id)` ON DELETE CASCADE)
+- `slug` (VARCHAR(50), Not Null)
+- `title` (VARCHAR(150), Not Null) — ex: `'Desafio Geral — Hiragana'`
+- `description` (TEXT)
+- `max_errors` (INTEGER, Default 3)
+- `is_available` (BOOLEAN, Default TRUE)
+
+### 2.9. `stage_challenge_attempts`
+Histórico de tentativas do desafio de eliminação:
+- `id` (UUID, Primary Key, Default gen_random_uuid())
+- `user_id` (UUID, Foreign Key -> `profiles(id)` ON DELETE CASCADE)
+- `challenge_id` (VARCHAR(50), Foreign Key -> `stage_challenges(id)` ON DELETE CASCADE)
+- `started_at` (TIMESTAMPTZ, Not Null, Default NOW())
+- `completed_at` (TIMESTAMPTZ, Nullable)
+- `duration_ms` (INTEGER, Nullable)
+- `correct_answers` (INTEGER, Default 0)
+- `incorrect_answers` (INTEGER, Default 0)
+- `status` (VARCHAR(30), Default 'in_progress') — `'in_progress' | 'completed'`
+
+*Índices*:
+- `idx_challenge_attempts_user`: `(user_id, challenge_id)`
+- `idx_challenge_attempts_ranking`: `(challenge_id, correct_answers DESC, duration_ms ASC)`
+
+---
+
+## 3. Views de Leaderboard
+
+As classificações nunca são salvas como números estáticos; elas são calculadas em tempo real com base no melhor desempenho de cada jogador.
+
+### 3.1. `view_exercise_leaderboard`
+Calcula o recorde pessoal de cada usuário para cada exercício:
+```sql
+CREATE OR REPLACE VIEW view_exercise_leaderboard AS
+WITH ranked_attempts AS (
+    SELECT
+        ea.exercise_id,
+        ea.user_id,
+        p.username,
+        p.display_name,
+        p.avatar_url,
+        ea.duration_ms,
+        ea.correct_answers,
+        ea.incorrect_answers,
+        ea.completed_at,
+        ROW_NUMBER() OVER (
+            PARTITION BY ea.exercise_id, ea.user_id
+            ORDER BY ea.duration_ms ASC, ea.incorrect_answers ASC, ea.completed_at ASC
+        ) as rn
+    FROM exercise_attempts ea
+    JOIN profiles p ON p.id = ea.user_id
+    WHERE ea.is_completed = true
+)
+SELECT
+    exercise_id,
+    user_id,
+    username,
+    display_name,
+    avatar_url,
+    duration_ms,
+    correct_answers,
+    incorrect_answers,
+    completed_at,
+    DENSE_RANK() OVER (
+        PARTITION BY exercise_id
+        ORDER BY duration_ms ASC, incorrect_answers ASC, completed_at ASC
+    ) as rank_position
+FROM ranked_attempts
+WHERE rn = 1;
+```
+
+### 3.2. `view_stage_challenge_leaderboard`
+Calcula o recorde no desafio geral (mais acertos):
+```sql
+CREATE OR REPLACE VIEW view_stage_challenge_leaderboard AS
+WITH ranked_challenges AS (
+    SELECT
+        sca.challenge_id,
+        sca.user_id,
+        p.username,
+        p.display_name,
+        p.avatar_url,
+        sca.correct_answers,
+        sca.incorrect_answers,
+        sca.duration_ms,
+        sca.completed_at,
+        ROW_NUMBER() OVER (
+            PARTITION BY sca.challenge_id, sca.user_id
+            ORDER BY sca.correct_answers DESC, sca.duration_ms ASC, sca.completed_at ASC
+        ) as rn
+    FROM stage_challenge_attempts sca
+    JOIN profiles p ON p.id = sca.user_id
+    WHERE sca.status = 'completed'
+)
+SELECT
+    challenge_id,
+    user_id,
+    username,
+    display_name,
+    avatar_url,
+    correct_answers,
+    incorrect_answers,
+    duration_ms,
+    completed_at,
+    DENSE_RANK() OVER (
+        PARTITION BY challenge_id
+        ORDER BY correct_answers DESC, duration_ms ASC, completed_at ASC
+    ) as rank_position
+FROM ranked_challenges
+WHERE rn = 1;
+```
+
+---
+
+## 4. Políticas de Segurança (Row-Level Security - RLS)
+
+- `profiles`:
+  - `SELECT`: Público para qualquer usuário autenticado (necessário para ranking e perfis).
+  - `UPDATE`: Apenas o próprio usuário (`auth.uid() = id`).
+- `exercise_attempts` e `stage_challenge_attempts`:
+  - `SELECT`: Permitido para visualização de histórico próprio e lideranças.
+  - `INSERT` / `UPDATE`: Feito através de endpoints autenticados do servidor via role de serviço ou políticas que garantam que `user_id = auth.uid()`.
+
+---
+
+## 5. Storage (Supabase Storage)
+
+- **Bucket**: `avatars` (Público com permissões de upload restritas a usuários autenticados).
+- **Restrições**:
+  - Tamanho máximo: 2MB.
+  - Tipos MIME aceitos: `image/png`, `image/jpeg`, `image/webp`.
+  - Nomenclatura no bucket: `{user_id}/{timestamp}.{ext}`.

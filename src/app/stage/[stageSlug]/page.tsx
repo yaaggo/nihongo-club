@@ -209,8 +209,8 @@ export default async function StagePage({
       <Navbar user={user} />
 
       {/* 3. Layout Desktop Single-Viewport (Sem Scroll na Janela inteira) */}
-      <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-0 flex flex-col overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr_300px] xl:grid-cols-[300px_1fr_316px] gap-6 lg:gap-7 items-stretch flex-1 min-h-0">
+      <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-0 flex flex-col overflow-visible">
+        <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr_300px] xl:grid-cols-[300px_1fr_316px] gap-6 lg:gap-7 items-stretch flex-1 min-h-0 overflow-visible">
 
           {/* ========================================================
               COLUNA ESQUERDA: Sidebar de Etapas
@@ -299,20 +299,33 @@ export default async function StagePage({
           {/* ========================================================
               COLUNA CENTRAL: Cabeçalho da Etapa + Lista Scrollável de Módulos
              ======================================================== */}
-          <section className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <section className="flex-1 min-h-0 flex flex-col justify-between overflow-visible">
             {/* 1. Cabeçalho da Etapa (Hero Header) */}
-            <div className="shrink-0 mb-3">
-              <div className="flex items-center gap-5 mb-3">
-                {/* Emblema Circular da Lua Vermelha e Torii (Sem Borda Preta, Brilho Limpo) */}
-                <div className="w-[96px] h-[96px] sm:w-[114px] sm:h-[114px] rounded-full shrink-0 relative animate-fade shadow-[0_0_45px_rgba(200,40,45,.4)] drop-shadow-[0_0_20px_rgba(200,40,45,0.45)]">
-                  <Image
-                    src="/images/stage-hiragana-emblem.png"
-                    alt="Hiragana"
-                    width={114}
-                    height={114}
-                    className="w-full h-full object-contain select-none"
-                    priority
+            <div className="shrink-0 mb-3 overflow-visible">
+              <div className="flex items-center gap-5 sm:gap-6 mb-3 overflow-visible">
+                {/* Emblema Circular da Lua Vermelha e Torii (Com Brilho Atmosférico Aberto Sem Bordas Cortadas) */}
+                <div className="relative shrink-0 flex items-center justify-center overflow-visible">
+                  {/* Aura Vermelha Difusa Suave (sem limites ou cortes de borda) */}
+                  <div
+                    className="absolute -inset-8 sm:-inset-10 rounded-full pointer-events-none z-0 animate-moon"
+                    style={{
+                      background:
+                        'radial-gradient(circle, rgba(229, 72, 77, 0.45) 0%, rgba(200, 40, 45, 0.2) 40%, rgba(200, 40, 45, 0.05) 60%, transparent 75%)',
+                      filter: 'blur(16px)',
+                    }}
                   />
+
+                  {/* Círculo do Emblema com Glow Suave 360 Graus */}
+                  <div className="w-[96px] h-[96px] sm:w-[114px] sm:h-[114px] rounded-full shrink-0 relative z-10 animate-fade shadow-[0_0_40px_rgba(200,40,45,0.35)] overflow-visible">
+                    <Image
+                      src="/images/stage-hiragana-emblem.png"
+                      alt="Hiragana"
+                      width={114}
+                      height={114}
+                      className="w-full h-full object-contain select-none"
+                      priority
+                    />
+                  </div>
                 </div>
 
                 {/* Bloco de Informações da Etapa */}

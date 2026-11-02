@@ -50,7 +50,10 @@ export default async function LeaderboardPage({
   if (activeTab === 'challenge') {
     const data = await getStageChallengeLeaderboard(activeChallenge.id);
     tableTitle = activeChallenge.title;
-    tableSubtitle = 'Competição de sobrevivência: quem acumula mais acertos antes de 3 erros';
+    const timed = activeChallenge.time_limit_ms != null;
+    tableSubtitle = timed
+      ? `Modo Tempo: quem acerta mais em ${activeChallenge.time_limit_ms! / 1000} segundos sem errar (o primeiro erro encerra a partida)`
+      : `Competição de sobrevivência: quem acumula mais acertos antes de ${activeChallenge.max_errors} erros`;
     tableRows = data.map((entry) => ({
       userId: entry.user_id,
       username: entry.username,
@@ -58,7 +61,7 @@ export default async function LeaderboardPage({
       avatarUrl: entry.avatar_url,
       rankPosition: entry.rank_position,
       primaryValue: `${entry.correct_answers} acertos`,
-      secondaryValue: `${formatTime(entry.duration_ms)} • 3 erros`,
+      secondaryValue: `${formatTime(entry.duration_ms)} • ${activeChallenge.max_errors === 1 ? 'sem erros' : `${activeChallenge.max_errors} erros`}`,
     }));
   } else {
     const data = await getExerciseLeaderboard(activeExercise.id);

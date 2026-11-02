@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Check, Lock } from 'lucide-react';
+import { Check, Lock, Timer } from 'lucide-react';
 import { JourneyStep, StepKey, StepState } from '@/lib/journey/steps';
 
 export interface JourneyNode extends JourneyStep {
@@ -109,7 +109,59 @@ function MapNode({ node, index }: { node: JourneyNode; index: number }) {
   );
 }
 
-export function JourneyMap({ nodes }: { nodes: JourneyNode[] }) {
+export interface BonusNode {
+  href: string;
+  unlocked: boolean;
+}
+
+// Nó extra, ao lado do cume: aparece desde o começo e abre quando o Desafio final é concluído.
+const BONUS_POINT: [number, number] = [1318, 205];
+
+function BonusMapNode({ bonus }: { bonus: BonusNode }) {
+  const [cx, cy] = BONUS_POINT;
+  const r = 30;
+  const stroke = bonus.unlocked ? '#ff8a8e' : '#4a4447';
+  const body = (
+    <g className="animate-up" style={{ animationDelay: '1.2s', cursor: bonus.unlocked ? 'pointer' : 'not-allowed' }}>
+      {bonus.unlocked && (
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#e5484d" strokeWidth="2" className="node-halo" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+      )}
+      <g className="journey-node" style={{ transformBox: 'fill-box', transformOrigin: 'center', filter: bonus.unlocked ? 'drop-shadow(0 0 14px rgba(229,72,77,.65))' : 'none' }}>
+        <circle cx={cx} cy={cy} r={r} fill={bonus.unlocked ? 'url(#nodeCurrent)' : 'url(#nodeLocked)'} stroke={stroke} strokeWidth="2" />
+        <path
+          d="M12 7v5l3 2M9 2h6M12 2v3M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"
+          transform={`translate(${cx - 14} ${cy - 14}) scale(1.1667)`}
+          fill="none"
+          stroke={bonus.unlocked ? '#fff' : '#8e898a'}
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+      <text
+        x={cx}
+        y={cy + r + 24}
+        textAnchor="middle"
+        fontSize="16"
+        fontWeight="600"
+        fill={bonus.unlocked ? '#fff' : '#b9b3b3'}
+        style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.75)', strokeWidth: 4, strokeLinejoin: 'round' }}
+      >
+        Modo Tempo
+      </text>
+    </g>
+  );
+
+  return bonus.unlocked ? (
+    <Link href={bonus.href} aria-label="Modo Tempo">
+      {body}
+    </Link>
+  ) : (
+    <g role="img" aria-label="Modo Tempo (bloqueado)">{body}</g>
+  );
+}
+
+export function JourneyMap({ nodes, bonus }: { nodes: JourneyNode[]; bonus?: BonusNode }) {
   return (
     <>
       {/* Desktop: caminho sobre a imagem de fundo, alinhado ao enquadramento "cover" */}
@@ -153,6 +205,7 @@ export function JourneyMap({ nodes }: { nodes: JourneyNode[] }) {
           {nodes.map((node, i) => (
             <MapNode key={node.key} node={node} index={i} />
           ))}
+          {bonus && <BonusMapNode bonus={bonus} />}
         </g>
       </svg>
 
@@ -178,6 +231,21 @@ export function JourneyMap({ nodes }: { nodes: JourneyNode[] }) {
           );
           return <li key={node.key}>{node.state === 'locked' ? row : <Link href={node.href}>{row}</Link>}</li>;
         })}
+        {bonus && (
+          <li>
+            {(() => {
+              const row = (
+                <div className="flex items-center gap-4 rounded-[14px] px-4 py-3 border backdrop-blur-[10px]" style={{ background: bonus.unlocked ? 'linear-gradient(180deg,rgba(60,22,26,.7),rgba(22,20,22,.85))' : 'rgba(16,15,17,.72)', borderColor: bonus.unlocked ? 'rgba(229,72,77,.4)' : 'rgba(255,255,255,.06)' }}>
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center border shrink-0" style={{ borderColor: bonus.unlocked ? '#ff8a8e' : '#4a4447', color: bonus.unlocked ? '#ff8a8e' : '#8e898a' }}>
+                    {bonus.unlocked ? <Timer className="w-5 h-5" /> : <Lock className="w-4 h-4" />}
+                  </div>
+                  <div className="font-semibold text-white">Modo Tempo</div>
+                </div>
+              );
+              return bonus.unlocked ? <Link href={bonus.href}>{row}</Link> : row;
+            })()}
+          </li>
+        )}
       </ol>
     </>
   );

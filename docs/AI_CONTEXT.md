@@ -5,14 +5,15 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 ## Estado
 - Etapa 1 Hiragana ativa; só o módulo Vogais (あいうえお) é jogável. "Continuar" abre a jornada `/stage/hiragana/module/hiragana-vogais` (6 níveis até o cume do Fuji: Aprender, Perguntas, Escrita, Romaji, Palavras, Cume = Desafio Misto). Há também o desafio da etapa (elimina no 3º erro). Demais módulos/etapas aparecem bloqueados.
 - Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).
-- Testes: `npm test` (83 verdes). Build: `npm run build`. Dev: `npm run dev`.
+- Testes: `npm test` (93 verdes). Build: `npm run build`. Dev: `npm run dev`.
 
 ## Mapa de código
 - `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
 - `src/lib/db/index.ts` — persistência. `getProfileById`, `getExerciseLeaderboard`, `getStageChallengeLeaderboard` e `getCurrentUser` usam `react.cache` (dedupe por renderização). `getAllUserStats` roda em paralelo.
 - `src/lib/journey/steps.ts` (regras puras de desbloqueio) e `service.ts` (`getCompletedSteps`, `completeStep`): níveis com exercício são derivados de tentativas com 0 erros; só Aprender/Escrita gravam em `module_step_progress`. Tela: `src/app/stage/[stageSlug]/module/[moduleId]/page.tsx` + `components/journey/JourneyMap.tsx`.
 - `src/lib/writing/` (pincel `perfect-freehand`, histórico desfazer/refazer, apagador, SVG seguro) e `components/writing/WritingPractice.tsx`: nível Escrita em `/module/[id]/write` com 3 fases por caractere (一 siga o traço, 二 copie, 三 de cabeça), revisão por caractere (Passar / Fazer de novo) e tela final com todos (refazer qualquer vogal); desenhos em `writing_drawings` (chave com `phase`, SVG leve sanitizado) + rascunho no localStorage. O servidor só conclui `writing` com todos os caracteres nas 3 fases (`stroke_count`, em `data.ts`). Não reconhece a forma.
-- `src/lib/exercises/*` — gerador de perguntas e sessões ativas no servidor (cliente não forja gabarito nem tempo).
+- `src/lib/exercises/*` — gerador de perguntas (9 tipos em 3 formatos: `choice` clicar, `typed` escrever, `tiles` montar com hiraganas), `answers.ts` (validação tolerante a acentos/maiúsculas e sinônimos, feita no servidor) e sessões ativas no servidor (cliente não forja gabarito nem tempo). UI: `components/exercises/QuestionAnswer.tsx`, usada por SpeedrunRunner e ChallengeRunner.
+- Modo Tempo (`challenge-vogais-tempo`): 60 s, primeiro erro encerra, relógio no servidor; abre ao concluir o Desafio final (`isChallengeUnlocked`); ranking em Rankings (mesma tabela de tentativas de desafio).
 - `src/app/stage/[stageSlug]/page.tsx` — tela Aprender (grade: Etapas | cabeçalho + módulos | Seu Progresso; progresso alinhado à linha de "Módulos").
 - `src/components/ui/Navbar.tsx` (barra 112px), `Petals.tsx` (pétalas), `PageSkeleton.tsx` (usado pelos `loading.tsx`), `src/components/stage/StageEmblem.tsx` (círculo de etapa, igual para todas).
 - CSS util em `globals.css`: `animate-up/fade/moon/shine/pulse-btn`, `.petal`, `.module-fade-list/.module-fade-item` (fade ao rolar, CSS puro).
@@ -36,4 +37,4 @@ Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe 
 - Jornada: mapa só em telas >= 16:10 (`.journey-map-svg`); senão lista.
 
 ## Próximos passos
-Módulos Linha K em diante (jornada e escrita já são dirigidas por `data.ts`: adicionar caracteres com `stroke_count`, palavras e exercícios). Migrações a rodar no Supabase: `20261103_module_step_progress.sql` e `20261104_writing_drawings.sql` e `20261105_writing_drawings_phase.sql`.
+Módulos Linha K em diante (jornada e escrita já são dirigidas por `data.ts`: adicionar caracteres com `stroke_count`, palavras e exercícios). Migrações a rodar no Supabase: `20261103_module_step_progress.sql` e `20261104_writing_drawings.sql` e `20261105_writing_drawings_phase.sql`; rode também `supabase/seed.sql` (exercício de palavras e Modo Tempo).

@@ -2,16 +2,19 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, Flame, Heart, RotateCcw, Trophy, XCircle, Check, X } from 'lucide-react';
+import { ArrowLeft, Flame, Heart, RotateCcw, Trophy, XCircle, Check, X, Clock } from 'lucide-react';
 
 interface ChallengeRunnerProps {
   challengeId: string;
   stageSlug: string;
   challengeTitle: string;
+  backHref?: string;
 }
 
 interface ChallengeFinishedResult {
+  timedOut?: boolean;
   correctCount: number;
   incorrectCount: number;
   duration_ms: number;
@@ -22,7 +25,8 @@ interface ChallengeFinishedResult {
   rankPosition: number | null;
 }
 
-export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: ChallengeRunnerProps) {
+export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHref }: ChallengeRunnerProps) {
+  const exitHref = backHref ?? `/stage/${stageSlug}`;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,6 +34,11 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
   const [currentQuestion, setCurrentQuestion] = useState<ClientQuestion | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [incorrectCount, setIncorrectCount] = useState(0);
+  const [maxErrors, setMaxErrors] = useState(3);
+  const [timeLimitMs, setTimeLimitMs] = useState<number | null>(null);
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+  const deadlineRef = useRef<number | null>(null);
+  const handleAnswerRef = useRef<(value: string) => void>(() => {});
 
   // Immediate tactile feedback
   const [feedback, setFeedback] = useState<{ selected: string; isCorrect: boolean } | null>(null);
@@ -45,6 +54,8 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
     setFeedback(null);
     setCorrectCount(0);
     setIncorrectCount(0);
+    deadlineRef.current = null;
+    setRemainingMs(null);
     isAnsweringRef.current = false;
 
     try {
@@ -59,6 +70,10 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
       }
 
       setAttemptId(data.attemptId);
+      setMaxErrors(data.maxErrors ?? 3);
+      setTimeLimitMs(data.timeLimitMs ?? null);
+      deadlineRef.current = data.timeLimitMs ? Date.now() + data.timeLimitMs : null;
+      setRemainingMs(data.timeLimitMs ?? null);
       setCurrentQuestion(data.firstQuestion);
       setLoading(false);
     } catch {
@@ -70,6 +85,21 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
   useEffect(() => {
     startChallenge();
   }, [startChallenge]);
+
+  // Modo Tempo: contagem regressiva; no zero avisa o servidor, que confere o relógio dele.
+  useEffect(() => {
+    if (!timeLimitMs || finishedResult || !attemptId) return;
+    const timer = setInterval(() => {
+      const left = (deadlineRef.current ?? 0) - Date.now();
+      setRemainingMs(Math.max(0, left));
+      if (left <= -400) {
+        clearInterval(timer);
+        handleAnswerRef.current('');
+      }
+    }, 100);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeLimitMs, attemptId, finishedResult]);
 
   async function handleAnswer(selectedOption: string) {
     if (isAnsweringRef.current || !attemptId || !currentQuestion) return;
@@ -110,6 +140,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
             duration_ms: data.duration_ms,
             personalBest: data.personalBest,
             rankPosition: data.rankPosition,
+            timedOut: data.timedOut,
           });
         } else {
           setCurrentQuestion(data.nextQuestion);
@@ -121,6 +152,10 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
       isAnsweringRef.current = false;
     }
   }
+
+  useEffect(() => {
+    handleAnswerRef.current = handleAnswer;
+  });
 
   function formatDuration(ms: number) {
     const totalSec = Math.floor(ms / 1000);
@@ -148,7 +183,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
         {/* Banner */}
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B83C45]/10 border border-[#B83C45]/30 text-[#D15A61] text-xs font-medium mb-6">
           <XCircle className="w-3.5 h-3.5" />
-          3 Erros — Desafio Encerrado
+          {finishedResult.timedOut ? 'Tempo esgotado' : maxErrors === 1 ? 'Errou — partida encerrada' : `${maxErrors} Erros — Desafio Encerrado`}
         </div>
 
         <h2 className="text-3xl font-serif font-bold text-[#E8E8E8] mb-1">
@@ -172,7 +207,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
               Erros Cometidos
             </span>
             <span className="text-xl font-bold text-[#D15A61]">
-              3 / 3
+              {finishedResult.incorrectCount} / {maxErrors}
             </span>
           </div>
         </div>
@@ -209,10 +244,10 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
           </button>
 
           <Link
-            href={`/stage/${stageSlug}`}
+            href={exitHref}
             className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#151619] hover:bg-[#1D1F23] border border-[#292B30] text-sm text-[#E8E8E8] transition-colors"
           >
-            Voltar à Etapa
+            Voltar
           </Link>
         </div>
       </div>
@@ -220,14 +255,14 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
   }
 
   // 3 Strikes representation
-  const strikesLeft = Math.max(0, 3 - incorrectCount);
+  const strikesLeft = Math.max(0, maxErrors - incorrectCount);
 
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
       {/* Top Bar: Back & Strikes Display */}
       <div className="flex items-center justify-between mb-6">
         <Link
-          href={`/stage/${stageSlug}`}
+          href={exitHref}
           className="inline-flex items-center gap-1.5 text-xs text-[#777980] hover:text-[#E8E8E8] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -240,9 +275,21 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
           <span>{correctCount} acertos</span>
         </div>
 
+        {remainingMs !== null && (
+          <div
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-mono font-semibold ${
+              remainingMs < 10000 ? 'bg-[#B83C45]/20 border-[#B83C45]/50 text-[#ff8a8e]' : 'bg-[#151619] border-[#292B30] text-[#E8E8E8]'
+            }`}
+            aria-label="Tempo restante"
+          >
+            <Clock className="w-3.5 h-3.5" />
+            {Math.ceil(remainingMs / 1000)}s
+          </div>
+        )}
+
         {/* 3 Lives / Strikes */}
         <div className="flex items-center gap-1">
-          {[1, 2, 3].map((strikeIndex) => {
+          {Array.from({ length: maxErrors }, (_, i) => i + 1).map((strikeIndex) => {
             const isLost = strikeIndex > strikesLeft;
             return (
               <div
@@ -268,30 +315,16 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle }: Chal
         </div>
       </div>
 
-      {/* Options Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-        {currentQuestion?.options.map((option, idx) => {
-          const isSelected = feedback?.selected === option;
-          let colorStyle = 'bg-[#151619] hover:bg-[#1D1F23] border-[#292B30] text-[#E8E8E8]';
-
-          if (isSelected) {
-            colorStyle = feedback.isCorrect
-              ? 'bg-[#6F9B80] border-[#6F9B80] text-[#101114]'
-              : 'bg-[#B83C45] border-[#B83C45] text-[#E8E8E8]';
-          }
-
-          return (
-            <button
-              key={`${option}_${idx}`}
-              onClick={() => handleAnswer(option)}
-              disabled={!!feedback}
-              className={`py-4 px-3 rounded-xl border text-xl font-medium transition-all ${colorStyle}`}
-            >
-              {option}
-            </button>
-          );
-        })}
-      </div>
+      {/* Resposta: clicar, escrever ou montar */}
+      {currentQuestion && (
+        <QuestionAnswer
+          key={currentQuestion.id}
+          question={currentQuestion}
+          onAnswer={handleAnswer}
+          disabled={!!feedback}
+          highlight={feedback ? { value: feedback.selected, isCorrect: feedback.isCorrect } : null}
+        />
+      )}
     </div>
   );
 }

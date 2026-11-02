@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 
 import { STAGES, STAGE_CHALLENGES } from '@/lib/content/data';
 import { Navbar } from '@/components/ui/Navbar';
+import { isChallengeUnlocked } from '@/lib/journey/service';
 import { ChallengeRunner } from '@/components/challenge/ChallengeRunner';
 
 export default async function ChallengePage({
@@ -23,6 +24,11 @@ export default async function ChallengePage({
     notFound();
   }
 
+  const journeyHref = `/stage/${stage.slug}/module/hiragana-vogais`;
+  if (!(await isChallengeUnlocked(user.id, challenge.id))) {
+    redirect(journeyHref);
+  }
+
   return (
     <div className="min-h-screen text-[#E8E8E8]">
       <Navbar user={user} />
@@ -31,6 +37,7 @@ export default async function ChallengePage({
           challengeId={challenge.id}
           stageSlug={stage.slug}
           challengeTitle={challenge.title}
+          backHref={challenge.time_limit_ms ? journeyHref : undefined}
         />
       </main>
     </div>

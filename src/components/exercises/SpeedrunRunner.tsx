@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { useRouter } from 'next/navigation';
 import { ClientQuestion } from '@/lib/exercises/generator';
 import { ArrowLeft, Clock, Zap, RotateCcw, Trophy, Check, X } from 'lucide-react';
@@ -353,26 +354,16 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref 
         </div>
       </div>
 
-      {/* Options Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-        {currentQ?.options.map((option, idx) => {
-          const isSelected = selectedFeedback === option;
-          return (
-            <button
-              key={`${option}_${idx}`}
-              onClick={() => handleSelectOption(option)}
-              disabled={!!selectedFeedback || submitting}
-              className={`py-4 px-3 rounded-2xl border text-xl font-medium transition-all ${
-                isSelected
-                  ? 'bg-[#B83C45] text-white border-[#B83C45] scale-95'
-                  : 'bg-[#151619] hover:bg-[#1D1F23] border-[#292B30] hover:border-[#B83C45]/50 text-[#E8E8E8]'
-              }`}
-            >
-              {option}
-            </button>
-          );
-        })}
-      </div>
+      {/* Resposta: clicar, escrever ou montar */}
+      {currentQ && (
+        <QuestionAnswer
+          key={currentQ.id}
+          question={currentQ}
+          onAnswer={handleSelectOption}
+          disabled={!!selectedFeedback || submitting}
+          highlight={selectedFeedback ? { value: selectedFeedback } : null}
+        />
+      )}
     </div>
   );
 }

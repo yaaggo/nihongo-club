@@ -104,7 +104,10 @@ export default async function ModuleJourneyPage({
           <p className="mt-1.5 text-[14px] text-[#c4bfbd] animate-up">Complete cada etapa em ordem para desbloquear a próxima.</p>
 
           <div className="mt-6">
-            <JourneyMap nodes={nodes} />
+            <JourneyMap
+              nodes={nodes}
+              bonus={{ href: `/stage/${stage.slug}/challenge/challenge-vogais-tempo`, unlocked: states.summit === 'completed' }}
+            />
           </div>
 
           {/* Legenda */}

@@ -1,6 +1,5 @@
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { STAGES } from '@/lib/content/data';
 import {
@@ -8,6 +7,8 @@ import {
   getAllUserStats,
 } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
+import { Petals } from '@/components/ui/Petals';
+import { StageEmblem } from '@/components/stage/StageEmblem';
 import {
   Lock,
   ChevronRight,
@@ -183,8 +184,8 @@ export default async function StagePage({
     <div className="relative min-h-screen lg:h-screen lg:overflow-hidden bg-[#07070a] text-[#f2f0ee] font-sans flex flex-col">
       {/* 1. Imagem de Fundo Japonesa Noturna em Alta Resolução (Original Desktop 2730x1536) */}
       <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 pointer-events-none animate-fade"
-        style={{ backgroundImage: `url('/images/japanese-night-bg.png')` }}
+        className="fixed inset-0 bg-no-repeat z-0 pointer-events-none animate-fade"
+        style={{ backgroundImage: `url('/images/japanese-night-bg.png')`, backgroundSize: '125% auto', backgroundPosition: '75% 97%' }}
       />
 
       {/* Camadas Atmosféricas: Gradientes para legibilidade do texto e contraste */}
@@ -192,7 +193,7 @@ export default async function StagePage({
         className="fixed inset-0 pointer-events-none z-0"
         style={{
           background:
-            'linear-gradient(90deg, rgba(5,5,7,.93) 0%, rgba(5,5,7,.86) 40%, rgba(5,5,7,.55) 72%, rgba(5,5,7,.4) 100%), linear-gradient(180deg, rgba(5,5,7,.55) 0%, rgba(5,5,7,.1) 30%, rgba(5,5,7,.5) 100%)',
+            'linear-gradient(90deg, rgba(5,5,7,.92) 0%, rgba(5,5,7,.7) 22%, rgba(5,5,7,.22) 46%, rgba(5,5,7,.12) 100%), linear-gradient(180deg, rgba(5,5,7,.5) 0%, rgba(5,5,7,.05) 28%, rgba(5,5,7,.5) 100%)',
         }}
       />
 
@@ -205,18 +206,20 @@ export default async function StagePage({
         }}
       />
 
+      <Petals />
+
       {/* 2. Top Navbar com navegação rápida */}
       <Navbar user={user} />
 
       {/* 3. Layout Desktop Single-Viewport (Sem Scroll na Janela inteira) */}
       <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-0 flex flex-col overflow-visible">
-        <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr_300px] xl:grid-cols-[300px_1fr_316px] gap-6 lg:gap-7 items-stretch flex-1 min-h-0 overflow-visible">
+        <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr_300px] xl:grid-cols-[300px_1fr_316px] gap-6 lg:gap-7 items-stretch flex-1 min-h-0 overflow-visible lg:grid-rows-[auto_minmax(0,1fr)]">
 
           {/* ========================================================
               COLUNA ESQUERDA: Sidebar de Etapas
               (Se estende totalmente para baixo se mesclando com o fim da página)
              ======================================================== */}
-          <aside className="w-full h-full rounded-t-[22px] rounded-b-none border border-b-0 border-white/[0.06] bg-gradient-to-b from-[rgba(14,13,15,.82)] via-[rgba(10,9,11,.88)] to-[rgba(5,5,7,.98)] backdrop-blur-[16px] shadow-[0_20px_60px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.05)] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between shrink-0 animate-up">
+          <aside className="lg:col-start-1 lg:row-start-1 lg:row-span-2 w-full h-full rounded-t-[22px] rounded-b-none border border-b-0 border-white/[0.06] bg-gradient-to-b from-[rgba(14,13,15,.6)] via-[rgba(10,9,11,.68)] to-[rgba(5,5,7,.82)] backdrop-blur-[16px] shadow-[0_20px_60px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.05)] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between shrink-0 animate-up">
             {/* Arte sutil no rodapé da sidebar */}
             <div
               className="absolute left-0 right-0 bottom-0 h-[380px] pointer-events-none opacity-60 overflow-hidden"
@@ -299,34 +302,10 @@ export default async function StagePage({
           {/* ========================================================
               COLUNA CENTRAL: Cabeçalho da Etapa + Lista Scrollável de Módulos
              ======================================================== */}
-          <section className="flex-1 min-h-0 flex flex-col justify-between overflow-visible">
             {/* 1. Cabeçalho da Etapa (Hero Header) */}
-            <div className="shrink-0 mb-3 overflow-visible">
+            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 shrink-0 overflow-visible">
               <div className="flex items-center gap-5 sm:gap-6 mb-3 overflow-visible">
-                {/* Emblema Circular da Lua Vermelha e Torii (Com Brilho Atmosférico Aberto Sem Bordas Cortadas) */}
-                <div className="relative shrink-0 flex items-center justify-center overflow-visible">
-                  {/* Aura Vermelha Difusa Suave (sem limites ou cortes de borda) */}
-                  <div
-                    className="absolute -inset-8 sm:-inset-10 rounded-full pointer-events-none z-0 animate-moon"
-                    style={{
-                      background:
-                        'radial-gradient(circle, rgba(229, 72, 77, 0.45) 0%, rgba(200, 40, 45, 0.2) 40%, rgba(200, 40, 45, 0.05) 60%, transparent 75%)',
-                      filter: 'blur(16px)',
-                    }}
-                  />
-
-                  {/* Círculo do Emblema com Glow Suave 360 Graus */}
-                  <div className="w-[96px] h-[96px] sm:w-[114px] sm:h-[114px] rounded-full shrink-0 relative z-10 animate-fade shadow-[0_0_40px_rgba(200,40,45,0.35)] overflow-visible">
-                    <Image
-                      src="/images/stage-hiragana-emblem.png"
-                      alt="Hiragana"
-                      width={114}
-                      height={114}
-                      className="w-full h-full object-contain select-none"
-                      priority
-                    />
-                  </div>
-                </div>
+                <StageEmblem size={114} alt="Hiragana" imageSrc="/images/stage-hiragana-emblem.png" />
 
                 {/* Bloco de Informações da Etapa */}
                 <div className="flex-1 min-w-0">
@@ -359,25 +338,23 @@ export default async function StagePage({
               </div>
             </div>
 
+          <section className="lg:col-start-2 lg:row-start-2 min-h-0 flex flex-col overflow-visible">
             {/* 2. Seção "Módulos" com Sistema de Rolagem Interna */}
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <div className="flex items-center justify-between shrink-0 mb-2">
                 <h2 className="text-xl sm:text-[22px] font-semibold text-white tracking-tight animate-up">
                   Módulos
                 </h2>
-                <span className="text-xs text-[#a09b9b] font-mono">
-                  12 módulos • Role a lista
-                </span>
               </div>
 
               {/* Container de Rolagem dos Módulos (Scroll apenas neste componente) */}
-              <div className="flex-1 min-h-0 overflow-y-auto pr-2 space-y-2.5 modules-scroll pb-4">
+              <div className="module-fade-list flex-1 min-h-0 lg:max-h-[470px] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-5">
                 {HIRAGANA_MODULES.map((mod) => {
                   if (mod.isUnlocked) {
                     return (
                       <div
                         key={mod.id}
-                        className="min-h-[88px] sm:h-[96px] rounded-[14px] bg-gradient-to-r from-[rgba(60,22,26,.55)] to-[rgba(22,20,22,.82)] backdrop-blur-[10px] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.05)] px-4 sm:px-5 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e5484d]/40 group animate-up"
+                        className="module-fade-item min-h-[88px] sm:h-[96px] rounded-[14px] bg-gradient-to-r from-[rgba(60,22,26,.55)] to-[rgba(22,20,22,.82)] backdrop-blur-[10px] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.05)] px-4 sm:px-5 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e5484d]/40 group"
                       >
                         {/* Faixa Vermelha Luminosa na Borda Esquerda */}
                         <div className="w-[5px] h-full absolute left-0 top-0 bottom-0 bg-gradient-to-b from-[#e5484d] to-[#a02a2e] shadow-[0_0_16px_rgba(229,72,77,.7)]" />
@@ -427,7 +404,7 @@ export default async function StagePage({
                   return (
                     <div
                       key={mod.id}
-                      className="min-h-[76px] sm:h-[82px] rounded-[14px] bg-gradient-to-b from-[rgba(16,15,17,.72)] to-[rgba(20,19,21,.62)] backdrop-blur-[10px] border border-white/[0.05] shadow-[inset_0_-8px_16px_rgba(0,0,0,.3)] px-4 sm:px-5 flex items-center justify-between text-[#a09b9b] cursor-not-allowed hover:border-[#e5484d]/30 hover:translate-x-1 transition-all duration-200"
+                      className="module-fade-item min-h-[76px] sm:h-[82px] rounded-[14px] bg-gradient-to-b from-[rgba(16,15,17,.72)] to-[rgba(20,19,21,.62)] backdrop-blur-[10px] border border-white/[0.05] shadow-[inset_0_-8px_16px_rgba(0,0,0,.3)] px-4 sm:px-5 flex items-center justify-between text-[#a09b9b] cursor-not-allowed hover:border-[#e5484d]/30 hover:translate-x-1 transition-all duration-200"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className="w-[50px] h-[50px] sm:w-[56px] sm:h-[56px] rounded-xl bg-gradient-to-br from-[#262327] to-[#1b191c] flex items-center justify-center shrink-0 text-2xl sm:text-3xl font-serif-jp text-[#7f7a7b]">
@@ -457,7 +434,7 @@ export default async function StagePage({
           {/* ========================================================
               COLUNA DIREITA: Painel "Seu Progresso" e "Seus Recordes"
              ======================================================== */}
-          <aside className="w-full lg:w-[280px] xl:w-[316px] rounded-[18px] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] border border-white/[0.07] shadow-[0_20px_60px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.05)] p-4 sm:p-5 shrink-0 self-start animate-up">
+          <aside className="lg:col-start-3 lg:row-start-2 w-full rounded-[18px] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] border border-white/[0.07] shadow-[0_20px_60px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.05)] p-4 sm:p-5 shrink-0 self-start animate-up">
             {/* Bloco Superior: Seu Progresso */}
             <div>
               <h3 className="text-[16px] font-semibold text-white tracking-tight">

@@ -55,8 +55,8 @@ export function Navbar({ user }: NavbarProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-gradient-to-b from-[#0a0b0e]/95 via-[#0a0b0e]/75 to-transparent backdrop-blur-[4px] border-b border-white/[0.04]">
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 h-[72px] flex items-center justify-between">
+    <header className="sticky top-0 z-50 w-full bg-gradient-to-b from-[rgba(4,4,6,.92)] via-[rgba(4,4,6,.55)] to-transparent">
+      <div className="mx-auto px-6 lg:px-16 h-[88px] lg:h-[112px] flex items-center justify-between">
         {/* Lado Esquerdo: Logo oficial Nihongo Club */}
         <Link href="/dashboard" className="flex items-center gap-3 group transition-transform hover:scale-[1.01]">
           <Image
@@ -64,16 +64,16 @@ export function Navbar({ user }: NavbarProps) {
             alt="日"
             width={44}
             height={38}
-            className="h-[30px] w-auto object-contain select-none transition-transform group-hover:scale-105"
+            className="h-[44px] lg:h-[52px] w-auto object-contain select-none transition-transform group-hover:scale-105"
             priority
           />
-          <span className="tracking-tight text-lg sm:text-[18px] font-medium text-white flex items-center gap-1.5">
+          <span className="tracking-tight text-lg sm:text-[23px] font-normal text-white flex items-center gap-1.5">
             Nihongo <span className="text-[#D9383A] font-semibold">Club</span>
           </span>
         </Link>
 
         {/* Centro: Navegação com 4 Itens (Início, Aprender, Rankings, Perfil) */}
-        <nav className="flex items-center gap-7 sm:gap-9 h-full">
+        <nav className="flex items-center gap-6 lg:gap-[62px] h-full">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -85,15 +85,15 @@ export function Navbar({ user }: NavbarProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex items-center gap-2 h-full text-[14px] font-medium transition-all duration-200 ${
+                className={`relative flex items-center gap-3 h-full text-[15px] lg:text-[17px] font-normal transition-all duration-200 ${
                   isActive
                     ? 'text-[#D9383A]'
                     : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 <Icon
-                  className={`w-[18px] h-[18px] transition-colors ${
-                    isActive ? 'text-[#D9383A]' : 'text-[#A1A1AA] group-hover:text-white'
+                  className={`w-[22px] h-[22px] lg:w-[26px] lg:h-[26px] transition-colors ${
+                    isActive ? 'text-[#e5484d]' : 'text-[#cfcac8]'
                   } ${item.isHome && isActive ? 'fill-current' : ''}`}
                   strokeWidth={isActive ? 2 : 1.75}
                 />
@@ -102,14 +102,7 @@ export function Navbar({ user }: NavbarProps) {
                 {/* Estado Ativo: Barra inferior de 2px com glow e animação suave */}
                 {isActive && (
                   <>
-                    <span className="absolute bottom-0 left-[-8px] right-[-8px] h-[2px] bg-gradient-to-r from-transparent via-[#e5484d] to-transparent rounded-full shadow-[0_0_14px_rgba(229,72,77,0.75)] animate-underline" />
-                    <span
-                      className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-8 pointer-events-none"
-                      style={{
-                        background:
-                          'radial-gradient(ellipse at bottom, rgba(229,72,77,0.3) 0%, transparent 70%)',
-                      }}
-                    />
+                    <span className="absolute left-[-26px] right-[-26px] bottom-[26px] lg:bottom-[34px] h-[2px] bg-gradient-to-r from-transparent via-[#e5484d] to-transparent rounded-full shadow-[0_0_14px_rgba(229,72,77,0.75)] animate-underline" />
                   </>
                 )}
               </Link>
@@ -124,7 +117,7 @@ export function Navbar({ user }: NavbarProps) {
             className="flex items-center gap-2 p-1 rounded-full hover:bg-white/5 transition-colors focus:outline-none"
             title="Menu do usuário"
           >
-            <div className="relative w-9 h-9 rounded-full overflow-hidden border-[1.5px] border-[#52525B] bg-[#151619] shadow-sm">
+            <div className="relative w-11 h-11 lg:w-[52px] lg:h-[52px] rounded-full overflow-hidden border-2 border-[#4a3f43] bg-[#151619] shadow-sm">
               {user.avatar_url ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img

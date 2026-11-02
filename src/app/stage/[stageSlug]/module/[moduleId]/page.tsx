@@ -82,9 +82,9 @@ export default async function ModuleJourneyPage({
 
           <p className="mt-5 text-[14px] leading-[21px] text-[#d0cbc9]">Aprenda as cinco vogais do Hiragana e pratique em 6 etapas.</p>
 
-          <div className="mt-6 flex gap-2 flex-wrap">
+          <div className="mt-5 flex gap-1.5 flex-wrap justify-center">
             {characters.map((c) => (
-              <div key={c.id} className="w-11 h-11 rounded-[10px] bg-white/[0.07] border border-white/[0.08] flex items-center justify-center text-xl font-serif-jp">
+              <div key={c.id} className="w-10 h-10 rounded-[10px] bg-white/[0.07] border border-white/[0.08] flex items-center justify-center text-lg font-serif-jp">
                 {c.japanese_character}
               </div>
             ))}

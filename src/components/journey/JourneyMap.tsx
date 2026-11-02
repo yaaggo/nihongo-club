@@ -87,9 +87,9 @@ function MapNode({ node, index }: { node: JourneyNode; index: number }) {
         {node.number}
       </text>
       <text
-        x={cx}
+        x={index === 0 ? cx - r : cx}
         y={cy + r + 26}
-        textAnchor="middle"
+        textAnchor={index === 0 ? 'start' : 'middle'}
         fontSize="16"
         fontWeight="600"
         fill={node.state === 'locked' ? '#b9b3b3' : '#fff'}

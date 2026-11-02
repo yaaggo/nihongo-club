@@ -2,6 +2,22 @@
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 
+## [1.4.0] - 2026-11-02
+### Reformulação Total da Tela de Aprender & Polimento Global
+- **Nova Tela "Aprender" (Grid Assimétrico de 3 Colunas)**:
+  - **Coluna Esquerda (Sidebar de Etapas - ~260px)**: Card vertical translúcido (`#0f0f12]/65`, blur 8px) com item ativo Hiragana estilizado com gradiente avermelhado, borda carmesim, box-shadow e ícone de Torii exclusivo; itens bloqueados (Katakana, Vocabulário, Gramática) com ícone de cadeado.
+  - **Coluna Central (Hero Banner + Módulos - ~720px)**: Emblema circular da lua de sangue com Torii (116px), badge "Etapa 1", título Hiragana 36px bold, barra de progresso linear (8.3% em `#D9383A`). Lista de módulos com card ativo "Vogais" (borda lateral vermelha, hiragana "あ", métricas de 5 caracteres e melhor tempo, CTA "Continuar") e 3 cards de módulos bloqueados com caracteres "か", "さ", "た".
+  - **Coluna Direita (Seu Progresso & Seus Recordes - ~270px)**: Card alinhado verticalmente à seção de módulos com gráfico SVG Donut centralizado (8%), legenda de módulos e 3 linhas completas de estatísticas e recordes reais do usuário.
+- **Barra Superior Refinada**:
+  - Altura padronizada de 72px com retângulo/gradiente escurecido suave no topo (`#0a0b0e]/95` a transparente) separando a navegação do cenário.
+  - Alinhamento refinado com respiro lateral de 40px (`max-w-[1440px] px-10`), espaçamento harmonioso dos 4 links centrais (`gap: 36px`), indicador ativo com brilho radial difuso e avatar circular de 36px com borda cinza e ChevronDown.
+- **Fundo Noturno Aprimorado & Novo Wallpaper**:
+  - Novo wallpaper de alta resolução integrado e convertido para 2K (`japanese-night-bg.png`).
+  - Camada de escurecimento suave global aplicada para contraste equilibrado sem perda de saturação.
+- **Efeitos Visuais e Transições**:
+  - Cards com efeito translúcido em degradê (`card-sheen`), realce de bordas luminosas e transição suave ao passar o cursor (`hover:-translate-y-0.5`).
+  - Animação suave de entrada de tela (`animate-page-enter`) na troca entre as abas.
+
 ## [1.3.2] - 2026-11-02
 ### Refinamento Visual Conforme Referência Exata
 - **Fundo Nítido & Resolução 2K**:

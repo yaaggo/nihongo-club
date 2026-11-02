@@ -55,77 +55,92 @@ export function Navbar({ user }: NavbarProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-transparent">
-      <div className="w-full px-6 sm:px-10 lg:px-14 xl:px-16 h-[76px] sm:h-[84px] flex items-center justify-between">
-        <div className="flex items-center gap-8 sm:gap-12 lg:gap-16">
-          {/* Lado Esquerdo: Logo oficial e Nome da Marca */}
-          <Link href="/dashboard" className="flex items-center gap-3 group">
-            <Image
-              src="/images/logo-sun.png"
-              alt="日"
-              width={40}
-              height={34}
-              className="h-8 sm:h-9 w-auto object-contain select-none transition-transform group-hover:scale-105"
-              priority
-            />
-            <span className="font-normal tracking-tight text-[#E8E8E8] text-[17px] sm:text-[19px]">
-              Nihongo <span className="text-[#B83C45]">Club</span>
-            </span>
-          </Link>
+    <header className="sticky top-0 z-50 w-full bg-gradient-to-b from-[#0a0b0e]/95 via-[#0a0b0e]/75 to-transparent backdrop-blur-[4px] border-b border-white/[0.04]">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 h-[72px] flex items-center justify-between">
+        {/* Lado Esquerdo: Logo oficial Nihongo Club */}
+        <Link href="/dashboard" className="flex items-center gap-3 group transition-transform hover:scale-[1.01]">
+          <Image
+            src="/images/logo-sun.png"
+            alt="日"
+            width={44}
+            height={38}
+            className="h-[30px] w-auto object-contain select-none transition-transform group-hover:scale-105"
+            priority
+          />
+          <span className="tracking-tight text-lg sm:text-[18px] font-medium text-white flex items-center gap-1.5">
+            Nihongo <span className="text-[#D9383A] font-semibold">Club</span>
+          </span>
+        </Link>
 
-          {/* Navegação: Posicionada à esquerda logo após o logotipo */}
-          <nav className="flex items-center gap-6 sm:gap-8 lg:gap-10 h-full">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                item.href === '/dashboard'
-                  ? pathname === '/dashboard'
-                  : pathname.startsWith(item.href);
+        {/* Centro: Navegação com 4 Itens (Início, Aprender, Rankings, Perfil) */}
+        <nav className="flex items-center gap-7 sm:gap-9 h-full">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              item.href === '/dashboard'
+                ? pathname === '/dashboard'
+                : pathname.startsWith(item.href);
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`relative flex items-center gap-2.5 h-[76px] sm:h-[84px] text-[14px] sm:text-[15px] font-normal transition-colors ${
-                    isActive
-                      ? 'text-[#B83C45] font-medium'
-                      : 'text-[#92949B] hover:text-[#E8E8E8]'
-                  }`}
-                >
-                  <Icon
-                    className={`w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] ${
-                      isActive ? 'text-[#B83C45]' : 'text-[#92949B]'
-                    } ${item.isHome && isActive ? 'fill-current' : ''}`}
-                    strokeWidth={isActive ? 2 : 1.75}
-                  />
-                  <span>{item.label}</span>
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`relative flex items-center gap-2 h-full text-[14px] font-medium transition-all duration-200 ${
+                  isActive
+                    ? 'text-[#D9383A]'
+                    : 'text-[#A1A1AA] hover:text-white'
+                }`}
+              >
+                <Icon
+                  className={`w-[18px] h-[18px] transition-colors ${
+                    isActive ? 'text-[#D9383A]' : 'text-[#A1A1AA] group-hover:text-white'
+                  } ${item.isHome && isActive ? 'fill-current' : ''}`}
+                  strokeWidth={isActive ? 2 : 1.75}
+                />
+                <span>{item.label}</span>
 
-                  {/* Indicador inferior vermelho da página ativa */}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#B83C45] rounded-full" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+                {/* Estado Ativo: Barra inferior de 2px em #D9383A + Brilho radial difuso */}
+                {isActive && (
+                  <>
+                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#D9383A] rounded-full shadow-[0_0_8px_rgba(217,56,58,0.8)]" />
+                    <span
+                      className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-8 pointer-events-none"
+                      style={{
+                        background:
+                          'radial-gradient(ellipse at bottom, rgba(217,56,58,0.3) 0%, transparent 70%)',
+                      }}
+                    />
+                  </>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
 
-        {/* Lado Direito: Avatar com Indicador e Dropdown */}
+        {/* Lado Direito: Avatar circular 36px com borda #52525B e ChevronDown */}
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-2 p-1 rounded-full hover:bg-[#151619]/60 transition-colors focus:outline-none"
+            className="flex items-center gap-2 p-1 rounded-full hover:bg-white/5 transition-colors focus:outline-none"
             title="Menu do usuário"
           >
-            <Avatar
-              src={user.avatar_url}
-              name={user.display_name}
-              size="md"
-              className="w-9 h-9 sm:w-10 sm:h-10 ring-1 ring-[#292B30]"
-            />
+            <div className="relative w-9 h-9 rounded-full overflow-hidden border-[1.5px] border-[#52525B] bg-[#151619] shadow-sm">
+              {user.avatar_url ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={user.avatar_url}
+                  alt={user.display_name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-white">
+                  {(user.display_name || user.username || '?').slice(0, 2).toUpperCase()}
+                </div>
+              )}
+            </div>
             <ChevronDown
-              className={`w-4 h-4 text-[#92949B] transition-transform duration-200 ${
-                dropdownOpen ? 'rotate-180 text-[#E8E8E8]' : ''
+              className={`w-3.5 h-3.5 text-[#A1A1AA] transition-transform duration-200 ${
+                dropdownOpen ? 'rotate-180 text-white' : ''
               }`}
             />
           </button>

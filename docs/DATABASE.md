@@ -199,12 +199,23 @@ WHERE rn = 1;
 
 ## 4. Políticas de Segurança (Row-Level Security - RLS)
 
+Todas as tabelas possuem `ENABLE ROW LEVEL SECURITY;` ativado:
+
+- `users`:
+  - RLS ativado.
+  - Apenas `service_role` (usado internamente pelas API Routes do Next.js) possui acesso de leitura e escrita. Clientes com a chave pública `anon` não podem ler senhas ou e-mails internos.
 - `profiles`:
-  - `SELECT`: Público para qualquer usuário autenticado (necessário para ranking e perfis).
-  - `UPDATE`: Apenas o próprio usuário (`auth.uid() = id`).
+  - RLS ativado.
+  - `SELECT`: Permitido para `anon`, `authenticated` e `service_role` (necessário para exibição pública de rankings).
+  - Mutações: Exclusivas via `service_role`.
+- `stages`, `modules`, `characters`, `exercises`, `stage_challenges`:
+  - RLS ativado.
+  - `SELECT`: Público para consulta do catálogo de aprendizado.
+  - Mutações: Exclusivas via `service_role`.
 - `exercise_attempts` e `stage_challenge_attempts`:
-  - `SELECT`: Permitido para visualização de histórico próprio e lideranças.
-  - `INSERT` / `UPDATE`: Feito através de endpoints autenticados do servidor via role de serviço ou políticas que garantam que `user_id = auth.uid()`.
+  - RLS ativado.
+  - `SELECT`: Leitura permitida para cálculo das views de ranking.
+  - `INSERT` / `UPDATE`: Restrito estritamente a `service_role`. Isso impede que qualquer cliente manipule cronômetros ou forje pontuações diretamente no Supabase.
 
 ---
 

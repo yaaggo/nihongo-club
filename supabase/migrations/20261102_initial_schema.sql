@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- NIHONGO CLUB — Migração Inicial de Banco de Dados
--- PostgreSQL / Supabase
+-- PostgreSQL / Supabase (com Row Level Security - RLS)
 -- ==============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -145,7 +145,7 @@ CREATE INDEX IF NOT EXISTS idx_challenge_attempts_user ON stage_challenge_attemp
 CREATE INDEX IF NOT EXISTS idx_challenge_attempts_ranking ON stage_challenge_attempts(challenge_id, correct_answers DESC, duration_ms ASC);
 
 -- ------------------------------------------------------------------------------
--- 10. VIEWS DE LEADERBOARD (Cálculo Dinâmico sem dados redundantes)
+-- 10. VIEWS DE LEADERBOARD (Cálculo Dinâmico sem redundância)
 -- ------------------------------------------------------------------------------
 
 -- Leaderboard de Exercício Individual: Menor tempo primeiro
@@ -223,3 +223,147 @@ SELECT
     ) as rank_position
 FROM ranked_challenges
 WHERE rn = 1;
+
+-- ------------------------------------------------------------------------------
+-- 11. HABILITAR ROW LEVEL SECURITY (RLS) & POLÍTICAS DE ACESSO
+-- ------------------------------------------------------------------------------
+
+-- 11.1. users (Protegida: apenas a role do backend 'service_role' pode acessar)
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "service_role_all_users" ON users;
+CREATE POLICY "service_role_all_users"
+ON users FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);
+
+-- 11.2. profiles (Leitura pública para leaderboard; mutações via service_role)
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_profiles" ON profiles;
+CREATE POLICY "public_read_profiles"
+ON profiles FOR SELECT
+TO anon, authenticated, service_role
+USING (true);
+
+DROP POLICY IF EXISTS "service_role_all_profiles" ON profiles;
+CREATE POLICY "service_role_all_profiles"
+ON profiles FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);
+
+-- 11.3. stages (Leitura pública das etapas; mutações via service_role)
+ALTER TABLE stages ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_stages" ON stages;
+CREATE POLICY "public_read_stages"
+ON stages FOR SELECT
+TO anon, authenticated, service_role
+USING (true);
+
+DROP POLICY IF EXISTS "service_role_all_stages" ON stages;
+CREATE POLICY "service_role_all_stages"
+ON stages FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);
+
+-- 11.4. modules (Leitura pública dos módulos; mutações via service_role)
+ALTER TABLE modules ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_modules" ON modules;
+CREATE POLICY "public_read_modules"
+ON modules FOR SELECT
+TO anon, authenticated, service_role
+USING (true);
+
+DROP POLICY IF EXISTS "service_role_all_modules" ON modules;
+CREATE POLICY "service_role_all_modules"
+ON modules FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);
+
+-- 11.5. characters (Leitura pública dos caracteres; mutações via service_role)
+ALTER TABLE characters ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_characters" ON characters;
+CREATE POLICY "public_read_characters"
+ON characters FOR SELECT
+TO anon, authenticated, service_role
+USING (true);
+
+DROP POLICY IF EXISTS "service_role_all_characters" ON characters;
+CREATE POLICY "service_role_all_characters"
+ON characters FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);
+
+-- 11.6. exercises (Leitura pública dos exercícios; mutações via service_role)
+ALTER TABLE exercises ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_exercises" ON exercises;
+CREATE POLICY "public_read_exercises"
+ON exercises FOR SELECT
+TO anon, authenticated, service_role
+USING (true);
+
+DROP POLICY IF EXISTS "service_role_all_exercises" ON exercises;
+CREATE POLICY "service_role_all_exercises"
+ON exercises FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);
+
+-- 11.7. stage_challenges (Leitura pública dos desafios; mutações via service_role)
+ALTER TABLE stage_challenges ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_stage_challenges" ON stage_challenges;
+CREATE POLICY "public_read_stage_challenges"
+ON stage_challenges FOR SELECT
+TO anon, authenticated, service_role
+USING (true);
+
+DROP POLICY IF EXISTS "service_role_all_stage_challenges" ON stage_challenges;
+CREATE POLICY "service_role_all_stage_challenges"
+ON stage_challenges FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);
+
+-- 11.8. exercise_attempts (Leitura para leaderboards; escrita estrita via service_role)
+-- Impede que usuários manipulem tempos ou insiram recordes falsos diretamente com a chave anon
+ALTER TABLE exercise_attempts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_exercise_attempts" ON exercise_attempts;
+CREATE POLICY "public_read_exercise_attempts"
+ON exercise_attempts FOR SELECT
+TO anon, authenticated, service_role
+USING (true);
+
+DROP POLICY IF EXISTS "service_role_all_exercise_attempts" ON exercise_attempts;
+CREATE POLICY "service_role_all_exercise_attempts"
+ON exercise_attempts FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);
+
+-- 11.9. stage_challenge_attempts (Leitura para rankings; escrita estrita via service_role)
+-- Impede que clientes alterem quantidade de acertos ou strikes diretamente
+ALTER TABLE stage_challenge_attempts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_stage_challenge_attempts" ON stage_challenge_attempts;
+CREATE POLICY "public_read_stage_challenge_attempts"
+ON stage_challenge_attempts FOR SELECT
+TO anon, authenticated, service_role
+USING (true);
+
+DROP POLICY IF EXISTS "service_role_all_stage_challenge_attempts" ON stage_challenge_attempts;
+CREATE POLICY "service_role_all_stage_challenge_attempts"
+ON stage_challenge_attempts FOR ALL
+TO service_role
+USING (true)
+WITH CHECK (true);

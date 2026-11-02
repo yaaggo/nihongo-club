@@ -1,12 +1,20 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { SessionUser } from '@/types';
 import { Avatar } from './Avatar';
-import { Trophy, BookOpen, User as UserIcon, LogOut } from 'lucide-react';
+import {
+  House,
+  BookOpen,
+  Trophy,
+  UserRound,
+  ChevronDown,
+  LogOut,
+  ExternalLink,
+} from 'lucide-react';
 
 interface NavbarProps {
   user: SessionUser;
@@ -15,6 +23,19 @@ interface NavbarProps {
 export function Navbar({ user }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   async function handleLogout() {
     try {
@@ -27,78 +48,116 @@ export function Navbar({ user }: NavbarProps) {
   }
 
   const navItems = [
-    { href: '/dashboard', label: 'Início', sublabel: 'ホーム', icon: BookOpen },
-    { href: '/leaderboard', label: 'Rankings', sublabel: '順位', icon: Trophy },
-    { href: '/profile', label: 'Perfil', sublabel: '個人', icon: UserIcon },
+    { href: '/dashboard', label: 'Início', icon: House },
+    { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen },
+    { href: '/leaderboard', label: 'Rankings', icon: Trophy },
+    { href: '/profile', label: 'Perfil', icon: UserRound },
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#101114]/95 backdrop-blur-md border-b border-[#292B30]">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        {/* Brand with Official Logo Asset */}
+    <header className="sticky top-0 z-40 w-full bg-[#101114]/40 backdrop-blur-md border-b border-[#292B30]/30">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-[68px] flex items-center justify-between">
+        {/* Lado Esquerdo: Logo oficial e Nome da Marca */}
         <Link href="/dashboard" className="flex items-center gap-2.5 group">
           <Image
             src="/images/logo-sun.png"
             alt="日"
-            width={32}
-            height={26}
-            className="h-6 w-auto object-contain select-none transition-transform group-hover:scale-105"
+            width={34}
+            height={28}
+            className="h-7 w-auto object-contain select-none transition-transform group-hover:scale-105"
+            priority
           />
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-normal tracking-tight text-[#E8E8E8] text-base">
-              Nihongo<span className="text-[#B83C45]">Club</span>
-            </span>
-            <span className="text-[10px] text-[#777980] font-serif tracking-widest hidden sm:inline opacity-70">
-              日本語
-            </span>
-          </div>
+          <span className="font-normal tracking-tight text-[#E8E8E8] text-base">
+            Nihongo <span className="text-[#B83C45]">Club</span>
+          </span>
         </Link>
 
-        {/* Navigation Links */}
-        <nav className="flex items-center gap-1 sm:gap-2">
+        {/* Centro: Navegação com 4 Itens (Início, Aprender, Rankings, Perfil) */}
+        <nav className="flex items-center gap-5 sm:gap-8">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =
-              pathname === item.href ||
-              (item.href !== '/dashboard' && pathname.startsWith(item.href));
+              item.href === '/dashboard'
+                ? pathname === '/dashboard'
+                : pathname.startsWith(item.href);
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
+                className={`relative flex items-center gap-2 py-5 text-[13px] font-normal transition-colors ${
                   isActive
-                    ? 'text-[#E8E8E8] bg-[#151619] border border-[#292B30] shadow-sm'
-                    : 'text-[#777980] hover:text-[#E8E8E8] hover:bg-[#151619]/60'
+                    ? 'text-[#B83C45] font-medium'
+                    : 'text-[#92949B] hover:text-[#E8E8E8]'
                 }`}
               >
                 <Icon
-                  className={`w-4 h-4 ${isActive ? 'text-[#B83C45]' : 'text-[#85878D]'}`}
+                  className={`w-[18px] h-[18px] ${
+                    isActive ? 'text-[#B83C45]' : 'text-[#92949B]'
+                  }`}
+                  strokeWidth={isActive ? 2 : 1.75}
                 />
-                <span className="hidden sm:inline">{item.label}</span>
+                <span>{item.label}</span>
+
+                {/* Indicador inferior vermelho da página ativa */}
+                {isActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#B83C45] rounded-full" />
+                )}
               </Link>
             );
           })}
         </nav>
 
-        {/* User Pill & Logout */}
-        <div className="flex items-center gap-3">
-          <Link
-            href="/profile"
-            className="flex items-center gap-2.5 py-1 px-2.5 rounded-xl bg-[#151619] border border-[#292B30] hover:border-[#B83C45]/50 transition-colors"
-          >
-            <Avatar src={user.avatar_url} name={user.display_name} size="sm" />
-            <span className="text-xs font-medium text-[#E8E8E8] hidden md:inline max-w-[120px] truncate">
-              {user.display_name}
-            </span>
-          </Link>
-
+        {/* Lado Direito: Avatar com Indicador e Dropdown */}
+        <div className="relative" ref={dropdownRef}>
           <button
-            onClick={handleLogout}
-            title="Sair da conta"
-            className="p-2 rounded-xl text-[#777980] hover:text-[#B83C45] hover:bg-[#151619] border border-transparent hover:border-[#292B30] transition-colors"
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+            className="flex items-center gap-2 p-1 rounded-full hover:bg-[#151619]/60 transition-colors focus:outline-none"
+            title="Menu do usuário"
           >
-            <LogOut className="w-4 h-4" />
+            <Avatar
+              src={user.avatar_url}
+              name={user.display_name}
+              size="sm"
+              className="w-8 h-8 ring-1 ring-[#292B30]"
+            />
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-[#92949B] transition-transform duration-200 ${
+                dropdownOpen ? 'rotate-180 text-[#E8E8E8]' : ''
+              }`}
+            />
           </button>
+
+          {/* Menu Dropdown */}
+          {dropdownOpen && (
+            <div className="absolute right-0 mt-2 w-52 bg-[#151619] border border-[#292B30] rounded-2xl p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-3 py-2.5 border-b border-[#292B30]/60 mb-1">
+                <p className="text-xs font-semibold text-[#E8E8E8] truncate">
+                  {user.display_name}
+                </p>
+                <p className="text-[11px] text-[#777980] truncate">
+                  @{user.username}
+                </p>
+              </div>
+
+              <Link
+                href="/profile"
+                onClick={() => setDropdownOpen(false)}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#92949B] hover:text-[#E8E8E8] hover:bg-[#1D1F23] transition-colors"
+              >
+                <UserRound className="w-4 h-4 text-[#85878D]" />
+                Meu Perfil
+              </Link>
+
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#D15A61] hover:bg-[#B83C45]/10 transition-colors text-left"
+              >
+                <LogOut className="w-4 h-4 text-[#B83C45]" />
+                Sair da conta
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

@@ -1,17 +1,14 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { getAllUserStats } from '@/lib/db';
-import { STAGES } from '@/lib/content/data';
+import { getAllUserStats, getStageChallengeLeaderboard } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
-import { Avatar } from '@/components/ui/Avatar';
 import {
-  Clock,
-  Flame,
-  ArrowRight,
   BookOpen,
-  Lock,
-  Zap,
+  Play,
+  Timer,
+  ChartNoAxesColumnIncreasing,
+  Trophy,
 } from 'lucide-react';
 
 export default async function DashboardPage() {
@@ -20,184 +17,159 @@ export default async function DashboardPage() {
     redirect('/login');
   }
 
+  // Estatísticas reais do usuário autenticado
   const { exerciseBests, challengeBest } = await getAllUserStats(user.id);
+  const challengeLeaderboard = await getStageChallengeLeaderboard('challenge-hiragana');
 
+  // Nome dinâmico: display_name real com fallback para username
+  const displayName = user.display_name?.trim() || user.username;
+
+  // Formatação de melhor tempo (ex: 12.4s)
   function formatTime(ms: number) {
-    return `${(ms / 1000).toFixed(2)}s`;
+    const totalSec = ms / 1000;
+    if (totalSec < 60) {
+      return `${totalSec.toFixed(1)}s`;
+    }
+    const min = Math.floor(totalSec / 60);
+    const sec = Math.floor(totalSec % 60);
+    return `${min}m ${sec}s`;
   }
 
-  const activeStage = STAGES[0]; // Hiragana
-  const lockedStages = STAGES.slice(1);
-
-  // Best time across individual speedruns
+  // Menor tempo entre os exercícios individuais concluídos
   const recordedTimes = Object.values(exerciseBests).map((b) => b.duration_ms);
   const bestSpeedrunMs = recordedTimes.length > 0 ? Math.min(...recordedTimes) : null;
 
+  // Posição real do usuário no ranking geral
+  const myRankEntry = challengeLeaderboard.find((entry) => entry.user_id === user.id);
+  const userRank = myRankEntry ? `#${myRankEntry.rank_position}` : 'Sem classificação';
+
+  // Progresso real de caracteres dominados no Módulo 1 (Hiragana — Vogais)
+  const completedExercisesCount = Object.keys(exerciseBests).length;
+  let learnedCount = 0;
+  if (completedExercisesCount === 1) learnedCount = 2;
+  else if (completedExercisesCount === 2) learnedCount = 4;
+  else if (completedExercisesCount >= 3) learnedCount = 5;
+  const progressPercent = Math.round((learnedCount / 5) * 100);
+
   return (
-    <div className="min-h-screen bg-[#101114] text-[#E8E8E8]">
+    <div className="relative min-h-screen bg-[#101114] text-[#E8E8E8] overflow-x-hidden">
+      {/* 1. Imagem de Fundo Japonesa Noturna Cinematográfica */}
+      <div
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 scale-100"
+        style={{ backgroundImage: `url('/images/japanese-night-bg.png')` }}
+      />
+
+      {/* Camada atmosférica suave que escurece a lateral esquerda para legibilidade dos cards e texto */}
+      <div className="fixed inset-0 bg-gradient-to-r from-[#101114]/90 via-[#101114]/65 to-transparent z-0 pointer-events-none" />
+
+      {/* 2. Barra de Navegação Superior */}
       <Navbar user={user} />
 
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        {/* Japanese Greeting & Welcome Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pb-8 border-b border-[#292B30]">
-          <div className="flex items-center gap-4">
-            <Avatar src={user.avatar_url} name={user.display_name} size="lg" />
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-serif text-xs text-[#B83C45] tracking-widest uppercase">
-                  おかえりなさい
-                </span>
-                <span className="text-[10px] text-[#777980]">• Bem-vindo de volta</span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-[#E8E8E8] tracking-tight">
-                {user.display_name}
-              </h1>
-              <p className="text-xs text-[#777980] mt-0.5">
-                @{user.username} • Disciplina e foco no caminho do aprendizado
-              </p>
-            </div>
-          </div>
-
-          {/* Quick Metrics Cards (Speedrun & 3 Strikes) */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 sm:flex-initial bg-[#151619] border border-[#292B30] rounded-xl px-4 py-3 min-w-[140px]">
-              <span className="text-[11px] font-medium text-[#777980] flex items-center gap-1.5 mb-1">
-                <Zap className="w-3.5 h-3.5 text-[#B83C45]" /> Melhor Tempo
-              </span>
-              <span className="text-base font-bold text-[#E8E8E8] font-mono">
-                {bestSpeedrunMs ? formatTime(bestSpeedrunMs) : '—'}
-              </span>
+      {/* 3. Conteúdo Principal Alinhado à Esquerda */}
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-14">
+        <div className="max-w-[560px]">
+          {/* Seção de Boas-Vindas */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-2 text-[#92949B] text-[13px] font-normal tracking-wide">
+              <span>おかえりなさい</span>
+              <span className="inline-block w-8 h-[1px] bg-[#92949B]/60" />
             </div>
 
-            <div className="flex-1 sm:flex-initial bg-[#151619] border border-[#292B30] rounded-xl px-4 py-3 min-w-[140px]">
-              <span className="text-[11px] font-medium text-[#777980] flex items-center gap-1.5 mb-1">
-                <Flame className="w-3.5 h-3.5 text-[#B83C45]" /> Desafio 3 Erros
-              </span>
-              <span className="text-base font-bold text-[#E8E8E8] font-mono">
-                {challengeBest ? `${challengeBest.correct_answers} acertos` : '—'}
-              </span>
-            </div>
-          </div>
-        </div>
+            <h1 className="text-3xl sm:text-[40px] font-bold text-[#E8E8E8] leading-tight tracking-tight">
+              Bem-vindo de volta,
+              <span className="block text-[#B83C45]">{displayName}!</span>
+            </h1>
 
-        {/* Section: Continuar Aprendendo / Etapa Ativa */}
-        <div className="mb-12">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className="font-serif text-[11px] text-[#B83C45] tracking-widest">
-                  現在の課題
-                </span>
-                <span className="text-[11px] text-[#777980]">• Etapa Ativa</span>
-              </div>
-              <h2 className="text-base font-semibold text-[#E8E8E8] tracking-tight">
-                Continuar Aprendendo
-              </h2>
-            </div>
-            <Link
-              href={`/stage/${activeStage.slug}`}
-              className="text-xs font-medium text-[#B83C45] hover:text-[#C94A52] flex items-center gap-1 transition-colors"
-            >
-              Ver atividades <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {/* Active Stage Hero Card */}
-          <div className="bg-[#151619] border border-[#292B30] rounded-2xl p-6 sm:p-8 hover:border-[#B83C45]/50 transition-all shadow-md relative overflow-hidden group">
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="max-w-xl">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#B83C45]/10 border border-[#B83C45]/30 text-[#D15A61] text-xs font-medium mb-3">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#B83C45]" />
-                  Módulo 1 Disponível • Vogais
-                </div>
-
-                <h3 className="text-2xl font-bold text-[#E8E8E8] mb-2 tracking-tight">
-                  {activeStage.title}
-                </h3>
-                <p className="text-sm text-[#777980] leading-relaxed mb-5">
-                  {activeStage.description}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#777980]">
-                  <span className="px-2.5 py-1 rounded-lg bg-[#101114] border border-[#292B30]">
-                    5 Vogais (あ, い, う, え, お)
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#101114] border border-[#292B30]">
-                    3 Speedruns Cronometrados
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#101114] border border-[#292B30]">
-                    Desafio de Sobrevivência (3 Erros)
-                  </span>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-                <Link
-                  href={`/stage/${activeStage.slug}/learn/hiragana-vogais`}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#101114] hover:bg-[#1D1F23] border border-[#292B30] text-sm font-medium text-[#E8E8E8] transition-colors"
-                >
-                  <BookOpen className="w-4 h-4 text-[#B83C45]" />
-                  Modo Aprender
-                </Link>
-
-                <Link
-                  href={`/stage/${activeStage.slug}`}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#B83C45] hover:bg-[#C94A52] active:bg-[#9E323A] text-sm font-semibold text-[#E8E8E8] transition-all shadow-md"
-                >
-                  Entrar na Etapa
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Section: Próximas Etapas (Planejadas) */}
-        <div>
-          <div className="mb-4">
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="font-serif text-[11px] text-[#777980] tracking-widest">
-                ロードマップ
-              </span>
-              <span className="text-[11px] text-[#65666B]">• Conteúdo Futuro</span>
-            </div>
-            <h2 className="text-base font-semibold text-[#E8E8E8] tracking-tight">
-              Próximas Etapas
-            </h2>
-            <p className="text-xs text-[#777980] mt-0.5">
-              Estrutura educacional planejada para expansão contínua
+            <p className="text-sm font-normal text-[#92949B] mt-3">
+              Continue sua jornada no japonês e supere seus amigos.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {lockedStages.map((stage) => (
-              <div
-                key={stage.id}
-                className="bg-[#151619]/70 border border-[#292B30] rounded-xl p-5 relative overflow-hidden select-none hover:border-[#292B30]/80 transition-colors"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-mono text-[#65666B]">
-                    Etapa {stage.order_index}
-                  </span>
-                  <div className="p-1.5 rounded-md bg-[#101114] text-[#65666B] border border-[#292B30]">
-                    <Lock className="w-3.5 h-3.5" />
+          {/* Card de Continuidade da Aprendizagem */}
+          <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[22px] p-5 sm:p-6 mb-3.5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-[16px] bg-[#B83C45]/15 border border-[#B83C45]/30 flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5 text-[#B83C45]" strokeWidth={1.8} />
+              </div>
+              <div>
+                <span className="text-[11px] font-normal text-[#92949B] block">
+                  Continuar aprendendo
+                </span>
+                <h3 className="text-[15px] font-semibold text-[#E8E8E8] tracking-tight mt-0.5">
+                  Hiragana — Vogais
+                </h3>
+                <div className="flex items-center gap-3 mt-2.5">
+                  <div className="w-36 sm:w-44 h-1.5 bg-[#292B30] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#B83C45] rounded-full transition-all duration-300"
+                      style={{ width: `${progressPercent}%` }}
+                    />
                   </div>
-                </div>
-
-                <h4 className="text-sm font-medium text-[#E8E8E8]/75 mb-1">
-                  {stage.title.split('—')[1] || stage.title}
-                </h4>
-                <p className="text-xs text-[#65666B] line-clamp-2 leading-relaxed">
-                  {stage.description}
-                </p>
-
-                <div className="mt-4 pt-3 border-t border-[#292B30]/50 text-[11px] text-[#65666B] flex items-center justify-between">
-                  <span>Bloqueado</span>
-                  <span className="font-serif">未開放</span>
+                  <span className="text-[11px] font-mono text-[#92949B]">
+                    {learnedCount} / 5
+                  </span>
                 </div>
               </div>
-            ))}
+            </div>
+
+            <Link
+              href="/stage/hiragana/learn/hiragana-vogais"
+              className="h-[42px] px-5 rounded-[14px] bg-[#B83C45] hover:bg-[#C94A52] active:bg-[#9E323A] text-white text-[14px] font-medium transition-colors flex items-center justify-center gap-2 shrink-0 shadow-sm"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Continuar</span>
+            </Link>
+          </div>
+
+          {/* Cards de Estatísticas em Grade Horizontal */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Card 1: Melhor tempo */}
+            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[18px] p-4 flex items-center gap-3.5 shadow-md">
+              <Timer className="w-6 h-6 text-[#92949B] shrink-0" strokeWidth={1.5} />
+              <div className="min-w-0 flex-1">
+                <span className="text-[12px] text-[#92949B] font-medium leading-tight block">
+                  Melhor tempo
+                </span>
+                <span className="text-[10px] text-[#777980] leading-tight block mt-0.5">
+                  (exercícios)
+                </span>
+                <span className="text-[17px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2">
+                  {bestSpeedrunMs ? formatTime(bestSpeedrunMs) : '--'}
+                </span>
+              </div>
+            </div>
+
+            {/* Card 2: Melhor resultado */}
+            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[18px] p-4 flex items-center gap-3.5 shadow-md">
+              <ChartNoAxesColumnIncreasing className="w-6 h-6 text-[#92949B] shrink-0" strokeWidth={1.5} />
+              <div className="min-w-0 flex-1">
+                <span className="text-[12px] text-[#92949B] font-medium leading-tight block">
+                  Melhor resultado
+                </span>
+                <span className="text-[10px] text-[#777980] leading-tight block mt-0.5">
+                  (desafio geral)
+                </span>
+                <span className="text-[17px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2">
+                  {challengeBest ? `${challengeBest.correct_answers} acertos` : '--'}
+                </span>
+              </div>
+            </div>
+
+            {/* Card 3: Sua posição */}
+            <div className="bg-[#151619]/90 backdrop-blur-md border border-[#292B30] rounded-[18px] p-4 flex items-center gap-3.5 shadow-md">
+              <Trophy className="w-6 h-6 text-[#92949B] shrink-0" strokeWidth={1.5} />
+              <div className="min-w-0 flex-1">
+                <span className="text-[12px] text-[#92949B] font-medium leading-tight block">
+                  Sua posição
+                </span>
+                <span className="text-[10px] text-[#777980] leading-tight block mt-0.5">
+                  (no geral)
+                </span>
+                <span className="text-[17px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2 truncate">
+                  {userRank}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </main>

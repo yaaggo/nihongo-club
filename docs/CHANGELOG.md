@@ -2,6 +2,21 @@
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 
+## [1.3.0] - 2026-11-02
+### Implementação Fiel da Tela Inicial (Dashboard)
+- **Tela Inicial (Dashboard) Baseada na Referência Oficial**:
+  - Composição com imagem de fundo japonesa noturna (`japanese-night-bg.png`) e overlay gradiente lateral suave (`#101114`), mantendo o Monte Fuji, a lua de sangue e a água límpidos à direita.
+  - Saudação editorial `おかえりなさい ──` com título `Bem-vindo de volta,` e **nome dinâmico do usuário autenticado em vermelho carmesim** (`display_name` real com fallback para `username`, substituindo "Amigo!").
+  - Card de continuidade da aprendizagem (`Hiragana — Vogais`) com ícone `BookOpen`, barra de progresso dinâmica em carmesim (`0 / 5`), e botão de ação `Continuar` com ícone `Play`.
+  - Grade horizontal de 3 cards de estatísticas com dados reais do usuário:
+    1. *Melhor tempo (exercícios)*: Menor tempo oficial registrado entre os speedruns (ou `--`).
+    2. *Melhor resultado (desafio geral)*: Acertos máximos no desafio da etapa (ou `--`).
+    3. *Sua posição (no geral)*: Classificação oficial na leaderboard da etapa (ou `Sem classificação`).
+- **Navegação Superior Refinada**:
+  - 4 itens lineares centrais: `Início` (`House`), `Aprender` (`BookOpen`), `Rankings` (`Trophy`) e `Perfil` (`UserRound`).
+  - Indicador ativo com ícone e texto vermelhos e barra inferior carmesim `#B83C45`.
+  - Dropdown interativo de perfil e encerramento de sessão no avatar do usuário.
+
 ## [1.2.0] - 2026-11-02
 ### Reformulado com Fidelidade Rigorosa à Referência
 - **Reprodução Fiel da Tela de Login & Cadastro**:

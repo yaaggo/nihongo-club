@@ -53,23 +53,8 @@ export default async function ModuleJourneyPage({
   const bestTime = times.length > 0 ? formatTime(Math.min(...times)) : '—';
 
   return (
-    <div className="relative min-h-screen lg:h-screen lg:overflow-y-auto bg-[#07070a] text-[#f2f0ee] font-sans flex flex-col">
-      <div
-        className="fixed inset-0 bg-no-repeat z-0 pointer-events-none animate-fade"
-        style={{ backgroundImage: `url('/images/japanese-night-bg.webp')`, backgroundSize: 'cover', backgroundPosition: 'center' }}
-      />
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(5,5,7,.88) 0%, rgba(5,5,7,.55) 30%, rgba(5,5,7,.1) 60%, rgba(5,5,7,.05) 100%), linear-gradient(180deg, rgba(5,5,7,.5) 0%, rgba(5,5,7,0) 25%, rgba(5,5,7,.25) 100%)',
-        }}
-      />
-      <div
-        className="fixed right-[5%] sm:right-[12%] top-[-30px] w-[520px] h-[460px] pointer-events-none z-0 animate-moon"
-        style={{ background: 'radial-gradient(circle at 50% 45%, rgba(190,40,45,.22), transparent 65%)' }}
-      />
-      <Petals />
+    <div className="relative min-h-screen lg:h-screen lg:overflow-y-auto text-[#f2f0ee] font-sans flex flex-col">
+<Petals />
       <Navbar user={user} />
 
       <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-6 grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-6 lg:gap-10 items-start overflow-y-auto lg:overflow-visible">

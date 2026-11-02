@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Noto_Serif_JP, Noto_Sans_JP } from 'next/font/google';
 import './globals.css';
+import { AppBackground } from '@/components/ui/AppBackground';
 
 const inter = Inter({
   variable: '--font-inter',
@@ -38,6 +39,7 @@ export default function RootLayout({
       className={`${inter.variable} ${notoSerifJP.variable} ${notoSansJP.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col bg-[#101114] text-[#E8E8E8] font-sans">
+        <AppBackground />
         {children}
       </body>
     </html>

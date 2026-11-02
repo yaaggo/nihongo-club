@@ -55,30 +55,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="relative min-h-screen bg-[#101114] text-[#E8E8E8] overflow-x-hidden">
-      {/* 1. Imagem de Fundo Japonesa Noturna Cinematográfica (2K Nítida) */}
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 animate-fade"
-        style={{ backgroundImage: `url('/images/japanese-night-bg.webp')` }}
-      />
-      {/* Camadas Atmosféricas: Gradientes cruzados para legibilidade e imersão */}
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(5,5,7,.93) 0%, rgba(5,5,7,.86) 40%, rgba(5,5,7,.55) 72%, rgba(5,5,7,.4) 100%), linear-gradient(180deg, rgba(5,5,7,.55) 0%, rgba(5,5,7,.1) 30%, rgba(5,5,7,.5) 100%)',
-        }}
-      />
-      {/* Brilho da Lua Vermelha Animado */}
-      <div
-        className="fixed right-[5%] sm:right-[12%] top-[-30px] w-[520px] h-[460px] pointer-events-none z-0 animate-moon"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 45%, rgba(190,40,45,.22), transparent 65%)',
-        }}
-      />
-
-      {/* 2. Barra de Navegação Superior com Barra Gradiente */}
-      <Navbar user={user} />
+<Navbar user={user} />
 
       {/* 3. Conteúdo Principal Posicionado Harmoniosamente Mais Abaixo com Animação Fluida */}
       <main className="relative z-10 w-full px-6 sm:px-12 lg:px-20 xl:pl-[12.5vw] xl:pr-8 pt-8 sm:pt-12 lg:pt-14 xl:pt-16 pb-12 animate-page-enter">

@@ -8,6 +8,7 @@ Todas as alterações notáveis deste projeto são registradas neste arquivo.
 - Novo exercício `word` (Palavras com Vogais) e `WORDS` em `data.ts`.
 - Aprender: barra superior de 112px, círculo de etapa reutilizável, pétalas, fade de módulos ao rolar.
 - Performance: consultas deduplicadas e em paralelo, `loading.tsx` com esqueleto, fundo e emblema em WebP.
+- Escrita em 3 fases por caractere (siga, copie, de cabeça) com revisão e tela final; fundo único no layout raiz.
 - Nível Escrita: pincel de caligrafia (`perfect-freehand`), apagar traço, limpar, desfazer/refazer (Ctrl+Z/Ctrl+Y), desenhos em SVG leve salvos no navegador e na tabela `writing_drawings`.
 
 ## [1.4.1] - 2026-11-02

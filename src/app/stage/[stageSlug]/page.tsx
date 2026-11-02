@@ -182,32 +182,8 @@ export default async function StagePage({
   const progressPercent = Math.min(100, Math.max(8.3, Math.round((completedCount / 12) * 100)));
 
   return (
-    <div className="relative min-h-screen lg:h-screen lg:overflow-hidden bg-[#07070a] text-[#f2f0ee] font-sans flex flex-col">
-      {/* 1. Imagem de Fundo Japonesa Noturna em Alta Resolução (Original Desktop 2730x1536) */}
-      <div
-        className="fixed inset-0 bg-no-repeat z-0 pointer-events-none animate-fade"
-        style={{ backgroundImage: `url('/images/japanese-night-bg.webp')`, backgroundSize: '125% auto', backgroundPosition: '75% 97%' }}
-      />
-
-      {/* Camadas Atmosféricas: Gradientes para legibilidade do texto e contraste */}
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(5,5,7,.92) 0%, rgba(5,5,7,.7) 22%, rgba(5,5,7,.22) 46%, rgba(5,5,7,.12) 100%), linear-gradient(180deg, rgba(5,5,7,.5) 0%, rgba(5,5,7,.05) 28%, rgba(5,5,7,.5) 100%)',
-        }}
-      />
-
-      {/* Brilho Sutil da Lua Vermelha Animado */}
-      <div
-        className="fixed right-[5%] sm:right-[12%] top-[-30px] w-[520px] h-[460px] pointer-events-none z-0 animate-moon"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 45%, rgba(190,40,45,.22), transparent 65%)',
-        }}
-      />
-
-      <Petals />
+    <div className="relative min-h-screen lg:h-screen lg:overflow-hidden text-[#f2f0ee] font-sans flex flex-col">
+<Petals />
 
       {/* 2. Top Navbar com navegação rápida */}
       <Navbar user={user} />

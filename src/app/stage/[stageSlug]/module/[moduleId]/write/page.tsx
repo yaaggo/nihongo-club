@@ -30,19 +30,8 @@ export default async function WritePage({
   const drawings = await getWritingDrawings(user.id, moduleItem.id);
 
   return (
-    <div className="relative min-h-screen bg-[#07070a] text-[#f2f0ee] font-sans">
-      <div
-        className="fixed inset-0 bg-no-repeat z-0 pointer-events-none animate-fade"
-        style={{ backgroundImage: `url('/images/japanese-night-bg.webp')`, backgroundSize: 'cover', backgroundPosition: 'center' }}
-      />
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(5,5,7,.88) 0%, rgba(5,5,7,.6) 40%, rgba(5,5,7,.4) 100%), linear-gradient(180deg, rgba(5,5,7,.5) 0%, rgba(5,5,7,0) 25%, rgba(5,5,7,.4) 100%)',
-        }}
-      />
-      <Petals />
+    <div className="relative min-h-screen text-[#f2f0ee] font-sans">
+<Petals />
       <Navbar user={user} />
       <main className="relative z-10 pb-10">
         <WritingPractice moduleId={moduleItem.id} stageSlug={stage.slug} characters={characters} initial={drawings} />

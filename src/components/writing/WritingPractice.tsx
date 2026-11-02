@@ -3,20 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Eraser, Eye, EyeOff, Redo2, Trash2, Undo2, PenLine, Check } from 'lucide-react';
+import { ChevronLeft, Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight } from 'lucide-react';
 import { Character } from '@/types';
-import type { WritingDrawing } from '@/lib/db';
+import type { WritingDrawing, WritingPhase } from '@/lib/db';
 import { Point, strokeToPath } from '@/lib/writing/brush';
-import {
-  History,
-  Stroke,
-  addStroke,
-  clearAll,
-  createHistory,
-  eraseStroke,
-  redo,
-  undo,
-} from '@/lib/writing/history';
+import { History, Stroke, addStroke, clearAll, createHistory, eraseStroke, redo, undo } from '@/lib/writing/history';
 import { strokeHitsPoint } from '@/lib/writing/hit';
 import { SVG_SIZE, buildSvg, extractPaths, pathToPoints } from '@/lib/writing/svg';
 
@@ -28,19 +19,22 @@ interface WritingPracticeProps {
 }
 
 type Tool = 'brush' | 'eraser';
+type View = { kind: 'phase'; char: number; phase: WritingPhase } | { kind: 'review'; char: number } | { kind: 'final' };
+type SavedPaths = Record<string, Partial<Record<WritingPhase, string[]>>>;
 
+const PHASES: WritingPhase[] = ['trace', 'copy', 'memory'];
+const PHASE_INFO: Record<WritingPhase, { numeral: string; title: string; hint: string }> = {
+  trace: { numeral: '一', title: 'Siga o traço', hint: 'O caractere aparece suave sob o pincel. Desenhe por cima.' },
+  copy: { numeral: '二', title: 'Copie', hint: 'Observe o caractere ao lado e desenhe na área vazia.' },
+  memory: { numeral: '三', title: 'De cabeça', hint: 'Sem ajuda. Lembre-se da forma e desenhe.' },
+};
 const ERASER_RADIUS = 10;
 
-function required(c: Character) {
-  return c.stroke_count ?? 1;
-}
+const need = (c: Character) => c.stroke_count ?? 1;
+const strokePath = (s: Stroke) => s.d ?? strokeToPath(s.points);
+const key = (charId: string, phase: WritingPhase) => `${charId}:${phase}`;
 
-function strokePath(s: Stroke) {
-  return s.d ?? strokeToPath(s.points);
-}
-
-function historyFromSvg(svg: string): History {
-  const paths = extractPaths(svg) ?? [];
+function historyFromPaths(paths: string[]): History {
   let h = createHistory();
   paths.forEach((d, i) => {
     h = addStroke(h, { id: `saved-${i}`, points: pathToPoints(d), d });
@@ -48,9 +42,9 @@ function historyFromSvg(svg: string): History {
   return { ...h, past: [], future: [] };
 }
 
-function readDraft(key: string): History | null {
+function readDraft(storageKey: string): History | null {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return null;
     const strokes = JSON.parse(raw) as Stroke[];
     if (!Array.isArray(strokes)) return null;
@@ -62,47 +56,53 @@ function readDraft(key: string): History | null {
   }
 }
 
-function writeDraft(key: string, strokes: Stroke[]) {
+function writeDraft(storageKey: string, strokes: Stroke[]) {
   try {
+    if (strokes.length === 0) {
+      window.localStorage.removeItem(storageKey);
+      return;
+    }
     const light = strokes.map((s) => ({
       id: s.id,
       d: s.d,
       points: s.points.map((p) => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })),
     }));
-    window.localStorage.setItem(key, JSON.stringify(light));
+    window.localStorage.setItem(storageKey, JSON.stringify(light));
   } catch {
     // armazenamento indisponível: o servidor continua sendo a fonte de verdade
   }
 }
 
+async function readError(res: Response, fallback: string) {
+  const data = (await res.json().catch(() => null)) as { error?: string } | null;
+  return data?.error ?? fallback;
+}
+
 export function WritingPractice({ moduleId, stageSlug, characters, initial }: WritingPracticeProps) {
   const router = useRouter();
   const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
+  const storageKey = (charId: string, phase: WritingPhase) => `writing:${moduleId}:${charId}:${phase}`;
 
-  const [confirmed, setConfirmed] = useState<Set<string>>(() => {
-    const set = new Set<string>();
+  const [saved, setSaved] = useState<SavedPaths>(() => {
+    const map: SavedPaths = {};
     for (const d of initial) {
-      const c = characters.find((ch) => ch.id === d.character_id);
-      if (c && d.stroke_count >= required(c)) set.add(c.id);
-    }
-    return set;
-  });
-
-  const [histories, setHistories] = useState<Record<string, History>>(() => {
-    const map: Record<string, History> = {};
-    for (const c of characters) {
-      const saved = initial.find((d) => d.character_id === c.id);
-      map[c.id] = saved ? historyFromSvg(saved.svg) : createHistory();
+      (map[d.character_id] ??= {})[d.phase] = extractPaths(d.svg) ?? [];
     }
     return map;
   });
 
-  const [activeIndex, setActiveIndex] = useState(() => {
-    const firstPending = characters.findIndex((c) => !confirmed.has(c.id));
-    return firstPending === -1 ? 0 : firstPending;
+  const isDone = useCallback(
+    (c: Character, s: SavedPaths) => PHASES.every((p) => (s[c.id]?.[p]?.length ?? 0) >= need(c)),
+    []
+  );
+
+  const [view, setView] = useState<View>(() => {
+    const firstPending = characters.findIndex((c) => !isDone(c, saved));
+    return firstPending === -1 ? { kind: 'final' } : { kind: 'phase', char: firstPending, phase: PHASES.find((p) => (saved[characters[firstPending].id]?.[p]?.length ?? 0) < need(characters[firstPending])) ?? 'trace' };
   });
+
+  const [histories, setHistories] = useState<Record<string, History>>({});
   const [tool, setTool] = useState<Tool>('brush');
-  const [showGuide, setShowGuide] = useState(true);
   const [live, setLive] = useState<Point[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,50 +110,49 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial }: Wr
   const svgRef = useRef<SVGSVGElement>(null);
   const drawing = useRef(false);
   const strokeSeq = useRef(0);
-  const draftsLoaded = useRef(false);
 
-  const active = characters[activeIndex];
-  const history = histories[active.id];
-  const draftKey = (id: string) => `writing:${moduleId}:${id}`;
+  const phaseView = view.kind === 'phase' ? view : null;
+  const activeChar = phaseView ? characters[phaseView.char] : null;
+  const activeKey = phaseView && activeChar ? key(activeChar.id, phaseView.phase) : null;
+  const history = (activeKey && histories[activeKey]) || createHistory();
 
-  // Restaura rascunhos locais (só para caracteres ainda não salvos no servidor).
+  // Carrega a prancheta da fase atual: desenho salvo, senão rascunho local.
   useEffect(() => {
-    if (draftsLoaded.current) return;
-    draftsLoaded.current = true;
+    if (!phaseView || !activeChar || !activeKey) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHistories((prev) => {
-      const next = { ...prev };
-      for (const c of characters) {
-        if (initial.some((d) => d.character_id === c.id)) continue;
-        const draft = readDraft(draftKey(c.id));
-        if (draft && draft.strokes.length > 0) next[c.id] = draft;
-      }
-      return next;
+      if (prev[activeKey]) return prev;
+      const savedPaths = saved[activeChar.id]?.[phaseView.phase];
+      const h = savedPaths && savedPaths.length > 0 ? historyFromPaths(savedPaths) : readDraft(storageKey(activeChar.id, phaseView.phase)) ?? createHistory();
+      return { ...prev, [activeKey]: h };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [activeKey]);
 
   const update = useCallback(
     (fn: (h: History) => History) => {
+      if (!activeKey || !activeChar || !phaseView) return;
       setHistories((prev) => {
-        const next = fn(prev[active.id]);
-        if (next === prev[active.id]) return prev;
-        writeDraft(draftKey(active.id), next.strokes);
-        return { ...prev, [active.id]: next };
+        const current = prev[activeKey] ?? createHistory();
+        const next = fn(current);
+        if (next === current) return prev;
+        writeDraft(storageKey(activeChar.id, phaseView.phase), next.strokes);
+        return { ...prev, [activeKey]: next };
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [active.id, moduleId]
+    [activeKey]
   );
 
   // Atalhos: Ctrl/Cmd+Z desfaz; Ctrl/Cmd+Y ou Ctrl/Cmd+Shift+Z refazem.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
-      if (key === 'z' && !e.shiftKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) {
         e.preventDefault();
         update(undo);
-      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+      } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
         e.preventDefault();
         update(redo);
       }
@@ -178,7 +177,11 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial }: Wr
 
   function onPointerDown(e: React.PointerEvent) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ponteiro sintético ou já liberado: o desenho segue sem captura
+    }
     drawing.current = true;
     setError(null);
     const p = toPoint(e);
@@ -208,43 +211,23 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial }: Wr
 
   const livePath = useMemo(() => (live.length > 1 ? strokeToPath(live) : ''), [live]);
   const paths = useMemo(() => history.strokes.map(strokePath).filter(Boolean), [history.strokes]);
-  const enough = paths.length >= required(active);
-  const isConfirmed = confirmed.has(active.id);
 
-  async function complete() {
-    const res = await fetch(`/api/modules/${moduleId}/steps/writing/complete`, { method: 'POST' });
-    if (!res.ok) {
-      const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      throw new Error(data?.error ?? 'Não foi possível concluir a escrita.');
-    }
-    router.push(journeyHref);
-    router.refresh();
-  }
-
-  async function confirm() {
+  async function saveAndAdvance() {
+    if (!phaseView || !activeChar) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/modules/${moduleId}/writing/${active.id}`, {
+      const res = await fetch(`/api/modules/${moduleId}/writing/${activeChar.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ svg: buildSvg(paths) }),
+        body: JSON.stringify({ svg: buildSvg(paths), phase: phaseView.phase }),
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(data?.error ?? 'Não foi possível salvar o desenho.');
-      }
+      if (!res.ok) throw new Error(await readError(res, 'Não foi possível salvar o desenho.'));
 
-      const nextConfirmed = new Set(confirmed).add(active.id);
-      setConfirmed(nextConfirmed);
+      setSaved((prev) => ({ ...prev, [activeChar.id]: { ...prev[activeChar.id], [phaseView.phase]: paths } }));
 
-      if (characters.every((c) => nextConfirmed.has(c.id))) {
-        await complete();
-      } else {
-        const next = characters.findIndex((c, i) => i > activeIndex && !nextConfirmed.has(c.id));
-        const fallback = characters.findIndex((c) => !nextConfirmed.has(c.id));
-        setActiveIndex(next !== -1 ? next : fallback);
-      }
+      const idx = PHASES.indexOf(phaseView.phase);
+      setView(idx < PHASES.length - 1 ? { kind: 'phase', char: phaseView.char, phase: PHASES[idx + 1] } : { kind: 'review', char: phaseView.char });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro inesperado.');
     } finally {
@@ -252,134 +235,395 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial }: Wr
     }
   }
 
-  const allConfirmed = characters.every((c) => confirmed.has(c.id));
+  async function redoCharacter(charIndex: number) {
+    const c = characters[charIndex];
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/modules/${moduleId}/writing/${c.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(await readError(res, 'Não foi possível apagar os desenhos.'));
+
+      PHASES.forEach((p) => writeDraft(storageKey(c.id, p), []));
+      setSaved((prev) => {
+        const next = { ...prev };
+        delete next[c.id];
+        return next;
+      });
+      setHistories((prev) => {
+        const next = { ...prev };
+        PHASES.forEach((p) => delete next[key(c.id, p)]);
+        return next;
+      });
+      setView({ kind: 'phase', char: charIndex, phase: 'trace' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro inesperado.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function passCharacter(charIndex: number) {
+    const next = characters.findIndex((c, i) => i > charIndex && !isDone(c, saved));
+    const any = next !== -1 ? next : characters.findIndex((c) => !isDone(c, saved));
+    setView(any === -1 ? { kind: 'final' } : { kind: 'phase', char: any, phase: 'trace' });
+  }
+
+  async function finish() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/modules/${moduleId}/steps/writing/complete`, { method: 'POST' });
+      if (!res.ok) throw new Error(await readError(res, 'Não foi possível concluir a escrita.'));
+      router.push(journeyHref);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro inesperado.');
+      setBusy(false);
+    }
+  }
+
+  const doneCount = characters.filter((c) => isDone(c, saved)).length;
 
   return (
-    <div className="max-w-[560px] mx-auto px-4 py-4">
-      <div className="flex items-center justify-between mb-3">
+    <div className="max-w-[860px] mx-auto px-4 py-4">
+      <div className="flex items-center justify-between mb-4">
         <Link href={journeyHref} className="inline-flex items-center gap-1.5 text-[13px] text-[#c4bfbd] hover:text-white transition-colors">
           <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
           Voltar à jornada
         </Link>
-        <span className="text-xs font-mono text-[#b5b0ae]">
-          {confirmed.size} / {characters.length} confirmados
-        </span>
-      </div>
-
-      {/* Seletor de caracteres */}
-      <div className="flex gap-2 mb-3" role="tablist" aria-label="Caracteres">
-        {characters.map((c, i) => (
-          <button
-            key={c.id}
-            role="tab"
-            aria-selected={i === activeIndex}
-            onClick={() => setActiveIndex(i)}
-            className={`relative w-12 h-12 rounded-[10px] text-2xl font-serif-jp border transition-colors ${
-              i === activeIndex ? 'bg-[#4a2226] border-[#e5484d]/60 text-white' : 'bg-white/[0.06] border-white/[0.08] text-[#d0cbc9] hover:bg-white/[0.1]'
-            }`}
-          >
-            {c.japanese_character}
-            {confirmed.has(c.id) && <Check className="absolute -top-1.5 -right-1.5 w-4 h-4 p-0.5 rounded-full bg-[#e5484d] text-white" strokeWidth={3} />}
-          </button>
-        ))}
-      </div>
-
-      {/* Área de desenho */}
-      <div className="rounded-[18px] border border-white/[0.08] bg-[rgba(10,9,11,.82)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-3">
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
-          className="w-full aspect-square rounded-xl bg-[#0d0c0e] select-none"
-          style={{ touchAction: 'none', cursor: tool === 'eraser' ? 'cell' : 'crosshair' }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={finishStroke}
-          onPointerCancel={finishStroke}
-          role="img"
-          aria-label={`Área de escrita do caractere ${active.japanese_character}`}
-        >
-          <g stroke="rgba(255,255,255,.08)" strokeWidth="1" strokeDasharray="4 6">
-            <line x1="150" y1="0" x2="150" y2={SVG_SIZE} />
-            <line x1="0" y1="150" x2={SVG_SIZE} y2="150" />
-          </g>
-          {showGuide && (
-            <text
-              x="150"
-              y="150"
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize="230"
-              fill="rgba(255,255,255,.08)"
-              style={{ fontFamily: 'var(--font-noto-serif-jp), serif', pointerEvents: 'none' }}
-            >
-              {active.japanese_character}
-            </text>
-          )}
-          <g fill="#f2f0ee">
-            {paths.map((d, i) => (
-              <path key={i} d={d} />
-            ))}
-            {livePath && <path d={livePath} />}
-          </g>
-        </svg>
-
-        {/* Ferramentas */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <ToolButton active={tool === 'brush'} onClick={() => setTool('brush')} label="Pincel">
-            <PenLine className="w-4 h-4" />
-          </ToolButton>
-          <ToolButton active={tool === 'eraser'} onClick={() => setTool('eraser')} label="Apagar traço">
-            <Eraser className="w-4 h-4" />
-          </ToolButton>
-          <ToolButton onClick={() => update(clearAll)} disabled={history.strokes.length === 0} label="Limpar tudo">
-            <Trash2 className="w-4 h-4" />
-          </ToolButton>
-          <span className="w-px h-6 bg-white/10 mx-1" />
-          <ToolButton onClick={() => update(undo)} disabled={history.past.length === 0} label="Desfazer (Ctrl+Z)">
-            <Undo2 className="w-4 h-4" />
-          </ToolButton>
-          <ToolButton onClick={() => update(redo)} disabled={history.future.length === 0} label="Refazer (Ctrl+Y)">
-            <Redo2 className="w-4 h-4" />
-          </ToolButton>
-          <span className="flex-1" />
-          <ToolButton onClick={() => setShowGuide((v) => !v)} label={showGuide ? 'Esconder guia' : 'Mostrar guia'}>
-            {showGuide ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </ToolButton>
+        <div className="flex items-center gap-2" aria-label={`${doneCount} de ${characters.length} caracteres concluídos`}>
+          {characters.map((c, i) => {
+            const current = (view.kind !== 'final' && view.char === i);
+            return (
+              <span
+                key={c.id}
+                className={`w-8 h-8 rounded-lg flex items-center justify-center text-base font-serif-jp border transition-colors ${
+                  isDone(c, saved) ? 'bg-[#4a2226] border-[#e5484d]/60 text-white' : current ? 'border-[#e5484d]/60 text-white bg-white/[0.06]' : 'border-white/[0.08] text-[#8e898a] bg-white/[0.03]'
+                }`}
+              >
+                {c.japanese_character}
+              </span>
+            );
+          })}
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-[13px] text-[#b5b0ae]">
-          {active.romaji.toUpperCase()} · traços: <b className="text-white">{paths.length}</b> / {required(active)}
-          {active.mnemonic ? <span className="block mt-0.5 text-[12px] text-[#8e898a]">{active.mnemonic}</span> : null}
-        </p>
-        {allConfirmed ? (
-          <button
-            onClick={() => {
-              setBusy(true);
-              complete().catch((e) => setError(e instanceof Error ? e.message : 'Erro inesperado.')).finally(() => setBusy(false));
-            }}
-            disabled={busy}
-            className="shrink-0 h-11 px-5 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white disabled:opacity-50"
-          >
-            Concluir escrita
-          </button>
-        ) : (
-          <button
-            onClick={confirm}
-            disabled={!enough || busy}
-            className="shrink-0 h-11 px-5 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {isConfirmed ? 'Atualizar caractere' : 'Confirmar caractere'}
-          </button>
-        )}
-      </div>
+      {phaseView && activeChar && (
+        <PhaseScreen
+          char={activeChar}
+          phase={phaseView.phase}
+          canvasRef={svgRef}
+          paths={paths}
+          livePath={livePath}
+          tool={tool}
+          setTool={setTool}
+          history={history}
+          update={update}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={finishStroke}
+          enough={paths.length >= need(activeChar)}
+          busy={busy}
+          onNext={saveAndAdvance}
+          last={phaseView.phase === 'memory'}
+        />
+      )}
+
+      {view.kind === 'review' && (
+        <ReviewScreen
+          char={characters[view.char]}
+          drawings={saved[characters[view.char].id] ?? {}}
+          busy={busy}
+          isLast={characters.every((c) => isDone(c, saved))}
+          onPass={() => passCharacter(view.char)}
+          onRedo={() => redoCharacter(view.char)}
+        />
+      )}
+
+      {view.kind === 'final' && (
+        <FinalScreen characters={characters} saved={saved} busy={busy} onRedo={redoCharacter} onFinish={finish} />
+      )}
 
       {error && (
         <p role="alert" className="mt-3 text-[13px] text-[#ff8a8e]">
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+interface PhaseScreenProps {
+  char: Character;
+  phase: WritingPhase;
+  canvasRef: React.RefObject<SVGSVGElement | null>;
+  paths: string[];
+  livePath: string;
+  tool: Tool;
+  setTool: (t: Tool) => void;
+  history: History;
+  update: (fn: (h: History) => History) => void;
+  onPointerDown: (e: React.PointerEvent) => void;
+  onPointerMove: (e: React.PointerEvent) => void;
+  onPointerUp: () => void;
+  enough: boolean;
+  busy: boolean;
+  onNext: () => void;
+  last: boolean;
+}
+
+function PhaseScreen({
+  char,
+  phase,
+  canvasRef,
+  paths,
+  livePath,
+  tool,
+  setTool,
+  history,
+  update,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  enough,
+  busy,
+  onNext,
+  last,
+}: PhaseScreenProps) {
+  const info = PHASE_INFO[phase];
+
+  return (
+    <div>
+      {/* Indicador das 3 fases */}
+      <div className="flex items-center gap-3 mb-3" aria-label="Fases">
+        {PHASES.map((p) => {
+          const idx = PHASES.indexOf(p);
+          const currentIdx = PHASES.indexOf(phase);
+          return (
+            <div key={p} className="flex items-center gap-2">
+              <span
+                className={`w-9 h-9 rounded-full flex items-center justify-center font-serif-jp text-lg border-2 transition-colors ${
+                  idx < currentIdx ? 'bg-[#4a2226] border-[#e5484d] text-[#ff8a8e]' : idx === currentIdx ? 'bg-gradient-to-br from-[#e0484d] to-[#8f272b] border-[#ff8a8e] text-white shadow-[0_0_18px_rgba(229,72,77,.5)]' : 'border-white/[0.12] text-[#8e898a]'
+                }`}
+              >
+                {PHASE_INFO[p].numeral}
+              </span>
+              <span className={`text-[13px] ${idx === currentIdx ? 'text-white font-semibold' : 'text-[#8e898a]'}`}>{PHASE_INFO[p].title}</span>
+              {idx < PHASES.length - 1 && <span className="w-6 h-px bg-white/[0.12]" />}
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-[14px] text-[#c4bfbd] mb-3">{info.hint}</p>
+
+      <div className="grid gap-4 md:grid-cols-[1fr_230px] items-start">
+        <div className="rounded-[18px] border border-white/[0.08] bg-[rgba(10,9,11,.82)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-3">
+          <svg
+            ref={canvasRef}
+            viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
+            className="w-full aspect-square rounded-xl select-none bg-[radial-gradient(circle_at_50%_40%,#17141a,#0b0a0d)] ring-1 ring-inset ring-[#e5484d]/15"
+            style={{ touchAction: 'none', cursor: tool === 'eraser' ? 'cell' : 'crosshair' }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            role="img"
+            aria-label={`Área de escrita, fase ${info.title}`}
+          >
+            <g stroke="rgba(255,255,255,.08)" strokeWidth="1" strokeDasharray="4 6">
+              <line x1="150" y1="0" x2="150" y2={SVG_SIZE} />
+              <line x1="0" y1="150" x2={SVG_SIZE} y2="150" />
+            </g>
+            {phase === 'trace' && (
+              <text
+                x="150"
+                y="150"
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize="230"
+                fill="rgba(255,255,255,.09)"
+                style={{ fontFamily: 'var(--font-noto-serif-jp), serif', pointerEvents: 'none' }}
+              >
+                {char.japanese_character}
+              </text>
+            )}
+            <g fill="#f2f0ee">
+              {paths.map((d, i) => (
+                <path key={i} d={d} />
+              ))}
+              {livePath && <path d={livePath} />}
+            </g>
+          </svg>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <ToolButton active={tool === 'brush'} onClick={() => setTool('brush')} label="Pincel">
+              <PenLine className="w-4 h-4" />
+            </ToolButton>
+            <ToolButton active={tool === 'eraser'} onClick={() => setTool('eraser')} label="Apagar traço">
+              <Eraser className="w-4 h-4" />
+            </ToolButton>
+            <ToolButton onClick={() => update(clearAll)} disabled={history.strokes.length === 0} label="Limpar tudo">
+              <Trash2 className="w-4 h-4" />
+            </ToolButton>
+            <span className="w-px h-6 bg-white/10 mx-1" />
+            <ToolButton onClick={() => update(undo)} disabled={history.past.length === 0} label="Desfazer (Ctrl+Z)">
+              <Undo2 className="w-4 h-4" />
+            </ToolButton>
+            <ToolButton onClick={() => update(redo)} disabled={history.future.length === 0} label="Refazer (Ctrl+Y)">
+              <Redo2 className="w-4 h-4" />
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Painel de referência */}
+        <aside className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] p-4 text-center">
+          <div className="text-[11px] tracking-[.2em] text-[#e5484d] mb-2">{info.numeral} · {info.title.toUpperCase()}</div>
+          {phase === 'copy' ? (
+            <div className="mx-auto w-[150px] h-[150px] rounded-2xl bg-gradient-to-br from-[#4a2226] to-[#242126] shadow-[inset_0_1px_0_rgba(255,255,255,.1),0_0_30px_rgba(200,40,45,.3)] flex items-center justify-center text-[92px] font-serif-jp">
+              {char.japanese_character}
+            </div>
+          ) : (
+            <div className="mx-auto w-[150px] h-[150px] rounded-2xl border border-dashed border-white/[0.12] flex items-center justify-center text-[56px] font-serif-jp text-[#8e898a]">
+              {phase === 'trace' ? '筆' : '？'}
+            </div>
+          )}
+          <div className="mt-3 text-[22px] font-semibold">{char.romaji}</div>
+          {char.mnemonic ? <p className="mt-1 text-[12px] leading-[17px] text-[#8e898a]">{char.mnemonic}</p> : null}
+          <p className="mt-3 text-[13px] text-[#b5b0ae]">
+            traços: <b className="text-white">{paths.length}</b> / {need(char)}
+          </p>
+          <button
+            onClick={onNext}
+            disabled={!enough || busy}
+            className="mt-3 w-full h-11 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+          >
+            {last ? 'Ver os 3 desenhos' : 'Próxima fase'}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Thumb({ paths, label, numeral }: { paths: string[]; label: string; numeral: string }) {
+  return (
+    <figure className="text-center">
+      <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="w-full aspect-square rounded-xl bg-[radial-gradient(circle_at_50%_40%,#17141a,#0b0a0d)] ring-1 ring-inset ring-white/[0.08]" role="img" aria-label={label}>
+        <g stroke="rgba(255,255,255,.06)" strokeWidth="1" strokeDasharray="4 6">
+          <line x1="150" y1="0" x2="150" y2={SVG_SIZE} />
+          <line x1="0" y1="150" x2={SVG_SIZE} y2="150" />
+        </g>
+        <g fill="#f2f0ee">
+          {paths.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </g>
+      </svg>
+      <figcaption className="mt-1.5 text-[12px] text-[#b5b0ae]">
+        <span className="font-serif-jp text-[#e5484d] mr-1">{numeral}</span>
+        {label}
+      </figcaption>
+    </figure>
+  );
+}
+
+function ReviewScreen({ char, drawings, busy, isLast, onPass, onRedo }: { char: Character; drawings: Partial<Record<WritingPhase, string[]>>; busy: boolean; isLast: boolean; onPass: () => void; onRedo: () => void }) {
+  return (
+    <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-5 relative">
+      <div className="absolute right-5 top-5 w-14 h-14 rounded-lg bg-[#c23439] text-white flex items-center justify-center text-3xl font-serif-jp rotate-6 shadow-[0_0_24px_rgba(229,72,77,.45)]" aria-hidden>
+        完
+      </div>
+      <div className="text-[11px] tracking-[.2em] text-[#e5484d]">REVISÃO</div>
+      <h2 className="text-[26px] font-bold mt-1">
+        <span className="font-serif-jp mr-2">{char.japanese_character}</span>
+        {char.romaji}
+      </h2>
+      <p className="text-[14px] text-[#c4bfbd] mt-1 mb-4">Compare os três desenhos. Gostou do resultado?</p>
+
+      <div className="grid grid-cols-3 gap-3 max-w-[560px]">
+        {PHASES.map((p) => (
+          <Thumb key={p} paths={drawings[p] ?? []} label={PHASE_INFO[p].title} numeral={PHASE_INFO[p].numeral} />
+        ))}
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button
+          onClick={onRedo}
+          disabled={busy}
+          className="h-11 px-5 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-sm font-medium text-[#e8e8e8] inline-flex items-center gap-2 disabled:opacity-50 transition-colors"
+        >
+          <RotateCcw className="w-4 h-4" />
+          Fazer de novo
+        </button>
+        <button
+          onClick={onPass}
+          disabled={busy}
+          className="h-11 px-6 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white inline-flex items-center gap-2 disabled:opacity-50"
+        >
+          {isLast ? 'Ver todos' : 'Passar'}
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function FinalScreen({
+  characters,
+  saved,
+  busy,
+  onRedo,
+  onFinish,
+}: {
+  characters: Character[];
+  saved: SavedPaths;
+  busy: boolean;
+  onRedo: (index: number) => void;
+  onFinish: () => void;
+}) {
+  return (
+    <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-5 relative">
+      <div className="absolute right-5 top-5 w-14 h-14 rounded-lg bg-[#c23439] text-white flex items-center justify-center text-3xl font-serif-jp rotate-6 shadow-[0_0_24px_rgba(229,72,77,.45)]" aria-hidden>
+        完
+      </div>
+      <div className="text-[11px] tracking-[.2em] text-[#e5484d]">TODOS OS CARACTERES</div>
+      <h2 className="text-[26px] font-bold mt-1">Sua escrita</h2>
+      <p className="text-[14px] text-[#c4bfbd] mt-1 mb-4 max-w-[520px]">Veja tudo o que você escreveu. Se alguma vogal não ficou boa, refaça só ela.</p>
+
+      <div className="space-y-3">
+        {characters.map((c, i) => (
+          <div key={c.id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] border border-white/[0.06] p-2.5">
+            <div className="w-14 shrink-0 text-center">
+              <div className="text-[30px] font-serif-jp leading-none">{c.japanese_character}</div>
+              <div className="text-[12px] text-[#b5b0ae] mt-1">{c.romaji}</div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 flex-1 max-w-[330px]">
+              {PHASES.map((p) => (
+                <Thumb key={p} paths={saved[c.id]?.[p] ?? []} label={PHASE_INFO[p].title} numeral={PHASE_INFO[p].numeral} />
+              ))}
+            </div>
+            <button
+              onClick={() => onRedo(i)}
+              disabled={busy}
+              className="ml-auto h-10 px-3.5 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-[13px] text-[#e8e8e8] inline-flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Refazer
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <button
+        onClick={onFinish}
+        disabled={busy}
+        className="mt-5 h-12 px-7 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-[15px] font-semibold text-white disabled:opacity-50 animate-pulse-btn"
+      >
+        Concluir escrita
+      </button>
     </div>
   );
 }

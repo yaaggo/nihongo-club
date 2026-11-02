@@ -7,7 +7,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:link": "supabase link",
+    "db:push": "supabase db push --include-seed",
+    "db:push:dry": "supabase db push --dry-run",
+    "db:pull": "supabase db pull",
+    "db:status": "supabase migration list",
+    "db:new": "supabase migration new",
+    "db:reset": "supabase db reset"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
@@ -27,6 +34,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
     "jsdom": "^29.1.1",
+    "supabase": "^3.0.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.5"

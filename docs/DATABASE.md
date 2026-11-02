@@ -226,3 +226,21 @@ Todas as tabelas possuem `ENABLE ROW LEVEL SECURITY;` ativado:
   - Tamanho máximo: 2MB.
   - Tipos MIME aceitos: `image/png`, `image/jpeg`, `image/webp`.
   - Nomenclatura no bucket: `{user_id}/{timestamp}.{ext}`.
+
+---
+
+## 6. Migrações e Supabase CLI
+
+O projeto é configurado nativamente com o **Supabase CLI**. Todas as alterações de banco ficam versionadas em `supabase/migrations/` no padrão de 14 dígitos (`YYYYMMDDHHMMSS_<nome>.sql`).
+
+### Comandos Disponíveis via `npm`:
+- `npm run db:link -- --project-ref <id>`: Vincula o repositório local ao projeto Supabase remoto.
+- `npm run db:push`: Aplica todas as migrações pendentes e executa o seed (`supabase/seed.sql`) no banco remoto.
+- `npm run db:push:dry`: Simula a aplicação das migrações sem alterar o banco de dados.
+- `npm run db:status`: Exibe a lista de migrações locais vs remotas.
+- `npm run db:new <nome>`: Cria um novo arquivo de migração vazio com timestamp automático de 14 dígitos.
+- `npm run db:pull`: Gera arquivo de migração comparando o schema remoto com o local.
+- `npm run db:reset`: Restaura o banco de dados local executando todas as migrações e o seed.
+
+### Deploy Automático (CI/CD):
+O arquivo `.github/workflows/supabase-migration.yml` aplica automaticamente as migrações no banco de produção a cada merge/push na branch `main`.

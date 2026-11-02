@@ -38,4 +38,4 @@ Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe 
 - Jornada: mapa só em telas >= 16:10 (`.journey-map-svg`); senão lista.
 
 ## Próximos passos
-Módulos Linha K em diante (jornada e escrita já são dirigidas por `data.ts`: adicionar caracteres com `stroke_count`, palavras e exercícios). Migrações a rodar no Supabase: `20261103_module_step_progress.sql` e `20261104_writing_drawings.sql` e `20261105_writing_drawings_phase.sql`; rode também `supabase/seed.sql` (exercício de palavras e Modo Tempo).
+Módulos Linha K em diante (jornada e escrita já são dirigidas por `data.ts`: adicionar caracteres com `stroke_count`, palavras e exercícios). Supabase CLI integrado: `npm run db:push` (ou GitHub Actions `.github/workflows/supabase-migration.yml`) aplica migrações e seed automaticamente (`20261102120300_initial_schema.sql`, `20261102120500_module_step_progress.sql`, `20261102152600_writing_drawings.sql` e `20261102153800_writing_drawings_phase.sql`).

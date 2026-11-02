@@ -16,14 +16,32 @@ Este guia fornece o passo a passo completo para publicar a plataforma **Nihongo 
 
 ---
 
-## 2. Passo 2 — Executar o Schema e o Seed no Banco
+## 2. Passo 2 — Migrações e Seed Automatizados via Supabase CLI
 
-1. No painel do Supabase, acesse **SQL Editor** no menu lateral esquerdo.
-2. Clique em **"New query"**.
-3. Copie todo o conteúdo do arquivo [`supabase/migrations/20261102_initial_schema.sql`](../supabase/migrations/20261102_initial_schema.sql) do projeto, cole no editor e clique em **"Run"** (ou `Ctrl+Enter`).
-   - Isso criará as tabelas `users`, `profiles`, `stages`, `modules`, `characters`, `exercises`, `exercise_attempts`, `stage_challenges`, `stage_challenge_attempts` e as views otimizadas de leaderboard `view_exercise_leaderboard` e `view_stage_challenge_leaderboard`.
-4. Abra uma nova aba no SQL Editor, copie o conteúdo de [`supabase/seed.sql`](../supabase/seed.sql), cole e clique em **"Run"**.
-   - Isso inserirá a Etapa 1 (Hiragana), as 5 vogais (`あ`, `い`, `う`, `え`, `お`), os 3 exercícios cronometrados e o Desafio Geral de 3 erros.
+O projeto conta com o **Supabase CLI** integrado para executar e sincronizar todas as migrações e seed automaticamente:
+
+### Opção A — Direto pelo Terminal (Recomendado):
+1. No terminal do projeto, faça login no Supabase CLI:
+   ```bash
+   npx supabase login
+   ```
+2. Vincule seu projeto com o Reference ID (obtido na URL do projeto no painel: `https://supabase.com/dashboard/project/<project-id>`):
+   ```bash
+   npm run db:link -- --project-ref seu-project-id
+   ```
+3. Suba todas as migrações e o seed de dados com um único comando:
+   ```bash
+   npm run db:push
+   ```
+   *(Isso aplicará as migrações sequenciais em `supabase/migrations/` e executará o `supabase/seed.sql` automaticamente).*
+
+### Opção B — CI/CD Automático via GitHub Actions:
+O repositório já inclui o workflow [`.github/workflows/supabase-migration.yml`](../.github/workflows/supabase-migration.yml). Ao fazer push na branch `main`:
+- Adicione em **Settings > Secrets and variables > Actions** do repositório no GitHub:
+  - `SUPABASE_PROJECT_ID`: O id de referência do projeto.
+  - `SUPABASE_ACCESS_TOKEN`: Token pessoal de acesso gerado em [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens).
+  - `SUPABASE_DB_PASSWORD`: Senha do banco Postgres cadastrada no Supabase.
+- A cada novo commit que altere `supabase/migrations/**` ou `seed.sql`, as alterações sobem para o banco automaticamente!
 
 ---
 

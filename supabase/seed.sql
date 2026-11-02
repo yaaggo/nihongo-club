@@ -36,7 +36,7 @@ ON CONFLICT (id) DO UPDATE SET
 -- 3. CARACTERES (Vogais do Hiragana)
 INSERT INTO characters (id, module_id, japanese_character, romaji, pronunciation, mnemonic, order_index) VALUES
 ('hiragana-a', 'hiragana-vogais', 'あ', 'a', 'Pronúncia clara e aberta como o "a" em "pai" ou "casa". Nunca anasalado.', 'Parece a letra "a" estilizada com uma espada cruzando.', 1),
-('hiragana-i', 'hiragana-i', 'い', 'i', 'Pronúncia frontal como o "i" em "vida" ou "ilha". Curto e nítido.', 'Dois traços paralelos verticais, parece duas agulhas ou dois remos.', 2),
+('hiragana-i', 'hiragana-vogais', 'い', 'i', 'Pronúncia frontal como o "i" em "vida" ou "ilha". Curto e nítido.', 'Dois traços paralelos verticais, parece duas agulhas ou dois remos.', 2),
 ('hiragana-u', 'hiragana-vogais', 'う', 'u', 'Pronúncia comprimida sem arredondar os lábios excessivamente (diferente do "u" português).', 'Parece uma pessoa curvada levando um chute nas costas e dizendo "uh!".', 3),
 ('hiragana-e', 'hiragana-vogais', 'え', 'e', 'Pronúncia semiaberta como o "e" em "café" ou "pé".', 'Lembra um pássaro exótico voando ou alguém correndo com energia.', 4),
 ('hiragana-o', 'hiragana-vogais', 'お', 'o', 'Pronúncia média e arredondada como o "o" em "porta" ou "olho".', 'Lembra um golfinho saltando ou uma bola de boliche no ar.', 5)

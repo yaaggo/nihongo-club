@@ -89,7 +89,7 @@ export function RegisterForm() {
       {/* Formulário */}
       <form onSubmit={handleSubmit} className="space-y-3">
         {/* Campo Usuário */}
-        <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors">
+        <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors overflow-hidden">
           <UserRound className="w-[19px] h-[19px] text-[#85878D] shrink-0" strokeWidth={1.75} />
           <input
             type="text"
@@ -98,12 +98,12 @@ export function RegisterForm() {
             required
             autoComplete="username"
             placeholder="Usuário"
-            className="w-full bg-transparent text-[14px] font-normal text-[#E8E8E8] placeholder-[#85878D] focus:outline-none"
+            className="w-full h-full bg-transparent text-[14px] font-normal text-[#E8E8E8] placeholder-[#85878D] focus:outline-none"
           />
         </div>
 
         {/* Campo Senha */}
-        <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors">
+        <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors overflow-hidden">
           <LockKeyhole className="w-[19px] h-[19px] text-[#85878D] shrink-0" strokeWidth={1.75} />
           <input
             type={showPassword ? 'text' : 'password'}
@@ -112,12 +112,12 @@ export function RegisterForm() {
             required
             autoComplete="new-password"
             placeholder="Senha"
-            className="w-full bg-transparent text-[14px] font-normal text-[#E8E8E8] placeholder-[#85878D] focus:outline-none"
+            className="w-full h-full bg-transparent text-[14px] font-normal text-[#E8E8E8] placeholder-[#85878D] focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="text-[#85878D] hover:text-[#E8E8E8] transition-colors p-0.5"
+            className="text-[#85878D] hover:text-[#E8E8E8] transition-colors p-0.5 shrink-0"
             title={showPassword ? 'Ocultar senha' : 'Ver senha'}
           >
             {showPassword ? (
@@ -129,7 +129,7 @@ export function RegisterForm() {
         </div>
 
         {/* Campo Confirmar Senha */}
-        <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors">
+        <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors overflow-hidden">
           <LockKeyhole className="w-[19px] h-[19px] text-[#85878D] shrink-0" strokeWidth={1.75} />
           <input
             type={showConfirmPassword ? 'text' : 'password'}
@@ -138,12 +138,12 @@ export function RegisterForm() {
             required
             autoComplete="new-password"
             placeholder="Confirmar Senha"
-            className="w-full bg-transparent text-[14px] font-normal text-[#E8E8E8] placeholder-[#85878D] focus:outline-none"
+            className="w-full h-full bg-transparent text-[14px] font-normal text-[#E8E8E8] placeholder-[#85878D] focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-            className="text-[#85878D] hover:text-[#E8E8E8] transition-colors p-0.5"
+            className="text-[#85878D] hover:text-[#E8E8E8] transition-colors p-0.5 shrink-0"
             title={showConfirmPassword ? 'Ocultar senha' : 'Ver senha'}
           >
             {showConfirmPassword ? (

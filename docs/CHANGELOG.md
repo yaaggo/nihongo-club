@@ -2,6 +2,14 @@
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 
+## [1.5.0] - 2026-11-02
+### Jornada do módulo, Aprender redesenhada e performance
+- Nova tela `/stage/[stageSlug]/module/[moduleId]` (Seu caminho até o Monte Fuji) com 6 níveis; progresso em `module_step_progress` (Aprender/Escrita) e derivado de tentativas com 0 erros (exercícios).
+- Novo exercício `word` (Palavras com Vogais) e `WORDS` em `data.ts`.
+- Aprender: barra superior de 112px, círculo de etapa reutilizável, pétalas, fade de módulos ao rolar.
+- Performance: consultas deduplicadas e em paralelo, `loading.tsx` com esqueleto, fundo e emblema em WebP.
+- Pendente: nível Escrita (pincel SVG).
+
 ## [1.4.1] - 2026-11-02
 ### Alinhamento Estético e Animações Cinematográficas (Protótipo Nihongo Learn)
 - **Fundo Noturno e Atmosfera Visual**:

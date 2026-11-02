@@ -10,6 +10,7 @@ interface SpeedrunRunnerProps {
   exerciseId: string;
   stageSlug: string;
   exerciseTitle: string;
+  backHref?: string;
 }
 
 interface SubmittedAnswer {
@@ -29,8 +30,9 @@ interface PersonalBest {
   correct_answers: number;
 }
 
-export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle }: SpeedrunRunnerProps) {
+export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref }: SpeedrunRunnerProps) {
   const router = useRouter();
+  const exitHref = backHref ?? `/stage/${stageSlug}`;
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -296,7 +298,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle }: Speedru
           </button>
 
           <Link
-            href={`/stage/${stageSlug}`}
+            href={exitHref}
             className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#151619] hover:bg-[#1D1F23] border border-[#292B30] text-xs text-[#E8E8E8] transition-colors"
           >
             Voltar à Etapa
@@ -314,7 +316,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle }: Speedru
       {/* Top Header: Navigation & Realtime Stopwatch */}
       <div className="flex items-center justify-between mb-4">
         <Link
-          href={`/stage/${stageSlug}`}
+          href={exitHref}
           className="inline-flex items-center gap-1.5 text-xs text-[#777980] hover:text-[#E8E8E8] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />

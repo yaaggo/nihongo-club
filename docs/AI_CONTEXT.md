@@ -3,13 +3,15 @@
 Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprenderem japonês, com speedruns e rankings. Para detalhes: `ARCHITECTURE.md`, `DATABASE.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, `ROADMAP.md` — abra apenas se a tarefa exigir.
 
 ## Estado
-- Etapa 1 Hiragana ativa; só o módulo Vogais (あいうえお) é jogável: flashcards, 3 speedruns, 1 desafio (elimina no 3º erro). Demais módulos/etapas aparecem bloqueados.
+- Etapa 1 Hiragana ativa; só o módulo Vogais (あいうえお) é jogável. "Continuar" abre a jornada `/stage/hiragana/module/hiragana-vogais` (6 níveis até o cume do Fuji: Aprender, Perguntas, Escrita, Romaji, Palavras, Cume = Desafio Misto). Há também o desafio da etapa (elimina no 3º erro). Demais módulos/etapas aparecem bloqueados.
+- PENDENTE: nível Escrita (pincel SVG, subprojeto C) ainda não existe: `/module/[id]/write` dá 404 e bloqueia os níveis 4–6 até ser feito.
 - Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).
-- Testes: `npm test` (30 verdes). Build: `npm run build`. Dev: `npm run dev`.
+- Testes: `npm test` (45 verdes). Build: `npm run build`. Dev: `npm run dev`.
 
 ## Mapa de código
 - `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
 - `src/lib/db/index.ts` — persistência. `getProfileById`, `getExerciseLeaderboard`, `getStageChallengeLeaderboard` e `getCurrentUser` usam `react.cache` (dedupe por renderização). `getAllUserStats` roda em paralelo.
+- `src/lib/journey/steps.ts` (regras puras de desbloqueio) e `service.ts` (`getCompletedSteps`, `completeStep`): níveis com exercício são derivados de tentativas com 0 erros; só Aprender/Escrita gravam em `module_step_progress`. Tela: `src/app/stage/[stageSlug]/module/[moduleId]/page.tsx` + `components/journey/JourneyMap.tsx`.
 - `src/lib/exercises/*` — gerador de perguntas e sessões ativas no servidor (cliente não forja gabarito nem tempo).
 - `src/app/stage/[stageSlug]/page.tsx` — tela Aprender (grade: Etapas | cabeçalho + módulos | Seu Progresso; progresso alinhado à linha de "Módulos").
 - `src/components/ui/Navbar.tsx` (barra 112px), `Petals.tsx` (pétalas), `PageSkeleton.tsx` (usado pelos `loading.tsx`), `src/components/stage/StageEmblem.tsx` (círculo de etapa, igual para todas).
@@ -28,4 +30,4 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe com `cache`, `Promise.all`, `loading.tsx` com esqueleto. Se ainda lento na Vercel, alinhe a região da função com a do Supabase (`vercel.json` → `regions`).
 
 ## Próximos passos
-Tela de jornada (caminho até o Monte Fuji, ver `ROADMAP.md`), escrita de caracteres com pincel em SVG (desfazer/refazer/apagar), módulos Linha K em diante.
+Escrita de caracteres com pincel em SVG (desfazer/refazer/apagar) e ligação ao nível 3 da jornada (plano: `docs/superpowers/plans/2026-11-02-jornada-monte-fuji.md`, tarefa 8); módulos Linha K em diante.

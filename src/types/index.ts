@@ -45,7 +45,15 @@ export interface Character {
   order_index: number;
 }
 
-export type ExerciseType = 'char_to_romaji' | 'romaji_to_char' | 'mixed';
+export type ExerciseType = 'char_to_romaji' | 'romaji_to_char' | 'mixed' | 'word';
+
+export interface Word {
+  id: string;
+  module_id: string;
+  kana: string;
+  romaji: string;
+  meaning: string;
+}
 
 export interface Exercise {
   id: string;

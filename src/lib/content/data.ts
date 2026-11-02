@@ -1,4 +1,4 @@
-import { Stage, Module, Character, Exercise, StageChallenge } from '@/types';
+import { Stage, Module, Character, Exercise, StageChallenge, Word } from '@/types';
 
 export const STAGES: Stage[] = [
   {
@@ -202,6 +202,14 @@ export const CHARACTERS: Character[] = [
   },
 ];
 
+export const WORDS: Word[] = [
+  { id: 'word-ai', module_id: 'hiragana-vogais', kana: 'あい', romaji: 'ai', meaning: 'amor' },
+  { id: 'word-ie', module_id: 'hiragana-vogais', kana: 'いえ', romaji: 'ie', meaning: 'casa' },
+  { id: 'word-ue', module_id: 'hiragana-vogais', kana: 'うえ', romaji: 'ue', meaning: 'em cima' },
+  { id: 'word-ao', module_id: 'hiragana-vogais', kana: 'あお', romaji: 'ao', meaning: 'azul' },
+  { id: 'word-oi', module_id: 'hiragana-vogais', kana: 'おい', romaji: 'oi', meaning: 'sobrinho' },
+];
+
 export const EXERCISES: Exercise[] = [
   {
     id: 'ex-hiragana-vowels-romaji-to-char',
@@ -234,6 +242,17 @@ export const EXERCISES: Exercise[] = [
     exercise_type: 'mixed',
     question_count: 10,
     order_index: 3,
+    is_available: true,
+  },
+  {
+    id: 'ex-hiragana-vowels-words',
+    module_id: 'hiragana-vogais',
+    slug: 'palavras-vogais',
+    title: 'Palavras com Vogais',
+    description: 'Leia palavras formadas só com as cinco vogais e escolha a leitura correta em Romaji.',
+    exercise_type: 'word',
+    question_count: 5,
+    order_index: 4,
     is_available: true,
   },
 ];

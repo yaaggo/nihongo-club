@@ -1,4 +1,4 @@
-import { CHARACTERS } from '@/lib/content/data';
+import { CHARACTERS, WORDS } from '@/lib/content/data';
 import { ExerciseType, Character } from '@/types';
 
 export interface GeneratedQuestion {
@@ -27,11 +27,47 @@ function shuffleArray<T>(array: T[]): T[] {
   return result;
 }
 
+function generateWordQuestions(count: number): GeneratedQuestion[] {
+  let selections = [] as typeof WORDS;
+  while (selections.length < count) {
+    selections = selections.concat(shuffleArray(WORDS));
+  }
+  selections = selections.slice(0, count);
+
+  return selections.map((word, index) => {
+    const others = WORDS.filter((w) => w.id !== word.id);
+    if (index % 2 === 0) {
+      const distractors = shuffleArray(others.map((w) => w.romaji)).slice(0, 4);
+      return {
+        id: `q_${index}_${word.id}`,
+        prompt: word.kana,
+        promptSubtext: `Como se lê? (${word.meaning})`,
+        type: 'char_to_romaji' as const,
+        options: shuffleArray([word.romaji, ...distractors]),
+        correctAnswer: word.romaji,
+      };
+    }
+    const distractors = shuffleArray(others.map((w) => w.kana)).slice(0, 4);
+    return {
+      id: `q_${index}_${word.id}`,
+      prompt: word.romaji,
+      promptSubtext: `Qual palavra é esta? (${word.meaning})`,
+      type: 'romaji_to_char' as const,
+      options: shuffleArray([word.kana, ...distractors]),
+      correctAnswer: word.kana,
+    };
+  });
+}
+
 export function generateExerciseQuestions(
   exerciseType: ExerciseType,
   count = 5,
   availableCharacters: Character[] = CHARACTERS
 ): GeneratedQuestion[] {
+  if (exerciseType === 'word') {
+    return generateWordQuestions(count);
+  }
+
   const questions: GeneratedQuestion[] = [];
   const charsPool = [...availableCharacters];
 

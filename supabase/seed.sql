@@ -50,7 +50,8 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO exercises (id, module_id, slug, title, description, exercise_type, question_count, order_index, is_available) VALUES
 ('ex-hiragana-vowels-romaji-to-char', 'hiragana-vogais', 'identificacao-hiragana', 'Reconhecimento de Caracteres', 'Veja o Romaji e selecione o caractere Hiragana correspondente no menor tempo possível.', 'romaji_to_char', 5, 1, TRUE),
 ('ex-hiragana-vowels-char-to-romaji', 'hiragana-vogais', 'identificacao-romaji', 'Leitura em Romaji', 'Veja o caractere Hiragana e identifique a representação correta em Romaji com precisão e velocidade.', 'char_to_romaji', 5, 2, TRUE),
-('ex-hiragana-vowels-mixed', 'hiragana-vogais', 'exercicio-misto', 'Desafio Misto de Vogais', 'Perguntas alternadas nos dois sentidos. Teste sua flexibilidade cognitiva instantânea.', 'mixed', 10, 3, TRUE)
+('ex-hiragana-vowels-mixed', 'hiragana-vogais', 'exercicio-misto', 'Desafio Misto de Vogais', 'Perguntas alternadas nos dois sentidos. Teste sua flexibilidade cognitiva instantânea.', 'mixed', 10, 3, TRUE),
+('ex-hiragana-vowels-words', 'hiragana-vogais', 'palavras-vogais', 'Palavras com Vogais', 'Leia palavras formadas só com as cinco vogais e escolha a leitura correta em Romaji.', 'word', 5, 4, TRUE)
 ON CONFLICT (id) DO UPDATE SET 
     title = EXCLUDED.title,
     description = EXCLUDED.description,

@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS exercises (
     slug VARCHAR(50) NOT NULL,
     title VARCHAR(150) NOT NULL,
     description TEXT,
-    exercise_type VARCHAR(50) NOT NULL, -- 'char_to_romaji' | 'romaji_to_char' | 'mixed'
+    exercise_type VARCHAR(50) NOT NULL, -- 'char_to_romaji' | 'romaji_to_char' | 'mixed' | 'word'
     question_count INTEGER NOT NULL,
     order_index INTEGER NOT NULL,
     is_available BOOLEAN NOT NULL DEFAULT TRUE

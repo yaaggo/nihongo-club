@@ -1,0 +1,54 @@
+import { describe, it, expect } from 'vitest';
+import {
+  JOURNEY_STEPS,
+  computeStepStates,
+  canComplete,
+  exerciseIdForStep,
+  StepKey,
+} from '../steps';
+
+describe('journey steps', () => {
+  it('lists the six steps in order', () => {
+    expect(JOURNEY_STEPS.map((s) => s.key)).toEqual([
+      'learn', 'questions', 'writing', 'romaji', 'words', 'summit',
+    ]);
+  });
+
+  it('starts with only the first step current', () => {
+    const states = computeStepStates(new Set());
+    expect(states.learn).toBe('current');
+    expect(states.questions).toBe('locked');
+    expect(states.summit).toBe('locked');
+  });
+
+  it('advances the current step as steps complete', () => {
+    const states = computeStepStates(new Set<StepKey>(['learn']));
+    expect(states.learn).toBe('completed');
+    expect(states.questions).toBe('current');
+    expect(states.writing).toBe('locked');
+  });
+
+  it('makes the summit current only after the five steps', () => {
+    const done = new Set<StepKey>(['learn', 'questions', 'writing', 'romaji', 'words']);
+    expect(computeStepStates(done).summit).toBe('current');
+  });
+
+  it('marks everything completed when all done', () => {
+    const done = new Set<StepKey>(JOURNEY_STEPS.map((s) => s.key));
+    expect(Object.values(computeStepStates(done)).every((s) => s === 'completed')).toBe(true);
+  });
+
+  it('only lets the current or already completed step be completed', () => {
+    expect(canComplete(new Set(), 'questions')).toBe(false);
+    expect(canComplete(new Set(), 'learn')).toBe(true);
+    expect(canComplete(new Set<StepKey>(['learn']), 'learn')).toBe(true);
+  });
+
+  it('maps exercise steps to exercise ids', () => {
+    expect(exerciseIdForStep('questions')).toBe('ex-hiragana-vowels-char-to-romaji');
+    expect(exerciseIdForStep('romaji')).toBe('ex-hiragana-vowels-romaji-to-char');
+    expect(exerciseIdForStep('words')).toBe('ex-hiragana-vowels-words');
+    expect(exerciseIdForStep('summit')).toBe('ex-hiragana-vowels-mixed');
+    expect(exerciseIdForStep('learn')).toBeUndefined();
+  });
+});

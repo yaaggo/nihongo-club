@@ -23,8 +23,9 @@ export async function PUT(
       return NextResponse.json({ error: 'Módulo ou caractere não encontrados.' }, { status: 404 });
     }
 
+    const isAdmin = user.username.toLowerCase() === 'admin';
     const done = await getCompletedSteps(user.id, moduleItem.id);
-    if (computeStepStates(done).writing === 'locked') {
+    if (computeStepStates(done, isAdmin).writing === 'locked') {
       return NextResponse.json({ error: 'Etapa ainda bloqueada.' }, { status: 409 });
     }
 

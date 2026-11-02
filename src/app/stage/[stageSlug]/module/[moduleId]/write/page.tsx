@@ -21,8 +21,9 @@ export default async function WritePage({
   const moduleItem = MODULES.find((m) => m.id === moduleId && m.is_available);
   if (!stage || !moduleItem || moduleItem.stage_id !== stage.id) notFound();
 
+  const isAdmin = user.username.toLowerCase() === 'admin';
   const done = await getCompletedSteps(user.id, moduleItem.id);
-  if (computeStepStates(done).writing === 'locked') {
+  if (computeStepStates(done, isAdmin).writing === 'locked') {
     redirect(`/stage/${stage.slug}/module/${moduleItem.id}`);
   }
 

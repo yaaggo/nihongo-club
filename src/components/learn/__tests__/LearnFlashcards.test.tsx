@@ -42,9 +42,10 @@ describe('LearnFlashcards Component', () => {
       />
     );
 
-    // Initial character rendered
+    // Initial character rendered without autoplay
     expect(screen.getByText('あ')).toBeDefined();
     expect(screen.getByText('Ouvir pronúncia')).toBeDefined();
+    expect(playSpy).not.toHaveBeenCalled();
 
     // Click audio button
     fireEvent.click(screen.getByText('Ouvir pronúncia'));

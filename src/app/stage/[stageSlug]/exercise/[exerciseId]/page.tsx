@@ -29,8 +29,9 @@ export default async function ExercisePage({
   const journeyStep = JOURNEY_STEPS.find((s) => s.exerciseId === exercise.id);
   const journeyHref = `/stage/${stage.slug}/module/${exercise.module_id}`;
   if (journeyStep) {
+    const isAdmin = user.username.toLowerCase() === 'admin';
     const done = await getCompletedSteps(user.id, exercise.module_id);
-    if (computeStepStates(done)[journeyStep.key] === 'locked') {
+    if (computeStepStates(done, isAdmin)[journeyStep.key] === 'locked') {
       redirect(journeyHref);
     }
   }

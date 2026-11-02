@@ -22,8 +22,9 @@ export default async function WordsPage({
   if (!stage || !moduleItem || moduleItem.stage_id !== stage.id) notFound();
 
   const journeyHref = `/stage/${stage.slug}/module/${moduleItem.id}`;
+  const isAdmin = user.username.toLowerCase() === 'admin';
   const done = await getCompletedSteps(user.id, moduleItem.id);
-  if (computeStepStates(done).words === 'locked') redirect(journeyHref);
+  if (computeStepStates(done, isAdmin).words === 'locked') redirect(journeyHref);
 
   const words = WORDS.filter((w) => w.module_id === moduleItem.id);
   const characters = CHARACTERS.filter((c) => c.module_id === moduleItem.id);

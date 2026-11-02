@@ -53,13 +53,10 @@ export function LearnFlashcards({
     setTimeout(() => setIsPlayingAudio(false), 600);
   }
 
-  // Toca áudio automaticamente ao mudar de caractere
+  // Reseta estados ao mudar de caractere (o áudio só toca quando o usuário clica)
   useEffect(() => {
     setShowSuggestion(false);
     setSaveStatus('idle');
-    if (current) {
-      playJapaneseText(current.japanese_character);
-    }
   }, [currentIndex, current?.id]);
 
   function handleNext() {

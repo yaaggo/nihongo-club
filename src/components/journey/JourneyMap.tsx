@@ -194,7 +194,7 @@ export function JourneyMap({ nodes, bonus }: { nodes: JourneyNode[]; bonus?: Bon
             <g key={d}>
               <path d={d} stroke="rgba(0,0,0,.6)" strokeWidth="14" />
               <path d={d} stroke="#8a7f84" strokeWidth="3.5" strokeDasharray="2 12" className="trail-march" />
-              {nodes[i].state === 'completed' && (
+              {(nodes[i].state === 'completed' || nodes[i + 1]?.state === 'completed') && (
                 <path d={d} stroke="#e5484d" strokeWidth="5" strokeDasharray="14 14" className="trail-march" style={{ filter: 'drop-shadow(0 0 7px rgba(229,72,77,.85))' }} />
               )}
             </g>

@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { useRouter } from 'next/navigation';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, Clock, Zap, RotateCcw, Trophy, Check, X } from 'lucide-react';
+import { ArrowLeft, Clock, Zap, RotateCcw, Trophy, Check, X, Volume2 } from 'lucide-react';
+import { playJapaneseText } from '@/lib/audio/speech';
 
 interface SpeedrunRunnerProps {
   exerciseId: string;
@@ -352,6 +353,17 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref 
         <div className="text-7xl sm:text-8xl font-serif font-bold text-[#E8E8E8] my-4 select-none tracking-normal">
           {currentQ?.prompt}
         </div>
+        {currentQ && /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(currentQ.prompt) && (
+          <button
+            type="button"
+            onClick={() => playJapaneseText(currentQ.prompt)}
+            className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] hover:border-[#e5484d]/50 text-xs text-[#b5b0ae] hover:text-white transition-colors focus:outline-none"
+            title="Ouvir pronúncia"
+          >
+            <Volume2 className="w-3.5 h-3.5 text-[#e5484d]" />
+            Ouvir som
+          </button>
+        )}
       </div>
 
       {/* Resposta: clicar, escrever ou montar */}

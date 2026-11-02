@@ -82,8 +82,20 @@ function seedAdminLocal() {
       created_at: now,
       updated_at: now,
     });
-    localDb.stepProgress.add(`${ADMIN_ID}:hiragana-vogais:learn`);
-    localDb.stepProgress.add(`${ADMIN_ID}:hiragana-vogais:writing`);
+    localDb.stepProgress.add(`${ADMIN_ID}|hiragana-vogais|learn`);
+    localDb.stepProgress.add(`${ADMIN_ID}|hiragana-vogais|writing`);
+
+    const vowelIds = ['hiragana-a', 'hiragana-i', 'hiragana-u', 'hiragana-e', 'hiragana-o'];
+    for (const charId of vowelIds) {
+      for (const phase of WRITING_PHASES) {
+        localDb.writingDrawings.set(`${ADMIN_ID}|hiragana-vogais|${charId}|${phase}`, {
+          character_id: charId,
+          phase,
+          svg: '<svg><path d="M10 10 L20 20" /></svg>',
+          stroke_count: 5,
+        });
+      }
+    }
 
     const attempts = [
       { exId: 'ex-hiragana-vowels-char-to-romaji', dur: 4500, q: 8 },

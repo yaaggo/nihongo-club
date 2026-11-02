@@ -2,6 +2,7 @@ import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 
 import { STAGES, MODULES, CHARACTERS } from '@/lib/content/data';
+import { getUserCharacterMnemonics } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
 import { LearnFlashcards } from '@/components/learn/LearnFlashcards';
 
@@ -27,6 +28,11 @@ export default async function LearnPage({
     (a, b) => a.order_index - b.order_index
   );
 
+  const initialMnemonics = await getUserCharacterMnemonics(
+    user.id,
+    characters.map((c) => c.id)
+  );
+
   return (
     <div className="min-h-screen text-[#E8E8E8]">
       <Navbar user={user} />
@@ -36,6 +42,7 @@ export default async function LearnPage({
           moduleTitle={moduleItem.title}
           stageSlug={stage.slug}
           moduleId={moduleItem.id}
+          initialMnemonics={initialMnemonics}
         />
       </main>
     </div>

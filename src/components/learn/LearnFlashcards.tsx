@@ -1,25 +1,66 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Character } from '@/types';
-import { ArrowLeft, ArrowRight, Volume2, CheckCircle2, RotateCcw } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Volume2,
+  CheckCircle2,
+  RotateCcw,
+  Sparkles,
+  Check,
+  Loader2,
+  Lightbulb,
+} from 'lucide-react';
+import { playJapaneseText } from '@/lib/audio/speech';
 
 interface LearnFlashcardsProps {
   characters: Character[];
   moduleTitle: string;
   stageSlug: string;
   moduleId: string;
+  initialMnemonics?: Record<string, string>;
 }
 
-export function LearnFlashcards({ characters, moduleTitle, stageSlug, moduleId }: LearnFlashcardsProps) {
+export function LearnFlashcards({
+  characters,
+  moduleTitle,
+  stageSlug,
+  moduleId,
+  initialMnemonics = {},
+}: LearnFlashcardsProps) {
   const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
   const reported = useRef(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+
+  // Mnemônicas personalizadas do usuário
+  const [mnemonics, setMnemonics] = useState<Record<string, string>>(initialMnemonics);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [showSuggestion, setShowSuggestion] = useState(false);
 
   const current = characters[currentIndex];
   const progressPercent = Math.round(((currentIndex + 1) / characters.length) * 100);
+
+  // Toca o áudio do caractere atual
+  function handlePlayAudio() {
+    if (!current) return;
+    setIsPlayingAudio(true);
+    playJapaneseText(current.japanese_character);
+    setTimeout(() => setIsPlayingAudio(false), 600);
+  }
+
+  // Toca áudio automaticamente ao mudar de caractere
+  useEffect(() => {
+    setShowSuggestion(false);
+    setSaveStatus('idle');
+    if (current) {
+      playJapaneseText(current.japanese_character);
+    }
+  }, [currentIndex, current?.id]);
 
   function handleNext() {
     if (currentIndex < characters.length - 1) {
@@ -44,6 +85,37 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug, moduleId }
     setCompleted(false);
   }
 
+  async function persistMnemonic(charId: string, text: string) {
+    setSaveStatus('saving');
+    try {
+      const res = await fetch(`/api/characters/${charId}/mnemonic`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mnemonic: text }),
+      });
+      if (res.ok) {
+        setSaveStatus('saved');
+        setTimeout(() => setSaveStatus('idle'), 2500);
+      } else {
+        setSaveStatus('idle');
+      }
+    } catch {
+      setSaveStatus('idle');
+    }
+  }
+
+  function handleMnemonicChange(text: string) {
+    if (!current) return;
+    setMnemonics((prev) => ({ ...prev, [current.id]: text }));
+  }
+
+  function handleUseSuggestion() {
+    if (!current?.mnemonic) return;
+    handleMnemonicChange(current.mnemonic);
+    persistMnemonic(current.id, current.mnemonic);
+    setShowSuggestion(false);
+  }
+
   if (completed) {
     return (
       <div className="max-w-md mx-auto text-center py-12 px-4">
@@ -57,7 +129,7 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug, moduleId }
           Estudo Concluído
         </h2>
         <p className="text-xs text-[#777980] mb-8 leading-relaxed">
-          Você passou pelas 5 vogais do Hiragana. Coloque sua memorização à prova nos exercícios de velocidade ou no desafio de sobrevivência.
+          Você passou pelos caracteres de {moduleTitle}. Suas mnemônicas personalizadas foram salvas e ajudarão na sua retenção!
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -79,6 +151,8 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug, moduleId }
       </div>
     );
   }
+
+  const currentCustomMnemonic = current ? mnemonics[current.id] ?? '' : '';
 
   return (
     <div className="max-w-lg mx-auto px-4 py-6">
@@ -105,45 +179,117 @@ export function LearnFlashcards({ characters, moduleTitle, stageSlug, moduleId }
       </div>
 
       {/* Study Card with Prominent Japanese Typographic Centerpiece */}
-      <div className="bg-[#151619] border border-[#292B30] rounded-3xl p-8 sm:p-12 text-center shadow-2xl relative">
+      <div className="bg-[#151619] border border-[#292B30] rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative">
         {/* Subtle Japanese Hanko watermark in top right */}
         <div className="absolute top-5 right-5 text-[11px] font-serif text-[#666A73]/40 select-none">
           第{current.order_index}文字
         </div>
 
-        {/* Japanese Character - Big, clean, serene */}
-        <div className="text-8xl sm:text-9xl font-serif font-bold text-[#E8E8E8] my-6 select-none tracking-normal">
-          {current.japanese_character}
+        {/* Japanese Character & Voice Button */}
+        <div className="my-4 flex flex-col items-center">
+          <button
+            type="button"
+            onClick={handlePlayAudio}
+            title="Ouvir pronúncia"
+            className="group relative flex flex-col items-center focus:outline-none"
+          >
+            <span
+              className={`text-8xl sm:text-9xl font-serif font-bold text-[#E8E8E8] select-none tracking-normal transition-transform ${
+                isPlayingAudio ? 'scale-105 text-[#ff8a8e]' : 'group-hover:scale-102'
+              }`}
+            >
+              {current.japanese_character}
+            </span>
+
+            <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#101114] border border-[#292B30] text-[11px] text-[#85878D] group-hover:text-[#E8E8E8] group-hover:border-[#B83C45]/50 transition-colors">
+              <Volume2 className={`w-3.5 h-3.5 ${isPlayingAudio ? 'text-[#e5484d] animate-pulse' : 'text-[#85878D]'}`} />
+              Ouvir pronúncia
+            </span>
+          </button>
         </div>
 
         {/* Romaji */}
-        <div className="text-2xl font-bold font-mono text-[#B83C45] tracking-widest mb-6">
+        <div className="text-2xl font-bold font-mono text-[#B83C45] tracking-widest mb-4">
           {current.romaji}
         </div>
 
-        {/* Divider */}
-        <div className="w-12 h-px bg-[#292B30] mx-auto mb-6" />
-
         {/* Phonetics & Pronunciation Guide */}
-        <div className="space-y-3 text-left bg-[#101114] p-4 rounded-2xl border border-[#292B30]/70">
-          <div className="flex items-start gap-2.5">
-            <Volume2 className="w-4 h-4 text-[#B83C45] shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs font-semibold text-[#E8E8E8]">Pronúncia Japonesa:</p>
-              <p className="text-xs text-[#777980] mt-0.5 leading-relaxed">
-                {current.pronunciation}
-              </p>
-            </div>
+        <div className="text-left bg-[#101114] p-3.5 rounded-2xl border border-[#292B30]/70 mb-5">
+          <p className="text-[11px] font-semibold text-[#E8E8E8] flex items-center gap-1.5 mb-1">
+            <Volume2 className="w-3.5 h-3.5 text-[#B83C45]" />
+            Pronúncia Articulada:
+          </p>
+          <p className="text-xs text-[#777980] leading-relaxed">
+            {current.pronunciation}
+          </p>
+        </div>
+
+        {/* "Com o que se parece para você?" - Personal Mnemonic Box */}
+        <div className="text-left bg-[#101114]/90 p-4 rounded-2xl border border-[#B83C45]/25 focus-within:border-[#B83C45]/60 transition-colors">
+          <div className="flex items-center justify-between mb-1.5">
+            <label
+              htmlFor={`mnemonic-${current.id}`}
+              className="text-xs font-semibold text-[#E8E8E8] flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#B83C45]" />
+              Com o que se parece para você?
+            </label>
+
+            {saveStatus === 'saving' && (
+              <span className="inline-flex items-center gap-1 text-[10px] text-[#777980]">
+                <Loader2 className="w-3 h-3 animate-spin text-[#B83C45]" />
+                Salvando...
+              </span>
+            )}
+            {saveStatus === 'saved' && (
+              <span className="inline-flex items-center gap-1 text-[10px] text-[#6F9B80]">
+                <Check className="w-3 h-3" />
+                Salvo na sua conta
+              </span>
+            )}
           </div>
 
+          <p className="text-[11px] text-[#777980] mb-2 leading-tight">
+            Escreva sua própria associação mental livre para nunca mais esquecer.
+          </p>
+
+          <textarea
+            id={`mnemonic-${current.id}`}
+            rows={2}
+            value={currentCustomMnemonic}
+            onChange={(e) => handleMnemonicChange(e.target.value)}
+            onBlur={() => persistMnemonic(current.id, currentCustomMnemonic)}
+            placeholder={`Ex: ${current.mnemonic || 'Parece algo familiar para mim...'}`}
+            className="w-full bg-[#151619] border border-[#292B30] focus:border-[#B83C45]/70 rounded-xl p-2.5 text-xs text-[#E8E8E8] placeholder:text-[#4f525a] outline-none resize-none transition-colors"
+          />
+
+          {/* Suggestion Toggle */}
           {current.mnemonic && (
-            <div className="pt-2 border-t border-[#151619]">
-              <p className="text-[10px] font-medium text-[#666A73] uppercase tracking-wider mb-0.5">
-                Dica de Memorização:
-              </p>
-              <p className="text-xs text-[#E8E8E8]/80 italic">
-                &ldquo;{current.mnemonic}&rdquo;
-              </p>
+            <div className="mt-2 flex items-center justify-between text-[11px]">
+              <button
+                type="button"
+                onClick={() => setShowSuggestion((v) => !v)}
+                className="text-[#777980] hover:text-[#E8E8E8] inline-flex items-center gap-1 transition-colors"
+              >
+                <Lightbulb className="w-3 h-3 text-[#C49A5A]" />
+                {showSuggestion ? 'Ocultar sugestão clássica' : 'Precisa de ideia? Ver sugestão'}
+              </button>
+
+              {showSuggestion && (
+                <button
+                  type="button"
+                  onClick={handleUseSuggestion}
+                  className="text-[#B83C45] hover:text-[#D15A61] font-medium transition-colors"
+                >
+                  Usar sugestão
+                </button>
+              )}
+            </div>
+          )}
+
+          {showSuggestion && current.mnemonic && (
+            <div className="mt-2 p-2 rounded-lg bg-[#151619] border border-[#292B30]/60 text-[11px] text-[#b9b5b2] italic">
+              &ldquo;{current.mnemonic}&rdquo;
             </div>
           )}
         </div>

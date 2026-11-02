@@ -63,7 +63,7 @@ export default async function LeaderboardPage({
   } else {
     const data = await getExerciseLeaderboard(activeExercise.id);
     tableTitle = activeExercise.title;
-    tableSubtitle = 'Speedrun individual: menor tempo oficial registrado pelo servidor';
+    tableSubtitle = 'Speedrun individual: menor tempo oficial com 100% de acerto (apenas tentativas sem erros entram no ranking)';
     tableRows = data.map((entry) => ({
       userId: entry.user_id,
       username: entry.username,
@@ -71,7 +71,7 @@ export default async function LeaderboardPage({
       avatarUrl: entry.avatar_url,
       rankPosition: entry.rank_position,
       primaryValue: formatTime(entry.duration_ms),
-      secondaryValue: `${entry.incorrect_answers} ${entry.incorrect_answers === 1 ? 'erro' : 'erros'}`,
+      secondaryValue: '100% precisão • 0 erros',
     }));
   }
 

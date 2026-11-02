@@ -66,6 +66,21 @@ describe('Database Layer & Leaderboard Calculations', () => {
       expect(leaderboard.length).toBeGreaterThanOrEqual(2);
       expect(leaderboard[0].rank_position).toBe(1);
     });
+
+    it('only includes attempts with 0 errors in the exercise leaderboard, excluding attempts with errors', async () => {
+      const userPerfect = await createUser('user_perfect', hashPassword('pass123'), 'Perfect');
+      const userFlawed = await createUser('user_flawed', hashPassword('pass123'), 'Flawed');
+
+      const attPerfect = await startExerciseAttempt(userPerfect.id, 'ex-accuracy-test');
+      const attFlawed = await startExerciseAttempt(userFlawed.id, 'ex-accuracy-test');
+
+      await finishExerciseAttempt(attPerfect.id, userPerfect.id, 5, 0); // 0 errors -> qualifies
+      await finishExerciseAttempt(attFlawed.id, userFlawed.id, 4, 1); // 1 error -> does NOT qualify
+
+      const board = await getExerciseLeaderboard('ex-accuracy-test');
+      expect(board.some((e) => e.user_id === userPerfect.id)).toBe(true);
+      expect(board.some((e) => e.user_id === userFlawed.id)).toBe(false);
+    });
   });
 
   describe('Stage Challenge (3-Strikes) Flow & Leaderboard', () => {

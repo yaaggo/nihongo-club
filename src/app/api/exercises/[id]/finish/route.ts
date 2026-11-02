@@ -82,19 +82,22 @@ export async function POST(
       );
     }
 
-    // Fetch personal best and leaderboard
+    // Fetch personal best and leaderboard (apenas tentativas com 0 erros entram)
+    const qualifiesForLeaderboard = finishedAttempt.incorrect_answers === 0;
     const personalBest = await getUserExerciseBest(user.id, exerciseId);
     const leaderboard = await getExerciseLeaderboard(exerciseId);
-    const userRank = leaderboard.find((e) => e.user_id === user.id)?.rank_position || null;
+    const userRank = qualifiesForLeaderboard
+      ? leaderboard.find((e) => e.user_id === user.id)?.rank_position || null
+      : null;
 
     const isNewPersonalBest =
-      personalBest?.duration_ms != null &&
+      qualifiesForLeaderboard &&
       finishedAttempt.duration_ms != null &&
-      finishedAttempt.duration_ms <= personalBest.duration_ms &&
-      finishedAttempt.incorrect_answers <= personalBest.incorrect_answers;
+      (!personalBest?.duration_ms || finishedAttempt.duration_ms <= personalBest.duration_ms);
 
     return NextResponse.json({
       success: true,
+      qualifiesForLeaderboard,
       attempt: {
         id: finishedAttempt.id,
         duration_ms: finishedAttempt.duration_ms,

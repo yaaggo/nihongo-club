@@ -294,24 +294,27 @@ export async function getExerciseLeaderboard(
     if (!error && data) return data as ExerciseLeaderboardEntry[];
   }
 
-  // Local fallback calculation (per-user best by lowest duration_ms)
+  // Local fallback calculation (per-user best by lowest duration_ms, APENAS tentativas com 0 erros)
   const userBestMap = new Map<string, ExerciseAttempt>();
 
   for (const att of localDb.exerciseAttempts.values()) {
-    if (att.exercise_id !== exerciseId || !att.is_completed || att.duration_ms == null) {
+    // Entra na tabela apenas se não houver erros (100% de acerto)
+    if (
+      att.exercise_id !== exerciseId ||
+      !att.is_completed ||
+      att.duration_ms == null ||
+      att.incorrect_answers > 0
+    ) {
       continue;
     }
     const existing = userBestMap.get(att.user_id);
     if (!existing) {
       userBestMap.set(att.user_id, att);
     } else {
-      // Comparison: lower duration wins; tiebreak: fewer errors; then earlier completed_at
+      // Comparison: lower duration wins; tiebreak: earlier completed_at
       if (
         att.duration_ms < (existing.duration_ms || Infinity) ||
         (att.duration_ms === existing.duration_ms &&
-          att.incorrect_answers < existing.incorrect_answers) ||
-        (att.duration_ms === existing.duration_ms &&
-          att.incorrect_answers === existing.incorrect_answers &&
           new Date(att.completed_at!).getTime() < new Date(existing.completed_at!).getTime())
       ) {
         userBestMap.set(att.user_id, att);

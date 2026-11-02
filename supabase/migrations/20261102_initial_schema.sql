@@ -148,7 +148,7 @@ CREATE INDEX IF NOT EXISTS idx_challenge_attempts_ranking ON stage_challenge_att
 -- 10. VIEWS DE LEADERBOARD (Cálculo Dinâmico sem redundância)
 -- ------------------------------------------------------------------------------
 
--- Leaderboard de Exercício Individual: Menor tempo primeiro
+-- Leaderboard de Exercício Individual: Menor tempo primeiro (apenas tentativas sem erros)
 CREATE OR REPLACE VIEW view_exercise_leaderboard AS
 WITH ranked_attempts AS (
     SELECT
@@ -163,11 +163,13 @@ WITH ranked_attempts AS (
         ea.completed_at,
         ROW_NUMBER() OVER (
             PARTITION BY ea.exercise_id, ea.user_id
-            ORDER BY ea.duration_ms ASC, ea.incorrect_answers ASC, ea.completed_at ASC
+            ORDER BY ea.duration_ms ASC, ea.completed_at ASC
         ) as rn
     FROM exercise_attempts ea
     JOIN profiles p ON p.id = ea.user_id
-    WHERE ea.is_completed = true AND ea.duration_ms IS NOT NULL
+    WHERE ea.is_completed = true 
+      AND ea.duration_ms IS NOT NULL 
+      AND ea.incorrect_answers = 0
 )
 SELECT
     exercise_id,
@@ -181,7 +183,7 @@ SELECT
     completed_at,
     DENSE_RANK() OVER (
         PARTITION BY exercise_id
-        ORDER BY duration_ms ASC, incorrect_answers ASC, completed_at ASC
+        ORDER BY duration_ms ASC, completed_at ASC
     ) as rank_position
 FROM ranked_attempts
 WHERE rn = 1;

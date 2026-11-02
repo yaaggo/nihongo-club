@@ -206,11 +206,23 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle }: Speedru
   if (result) {
     return (
       <div className="max-w-md mx-auto py-8 px-4 text-center">
-        {/* New Record Banner */}
-        {isNewPersonalBest && (
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#A78BFA]/10 border border-[#A78BFA]/30 text-[#A78BFA] text-xs font-medium mb-6">
-            <Zap className="w-3.5 h-3.5" />
-            Novo Recorde Pessoal!
+        {/* New Record Banner or Accuracy Notice */}
+        {result.incorrect_answers === 0 ? (
+          isNewPersonalBest ? (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#A78BFA]/10 border border-[#A78BFA]/30 text-[#A78BFA] text-xs font-medium mb-6">
+              <Zap className="w-3.5 h-3.5" />
+              Novo Recorde Pessoal! (100% de Precisão)
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/30 text-[#10B981] text-xs font-medium mb-6">
+              <Check className="w-3.5 h-3.5" />
+              100% de Precisão — Tempo Válido para a Leaderboard
+            </div>
+          )
+        ) : (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] text-xs font-medium mb-6">
+            <X className="w-3.5 h-3.5" />
+            Tentativa com {result.incorrect_answers} {result.incorrect_answers === 1 ? 'erro' : 'erros'} (apenas tentativas sem erros entram na tabela)
           </div>
         )}
 
@@ -247,18 +259,23 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle }: Speedru
 
         {/* Rank & Personal Best Info */}
         <div className="bg-[#101114] border border-[#22252B] rounded-xl p-4 mb-8 text-left space-y-2">
-          {rankPosition && (
+          {result.incorrect_answers === 0 && rankPosition ? (
             <div className="flex items-center justify-between text-xs">
               <span className="text-[#9297A1] flex items-center gap-1.5">
                 <Trophy className="w-3.5 h-3.5 text-[#A78BFA]" /> Posição na Leaderboard:
               </span>
               <span className="font-semibold text-[#F1F1F1]">#{rankPosition}</span>
             </div>
-          )}
+          ) : result.incorrect_answers > 0 ? (
+            <div className="text-xs text-[#EF4444]/90 flex items-center justify-between">
+              <span>Status na Leaderboard:</span>
+              <span className="font-medium">Não qualificado (houve erro)</span>
+            </div>
+          ) : null}
 
           {personalBest && (
             <div className="flex items-center justify-between text-xs pt-2 border-t border-[#191B20]">
-              <span className="text-[#9297A1]">Melhor tempo registrado:</span>
+              <span className="text-[#9297A1]">Seu melhor tempo oficial:</span>
               <span className="font-medium text-[#A78BFA]">
                 {formatDuration(personalBest.duration_ms)}
               </span>

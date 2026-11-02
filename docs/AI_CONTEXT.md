@@ -5,7 +5,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 ## Estado
 - Etapa 1 Hiragana ativa; só o módulo Vogais (あいうえお) é jogável. "Continuar" abre a jornada `/stage/hiragana/module/hiragana-vogais` (6 níveis até o cume do Fuji: Aprender, Perguntas, Escrita, Romaji, Palavras, Cume = Desafio Misto). Há também o desafio da etapa (elimina no 3º erro). Demais módulos/etapas aparecem bloqueados.
 - Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).
-- Testes: `npm test` (80 verdes). Build: `npm run build`. Dev: `npm run dev`.
+- Testes: `npm test` (83 verdes). Build: `npm run build`. Dev: `npm run dev`.
 
 ## Mapa de código
 - `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
@@ -22,7 +22,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - Servidor carimba `started_at`/`completed_at`.
 
 ## Convenções visuais (preferências do dono)
-- Seguir EXATAMENTE o print/design enviado; não "mesclar" painéis por conta própria. Fundo ÚNICO e persistente: `components/ui/AppBackground.tsx` no layout raiz (`cover center`, overlay do design, lua), igual em todas as telas; páginas NÃO criam fundo próprio (o mapa SVG da jornada usa `slice` para alinhar com ele).
+- Seguir EXATAMENTE o print/design enviado; não "mesclar" painéis por conta própria. Fundo ÚNICO e persistente: `components/ui/AppBackground.tsx` no layout raiz (`cover center`, lua) + camada fosca `.frost` (vidro jateado: tinta + blur + grão) cuja intensidade muda por rota (`frostLevelFor`: light = jornada/aprender/início, medium = login/rankings/perfil/flashcards, heavy = exercícios/desafio/escrita). Páginas NÃO criam fundo próprio nem usam `bg-[#101114]` no wrapper. O mapa SVG da jornada usa `slice` para alinhar com o fundo. Dev: ao editar CSS global, reinicie o servidor e apague `.next` (o dev serve CSS velho).
 - Sem moldura/aura escura no círculo da etapa. Sem cortes secos em brilhos.
 - Imagens: sempre WebP otimizado (o PNG de 4 MB foi trocado por 110 KB).
 

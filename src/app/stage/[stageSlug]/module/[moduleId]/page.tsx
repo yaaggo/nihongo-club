@@ -40,7 +40,8 @@ export default async function ModuleJourneyPage({
     getCompletedSteps(user.id, moduleItem.id),
     getAllUserStats(user.id),
   ]);
-  const states = computeStepStates(done);
+  const isAdmin = user.username.toLowerCase() === 'admin';
+  const states = computeStepStates(done, isAdmin);
   const nodes: JourneyNode[] = JOURNEY_STEPS.map((step) => ({
     ...step,
     state: states[step.key],

@@ -59,6 +59,57 @@ if (!localDb.stepProgress) localDb.stepProgress = new Set();
 if (!localDb.writingDrawings) localDb.writingDrawings = new Map();
 if (!localDb.userMnemonics) localDb.userMnemonics = new Map();
 
+export const ADMIN_ID = '00000000-0000-0000-0000-000000000001';
+export const ADMIN_PASSWORD_HASH =
+  'a1b2c3d4e5f67890123456789abcdef0:af4c9f2ff5db7b36e6f3f373a33de35f76ef1c772dc2adc95858b90a7c7bd0e5168b6b88cc18639427ba568fcddc2a4674c178939ce4d8700647ffe152c0bb29';
+
+function seedAdminLocal() {
+  if (!localDb.users.has(ADMIN_ID)) {
+    const now = '2026-01-01T00:00:00.000Z';
+    localDb.users.set(ADMIN_ID, {
+      id: ADMIN_ID,
+      username: 'admin',
+      password_hash: ADMIN_PASSWORD_HASH,
+      internal_email: 'admin@nihongo.local',
+      created_at: now,
+      updated_at: now,
+    });
+    localDb.profiles.set(ADMIN_ID, {
+      id: ADMIN_ID,
+      username: 'admin',
+      display_name: 'Admin (Tester)',
+      avatar_url: null,
+      created_at: now,
+      updated_at: now,
+    });
+    localDb.stepProgress.add(`${ADMIN_ID}:hiragana-vogais:learn`);
+    localDb.stepProgress.add(`${ADMIN_ID}:hiragana-vogais:writing`);
+
+    const attempts = [
+      { exId: 'ex-hiragana-vowels-char-to-romaji', dur: 4500, q: 8 },
+      { exId: 'ex-hiragana-vowels-romaji-to-char', dur: 4200, q: 8 },
+      { exId: 'ex-hiragana-vowels-words', dur: 6100, q: 10 },
+      { exId: 'ex-hiragana-vowels-mixed', dur: 7800, q: 12 },
+    ];
+    for (const a of attempts) {
+      const attId = `admin-att-${a.exId}`;
+      localDb.exerciseAttempts.set(attId, {
+        id: attId,
+        user_id: ADMIN_ID,
+        exercise_id: a.exId,
+        started_at: now,
+        completed_at: now,
+        duration_ms: a.dur,
+        correct_answers: a.q,
+        incorrect_answers: 0,
+        is_completed: true,
+        status: 'completed',
+      });
+    }
+  }
+}
+seedAdminLocal();
+
 export async function getUserByUsername(username: string): Promise<User | null> {
   const normalized = username.trim().toLowerCase();
 

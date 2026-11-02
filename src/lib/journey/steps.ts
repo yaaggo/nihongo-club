@@ -18,8 +18,14 @@ export const JOURNEY_STEPS: JourneyStep[] = [
   { key: 'summit', number: 6, title: 'Desafio final', description: 'Teste final do módulo.', exerciseId: 'ex-hiragana-vowels-mixed' },
 ];
 
-export function computeStepStates(done: ReadonlySet<StepKey>): Record<StepKey, StepState> {
+export function computeStepStates(done: ReadonlySet<StepKey>, isAdmin = false): Record<StepKey, StepState> {
   const states = {} as Record<StepKey, StepState>;
+  if (isAdmin) {
+    for (const step of JOURNEY_STEPS) {
+      states[step.key] = done.has(step.key) ? 'completed' : 'current';
+    }
+    return states;
+  }
   let currentAssigned = false;
   for (const step of JOURNEY_STEPS) {
     if (done.has(step.key) && !currentAssigned) {
@@ -34,7 +40,8 @@ export function computeStepStates(done: ReadonlySet<StepKey>): Record<StepKey, S
   return states;
 }
 
-export function canComplete(done: ReadonlySet<StepKey>, step: StepKey): boolean {
+export function canComplete(done: ReadonlySet<StepKey>, step: StepKey, isAdmin = false): boolean {
+  if (isAdmin) return true;
   return computeStepStates(done)[step] !== 'locked';
 }
 

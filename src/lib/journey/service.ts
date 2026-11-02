@@ -1,7 +1,12 @@
-import { getStoredSteps, storeStep, getUserExerciseBest, getWritingDrawings, WRITING_PHASES } from '@/lib/db';
+import { getStoredSteps, storeStep, getUserExerciseBest, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
 import { CHARACTERS } from '@/lib/content/data';
 import { JOURNEY_STEPS, StepKey, canComplete, computeStepStates } from './steps';
 import { EXERCISES } from '@/lib/content/data';
+
+async function checkIsAdmin(userId: string): Promise<boolean> {
+  const user = await getUserById(userId);
+  return user?.username?.toLowerCase() === 'admin';
+}
 
 export async function getCompletedSteps(userId: string, moduleId: string): Promise<Set<StepKey>> {
   const exerciseSteps = JOURNEY_STEPS.filter((s) => s.exerciseId);
@@ -30,10 +35,11 @@ async function hasAllDrawings(userId: string, moduleId: string): Promise<boolean
 export async function completeStep(userId: string, moduleId: string, step: StepKey): Promise<CompleteResult> {
   if (step !== 'learn' && step !== 'writing') return { ok: false, reason: 'not_manual' };
 
+  const isAdmin = await checkIsAdmin(userId);
   const done = await getCompletedSteps(userId, moduleId);
-  if (!canComplete(done, step)) return { ok: false, reason: 'locked' };
+  if (!canComplete(done, step, isAdmin)) return { ok: false, reason: 'locked' };
 
-  if (step === 'writing' && !(await hasAllDrawings(userId, moduleId))) {
+  if (!isAdmin && step === 'writing' && !(await hasAllDrawings(userId, moduleId))) {
     return { ok: false, reason: 'incomplete' };
   }
 
@@ -43,6 +49,8 @@ export async function completeStep(userId: string, moduleId: string, step: StepK
 
 /** Exercícios da jornada só podem ser jogados quando o nível correspondente está liberado. */
 export async function isExerciseUnlocked(userId: string, exerciseId: string): Promise<boolean> {
+  if (await checkIsAdmin(userId)) return true;
+
   const step = JOURNEY_STEPS.find((s) => s.exerciseId === exerciseId);
   const exercise = EXERCISES.find((e) => e.id === exerciseId);
   if (!step || !exercise) return true;
@@ -57,6 +65,8 @@ const CHALLENGE_UNLOCKS: Record<string, { moduleId: string; step: StepKey }> = {
 };
 
 export async function isChallengeUnlocked(userId: string, challengeId: string): Promise<boolean> {
+  if (await checkIsAdmin(userId)) return true;
+
   const rule = CHALLENGE_UNLOCKS[challengeId];
   if (!rule) return true;
 

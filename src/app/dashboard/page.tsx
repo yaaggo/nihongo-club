@@ -18,8 +18,10 @@ export default async function DashboardPage() {
   }
 
   // Estatísticas reais do usuário autenticado
-  const { exerciseBests, challengeBest } = await getAllUserStats(user.id);
-  const challengeLeaderboard = await getStageChallengeLeaderboard('challenge-hiragana');
+  const [{ exerciseBests, challengeBest }, challengeLeaderboard] = await Promise.all([
+    getAllUserStats(user.id),
+    getStageChallengeLeaderboard('challenge-hiragana'),
+  ]);
 
   // Nome dinâmico: display_name real com fallback para username
   const displayName = user.display_name?.trim() || user.username;
@@ -56,7 +58,7 @@ export default async function DashboardPage() {
       {/* 1. Imagem de Fundo Japonesa Noturna Cinematográfica (2K Nítida) */}
       <div
         className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 animate-fade"
-        style={{ backgroundImage: `url('/images/japanese-night-bg.png')` }}
+        style={{ backgroundImage: `url('/images/japanese-night-bg.webp')` }}
       />
       {/* Camadas Atmosféricas: Gradientes cruzados para legibilidade e imersão */}
       <div

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import {
   User,
@@ -132,7 +133,7 @@ export async function createUser(
   return newProfile;
 }
 
-export async function getProfileById(id: string): Promise<Profile | null> {
+async function fetchProfileById(id: string): Promise<Profile | null> {
   if (supabase) {
     const { data, error } = await supabase
       .from('profiles')
@@ -146,6 +147,9 @@ export async function getProfileById(id: string): Promise<Profile | null> {
 
   return localDb.profiles.get(id) || null;
 }
+
+// Deduplica a leitura dentro da mesma renderização do servidor.
+export const getProfileById = cache(fetchProfileById);
 
 export async function updateProfile(
   id: string,
@@ -280,7 +284,7 @@ export async function finishExerciseAttempt(
   return updated;
 }
 
-export async function getExerciseLeaderboard(
+async function fetchExerciseLeaderboard(
   exerciseId: string
 ): Promise<ExerciseLeaderboardEntry[]> {
   if (supabase) {
@@ -355,6 +359,9 @@ export async function getExerciseLeaderboard(
 
   return entries;
 }
+
+// Deduplica a leitura dentro da mesma renderização do servidor.
+export const getExerciseLeaderboard = cache(fetchExerciseLeaderboard);
 
 export async function getUserExerciseBest(
   userId: string,
@@ -488,7 +495,7 @@ export async function updateChallengeAttempt(
   return updated;
 }
 
-export async function getStageChallengeLeaderboard(
+async function fetchStageChallengeLeaderboard(
   challengeId: string
 ): Promise<ChallengeLeaderboardEntry[]> {
   if (supabase) {
@@ -560,6 +567,9 @@ export async function getStageChallengeLeaderboard(
   return entries;
 }
 
+// Deduplica a leitura dentro da mesma renderização do servidor.
+export const getStageChallengeLeaderboard = cache(fetchStageChallengeLeaderboard);
+
 export async function getUserChallengeBest(
   userId: string,
   challengeId: string
@@ -590,8 +600,13 @@ export async function getAllUserStats(userId: string) {
     'ex-hiragana-vowels-mixed',
   ];
 
-  for (const exId of exIds) {
-    const best = await getUserExerciseBest(userId, exId);
+  const [bests, challengeBest] = await Promise.all([
+    Promise.all(exIds.map((exId) => getUserExerciseBest(userId, exId))),
+    getUserChallengeBest(userId, 'challenge-hiragana'),
+  ]);
+
+  exIds.forEach((exId, i) => {
+    const best = bests[i];
     if (best && best.duration_ms != null) {
       exerciseBests[exId] = {
         duration_ms: best.duration_ms,
@@ -599,9 +614,7 @@ export async function getAllUserStats(userId: string) {
         completed_at: best.completed_at || '',
       };
     }
-  }
-
-  const challengeBest = await getUserChallengeBest(userId, 'challenge-hiragana');
+  });
 
   return {
     exerciseBests,

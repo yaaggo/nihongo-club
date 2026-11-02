@@ -157,8 +157,10 @@ export default async function StagePage({
   }
 
   // Estatísticas e dados reais do usuário
-  const { exerciseBests, challengeBest } = await getAllUserStats(user.id);
-  const challengeLeaderboard = await getStageChallengeLeaderboard('challenge-hiragana');
+  const [{ exerciseBests, challengeBest }, challengeLeaderboard] = await Promise.all([
+    getAllUserStats(user.id),
+    getStageChallengeLeaderboard('challenge-hiragana'),
+  ]);
 
   function formatTime(ms: number) {
     const totalSec = ms / 1000;
@@ -185,7 +187,7 @@ export default async function StagePage({
       {/* 1. Imagem de Fundo Japonesa Noturna em Alta Resolução (Original Desktop 2730x1536) */}
       <div
         className="fixed inset-0 bg-no-repeat z-0 pointer-events-none animate-fade"
-        style={{ backgroundImage: `url('/images/japanese-night-bg.png')`, backgroundSize: '125% auto', backgroundPosition: '75% 97%' }}
+        style={{ backgroundImage: `url('/images/japanese-night-bg.webp')`, backgroundSize: '125% auto', backgroundPosition: '75% 97%' }}
       />
 
       {/* Camadas Atmosféricas: Gradientes para legibilidade do texto e contraste */}
@@ -230,7 +232,7 @@ export default async function StagePage({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/japanese-night-bg.png"
+                src="/images/japanese-night-bg.webp"
                 alt=""
                 className="absolute -left-6 top-0 w-[800px] h-[450px] max-w-none select-none pointer-events-none"
               />
@@ -305,7 +307,7 @@ export default async function StagePage({
             {/* 1. Cabeçalho da Etapa (Hero Header) */}
             <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 shrink-0 overflow-visible">
               <div className="flex items-center gap-5 sm:gap-6 mb-3 overflow-visible">
-                <StageEmblem size={114} alt="Hiragana" imageSrc="/images/stage-hiragana-emblem.png" />
+                <StageEmblem size={114} alt="Hiragana" imageSrc="/images/stage-hiragana-emblem.webp" />
 
                 {/* Bloco de Informações da Etapa */}
                 <div className="flex-1 min-w-0">

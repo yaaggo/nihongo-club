@@ -13,7 +13,7 @@ export default async function RegisterPage() {
       {/* Imagem de Fundo Japonesa Noturna */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat z-0 scale-100"
-        style={{ backgroundImage: `url('/images/japanese-night-bg.png')` }}
+        style={{ backgroundImage: `url('/images/japanese-night-bg.webp')` }}
       />
       {/* Camada Atmosférica Escura idêntica à referência oficial */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] z-0" />

@@ -1,65 +1,31 @@
-# AI CONTEXT — Nihongo Club
+# AI CONTEXT — Nihongo Club (leia só este arquivo primeiro)
 
-Este é o documento de referência primário para qualquer IA ou desenvolvedor assumindo este repositório.
+Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprenderem japonês, com speedruns e rankings. Para detalhes: `ARCHITECTURE.md`, `DATABASE.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, `ROADMAP.md` — abra apenas se a tarefa exigir.
 
-## 1. O que é o Projeto?
-O **Nihongo Club** é uma plataforma web completa para um pequeno grupo de amigos aprenderem japonês com design minimalista, alta performance e mecânicas competitivas focadas em velocidade e precisão.
+## Estado
+- Etapa 1 Hiragana ativa; só o módulo Vogais (あいうえお) é jogável: flashcards, 3 speedruns, 1 desafio (elimina no 3º erro). Demais módulos/etapas aparecem bloqueados.
+- Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).
+- Testes: `npm test` (30 verdes). Build: `npm run build`. Dev: `npm run dev`.
 
-## 2. Estado Atual do Projeto (v1.0.0 Concluída)
-- **Etapa 1 — Hiragana** está ativa.
-- **Módulo 1: Vogais (`あ`, `い`, `う`, `え`, `お`)** está totalmente implementado e jogável:
-  - Modo de estudo (Flashcards).
-  - 3 Exercícios individuais cronometrados (Speedrun).
-  - 1 Desafio de etapa com eliminação no 3º erro.
-- Demais módulos (Linha K a Yōon) e etapas futuras (Katakana, Vocabulário, Gramática, Kanji) aparecem bloqueados na interface.
-- Autenticação ativa (apenas username + senha) com cookies HTTP-only.
-- Banco de dados Supabase PostgreSQL + Supabase Storage para fotos de perfil, com fallback local robusto para testes.
-- Leaderboards independentes em tempo real.
-- Suíte de 30 testes unitários e de integração verdes (incluindo compressão de imagem e sessão).
-- Build de produção verificado e pronto para deploy na Vercel.
-- Identidade visual refinada: estética noturna japonesa com paleta neutra profunda (`#0B0C0F`, `#171A20`, `#1E222A`, `#292D35`), carmesim pontual (`#B8323C`), e tipografia Noto Serif JP / Noto Sans JP.
-- Regra de Leaderboard Speedrun: Apenas tentativas com **0 erros** qualificam para a tabela de líderes.
-- Imagens de perfil comprimidas automaticamente no client-side para ficarem abaixo de 2MB antes de subir ao Supabase Storage.
+## Mapa de código
+- `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
+- `src/lib/db/index.ts` — persistência. `getProfileById`, `getExerciseLeaderboard`, `getStageChallengeLeaderboard` e `getCurrentUser` usam `react.cache` (dedupe por renderização). `getAllUserStats` roda em paralelo.
+- `src/lib/exercises/*` — gerador de perguntas e sessões ativas no servidor (cliente não forja gabarito nem tempo).
+- `src/app/stage/[stageSlug]/page.tsx` — tela Aprender (grade: Etapas | cabeçalho + módulos | Seu Progresso; progresso alinhado à linha de "Módulos").
+- `src/components/ui/Navbar.tsx` (barra 112px), `Petals.tsx` (pétalas), `PageSkeleton.tsx` (usado pelos `loading.tsx`), `src/components/stage/StageEmblem.tsx` (círculo de etapa, igual para todas).
+- CSS util em `globals.css`: `animate-up/fade/moon/shine/pulse-btn`, `.petal`, `.module-fade-list/.module-fade-item` (fade ao rolar, CSS puro).
 
-## 3. Arquitetura de Código
-- `src/lib/content/data.ts`: Onde estão declarados os dados das etapas, módulos, caracteres, exercícios e desafios. **Adicionar novos caracteres ou módulos NÃO exige alterar páginas ou regras de negócio.**
-- `src/lib/db/index.ts`: Camada de persistência. Detecta automaticamente se o Supabase está configurado pelas variáveis de ambiente (`NEXT_PUBLIC_SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`); caso contrário, usa o store em memória persistido no processo.
-- `src/lib/auth/session.ts`: Funções criptográficas de validação de username, hashing de senha (`scrypt`) e assinatura de tokens de sessão HMAC SHA-256.
-- `src/lib/exercises/generator.ts`: Geradores randômicos de perguntas e opções para speedruns e desafio geral.
-- `src/lib/exercises/active-sessions.ts`: Gerenciamento do estado da tentativa no servidor (garante que o cliente não falsifique gabaritos ou tempo).
-- `src/components/exercises/SpeedrunRunner.tsx`: Componente de speedrun com cronômetro em tempo real e envio de respostas para validação do backend.
-- `src/components/challenge/ChallengeRunner.tsx`: Componente do desafio geral com contador de vidas (3 erros) e acertos.
-- `src/components/leaderboard/LeaderboardTable.tsx`: Tabela visual de ranking.
-- `supabase/migrations/20261102_initial_schema.sql`: Migração inicial completa com tabelas e views analíticas.
-- `supabase/seed.sql`: Carga inicial de dados.
+## Regras de negócio
+- Sem XP/níveis. Speedrun: menor tempo; só tentativas com 0 erros entram no ranking (desempate: menos erros, data). Desafio: mais acertos; desempate por tempo e data.
+- Servidor carimba `started_at`/`completed_at`.
 
-## 4. Regras de Negócio e Gamificação
-- **Sem XP / Níveis**: O sistema não utiliza acúmulo de XP ou níveis genéricos.
-- **Speedrun Individual**:
-  - Métrica: Menor tempo (`duration_ms`).
-  - Leaderboard: Menor tempo primeiro, desempate por menor número de erros e data.
-  - Segurança: Servidor marca `started_at` e `completed_at`, impedindo envio de tempo pelo frontend.
-- **Desafio da Etapa (3 Erros)**:
-  - Métrica: Maior quantidade de acertos.
-  - Eliminação: No 3º erro a tentativa encerra imediatamente.
-  - Leaderboard: Maior número de acertos primeiro, desempate por tempo e data.
+## Convenções visuais (preferências do dono)
+- Seguir EXATAMENTE o print/design enviado; não "mesclar" painéis por conta própria. Fundo: `/images/japanese-night-bg.webp` (125% auto, posição 75% 97%) com overlay claro à direita para o Monte Fuji aparecer.
+- Sem moldura/aura escura no círculo da etapa. Sem cortes secos em brilhos.
+- Imagens: sempre WebP otimizado (o PNG de 4 MB foi trocado por 110 KB).
 
-## 5. Como expandir para os próximos módulos
-Para adicionar um novo módulo (ex: Linha K):
-1. No arquivo `src/lib/content/data.ts`:
-   - Mude `is_available: true` no módulo `hiragana-linha-k`.
-   - Adicione os 5 caracteres da linha K em `CHARACTERS` (`か`, `き`, `く`, `け`, `こ`).
-   - Adicione os exercícios correspondentes em `EXERCISES`.
-2. Automaticamente o Desafio Geral da Etapa (`challenge-hiragana`) passará a sortear perguntas incluindo a linha K, as páginas de etapa renderizarão os exercícios e as leaderboards passarão a registrar os novos tempos!
+## Performance (por que cada clique era lento)
+Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe com `cache`, `Promise.all`, `loading.tsx` com esqueleto. Se ainda lento na Vercel, alinhe a região da função com a do Supabase (`vercel.json` → `regions`).
 
-## 6. Comandos Essenciais
-```bash
-# Rodar em desenvolvimento
-npm run dev
-
-# Rodar os testes
-npm test
-
-# Build de produção
-npm run build
-```
+## Próximos passos
+Tela de jornada (caminho até o Monte Fuji, ver `ROADMAP.md`), escrita de caracteres com pincel em SVG (desfazer/refazer/apagar), módulos Linha K em diante.

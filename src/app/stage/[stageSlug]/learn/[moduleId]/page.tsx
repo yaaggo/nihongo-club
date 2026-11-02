@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 import { STAGES, MODULES, CHARACTERS } from '@/lib/content/data';
 import { getUserCharacterMnemonics } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
+import { Petals } from '@/components/ui/Petals';
 import { LearnFlashcards } from '@/components/learn/LearnFlashcards';
 
 export default async function LearnPage({
@@ -34,9 +35,10 @@ export default async function LearnPage({
   );
 
   return (
-    <div className="min-h-screen text-[#E8E8E8]">
+    <div className="relative min-h-screen text-[#E8E8E8]">
+      <Petals />
       <Navbar user={user} />
-      <main className="py-8">
+      <main className="relative z-10 py-6 sm:py-8">
         <LearnFlashcards
           characters={characters}
           moduleTitle={moduleItem.title}

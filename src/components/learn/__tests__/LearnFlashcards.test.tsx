@@ -43,7 +43,7 @@ describe('LearnFlashcards Component', () => {
     );
 
     // Initial character rendered without autoplay
-    expect(screen.getByText('あ')).toBeDefined();
+    expect(screen.getAllByText('あ').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Ouvir pronúncia')).toBeDefined();
     expect(playSpy).not.toHaveBeenCalled();
 

@@ -99,15 +99,15 @@ export function Navbar({ user }: NavbarProps) {
                 />
                 <span>{item.label}</span>
 
-                {/* Estado Ativo: Barra inferior de 2px em #D9383A + Brilho radial difuso */}
+                {/* Estado Ativo: Barra inferior de 2px com glow e animação suave */}
                 {isActive && (
                   <>
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#D9383A] rounded-full shadow-[0_0_8px_rgba(217,56,58,0.8)]" />
+                    <span className="absolute bottom-0 left-[-8px] right-[-8px] h-[2px] bg-gradient-to-r from-transparent via-[#e5484d] to-transparent rounded-full shadow-[0_0_14px_rgba(229,72,77,0.75)] animate-underline" />
                     <span
                       className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-8 pointer-events-none"
                       style={{
                         background:
-                          'radial-gradient(ellipse at bottom, rgba(217,56,58,0.3) 0%, transparent 70%)',
+                          'radial-gradient(ellipse at bottom, rgba(229,72,77,0.3) 0%, transparent 70%)',
                       }}
                     />
                   </>

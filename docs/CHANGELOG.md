@@ -2,6 +2,19 @@
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 
+## [1.4.1] - 2026-11-02
+### Alinhamento Estético e Animações Cinematográficas (Protótipo Nihongo Learn)
+- **Fundo Noturno e Atmosfera Visual**:
+  - Aplicação dos gradientes atmosféricos cinematográficos do protótipo (duplo gradiente horizontal e vertical de 90° e 180°), garantindo máxima nitidez e imersão.
+  - Brilho suave animado sobre a lua vermelha (`animate-moon`).
+- **Animações e Efeitos Fluidos**:
+  - Adicionadas animações `@keyframes up`, `@keyframes shineSweep`, `@keyframes pulseButton`, `@keyframes ringProgress` e `@keyframes navUnderline` no design system.
+  - Botão CTA "Continuar" com efeito de pulsação luminosa e varredura de brilho contínuo (`animate-shine`).
+  - Barra de progresso linear e gráfico donut com animação de expansão e preenchimento fluido.
+  - Indicador da aba ativa na Navbar com animação de escala centralizada e difusão de gradiente com box-shadow vermelho.
+- **Transições Interativas**:
+  - Cards com efeito translúcido em degradê e microinterações de hover (`hover:-translate-y-1` e `hover:border-red-500/40`).
+
 ## [1.4.0] - 2026-11-02
 ### Reformulação Total da Tela de Aprender & Polimento Global
 - **Nova Tela "Aprender" (Grid Assimétrico de 3 Colunas)**:

@@ -55,11 +55,25 @@ export default async function DashboardPage() {
     <div className="relative min-h-screen bg-[#101114] text-[#E8E8E8] overflow-x-hidden">
       {/* 1. Imagem de Fundo Japonesa Noturna Cinematográfica (2K Nítida) */}
       <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0"
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 animate-fade"
         style={{ backgroundImage: `url('/images/japanese-night-bg.png')` }}
       />
-      {/* Camada sutil para escurecer bem levemente o fundo globalmente */}
-      <div className="fixed inset-0 bg-[#07080a]/35 pointer-events-none z-0" />
+      {/* Camadas Atmosféricas: Gradientes cruzados para legibilidade e imersão */}
+      <div
+        className="fixed inset-0 pointer-events-none z-0"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(5,5,7,.93) 0%, rgba(5,5,7,.86) 40%, rgba(5,5,7,.55) 72%, rgba(5,5,7,.4) 100%), linear-gradient(180deg, rgba(5,5,7,.55) 0%, rgba(5,5,7,.1) 30%, rgba(5,5,7,.5) 100%)',
+        }}
+      />
+      {/* Brilho da Lua Vermelha Animado */}
+      <div
+        className="fixed right-[5%] sm:right-[12%] top-[-30px] w-[520px] h-[460px] pointer-events-none z-0 animate-moon"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 45%, rgba(190,40,45,.22), transparent 65%)',
+        }}
+      />
 
       {/* 2. Barra de Navegação Superior com Barra Gradiente */}
       <Navbar user={user} />
@@ -69,38 +83,41 @@ export default async function DashboardPage() {
         <div className="w-full max-w-[760px] lg:max-w-[800px] xl:max-w-[840px]">
           {/* Seção de Boas-Vindas */}
           <div className="mb-10 sm:mb-12">
-            <div className="flex items-center gap-3 mb-4 text-[#E8E8E8]/90 font-normal tracking-wider">
+            <div className="flex items-center gap-3 mb-4 text-[#E8E8E8]/90 font-normal tracking-wider animate-up">
               <span className="text-lg sm:text-[22px] lg:text-[24px]">おかえりなさい</span>
               <span className="inline-block w-8 sm:w-11 h-[2px] bg-[#D9383A]/80 rounded-full" />
             </div>
 
-            <h1 className="text-4xl sm:text-[52px] lg:text-[58px] font-bold text-[#E8E8E8] leading-[1.08] tracking-tight">
+            <h1 className="text-4xl sm:text-[52px] lg:text-[58px] font-bold text-[#E8E8E8] leading-[1.08] tracking-tight animate-up">
               Bem-vindo de volta,
               <span className="block text-[#D9383A]">{displayName}!</span>
             </h1>
 
-            <p className="text-[15px] sm:text-[16px] font-normal text-[#92949B] mt-4">
+            <p className="text-[15px] sm:text-[16px] font-normal text-[#92949B] mt-4 animate-up">
               Continue sua jornada no japonês e seja o melhor do papo da madrugada.
             </p>
           </div>
 
           {/* Card de Continuidade da Aprendizagem - Com degradê translúcido, brilho e animação de hover */}
-          <div className="w-full bg-gradient-to-b from-[#18181c]/90 to-[#121215]/85 backdrop-blur-md border border-white/[0.07] hover:border-white/[0.14] rounded-[24px] p-6 sm:p-7 mb-4 shadow-xl hover:shadow-[0_8px_30px_rgba(0,0,0,0.5),0_0_24px_rgba(217,56,58,0.1)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="w-full bg-gradient-to-r from-[rgba(60,22,26,.55)] to-[rgba(22,20,22,.82)] backdrop-blur-[10px] border border-white/[0.08] hover:border-[#e5484d]/40 rounded-[20px] p-6 sm:p-7 mb-4 shadow-[0_12px_40px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.05)] hover:-translate-y-1 transition-all duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-5 relative overflow-hidden group animate-up">
+            {/* Faixa Vermelha Luminosa na Borda Esquerda */}
+            <div className="w-[6px] h-full absolute left-0 top-0 bottom-0 bg-gradient-to-b from-[#e5484d] to-[#a02a2e] shadow-[0_0_16px_rgba(229,72,77,.7)]" />
+
             <div className="flex items-center gap-5">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-[20px] bg-[#D9383A]/15 border border-[#D9383A]/30 flex items-center justify-center shrink-0">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-[14px] bg-gradient-to-br from-[#37333a] to-[#242126] shadow-[inset_0_1px_0_rgba(255,255,255,.08)] flex items-center justify-center shrink-0">
                 <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#D9383A]" strokeWidth={1.8} />
               </div>
               <div>
                 <span className="text-[12px] sm:text-[13px] font-normal text-[#92949B] block">
                   Continuar aprendendo
                 </span>
-                <h3 className="text-base sm:text-[18px] font-semibold text-[#E8E8E8] tracking-tight mt-0.5">
+                <h3 className="text-base sm:text-[18px] font-semibold text-[#E8E8E8] tracking-tight mt-0.5 group-hover:text-red-200 transition-colors">
                   Hiragana — Vogais
                 </h3>
                 <div className="flex items-center gap-4 mt-3">
                   <div className="w-44 sm:w-60 h-2 bg-[#27272A] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#D9383A] rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(217,56,58,0.6)]"
+                      className="h-full bg-gradient-to-r from-[#b8383b] to-[#e5484d] rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(217,56,58,0.6)]"
                       style={{ width: `${progressPercent}%` }}
                     />
                   </div>
@@ -113,8 +130,9 @@ export default async function DashboardPage() {
 
             <Link
               href="/stage/hiragana/learn/hiragana-vogais"
-              className="w-full sm:w-[178px] h-[52px] sm:h-[58px] rounded-[18px] bg-[#C83A3A] hover:bg-[#DC2626] active:bg-[#A82828] text-white text-[15px] sm:text-[16px] font-semibold transition-all duration-200 flex items-center justify-center gap-2.5 shrink-0 shadow-md hover:shadow-[0_0_18px_rgba(217,56,58,0.45)] hover:scale-[1.02]"
+              className="w-full sm:w-[178px] h-[52px] sm:h-[58px] rounded-[12px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-white text-[15px] sm:text-[16px] font-semibold transition-transform duration-200 flex items-center justify-center gap-2.5 shrink-0 shadow-lg animate-pulse-btn hover:scale-[1.04] relative overflow-hidden"
             >
+              <div className="absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none" />
               <Play className="w-4 h-4 fill-current" />
               <span>Continuar</span>
             </Link>

@@ -13,7 +13,6 @@ import {
   Lock,
   ChevronRight,
   Play,
-  Check,
   Timer,
   ChartNoAxesColumnIncreasing,
   Trophy,
@@ -375,17 +374,6 @@ export default async function StagePage({
                               {mod.desc}
                             </p>
                           </div>
-                        </div>
-
-                        {/* Centro-Direita: Métricas de Conclusão */}
-                        <div className="hidden md:flex flex-col items-end text-right px-2 shrink-0">
-                          <div className="flex items-center gap-1.5 text-[#4ade80] text-xs sm:text-sm font-medium">
-                            <Check className="w-3.5 h-3.5 stroke-[2.6]" />
-                            <span>{mod.charCount} caracteres</span>
-                          </div>
-                          <span className="text-xs sm:text-[13px] text-[#b5b0ae] font-mono mt-0.5">
-                            Melhor: {bestSpeedrunMs ? formatTime(bestSpeedrunMs) : '8.2s'}
-                          </span>
                         </div>
 
                         {/* Direita: Botão CTA "Continuar" com Pulsação e Brilho Fluído */}

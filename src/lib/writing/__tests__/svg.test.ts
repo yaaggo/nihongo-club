@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSvg, extractPaths, MAX_STROKES, MAX_SVG_BYTES } from '../svg';
+import { buildSvg, extractPaths, pathToPoints, MAX_STROKES, MAX_SVG_BYTES } from '../svg';
 
 describe('svg helpers', () => {
   it('round-trips valid paths', () => {
@@ -29,5 +29,11 @@ describe('svg helpers', () => {
 
   it('rejects oversized input', () => {
     expect(extractPaths('x'.repeat(MAX_SVG_BYTES + 1))).toBeNull();
+  });
+
+  it('reads outline vertices from a path', () => {
+    expect(pathToPoints('M 10 20 Q 30.5 40 50 60 Z')).toEqual([
+      { x: 10, y: 20 }, { x: 30.5, y: 40 }, { x: 50, y: 60 },
+    ]);
   });
 });

@@ -23,3 +23,11 @@ export function extractPaths(input: string): string[] | null {
   }
   return paths;
 }
+
+/** Vértices aproximados do contorno de um path do pincel (para o apagador em traços restaurados). */
+export function pathToPoints(d: string): Array<{ x: number; y: number }> {
+  const nums = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  const points: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) points.push({ x: nums[i], y: nums[i + 1] });
+  return points;
+}

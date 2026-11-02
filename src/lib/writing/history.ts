@@ -3,6 +3,8 @@ import { Point } from './brush';
 export interface Stroke {
   id: string;
   points: Point[];
+  /** Contorno já calculado (traços restaurados do servidor não têm os pontos brutos). */
+  d?: string;
 }
 
 export interface History {

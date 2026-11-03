@@ -60,7 +60,7 @@ const INITIAL_MODULES: Module[] = [
     title: 'Módulo 2: Linha K (ka, ki, ku, ke, ko)',
     description: 'Consoante K combinada com as 5 vogais fundamentais.',
     order_index: 2,
-    is_available: false,
+    is_available: true,
   },
   {
     id: 'hiragana-linha-s',
@@ -205,6 +205,57 @@ const INITIAL_CHARACTERS: Character[] = [
     mnemonic: 'Um golfinho saltando graciosamente sobre uma bola no ar.',
     order_index: 5,
   },
+  {
+    id: 'hiragana-ka',
+    stroke_count: 3,
+    module_id: 'hiragana-linha-k',
+    japanese_character: 'か',
+    romaji: 'ka',
+    pronunciation: 'Pronúncia clara do "k" aspirado suave com a vogal "a", como em "casa" ou "carro".',
+    mnemonic: 'Um homem usando força com uma picareta cortando uma pedra ("ka-pow!").',
+    order_index: 1,
+  },
+  {
+    id: 'hiragana-ki',
+    stroke_count: 4,
+    module_id: 'hiragana-linha-k',
+    japanese_character: 'き',
+    romaji: 'ki',
+    pronunciation: 'Pronúncia nítida do "k" com a vogal "i", como em "quilo" ou "quiabo".',
+    mnemonic: 'Uma chave dourada antiga (key) com dois dentes transversais.',
+    order_index: 2,
+  },
+  {
+    id: 'hiragana-ku',
+    stroke_count: 1,
+    module_id: 'hiragana-linha-k',
+    japanese_character: 'く',
+    romaji: 'ku',
+    pronunciation: 'Pronúncia curta do "k" com a vogal "u" relaxada, como em "cuca" ou "cupim".',
+    mnemonic: 'O bico pontudo de um pássaro cuco gritando "ku!".',
+    order_index: 3,
+  },
+  {
+    id: 'hiragana-ke',
+    stroke_count: 3,
+    module_id: 'hiragana-linha-k',
+    japanese_character: 'け',
+    romaji: 'ke',
+    pronunciation: 'Pronúncia limpa do "k" com a vogal "e", como em "quero" ou "queda".',
+    mnemonic: 'Um guerreiro em postura firme segurando uma espada de bambu (kendo).',
+    order_index: 4,
+  },
+  {
+    id: 'hiragana-ko',
+    stroke_count: 2,
+    module_id: 'hiragana-linha-k',
+    japanese_character: 'こ',
+    romaji: 'ko',
+    pronunciation: 'Pronúncia arredondada do "k" com a vogal "o", como em "copo" ou "coisa".',
+    mnemonic: 'Dois peixes carpa (koi) nadando em círculos paralelos.',
+    order_index: 5,
+  },
+
 ];
 
 const INITIAL_WORDS: Word[] = [
@@ -216,6 +267,17 @@ const INITIAL_WORDS: Word[] = [
   { id: 'word-ii', module_id: 'hiragana-vogais', kana: 'いい', romaji: 'ii', meaning: 'bom', aliases: ['boa', 'bem', 'legal'] },
   { id: 'word-au', module_id: 'hiragana-vogais', kana: 'あう', romaji: 'au', meaning: 'encontrar', aliases: ['encontro', 'se encontrar', 'conhecer', 'ver'] },
   { id: 'word-uo', module_id: 'hiragana-vogais', kana: 'うお', romaji: 'uo', meaning: 'peixe', aliases: ['o peixe'] },
+  { id: 'word-k-kao', module_id: 'hiragana-linha-k', kana: 'かお', romaji: 'kao', meaning: 'rosto', aliases: ['face', 'o rosto'] },
+  { id: 'word-k-eki', module_id: 'hiragana-linha-k', kana: 'えき', romaji: 'eki', meaning: 'estação', aliases: ['estação de trem', 'a estação'] },
+  { id: 'word-k-aki', module_id: 'hiragana-linha-k', kana: 'あき', romaji: 'aki', meaning: 'outono', aliases: ['o outono'] },
+  { id: 'word-k-ike', module_id: 'hiragana-linha-k', kana: 'いけ', romaji: 'ike', meaning: 'lago', aliases: ['lagoa', 'o lago'] },
+  { id: 'word-k-koe', module_id: 'hiragana-linha-k', kana: 'こえ', romaji: 'koe', meaning: 'voz', aliases: ['a voz'] },
+  { id: 'word-k-akai', module_id: 'hiragana-linha-k', kana: 'あかい', romaji: 'akai', meaning: 'vermelho', aliases: ['vermelha', 'cor vermelha'] },
+  { id: 'word-k-kioku', module_id: 'hiragana-linha-k', kana: 'きおく', romaji: 'kioku', meaning: 'memória', aliases: ['lembrança', 'recordação'] },
+  { id: 'word-k-keiko', module_id: 'hiragana-linha-k', kana: 'けいこ', romaji: 'keiko', meaning: 'treino', aliases: ['prática', 'ensaio'] },
+  { id: 'word-k-kikai', module_id: 'hiragana-linha-k', kana: 'きかい', romaji: 'kikai', meaning: 'oportunidade', aliases: ['máquina', 'ocasião'] },
+  { id: 'word-k-ookii', module_id: 'hiragana-linha-k', kana: 'おおきい', romaji: 'ookii', meaning: 'grande', aliases: ['enorme'] },
+
 ];
 
 const INITIAL_EXERCISES: Exercise[] = [
@@ -263,6 +325,51 @@ const INITIAL_EXERCISES: Exercise[] = [
     order_index: 4,
     is_available: true,
   },
+  {
+    id: 'ex-hiragana-k-char-romaji',
+    module_id: 'hiragana-linha-k',
+    slug: 'leitura-linha-k',
+    title: 'Leitura em Romaji (Linha K)',
+    description: 'Veja o caractere Hiragana da Linha K e identifique a representação correta em Romaji com máxima agilidade.',
+    exercise_type: 'char_to_romaji',
+    question_count: 10,
+    order_index: 1,
+    is_available: true,
+  },
+  {
+    id: 'ex-hiragana-k-romaji-char',
+    module_id: 'hiragana-linha-k',
+    slug: 'identificacao-linha-k',
+    title: 'Reconhecimento de Caracteres (Linha K)',
+    description: 'Veja o Romaji da Linha K e selecione o caractere Hiragana correspondente no menor tempo possível.',
+    exercise_type: 'romaji_to_char',
+    question_count: 10,
+    order_index: 2,
+    is_available: true,
+  },
+  {
+    id: 'ex-hiragana-k-words',
+    module_id: 'hiragana-linha-k',
+    slug: 'palavras-linha-k',
+    title: 'Palavras com Linha K e Vogais',
+    description: 'Leia palavras formadas com caracteres da Linha K e Vogais e escolha a leitura correta em Romaji.',
+    exercise_type: 'word',
+    question_count: 14,
+    order_index: 3,
+    is_available: true,
+  },
+  {
+    id: 'ex-hiragana-k-mixed',
+    module_id: 'hiragana-linha-k',
+    slug: 'desafio-misto-linha-k',
+    title: 'Desafio Misto da Linha K',
+    description: 'Perguntas alternadas nos dois sentidos (Hiragana ↔ Romaji) e palavras com a Linha K.',
+    exercise_type: 'mixed',
+    question_count: 16,
+    order_index: 4,
+    is_available: true,
+  },
+
 ];
 
 const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
@@ -285,6 +392,17 @@ const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
     time_limit_ms: 60000,
     is_available: true,
   },
+  {
+    id: 'challenge-linha-k-tempo',
+    stage_id: 'hiragana',
+    slug: 'modo-tempo-linha-k',
+    title: 'Modo Tempo — Linha K',
+    description: 'Responda o máximo que conseguir em 60 segundos com conteúdos da Linha K e Vogais.',
+    max_errors: 1,
+    time_limit_ms: 60000,
+    is_available: true,
+  },
+
 ];
 
 

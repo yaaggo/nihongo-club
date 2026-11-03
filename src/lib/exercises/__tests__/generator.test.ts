@@ -36,7 +36,7 @@ function expectValidShape(q: GeneratedQuestion) {
 
 describe('Exercise question generators', () => {
   it('char_to_romaji mixes clicking and typing the romaji of a character', () => {
-    const questions = generateExerciseQuestions('char_to_romaji', 6);
+    const questions = generateExerciseQuestions('char_to_romaji', 6, CHARACTERS.filter((c) => c.module_id === 'hiragana-vogais'));
     expect(questions).toHaveLength(6);
     questions.forEach((q) => {
       expectValidShape(q);

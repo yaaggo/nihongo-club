@@ -31,9 +31,10 @@ describe('isAnswerCorrect', () => {
 
 describe('words content', () => {
   it('has eight vowel-only words with unique romaji and at least one accepted meaning', () => {
-    expect(WORDS).toHaveLength(8);
-    expect(new Set(WORDS.map((w) => w.romaji)).size).toBe(8);
-    for (const w of WORDS) {
+    const vowelWords = WORDS.filter((w) => w.module_id === 'hiragana-vogais');
+    expect(vowelWords).toHaveLength(8);
+    expect(new Set(vowelWords.map((w) => w.romaji)).size).toBe(8);
+    for (const w of vowelWords) {
       expect(w.kana).toMatch(/^[あいうえお]+$/);
       expect([w.meaning, ...(w.aliases ?? [])].length).toBeGreaterThan(0);
     }

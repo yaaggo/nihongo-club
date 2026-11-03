@@ -46,7 +46,7 @@ const HIRAGANA_MODULES: HiraganaModuleItem[] = [
     title: 'Linha K',
     desc: 'Aprenda os caracteres da linha K (ka, ki, ku, ke, ko).',
     charCount: 5,
-    isUnlocked: false,
+    isUnlocked: true,
   },
   {
     id: 'hiragana-linha-s',
@@ -187,11 +187,8 @@ export default async function StagePage({
   const isVogaisCompleted = vogaisDone.has('summit');
 
   const modules = HIRAGANA_MODULES.map((mod) => {
-    if (mod.id === 'hiragana-vogais') {
+    if (mod.id === 'hiragana-vogais' || mod.id === 'hiragana-linha-k') {
       return { ...mod, isUnlocked: true };
-    }
-    if (mod.id === 'hiragana-linha-k') {
-      return { ...mod, isUnlocked: isAdmin || isVogaisCompleted };
     }
     return { ...mod, isUnlocked: isAdmin };
   });
@@ -257,7 +254,7 @@ export default async function StagePage({
 
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] text-white/80 font-normal font-mono">
-                      1 / 1
+                      2 / 2
                     </span>
                     <ChevronRight className="w-4 h-4 text-white stroke-[2.4]" />
                   </div>
@@ -344,16 +341,17 @@ export default async function StagePage({
                 {modules.map((mod) => {
                   if (mod.isUnlocked) {
                     return (
-                      <div
+                      <Link
                         key={mod.id}
-                        className="module-fade-item min-h-[88px] sm:h-[96px] rounded-[14px] bg-gradient-to-r from-[rgba(60,22,26,.55)] to-[rgba(22,20,22,.82)] backdrop-blur-[10px] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.05)] px-4 sm:px-5 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e5484d]/40 group"
+                        href={`/stage/hiragana/module/${mod.id}`}
+                        className="module-fade-item min-h-[88px] sm:h-[96px] rounded-[14px] bg-gradient-to-r from-[rgba(60,22,26,.55)] to-[rgba(22,20,22,.82)] backdrop-blur-[10px] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.05)] px-4 sm:px-5 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e5484d]/50 group cursor-pointer"
                       >
                         {/* Faixa Vermelha Luminosa na Borda Esquerda */}
                         <div className="w-[5px] h-full absolute left-0 top-0 bottom-0 bg-gradient-to-b from-[#e5484d] to-[#a02a2e] shadow-[0_0_16px_rgba(229,72,77,.7)]" />
 
                         {/* Lado Esquerdo: Box do Caractere + Títulos */}
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-[54px] h-[54px] sm:w-[62px] sm:h-[62px] rounded-xl bg-gradient-to-br from-[#37333a] to-[#242126] shadow-[inset_0_1px_0_rgba(255,255,255,.08)] flex items-center justify-center shrink-0 text-3xl font-serif-jp text-[#f2f0ee]">
+                          <div className="w-[54px] h-[54px] sm:w-[62px] sm:h-[62px] rounded-xl bg-gradient-to-br from-[#37333a] to-[#242126] shadow-[inset_0_1px_0_rgba(255,255,255,.08)] flex items-center justify-center shrink-0 text-3xl font-serif-jp text-[#f2f0ee] group-hover:scale-105 transition-transform">
                             {mod.kana}
                           </div>
 
@@ -368,16 +366,15 @@ export default async function StagePage({
                         </div>
 
                         {/* Direita: Botão CTA "Continuar" com Pulsação e Brilho Fluído */}
-                        <Link
-                          href={`/stage/hiragana/module/${mod.id}`}
-                          className="w-full sm:w-[145px] h-[46px] sm:h-[50px] rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] overflow-hidden flex items-center justify-center gap-2 text-sm sm:text-[15px] font-semibold text-white relative cursor-pointer animate-pulse-btn hover:scale-[1.03] transition-transform duration-150 shadow-lg shrink-0"
+                        <div
+                          className="w-full sm:w-[145px] h-[46px] sm:h-[50px] rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] overflow-hidden flex items-center justify-center gap-2 text-sm sm:text-[15px] font-semibold text-white relative animate-pulse-btn group-hover:scale-[1.03] transition-transform duration-150 shadow-lg shrink-0 pointer-events-none"
                         >
                           {/* Brilho Animado Contínuo sem congelamentos */}
                           <div className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none" />
                           <Play className="w-4 h-4 fill-white" />
                           <span>Continuar</span>
-                        </Link>
-                      </div>
+                        </div>
+                      </Link>
                     );
                   }
 

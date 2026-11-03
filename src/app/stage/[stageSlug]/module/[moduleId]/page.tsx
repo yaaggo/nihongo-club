@@ -29,13 +29,6 @@ export default async function ModuleJourneyPage({
 
   const isAdmin = user.username.toLowerCase() === 'admin';
 
-  if (!isAdmin && moduleId === 'hiragana-linha-k') {
-    const vogaisDone = await getCompletedSteps(user.id, 'hiragana-vogais');
-    if (!vogaisDone.has('summit')) {
-      redirect(`/stage/${stageSlug}`);
-    }
-  }
-
   const [done, { exerciseBests }] = await Promise.all([
     getCompletedSteps(user.id, moduleItem.id),
     getAllUserStats(user.id),

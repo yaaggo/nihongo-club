@@ -9,6 +9,7 @@ import {
   Timer,
   ChartNoAxesColumnIncreasing,
   Trophy,
+  ChevronRight,
 } from 'lucide-react';
 
 export default async function DashboardPage() {
@@ -114,6 +115,17 @@ export default async function DashboardPage() {
               <div className="absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none" />
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Continuar</span>
+            </Link>
+          </div>
+
+          <div className="flex items-center justify-between px-1 mb-6">
+            <span className="text-xs text-[#8e898a]">Módulos Disponíveis: Vogais & Linha K</span>
+            <Link
+              href="/stage/hiragana"
+              className="text-xs text-[#e5484d] hover:text-[#ff8a8e] transition-colors flex items-center gap-1 font-medium group"
+            >
+              <span>Ver todos os módulos</span>
+              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>
 

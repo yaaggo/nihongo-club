@@ -71,7 +71,6 @@ export function computeSegments(points: Array<[number, number]>): string[] {
 }
 
 const R = 34;
-const R_SUMMIT = 42;
 
 function nodeStyle(state: StepState, summit: boolean) {
   if (state === 'current') {
@@ -335,6 +334,23 @@ export function JourneyMap({
             <stop offset="0" stopColor="#1e1c1f" />
             <stop offset="1" stopColor="#100f11" />
           </linearGradient>
+
+          {/* Gradientes Místicos do Portão Torii (Desafio Final) */}
+          <radialGradient id="toriiLanternGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ff4d4f" stopOpacity="0.85" />
+            <stop offset="40%" stopColor="#e02e32" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#801518" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="toriiPlaqueGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ff5a5f" stopOpacity="0.9" />
+            <stop offset="50%" stopColor="#e53935" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#800000" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="toriiBaseShadow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(0,0,0,0.85)" />
+            <stop offset="65%" stopColor="rgba(0,0,0,0.5)" />
+            <stop offset="100%" stopColor="rgba(0,0,0,0)" />
+          </radialGradient>
         </defs>
 
         {/* Linhas / Segmentos da trilha conectando todos os nós na precedência dos números */}
@@ -401,10 +417,254 @@ export function JourneyMap({
           {nodes.map((node, i) => {
             const [cx, cy] = points[i] || [470, 770];
             const summit = i === nodes.length - 1;
-            const r = summit ? R_SUMMIT : R;
-            const st = nodeStyle(node.state, summit);
             const interactive = !isEditMode && node.state !== 'locked';
             const isDraggingThis = draggingTarget === i;
+
+            // ==============================================================================
+            // NODO DO DESAFIO FINAL: PORTÃO SAGRADO TORII NO TOPO DO MONTE FUJI
+            // ==============================================================================
+            if (summit) {
+              const TORII_W = 210;
+              const TORII_H = 140;
+              const toriiX = cx - TORII_W / 2;
+              const toriiY = cy - TORII_H + 20;
+
+              // Filtros e iluminação de acordo com o estado do Desafio
+              let toriiFilter = 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))';
+              if (node.state === 'locked') {
+                toriiFilter = 'brightness(0.55) contrast(0.9) saturate(0.5) drop-shadow(0 4px 10px rgba(0,0,0,0.85))';
+              } else if (node.state === 'current') {
+                toriiFilter = isDraggingThis
+                  ? 'drop-shadow(0 0 25px #EF4444) brightness(1.1)'
+                  : 'drop-shadow(0 0 22px rgba(239,68,68,0.75)) drop-shadow(0 4px 14px rgba(0,0,0,0.8)) brightness(1.05)';
+              } else if (node.state === 'completed') {
+                toriiFilter = 'drop-shadow(0 0 20px rgba(239,68,68,0.6)) drop-shadow(0 0 35px rgba(234,179,8,0.35)) brightness(1.05)';
+              }
+
+              const toriiBody = (
+                <g
+                  onPointerDown={isEditMode ? (e) => handlePointerDown(i, e) : undefined}
+                  onPointerUp={isEditMode ? (e) => handlePointerUp(i, e) : undefined}
+                  className="transition-transform duration-100 select-none group"
+                  style={{
+                    cursor: isEditMode ? (isDraggingThis ? 'grabbing' : 'grab') : interactive ? 'pointer' : 'not-allowed',
+                    transformOrigin: `${cx}px ${cy}px`,
+                    transform: isDraggingThis ? 'scale(1.12)' : 'scale(1)',
+                  }}
+                >
+                  {/* Sombra de Contato Suave na Base de Pedras */}
+                  <ellipse
+                    cx={cx}
+                    cy={cy + 16}
+                    rx={TORII_W * 0.44}
+                    ry="15"
+                    fill="url(#toriiBaseShadow)"
+                  />
+
+                  {/* Lanternas de Pedra Iluminadas com Efeito Pulsante (Quando Ativo/Concluído) */}
+                  {node.state !== 'locked' && (
+                    <>
+                      {/* Lanterna Esquerda */}
+                      <circle
+                        cx={cx - TORII_W * 0.35}
+                        cy={cy - TORII_H * 0.33}
+                        r="30"
+                        fill="url(#toriiLanternGlow)"
+                        className="animate-pulse"
+                        style={{ animationDuration: '2.5s' }}
+                      />
+                      {/* Lanterna Direita */}
+                      <circle
+                        cx={cx + TORII_W * 0.35}
+                        cy={cy - TORII_H * 0.33}
+                        r="30"
+                        fill="url(#toriiLanternGlow)"
+                        className="animate-pulse"
+                        style={{ animationDuration: '2.5s', animationDelay: '0.4s' }}
+                      />
+                      {/* Placa Central com Kanji 頂 Iluminada */}
+                      <circle
+                        cx={cx}
+                        cy={cy - TORII_H * 0.72}
+                        r="34"
+                        fill="url(#toriiPlaqueGlow)"
+                        className="animate-pulse"
+                        style={{ animationDuration: '3s' }}
+                      />
+                    </>
+                  )}
+
+                  {/* Halo do Portão no Modo Current */}
+                  {node.state === 'current' && !isEditMode && (
+                    <ellipse
+                      cx={cx}
+                      cy={cy + 14}
+                      rx={TORII_W * 0.4}
+                      ry="12"
+                      fill="none"
+                      stroke="#EF4444"
+                      strokeWidth="2.5"
+                      strokeDasharray="4 4"
+                      className="animate-spin-slow"
+                      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                    />
+                  )}
+
+                  {/* Moldura de Edição Ativa / Arraste */}
+                  {isEditMode && (
+                    <rect
+                      x={toriiX - 10}
+                      y={toriiY - 10}
+                      width={TORII_W + 20}
+                      height={TORII_H + 54}
+                      rx="16"
+                      fill={isDraggingThis ? 'rgba(239,68,68,0.22)' : 'none'}
+                      stroke="#EF4444"
+                      strokeWidth={isDraggingThis ? '3' : '2'}
+                      strokeDasharray={isDraggingThis ? 'none' : '5 5'}
+                      className={isDraggingThis ? '' : 'animate-spin-slow'}
+                      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                    />
+                  )}
+
+                  {/* Imagem do Portão Torii Majestoso */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <image
+                    href="/images/torii-summit.png"
+                    x={toriiX}
+                    y={toriiY}
+                    width={TORII_W}
+                    height={TORII_H}
+                    preserveAspectRatio="xMidYMid meet"
+                    style={{
+                      filter: toriiFilter,
+                      transition: 'filter 0.3s ease, transform 0.25s ease',
+                    }}
+                    className={interactive ? 'group-hover:brightness-110' : ''}
+                  />
+
+                  {/* Selo Central no Vão do Portão: Bloqueado vs Concluído */}
+                  {node.state === 'locked' && (
+                    <g transform={`translate(${cx - 16} ${cy - TORII_H * 0.45})`}>
+                      <rect width="32" height="32" rx="10" fill="rgba(14,13,18,0.92)" stroke="#EF4444" strokeWidth="1.5" />
+                      <Lock className="w-4 h-4 text-[#EF4444]" x="8" y="8" />
+                    </g>
+                  )}
+
+                  {node.state === 'completed' && !isEditMode && (
+                    <g transform={`translate(${cx - 14} ${cy - TORII_H * 0.44})`}>
+                      <circle cx="14" cy="14" r="14" fill="#0d0c0e" stroke="#22c55e" strokeWidth="2" />
+                      <path d="M9 14l3 3 7-7" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </g>
+                  )}
+
+                  {/* Cápsula de Identificação do Desafio Final */}
+                  <g transform={`translate(${cx - 80} ${cy + 22})`}>
+                    <rect
+                      width="160"
+                      height="28"
+                      rx="14"
+                      fill="rgba(10,9,14,0.92)"
+                      stroke={node.state === 'current' ? '#EF4444' : node.state === 'completed' ? '#22c55e' : '#4a4447'}
+                      strokeWidth="1.5"
+                      style={{ filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.8))' }}
+                    />
+                    <text
+                      x="80"
+                      y="18.5"
+                      textAnchor="middle"
+                      fontSize="12"
+                      fontWeight="700"
+                      fill={node.state === 'locked' ? '#9CA3AF' : '#fff'}
+                      letterSpacing="0.02em"
+                    >
+                      ⛩️ {node.title}
+                    </text>
+                  </g>
+
+                  {/* Coordenadas e Dica no Modo Edição */}
+                  {isEditMode && (
+                    <>
+                      <g transform={`translate(${cx - 8} ${toriiY - 22})`}>
+                        <rect x="0" y="0" width="16" height="16" rx="4" fill="#15161A" stroke="#EF4444" strokeWidth="1" />
+                        <path d="M8 2v12M2 8h12" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round" />
+                      </g>
+                      <text
+                        x={cx}
+                        y={cy + 64}
+                        textAnchor="middle"
+                        fontSize="11"
+                        fontWeight="700"
+                        fill="#EF4444"
+                        style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.85)', strokeWidth: 3 }}
+                      >
+                        ({cx}, {cy})
+                      </text>
+                    </>
+                  )}
+
+                  {/* Controles de Configuração e Exclusão no Modo Edição */}
+                  {isEditMode && !isDraggingThis && (
+                    <g>
+                      {nodes.length > 2 && (
+                        <g
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteNode?.(i);
+                          }}
+                          className="cursor-pointer group hover:scale-125 transition-transform"
+                          style={{ transformOrigin: `${toriiX + TORII_W + 6}px ${toriiY + 10}px` }}
+                        >
+                          <circle cx={toriiX + TORII_W + 6} cy={toriiY + 10} r="12" fill="#EF4444" stroke="#fff" strokeWidth="1.5" />
+                          <line x1={toriiX + TORII_W + 2} y1={toriiY + 6} x2={toriiX + TORII_W + 10} y2={toriiY + 14} stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+                          <line x1={toriiX + TORII_W + 10} y1={toriiY + 6} x2={toriiX + TORII_W + 2} y2={toriiY + 14} stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+                        </g>
+                      )}
+
+                      <g
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditNode?.(i);
+                        }}
+                        className="cursor-pointer group hover:scale-125 transition-transform"
+                        style={{ transformOrigin: `${toriiX - 6}px ${toriiY + 10}px` }}
+                      >
+                        <circle cx={toriiX - 6} cy={toriiY + 10} r="12" fill="#2563EB" stroke="#fff" strokeWidth="1.5" />
+                        <path
+                          d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"
+                          transform={`translate(${toriiX - 13} ${toriiY + 3}) scale(0.6)`}
+                          fill="none"
+                          stroke="#fff"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </g>
+                    </g>
+                  )}
+                </g>
+              );
+
+              if (isEditMode) {
+                return <g key={`node-${node.key}-${i}`}>{toriiBody}</g>;
+              }
+
+              return interactive ? (
+                <Link key={`node-${node.key}-${i}`} href={node.href} aria-label={`${node.number}. ${node.title}`}>
+                  {toriiBody}
+                </Link>
+              ) : (
+                <g key={`node-${node.key}-${i}`} aria-label={`${node.number}. ${node.title} (bloqueado)`}>
+                  {toriiBody}
+                </g>
+              );
+            }
+
+            // ==============================================================================
+            // NODOS CIRCULARES PADRÃO (Etapas 1 a N-1)
+            // ==============================================================================
+            const r = R;
+            const st = nodeStyle(node.state, false);
             const iconPath = ICONS[node.key] || ICONS.questions;
 
             const nodeBody = (
@@ -567,26 +827,54 @@ export function JourneyMap({
         </g>
       </svg>
 
-      {/* Mobile: lista vertical com suporte ao modo de edição */}
+      {/* Mobile: lista vertical com suporte ao modo de edição e selo do Portão Torii */}
       <ol className="journey-list space-y-3">
         {nodes.map((node, i) => {
+          const isSummit = i === nodes.length - 1;
+
           const row = (
             <div
-              className="flex items-center justify-between rounded-[14px] px-4 py-3 border backdrop-blur-[10px]"
-              style={{
-                background: node.state === 'current' ? 'linear-gradient(180deg,rgba(60,22,26,.7),rgba(22,20,22,.85))' : 'rgba(16,15,17,.72)',
-                borderColor: node.state === 'current' ? 'rgba(229,72,77,.4)' : 'rgba(255,255,255,.06)',
-              }}
+              className={`flex items-center justify-between rounded-[16px] px-4 py-3.5 border backdrop-blur-[12px] ${
+                isSummit
+                  ? 'border-[#EF4444]/40 bg-gradient-to-r from-[rgba(40,16,20,0.85)] via-[rgba(22,20,24,0.9)] to-[rgba(40,16,20,0.85)] shadow-[0_4px_20px_rgba(239,68,68,0.25)]'
+                  : ''
+              }`}
+              style={
+                !isSummit
+                  ? {
+                      background: node.state === 'current' ? 'linear-gradient(180deg,rgba(60,22,26,.7),rgba(22,20,22,.85))' : 'rgba(16,15,17,.72)',
+                      borderColor: node.state === 'current' ? 'rgba(229,72,77,.4)' : 'rgba(255,255,255,.06)',
+                    }
+                  : undefined
+              }
             >
               <div className="flex items-center gap-4">
-                <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold border shrink-0"
-                  style={{ borderColor: nodeStyle(node.state, false).stroke, color: nodeStyle(node.state, false).icon }}
-                >
-                  {node.state === 'completed' && !isEditMode ? <Check className="w-5 h-5" /> : node.state === 'locked' && !isEditMode ? <Lock className="w-4 h-4" /> : node.number}
-                </div>
+                {isSummit ? (
+                  <div className="relative w-11 h-11 shrink-0 flex items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/torii-summit.png"
+                      alt="Portão Torii"
+                      className="w-full h-full object-contain filter drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold border shrink-0"
+                    style={{ borderColor: nodeStyle(node.state, false).stroke, color: nodeStyle(node.state, false).icon }}
+                  >
+                    {node.state === 'completed' && !isEditMode ? <Check className="w-5 h-5" /> : node.state === 'locked' && !isEditMode ? <Lock className="w-4 h-4" /> : node.number}
+                  </div>
+                )}
                 <div>
-                  <div className="font-semibold text-white">{node.title}</div>
+                  <div className="font-semibold text-white flex items-center gap-2">
+                    <span>{node.title}</span>
+                    {isSummit && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EF4444]/20 border border-[#EF4444]/40 text-[#ff8a8e] font-bold">
+                        CUME 頂
+                      </span>
+                    )}
+                  </div>
                   <div className="text-xs text-[#9CA3AF]">{node.description}</div>
                 </div>
               </div>

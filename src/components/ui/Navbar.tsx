@@ -14,6 +14,7 @@ import {
   ChevronDown,
   LogOut,
   ExternalLink,
+  ShieldCheck,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -52,6 +53,7 @@ export function Navbar({ user }: NavbarProps) {
     { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen },
     { href: '/leaderboard', label: 'Rankings', icon: Trophy },
     { href: '/profile', label: 'Perfil', icon: User },
+    ...(user.username === 'admin' ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck, isHome: false }] : []),
   ];
 
   return (
@@ -158,6 +160,17 @@ export function Navbar({ user }: NavbarProps) {
                 <User className="w-4 h-4 text-[#85878D]" />
                 Meu Perfil
               </Link>
+
+              {user.username === 'admin' && (
+                <Link
+                  href="/admin"
+                  onClick={() => setDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#EF4444] font-medium hover:text-white hover:bg-[#EF4444]/15 transition-colors"
+                >
+                  <ShieldCheck className="w-4 h-4 text-[#EF4444]" />
+                  Painel Admin
+                </Link>
+              )}
 
               <button
                 onClick={handleLogout}

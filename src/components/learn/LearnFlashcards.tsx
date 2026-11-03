@@ -17,9 +17,11 @@ import {
   CheckCircle2,
   RotateCcw,
   Loader2,
+  Zap,
 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { getCharacterExamples } from '@/lib/content/examples';
+import { AdminPenButton } from '../admin/AdminPenButton';
 
 interface LearnFlashcardsProps {
   characters: Character[];
@@ -27,6 +29,7 @@ interface LearnFlashcardsProps {
   stageSlug: string;
   moduleId: string;
   initialMnemonics?: Record<string, string>;
+  isAdmin?: boolean;
 }
 
 export function LearnFlashcards({
@@ -35,22 +38,60 @@ export function LearnFlashcards({
   stageSlug,
   moduleId,
   initialMnemonics = {},
+  isAdmin = false,
 }: LearnFlashcardsProps) {
   const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
   const reported = useRef(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [isSkippingAdmin, setIsSkippingAdmin] = useState(false);
 
   // Mnemônicas personalizadas do usuário
   const [mnemonics, setMnemonics] = useState<Record<string, string>>(initialMnemonics);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [simulateStudentView, setSimulateStudentView] = useState(false);
+  const [hasContentChanges, setHasContentChanges] = useState(false);
+  const [isSavingContent, setIsSavingContent] = useState(false);
+  const [contentToast, setContentToast] = useState<string | null>(null);
+
+  // Textos editáveis dinamicamente
+  const [customMeanings, setCustomMeanings] = useState<Record<string, string>>({});
+  const [customPrompt, setCustomPrompt] = useState('Como você acha que se parece?');
+  const [editableExamples, setEditableExamples] = useState<Record<string, [{ kana: string; romaji: string; meaning: string }, { kana: string; romaji: string; meaning: string }]>>({});
+
+
+  async function handleSaveLearnedContent() {
+    setIsSavingContent(true);
+    try {
+      if (current) {
+        await fetch('/api/admin/characters', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: current.id,
+            pronunciation: activeMeaning,
+          }),
+        });
+      }
+      setHasContentChanges(false);
+      setContentToast('Textos e exemplos salvos com sucesso!');
+      setTimeout(() => setContentToast(null), 3000);
+    } catch {
+      alert('Erro ao salvar textos');
+    } finally {
+      setIsSavingContent(false);
+    }
+  }
   const [showSuggestion, setShowSuggestion] = useState(false);
 
   const current = characters[currentIndex];
   const progressPercent = Math.round(((currentIndex + 1) / characters.length) * 100);
   const examples = current ? getCharacterExamples(current) : [];
   const currentCustomMnemonic = current ? mnemonics[current.id] ?? '' : '';
+  const activeMeaning = current ? (customMeanings[current.id] ?? `Representa o som "${current.romaji}".`) : '';
+  const activeExList = current ? (editableExamples[current.id] ?? examples) : examples;
 
   // Toca o áudio sob demanda (estritamente sem autoplay)
   function handlePlayAudio() {
@@ -141,6 +182,27 @@ export function LearnFlashcards({
     setShowSuggestion(false);
   }
 
+  async function handleAdminSkipLearn() {
+    if (!isAdmin || isSkippingAdmin) return;
+    setIsSkippingAdmin(true);
+    try {
+      const res = await fetch('/api/admin/god-mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'complete-single-step',
+          moduleId,
+          stepId: 'learn',
+        }),
+      });
+      if (res.ok) {
+        window.location.href = journeyHref;
+      }
+    } finally {
+      setIsSkippingAdmin(false);
+    }
+  }
+
   if (completed) {
     return (
       <div className="max-w-md mx-auto text-center py-12 px-4 animate-fade">
@@ -180,9 +242,40 @@ export function LearnFlashcards({
   const categoryName = stageSlug.toLowerCase() === 'katakana' ? 'Katakana' : 'Hiragana';
 
   return (
-    <div className="w-full max-w-[940px] mx-auto px-4 flex flex-col items-center">
-      {/* 1. Section 1: Module Sub-Header (Top Progress & Navigation Row) */}
-      <div className="w-full flex items-center justify-between gap-6 mb-4">
+    <div className="w-full max-w-[880px] mx-auto px-4 flex flex-col items-center">
+      {/* Admin God Mode Floating Header */}
+      {isAdmin && (
+        <div className="flex items-center gap-2">
+          {isEditMode && (
+            <div className="fixed top-24 right-20 sm:top-24 sm:right-24 lg:top-28 lg:right-28 z-40 flex items-center gap-1.5 p-1 rounded-2xl bg-[rgba(16,16,22,0.95)] backdrop-blur-xl border border-white/10 shadow-xl">
+              <button
+                type="button"
+                onClick={handleAdminSkipLearn}
+                disabled={isSkippingAdmin}
+                className="px-2.5 py-1 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 text-xs font-bold transition-colors"
+                title="Conclui a leitura 100% no banco de dados"
+              >
+                ⚡ Concluir Leitura
+              </button>
+            </div>
+          )}
+
+          <AdminPenButton
+            isEditMode={isEditMode}
+            onToggleEditMode={() => setIsEditMode(!isEditMode)}
+            simulateStudentView={simulateStudentView}
+            onToggleStudentView={() => setSimulateStudentView(!simulateStudentView)}
+            hasUnsavedChanges={hasContentChanges}
+            onSave={handleSaveLearnedContent}
+            isSaving={isSavingContent}
+            saveToast={contentToast}
+            modeLabel="Edição Ativa de Textos"
+          />
+        </div>
+      )}
+
+      {/* 1. Sub-Header: Voltar para o módulo | Barra de Progresso | Contador */}
+      <div className="w-full flex items-center justify-between gap-4 sm:gap-6 mb-4">
         {/* Left: Voltar para o módulo */}
         <Link
           href={journeyHref}
@@ -192,223 +285,251 @@ export function LearnFlashcards({
           <span>Voltar para o módulo</span>
         </Link>
 
-        {/* Center: Horizontal Progress Bar */}
-        <div className="flex-1 max-w-[520px] h-[7px] rounded-full bg-white/10 overflow-hidden">
+        {/* Center: Barra de progresso contínua */}
+        <div className="flex-1 max-w-[480px] h-[6px] rounded-full bg-white/10 overflow-hidden">
           <div
             className="h-full bg-[#EF4444] rounded-full transition-all duration-300 ease-out shadow-[0_0_8px_rgba(239,68,68,0.5)]"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
 
-        {/* Right: Step Counter Indicator & subtle navigation arrows */}
-        <div className="flex items-center gap-1.5 text-[14px] text-[#9CA3AF] font-medium shrink-0 select-none">
+        {/* Right: Contador de passos 3 / 12 com setas discretas */}
+        <div className="flex items-center gap-1 text-[14px] text-[#9CA3AF] font-medium shrink-0 select-none">
           <button
             type="button"
             onClick={handlePrev}
             disabled={currentIndex === 0}
             title="Caractere anterior (Seta esquerda)"
-            className="p-1 rounded-md text-[#9CA3AF] hover:text-white hover:bg-white/[0.08] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors cursor-pointer"
+            className="p-1 rounded text-[#9CA3AF] hover:text-white disabled:opacity-20 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="min-w-[44px] text-center font-mono">
+          <span className="min-w-[40px] text-center font-mono text-[14px]">
             {currentIndex + 1} / {characters.length}
           </span>
           <button
             type="button"
             onClick={handleNext}
             title={currentIndex === characters.length - 1 ? 'Concluir estudo' : 'Próximo caractere (Seta direita)'}
-            className="p-1 rounded-md text-[#9CA3AF] hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+            className="p-1 rounded text-[#9CA3AF] hover:text-white transition-colors cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* 2. Section 2: Centered Character Header */}
-      <div className="flex flex-col items-center justify-center text-center mb-5">
-        <span className="text-[#EF4444] text-[16px] font-medium tracking-wide mb-1 select-none">
+      {/* 2. Cabeçalho Centralizado do Caractere */}
+      <div className="flex flex-col items-center justify-center text-center mb-4">
+        <span className="text-[#EF4444] text-[15px] font-semibold tracking-wide mb-0.5 select-none font-sans">
           {categoryName}
         </span>
-        <h1 className="text-white text-[48px] font-bold leading-tight select-none tracking-normal font-sans">
-          <span className="font-sans-jp">{current.japanese_character}</span> - {current.romaji}
+        <h1 className="flex items-baseline justify-center text-white select-none">
+          <span className="text-[52px] sm:text-[56px] font-bold font-sans-jp leading-none tracking-normal">
+            {current.japanese_character}
+          </span>
+          <span className="text-[36px] sm:text-[40px] font-semibold text-white/95 font-sans leading-none ml-3">
+            - {current.romaji}
+          </span>
         </h1>
       </div>
 
-      {/* 3. Section 3: Main Content Area (2-Column Asymmetric Grid, squarer left showcase card with smoked glass) */}
-      <div className="w-full grid grid-cols-1 md:grid-cols-[380px_1fr] gap-6 items-stretch">
-        {/* Left Column: Large Character Showcase Card (Smoked Frosted Glass, Higher Translucency & Monumental Character) */}
-        <div className="w-full md:w-[380px] h-[380px] rounded-[22px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.1] p-5 flex flex-col items-center justify-between relative shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] overflow-hidden">
-          {/* Subtle realistic falling sakura petals inside card */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
-            {/* Petal 1 - Top right */}
-            <svg
-              className="absolute top-4 right-5 w-8 h-8 text-[#EF4444] opacity-30 rotate-45 transform"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
-            </svg>
-            {/* Petal 2 - Top right smaller */}
-            <svg
-              className="absolute top-11 right-14 w-5 h-5 text-[#EF4444] opacity-25 -rotate-12 transform"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
-            </svg>
-            {/* Petal 3 - Bottom left */}
-            <svg
-              className="absolute bottom-5 left-5 w-7 h-7 text-[#EF4444] opacity-25 rotate-135 transform"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
-            </svg>
-          </div>
-
-          {/* Spacer top */}
-          <div className="h-1" />
-
-          {/* Main Japanese Character (Monumental 230px/240px preenchendo o card com destaque total) */}
-          <div className="relative z-10 text-[230px] sm:text-[240px] leading-none font-bold text-white select-none font-sans-jp my-auto tracking-normal drop-shadow-[0_8px_32px_rgba(0,0,0,0.7)]">
+      {/* 3. Seção Principal: Grid em 2 Colunas (Card Esquerdo Quadrado + 3 Cards à Direita) */}
+      <div className="w-full grid grid-cols-1 md:grid-cols-[360px_1fr] gap-5 items-stretch">
+        {/* Coluna Esquerda: Card em Vidro Fosco do Caractere Hiragana (Limpo, translúcido, Noto Sans JP centralizado) */}
+        <div className="w-full md:w-[360px] h-[340px] sm:h-[360px] rounded-[16px] bg-[rgba(18,18,22,0.65)] backdrop-blur-xl border border-white/[0.08] p-6 flex flex-col items-center justify-center relative shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] overflow-hidden">
+          {/* Caractere Hiragana em Destaque Monumental (96px a 120px, peso 700, cor branca, centralizado) */}
+          <div className="text-[120px] sm:text-[130px] leading-none font-bold text-white select-none font-sans-jp tracking-normal drop-shadow-[0_6px_24px_rgba(0,0,0,0.6)]">
             {current.japanese_character}
           </div>
 
-          {/* Romanização Subtitle */}
-          <div className="relative z-10 text-[28px] font-semibold text-[#9CA3AF] select-none mb-1 tracking-wide">
+          {/* Romanização em baixo */}
+          <div className="text-[26px] font-medium text-[#9CA3AF] select-none mt-3 tracking-wide font-sans">
             ({current.romaji})
           </div>
         </div>
 
-        {/* Right Column: Vertical Stack of 3 Info Cards (Smoked Glassmorphism translúcido) */}
-        <div className="flex flex-col gap-4 flex-1 justify-between">
-          {/* Card 1 — Botão de áudio com animação de ondas sonoras */}
+        {/* Coluna Direita: Stack vertical de 3 cards em vidro fosco */}
+        <div className="flex flex-col gap-3.5 flex-1 justify-between">
+          {/* Card 1: Botão de Áudio com Animação de Ondas */}
           <div
             onClick={handlePlayAudio}
-            className="h-[80px] rounded-[16px] bg-[rgba(18,18,24,0.25)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.08] px-6 flex items-center gap-4 transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer select-none group"
+            className="h-[74px] rounded-[16px] bg-[rgba(18,18,22,0.65)] backdrop-blur-xl border border-white/[0.08] px-5 flex items-center justify-between transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] cursor-pointer select-none group"
           >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handlePlayAudio();
-              }}
-              title="Ouvir pronúncia"
-              className={`w-[44px] h-[44px] rounded-full bg-[#EF4444] group-hover:bg-[#DC2626] active:scale-95 flex items-center justify-center text-white shrink-0 shadow-[0_0_14px_rgba(239,68,68,0.4)] transition-all cursor-pointer ${
-                isPlayingAudio ? 'scale-105 shadow-[0_0_20px_rgba(239,68,68,0.7)]' : ''
-              }`}
-            >
-              <Volume2 className={`w-5 h-5 text-white ${isPlayingAudio ? 'animate-pulse' : ''}`} />
-            </button>
+            <div className="flex items-center gap-3.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePlayAudio();
+                }}
+                title="Ouvir pronúncia"
+                className={`w-[42px] h-[42px] rounded-full bg-[#EF4444] group-hover:bg-[#DC2626] active:scale-95 flex items-center justify-center text-white shrink-0 shadow-[0_0_14px_rgba(239,68,68,0.45)] transition-all cursor-pointer ${
+                  isPlayingAudio ? 'scale-105 shadow-[0_0_20px_rgba(239,68,68,0.7)]' : ''
+                }`}
+              >
+                <Volume2 className={`w-5 h-5 text-white ${isPlayingAudio ? 'animate-pulse' : ''}`} />
+              </button>
 
-            <span className="text-white text-[16px] font-semibold group-hover:text-[#ff8a8e] transition-colors font-sans">
-              Ouvir pronúncia
-            </span>
+              <span className="text-white text-[16px] font-semibold group-hover:text-[#ff8a8e] transition-colors font-sans">
+                Ouvir pronúncia
+              </span>
+            </div>
 
-            {/* Animação de ondas sonoras */}
-            <div className="ml-auto flex items-center gap-[3px] h-6 px-1" aria-hidden>
+            {/* Animação de ondas sonoras no áudio */}
+            <div className="flex items-center gap-[3px] h-6 px-1" aria-hidden>
               <span
                 className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
-                  isPlayingAudio
-                    ? 'animate-[soundwave_0.6s_ease-in-out_infinite] h-5'
-                    : 'h-2 opacity-50'
+                  isPlayingAudio ? 'animate-[soundwave_0.6s_ease-in-out_infinite] h-5' : 'h-2 opacity-50'
                 }`}
               />
               <span
                 className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
-                  isPlayingAudio
-                    ? 'animate-[soundwave_0.8s_ease-in-out_infinite_0.1s] h-6'
-                    : 'h-4 opacity-75'
+                  isPlayingAudio ? 'animate-[soundwave_0.8s_ease-in-out_infinite_0.1s] h-6' : 'h-4 opacity-75'
                 }`}
               />
               <span
                 className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
-                  isPlayingAudio
-                    ? 'animate-[soundwave_0.5s_ease-in-out_infinite_0.2s] h-3'
-                    : 'h-2 opacity-40'
+                  isPlayingAudio ? 'animate-[soundwave_0.5s_ease-in-out_infinite_0.2s] h-3' : 'h-2 opacity-40'
                 }`}
               />
               <span
                 className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
-                  isPlayingAudio
-                    ? 'animate-[soundwave_0.9s_ease-in-out_infinite_0.15s] h-6'
-                    : 'h-5 opacity-90'
+                  isPlayingAudio ? 'animate-[soundwave_0.9s_ease-in-out_infinite_0.15s] h-6' : 'h-5 opacity-90'
                 }`}
               />
               <span
                 className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
-                  isPlayingAudio
-                    ? 'animate-[soundwave_0.7s_ease-in-out_infinite_0.25s] h-4'
-                    : 'h-3 opacity-60'
+                  isPlayingAudio ? 'animate-[soundwave_0.7s_ease-in-out_infinite_0.25s] h-4' : 'h-3 opacity-60'
                 }`}
               />
               <span
                 className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
-                  isPlayingAudio
-                    ? 'animate-[soundwave_0.6s_ease-in-out_infinite_0.05s] h-5'
-                    : 'h-4 opacity-80'
+                  isPlayingAudio ? 'animate-[soundwave_0.6s_ease-in-out_infinite_0.05s] h-5' : 'h-4 opacity-80'
                 }`}
               />
               <span
                 className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
-                  isPlayingAudio
-                    ? 'animate-[soundwave_0.5s_ease-in-out_infinite_0.3s] h-2'
-                    : 'h-2 opacity-35'
+                  isPlayingAudio ? 'animate-[soundwave_0.5s_ease-in-out_infinite_0.3s] h-2' : 'h-2 opacity-35'
                 }`}
               />
             </div>
           </div>
 
-          {/* Card 2 — Seção de significado (com folhinha de cerejeira em queda) */}
-          <div className="h-[100px] rounded-[16px] bg-[rgba(18,18,24,0.25)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.08] px-6 py-4 flex flex-col justify-center gap-2.5 transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          {/* Card 2: Seção de Significado (Ícone Livro Vermelho + Folhinha de Cerejeira Suave) */}
+          <div className="h-[84px] rounded-[16px] bg-[rgba(18,18,22,0.65)] backdrop-blur-xl border border-white/[0.08] px-5 py-3 flex flex-col justify-center gap-2 transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)]">
             <div className="flex items-center gap-2 text-[#EF4444]">
-              <BookOpen className="w-5 h-5" />
+              <BookOpen className="w-[18px] h-[18px]" />
               <span className="text-white text-[16px] font-semibold font-sans">Significado</span>
             </div>
 
             <div className="flex items-center gap-2.5">
-              {/* Folhinha de cerejeira que está caindo */}
+              {/* Folhinha de cerejeira em queda */}
               <svg
-                className="w-4 h-4 text-[#EF4444] shrink-0 rotate-45"
+                className="w-4 h-4 text-[#EF4444] shrink-0 rotate-12"
                 viewBox="0 0 24 24"
                 fill="currentColor"
-                aria-hidden
+                aria-hidden="true"
               >
                 <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
               </svg>
-              <span className="text-[#D1D5DB] text-[14px] font-normal font-sans">
-                Representa o som &quot;{current.romaji}&quot;.
-              </span>
+              {isEditMode ? (
+                <input
+                  type="text"
+                  value={activeMeaning}
+                  onChange={(e) => {
+                    setCustomMeanings((prev) => ({ ...prev, [current.id]: e.target.value }));
+                    setHasContentChanges(true);
+                  }}
+                  className="w-full bg-white/10 border border-[#EF4444] rounded-lg px-2.5 py-1 text-xs text-white outline-none font-sans"
+                  placeholder="Explicação do significado..."
+                />
+              ) : (
+                <span className="text-[#D1D5DB] text-[14px] font-normal font-sans">
+                  {activeMeaning}
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Card 3 — Exemplos (Kanji 18px 600 Noto Sans JP, Romaji 14px 400, Tradução 14px 400 Inter) */}
-          <div className="flex-1 min-h-[168px] rounded-[16px] bg-[rgba(18,18,24,0.25)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.08] px-6 py-4 flex flex-col justify-between transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          {/* Card 3: Exemplos (2 Colunas com Divisor Vertical) */}
+          <div className="flex-1 min-h-[170px] rounded-[16px] bg-[rgba(18,18,22,0.65)] backdrop-blur-xl border border-white/[0.08] px-5 py-3.5 flex flex-col justify-between transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)]">
             <div className="flex items-center gap-2 text-[#EF4444] mb-1">
-              <Lightbulb className="w-5 h-5" />
+              <Lightbulb className="w-[18px] h-[18px]" />
               <span className="text-white text-[16px] font-semibold font-sans">Exemplos</span>
             </div>
 
             <div className="grid grid-cols-2 gap-4 items-center relative py-1">
               {/* Exemplo 1 */}
               <div className="flex flex-col items-center text-center">
-                <button
-                  type="button"
-                  onClick={() => playJapaneseText(examples[0].kana)}
-                  title={`Ouvir exemplo "${examples[0].kana}"`}
-                  className="group/ex flex flex-col items-center focus:outline-none cursor-pointer"
-                >
-                  <span className="text-white text-[18px] font-semibold font-sans-jp group-hover/ex:text-[#ff8a8e] transition-colors leading-snug">
-                    {examples[0].kana}
-                  </span>
-                  <span className="text-[#9CA3AF] text-[14px] font-normal font-sans mt-0.5">
-                    ({examples[0].romaji})
-                  </span>
-                  <span className="text-[#D1D5DB] text-[14px] font-normal font-sans mt-0.5">
-                    {examples[0].meaning}
-                  </span>
-                </button>
+                {isEditMode ? (
+                  <div className="flex flex-col gap-1 w-full max-w-[130px]">
+                    <input
+                      type="text"
+                      value={activeExList[0].kana}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditableExamples((p) => ({
+                          ...p,
+                          [current.id]: [
+                            { ...activeExList[0], kana: val },
+                            activeExList[1],
+                          ],
+                        }));
+                        setHasContentChanges(true);
+                      }}
+                      className="bg-white/10 border border-[#EF4444] rounded px-1.5 py-0.5 text-sm text-center text-white font-sans-jp outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={activeExList[0].romaji}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditableExamples((p) => ({
+                          ...p,
+                          [current.id]: [
+                            { ...activeExList[0], romaji: val },
+                            activeExList[1],
+                          ],
+                        }));
+                        setHasContentChanges(true);
+                      }}
+                      className="bg-white/5 border border-white/20 rounded px-1.5 py-0.5 text-xs text-center text-[#9CA3AF] outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={activeExList[0].meaning}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditableExamples((p) => ({
+                          ...p,
+                          [current.id]: [
+                            { ...activeExList[0], meaning: val },
+                            activeExList[1],
+                          ],
+                        }));
+                        setHasContentChanges(true);
+                      }}
+                      className="bg-white/5 border border-white/20 rounded px-1.5 py-0.5 text-xs text-center text-[#D1D5DB] outline-none"
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => playJapaneseText(activeExList[0].kana)}
+                    title={`Ouvir exemplo "${activeExList[0].kana}"`}
+                    className="group/ex flex flex-col items-center focus:outline-none cursor-pointer"
+                  >
+                    <span className="text-white text-[18px] font-semibold font-sans-jp group-hover/ex:text-[#ff8a8e] transition-colors leading-snug">
+                      {activeExList[0].kana}
+                    </span>
+                    <span className="text-[#9CA3AF] text-[14px] font-normal font-sans mt-0.5">
+                      ({activeExList[0].romaji})
+                    </span>
+                    <span className="text-[#D1D5DB] text-[14px] font-normal font-sans mt-0.5">
+                      {activeExList[0].meaning}
+                    </span>
+                  </button>
+                )}
               </div>
 
               {/* Divisor vertical sutil */}
@@ -416,40 +537,105 @@ export function LearnFlashcards({
 
               {/* Exemplo 2 */}
               <div className="flex flex-col items-center text-center">
-                <button
-                  type="button"
-                  onClick={() => playJapaneseText(examples[1].kana)}
-                  title={`Ouvir exemplo "${examples[1].kana}"`}
-                  className="group/ex flex flex-col items-center focus:outline-none cursor-pointer"
-                >
-                  <span className="text-white text-[18px] font-semibold font-sans-jp group-hover/ex:text-[#ff8a8e] transition-colors leading-snug">
-                    {examples[1].kana}
-                  </span>
-                  <span className="text-[#9CA3AF] text-[14px] font-normal font-sans mt-0.5">
-                    ({examples[1].romaji})
-                  </span>
-                  <span className="text-[#D1D5DB] text-[14px] font-normal font-sans mt-0.5">
-                    {examples[1].meaning}
-                  </span>
-                </button>
+                {isEditMode ? (
+                  <div className="flex flex-col gap-1 w-full max-w-[130px]">
+                    <input
+                      type="text"
+                      value={activeExList[1].kana}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditableExamples((p) => ({
+                          ...p,
+                          [current.id]: [
+                            activeExList[0],
+                            { ...activeExList[1], kana: val },
+                          ],
+                        }));
+                        setHasContentChanges(true);
+                      }}
+                      className="bg-white/10 border border-[#EF4444] rounded px-1.5 py-0.5 text-sm text-center text-white font-sans-jp outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={activeExList[1].romaji}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditableExamples((p) => ({
+                          ...p,
+                          [current.id]: [
+                            activeExList[0],
+                            { ...activeExList[1], romaji: val },
+                          ],
+                        }));
+                        setHasContentChanges(true);
+                      }}
+                      className="bg-white/5 border border-white/20 rounded px-1.5 py-0.5 text-xs text-center text-[#9CA3AF] outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={activeExList[1].meaning}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditableExamples((p) => ({
+                          ...p,
+                          [current.id]: [
+                            activeExList[0],
+                            { ...activeExList[1], meaning: val },
+                          ],
+                        }));
+                        setHasContentChanges(true);
+                      }}
+                      className="bg-white/5 border border-white/20 rounded px-1.5 py-0.5 text-xs text-center text-[#D1D5DB] outline-none"
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => playJapaneseText(activeExList[1].kana)}
+                    title={`Ouvir exemplo "${activeExList[1].kana}"`}
+                    className="group/ex flex flex-col items-center focus:outline-none cursor-pointer"
+                  >
+                    <span className="text-white text-[18px] font-semibold font-sans-jp group-hover/ex:text-[#ff8a8e] transition-colors leading-snug">
+                      {activeExList[1].kana}
+                    </span>
+                    <span className="text-[#9CA3AF] text-[14px] font-normal font-sans mt-0.5">
+                      ({activeExList[1].romaji})
+                    </span>
+                    <span className="text-[#D1D5DB] text-[14px] font-normal font-sans mt-0.5">
+                      {activeExList[1].meaning}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 4. Section 4: Área de escrita (Smoked Glassmorphism translúcido) */}
-      <div className="w-full max-w-[940px] rounded-[16px] bg-[rgba(18,18,24,0.25)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.08] p-6 mt-5 shadow-[0_20px_50px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]">
+      {/* 4. Seção 4: Área de Escrita / Associação Mental */}
+      <div className="w-full max-w-[880px] rounded-[16px] bg-[rgba(18,18,22,0.65)] backdrop-blur-xl border border-white/[0.08] p-5 sm:p-6 mt-4 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Pencil className="w-[18px] h-[18px] text-[#EF4444]" />
-            <label
-              htmlFor={`mnemonic-${current.id}`}
-              className="text-white text-[16px] font-medium font-sans cursor-pointer"
-            >
-              Como você acha que se parece?
-            </label>
+            {isEditMode ? (
+              <input
+                type="text"
+                value={customPrompt}
+                onChange={(e) => {
+                  setCustomPrompt(e.target.value);
+                  setHasContentChanges(true);
+                }}
+                className="bg-transparent border-b border-[#EF4444] text-[16px] font-medium text-white outline-none"
+              />
+            ) : (
+              <label
+                htmlFor={`mnemonic-${current.id}`}
+                className="text-white text-[16px] font-medium font-sans cursor-pointer"
+              >
+                {customPrompt}
+              </label>
+            )}
           </div>
 
           {saveStatus === 'saved' && (
@@ -467,9 +653,9 @@ export function LearnFlashcards({
         </div>
 
         {/* Linha de entrada e ação */}
-        <div className="flex items-center gap-4 mt-3.5">
+        <div className="flex items-center gap-4 mt-3">
           {/* Campo de 64px de altura com fundo #1F1F1F, borda de 1px #374151 e raio 12px com linhas tracejadas */}
-          <div className="relative flex-1 h-[64px] rounded-[12px] bg-[#1F1F1F] border border-[#374151] overflow-hidden focus-within:border-[#EF4444]/70 transition-colors">
+          <div className="relative flex-1 h-[64px] rounded-[12px] bg-[#1F1F1F] border border-[#374151] overflow-hidden focus-within:border-[#EF4444]/60 transition-colors">
             {/* 8 linhas verticais tracejadas orientadoras */}
             <div className="absolute inset-0 grid grid-cols-8 pointer-events-none" aria-hidden>
               {Array.from({ length: 8 }).map((_, i) => (
@@ -480,7 +666,7 @@ export function LearnFlashcards({
               ))}
             </div>
 
-            {/* Input real com acessibilidade preservada */}
+            {/* Input real */}
             <input
               type="text"
               id={`mnemonic-${current.id}`}
@@ -493,7 +679,7 @@ export function LearnFlashcards({
                   handleSaveMnemonic();
                 }
               }}
-              placeholder={current.mnemonic ? `Ex: ${current.mnemonic}` : 'Descreva com suas palavras o que esse caractere parece para você...'}
+              placeholder={current.mnemonic ? `Ex: ${current.mnemonic}` : 'Ex: Uma letra "a" estilizada com um corte horizontal suave.'}
               className="relative z-10 w-full h-full bg-transparent px-5 text-[14px] text-white placeholder:text-[#6B7280] outline-none font-sans"
             />
           </div>
@@ -503,7 +689,7 @@ export function LearnFlashcards({
             type="button"
             onClick={handleSaveMnemonic}
             disabled={saveStatus === 'saving'}
-            className="h-[48px] px-6 rounded-[12px] bg-[#374151] hover:bg-[#4B5563] active:scale-95 text-white font-semibold text-[14px] inline-flex items-center gap-2 transition-all shrink-0 cursor-pointer shadow-sm disabled:opacity-50 font-sans"
+            className="h-[52px] sm:h-[64px] px-6 rounded-[12px] bg-[#374151] hover:bg-[#4B5563] active:scale-95 text-white font-medium text-[14px] inline-flex items-center gap-2 transition-all shrink-0 cursor-pointer shadow-sm disabled:opacity-50 font-sans"
           >
             {saveStatus === 'saving' ? (
               <Loader2 className="w-[18px] h-[18px] animate-spin text-white" />

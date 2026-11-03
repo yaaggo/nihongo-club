@@ -25,6 +25,8 @@ export default async function LearnPage({
     notFound();
   }
 
+  const isAdmin = user.username.toLowerCase() === 'admin';
+
   const characters = CHARACTERS.filter((c) => c.module_id === moduleItem.id).sort(
     (a, b) => a.order_index - b.order_index
   );
@@ -38,13 +40,14 @@ export default async function LearnPage({
     <div className="relative min-h-screen text-[#E8E8E8]">
       <Petals />
       <Navbar user={user} />
-      <main className="relative z-10 pt-2 pb-6 sm:pt-3 sm:pb-8">
+      <main className="relative z-10 pt-1 pb-6 sm:pt-2 sm:pb-8">
         <LearnFlashcards
           characters={characters}
           moduleTitle={moduleItem.title}
           stageSlug={stage.slug}
           moduleId={moduleItem.id}
           initialMnemonics={initialMnemonics}
+          isAdmin={isAdmin}
         />
       </main>
     </div>

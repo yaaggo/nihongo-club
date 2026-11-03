@@ -297,7 +297,7 @@ input:autofill {
 /* Jornada: o mapa sobre o fundo só cabe em telas >= 1366px de largura e >= 16:10; nas demais, lista vertical. */
 .journey-map-svg { display: none; }
 .journey-list { display: block; }
-@media (min-width: 1366px) and (min-aspect-ratio: 16/10) {
+@media (min-width: 1024px) {
   .journey-map-svg { display: block; }
   .journey-list { display: none; }
 }

@@ -1,4 +1,4 @@
-export type StepKey = 'learn' | 'questions' | 'writing' | 'romaji' | 'words' | 'summit';
+export type StepKey = 'learn' | 'questions' | 'writing' | 'romaji' | 'words' | 'summit' | string;
 export type StepState = 'completed' | 'current' | 'locked';
 
 export interface JourneyStep {
@@ -7,6 +7,9 @@ export interface JourneyStep {
   title: string;
   description: string;
   exerciseId?: string;
+  exerciseType?: string;
+  questionCount?: number;
+  coords?: [number, number];
 }
 
 export const JOURNEY_STEPS: JourneyStep[] = [
@@ -18,16 +21,78 @@ export const JOURNEY_STEPS: JourneyStep[] = [
   { key: 'summit', number: 6, title: 'Desafio final', description: 'Teste final do módulo.', exerciseId: 'ex-hiragana-vowels-mixed' },
 ];
 
-export function computeStepStates(done: ReadonlySet<StepKey>, isAdmin = false): Record<StepKey, StepState> {
-  const states = {} as Record<StepKey, StepState>;
+// Content Store Global para persistência de trilhas personalizadas por módulo
+interface JourneyStore {
+  moduleSteps: Record<string, JourneyStep[]>;
+  moduleBonusCoords: Record<string, [number, number]>;
+}
+
+const DEFAULT_BONUS_COORDS: [number, number] = [1318, 205];
+
+const g = globalThis as unknown as { __nihongoJourneyStore?: JourneyStore };
+if (!g.__nihongoJourneyStore) {
+  g.__nihongoJourneyStore = {
+    moduleSteps: {
+      'hiragana-vogais': [...JOURNEY_STEPS],
+    },
+    moduleBonusCoords: {
+      'hiragana-vogais': [1318, 205],
+    },
+  };
+}
+if (!g.__nihongoJourneyStore.moduleBonusCoords) {
+  g.__nihongoJourneyStore.moduleBonusCoords = {};
+}
+
+export function getJourneySteps(moduleId?: string): JourneyStep[] {
+  if (!moduleId || !g.__nihongoJourneyStore?.moduleSteps[moduleId]) {
+    return [...JOURNEY_STEPS];
+  }
+  return g.__nihongoJourneyStore.moduleSteps[moduleId];
+}
+
+export function saveJourneySteps(moduleId: string, steps: JourneyStep[]): JourneyStep[] {
+  if (!g.__nihongoJourneyStore) {
+    g.__nihongoJourneyStore = { moduleSteps: {}, moduleBonusCoords: {} };
+  }
+  // Renumera os passos de 1 a N
+  const renumbered = steps.map((s, idx) => ({ ...s, number: idx + 1 }));
+  g.__nihongoJourneyStore.moduleSteps[moduleId] = renumbered;
+  return renumbered;
+}
+
+export function getBonusCoords(moduleId?: string): [number, number] {
+  if (!moduleId || !g.__nihongoJourneyStore?.moduleBonusCoords?.[moduleId]) {
+    return DEFAULT_BONUS_COORDS;
+  }
+  return g.__nihongoJourneyStore.moduleBonusCoords[moduleId];
+}
+
+export function saveBonusCoords(moduleId: string, coords: [number, number]): [number, number] {
+  if (!g.__nihongoJourneyStore) {
+    g.__nihongoJourneyStore = { moduleSteps: {}, moduleBonusCoords: {} };
+  }
+  if (!g.__nihongoJourneyStore.moduleBonusCoords) {
+    g.__nihongoJourneyStore.moduleBonusCoords = {};
+  }
+  g.__nihongoJourneyStore.moduleBonusCoords[moduleId] = coords;
+  return coords;
+}
+
+export function computeStepStates(
+  done: ReadonlySet<string>,
+  isAdmin = false,
+  steps: JourneyStep[] = JOURNEY_STEPS
+): Record<string, StepState> {
+  const states = {} as Record<string, StepState>;
   if (isAdmin) {
-    for (const step of JOURNEY_STEPS) {
+    for (const step of steps) {
       states[step.key] = done.has(step.key) ? 'completed' : 'current';
     }
     return states;
   }
   let currentAssigned = false;
-  for (const step of JOURNEY_STEPS) {
+  for (const step of steps) {
     if (done.has(step.key) && !currentAssigned) {
       states[step.key] = 'completed';
     } else if (!currentAssigned) {
@@ -40,11 +105,11 @@ export function computeStepStates(done: ReadonlySet<StepKey>, isAdmin = false): 
   return states;
 }
 
-export function canComplete(done: ReadonlySet<StepKey>, step: StepKey, isAdmin = false): boolean {
+export function canComplete(done: ReadonlySet<string>, step: string, isAdmin = false, steps = JOURNEY_STEPS): boolean {
   if (isAdmin) return true;
-  return computeStepStates(done)[step] !== 'locked';
+  return computeStepStates(done, false, steps)[step] !== 'locked';
 }
 
-export function exerciseIdForStep(step: StepKey): string | undefined {
-  return JOURNEY_STEPS.find((s) => s.key === step)?.exerciseId;
+export function exerciseIdForStep(step: string, steps = JOURNEY_STEPS): string | undefined {
+  return steps.find((s) => s.key === step)?.exerciseId;
 }

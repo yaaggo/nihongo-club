@@ -4,14 +4,16 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, Flame, Heart, RotateCcw, Trophy, XCircle, Check, X, Clock, Volume2 } from 'lucide-react';
+import { ArrowLeft, Flame, Heart, RotateCcw, Trophy, XCircle, Check, X, Clock, Volume2, Zap, Lightbulb } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { AdminPenButton } from '../admin/AdminPenButton';
 
 interface ChallengeRunnerProps {
   challengeId: string;
   stageSlug: string;
   challengeTitle: string;
   backHref?: string;
+  isAdmin?: boolean;
 }
 
 interface ChallengeFinishedResult {
@@ -26,9 +28,11 @@ interface ChallengeFinishedResult {
   rankPosition: number | null;
 }
 
-export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHref }: ChallengeRunnerProps) {
+export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHref, isAdmin = false }: ChallengeRunnerProps) {
   const exitHref = backHref ?? `/stage/${stageSlug}`;
   const [loading, setLoading] = useState(true);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [simulateStudentView, setSimulateStudentView] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [attemptId, setAttemptId] = useState<string | null>(null);
@@ -158,6 +162,18 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
     handleAnswerRef.current = handleAnswer;
   });
 
+  async function handleAdminAutoAnswer() {
+    if (!attemptId || !currentQuestion) return;
+    try {
+      const res = await fetch(`/api/challenges/${challengeId}/admin-solution?attemptId=${attemptId}`);
+      if (!res.ok) throw new Error();
+      const json = await res.json();
+      if (json.correctAnswer) {
+        handleAnswer(json.correctAnswer);
+      }
+    } catch {}
+  }
+
   function formatDuration(ms: number) {
     const totalSec = Math.floor(ms / 1000);
     const min = Math.floor(totalSec / 60);
@@ -263,6 +279,30 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
 
   return (
     <div className="w-full max-w-[660px] mx-auto px-4 py-4 sm:py-6 flex flex-col items-center">
+      {isAdmin && (
+        <div className="flex items-center gap-2">
+          {isEditMode && (
+            <div className="fixed top-24 right-20 sm:top-24 sm:right-24 lg:top-28 lg:right-28 z-40 flex items-center gap-1.5 p-1 rounded-2xl bg-[rgba(16,16,22,0.95)] backdrop-blur-xl border border-white/10 shadow-xl animate-in fade-in">
+              <button
+                type="button"
+                onClick={handleAdminAutoAnswer}
+                className="px-3 py-1 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 text-xs font-bold transition-colors"
+                title="Auto-responder pergunta atual"
+              >
+                💡 Auto-responder
+              </button>
+            </div>
+          )}
+
+          <AdminPenButton
+            isEditMode={isEditMode}
+            onToggleEditMode={() => setIsEditMode(!isEditMode)}
+            simulateStudentView={simulateStudentView}
+            onToggleStudentView={() => setSimulateStudentView(!simulateStudentView)}
+            modeLabel="God Mode Desafio"
+          />
+        </div>
+      )}
       {/* Top Bar: Back, Score & Strikes Display */}
       <div className="w-full flex items-center justify-between gap-3 mb-5">
         <Link

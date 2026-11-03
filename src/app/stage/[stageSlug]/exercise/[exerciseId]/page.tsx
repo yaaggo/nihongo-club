@@ -25,11 +25,12 @@ export default async function ExercisePage({
     notFound();
   }
 
+  const isAdmin = user.username.toLowerCase() === 'admin';
+
   // Exercícios da jornada só abrem quando o nível correspondente está liberado.
   const journeyStep = JOURNEY_STEPS.find((s) => s.exerciseId === exercise.id);
   const journeyHref = `/stage/${stage.slug}/module/${exercise.module_id}`;
   if (journeyStep) {
-    const isAdmin = user.username.toLowerCase() === 'admin';
     const done = await getCompletedSteps(user.id, exercise.module_id);
     if (computeStepStates(done, isAdmin)[journeyStep.key] === 'locked') {
       redirect(journeyHref);
@@ -45,6 +46,7 @@ export default async function ExercisePage({
           stageSlug={stage.slug}
           exerciseTitle={exercise.title}
           backHref={journeyStep ? journeyHref : undefined}
+          isAdmin={isAdmin}
         />
       </main>
     </div>

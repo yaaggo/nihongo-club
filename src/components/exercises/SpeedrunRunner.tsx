@@ -5,14 +5,16 @@ import Link from 'next/link';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { useRouter } from 'next/navigation';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, Clock, Zap, RotateCcw, Trophy, Check, X, Volume2 } from 'lucide-react';
+import { ArrowLeft, Clock, Zap, RotateCcw, Trophy, Check, X, Volume2, Lightbulb } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { AdminPenButton } from '../admin/AdminPenButton';
 
 interface SpeedrunRunnerProps {
   exerciseId: string;
   stageSlug: string;
   exerciseTitle: string;
   backHref?: string;
+  isAdmin?: boolean;
 }
 
 interface SubmittedAnswer {
@@ -32,7 +34,7 @@ interface PersonalBest {
   correct_answers: number;
 }
 
-export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref }: SpeedrunRunnerProps) {
+export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref, isAdmin = false }: SpeedrunRunnerProps) {
   const router = useRouter();
   const exitHref = backHref ?? `/stage/${stageSlug}`;
 
@@ -52,6 +54,8 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref 
 
   // Result modal
   const [submitting, setSubmitting] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [simulateStudentView, setSimulateStudentView] = useState(false);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [personalBest, setPersonalBest] = useState<PersonalBest | null>(null);
   const [isNewPersonalBest, setIsNewPersonalBest] = useState(false);
@@ -176,6 +180,35 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref 
       }
     }, 180);
   }
+
+  // Super Admin God Mode Actions
+  async function handleAdminSkip() {
+    if (!attemptId) return;
+    try {
+      const res = await fetch(`/api/exercises/${exerciseId}/admin-solution?attemptId=${attemptId}`);
+      if (!res.ok) throw new Error();
+      const json = await res.json();
+      if (json.answers) {
+        await finishExercise(json.answers);
+      }
+    } catch {
+      alert('Falha ao pular exercício');
+    }
+  }
+
+  async function handleAdminAutoAnswer() {
+    if (!attemptId || !questions[currentIndex]) return;
+    try {
+      const res = await fetch(`/api/exercises/${exerciseId}/admin-solution?attemptId=${attemptId}`);
+      if (!res.ok) throw new Error();
+      const json = await res.json();
+      const sol = json.answers.find((a: any) => a.questionId === questions[currentIndex].id);
+      if (sol) {
+        handleSelectOption(sol.selectedOption);
+      }
+    } catch {}
+  }
+
 
   function formatDuration(ms: number) {
     const totalSec = ms / 1000;
@@ -326,6 +359,41 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref 
 
   return (
     <div className="w-full max-w-[660px] mx-auto px-4 py-3 sm:py-5 flex flex-col items-center">
+      {/* 0. Barra Admin Superpower (God Mode) */}
+      {isAdmin && (
+        <div className="flex items-center gap-2">
+          {isEditMode && (
+            <div className="fixed top-24 right-20 sm:top-24 sm:right-24 lg:top-28 lg:right-28 z-40 flex items-center gap-1.5 p-1 rounded-2xl bg-[rgba(16,16,22,0.95)] backdrop-blur-xl border border-white/10 shadow-xl animate-in fade-in">
+              <button
+                type="button"
+                onClick={handleAdminAutoAnswer}
+                className="px-2.5 py-1 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 text-xs font-bold transition-colors"
+                title="Auto-responder questão atual"
+              >
+                💡 Auto-responder
+              </button>
+              <button
+                type="button"
+                onClick={handleAdminSkip}
+                disabled={submitting}
+                className="px-3 py-1 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-bold text-xs shadow-md transition-all active:scale-95"
+                title="Pular com tempo recorde"
+              >
+                ⚡ Pular Exercício (100%)
+              </button>
+            </div>
+          )}
+
+          <AdminPenButton
+            isEditMode={isEditMode}
+            onToggleEditMode={() => setIsEditMode(!isEditMode)}
+            simulateStudentView={simulateStudentView}
+            onToggleStudentView={() => setSimulateStudentView(!simulateStudentView)}
+            modeLabel="God Mode Exercício"
+          />
+        </div>
+      )}
+
       {/* 1. Sub-Header de Navegação & Cronômetro */}
       <div className="w-full flex items-center justify-between gap-4 mb-3 sm:mb-4">
         {/* Left: Voltar / Desistir */}

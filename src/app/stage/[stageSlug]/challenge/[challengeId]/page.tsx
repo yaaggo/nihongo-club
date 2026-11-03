@@ -24,8 +24,10 @@ export default async function ChallengePage({
     notFound();
   }
 
+  const isAdmin = user.username.toLowerCase() === 'admin';
+
   const journeyHref = `/stage/${stage.slug}/module/hiragana-vogais`;
-  if (!(await isChallengeUnlocked(user.id, challenge.id))) {
+  if (!isAdmin && !(await isChallengeUnlocked(user.id, challenge.id))) {
     redirect(journeyHref);
   }
 
@@ -38,6 +40,7 @@ export default async function ChallengePage({
           stageSlug={stage.slug}
           challengeTitle={challenge.title}
           backHref={challenge.time_limit_ms ? journeyHref : undefined}
+          isAdmin={isAdmin}
         />
       </main>
     </div>

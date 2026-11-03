@@ -8,14 +8,15 @@ export type FrostLevel = 'light' | 'medium' | 'heavy';
  * Intensidade da camada fosca sobre o wallpaper (resultado do estudo de caso: o cenário precisa
  * continuar reconhecível em todas as telas; só muda o quanto ele é "apagado"):
  * - light: telas de cenário (jornada, aprender, início);
- * - medium: telas de navegação e leitura (login/cadastro, rankings, perfil, flashcards);
+ * - medium: telas de navegação e leitura (login/cadastro, rankings, perfil);
  * - heavy: telas de atividade/foco (exercícios, desafio, escrita).
  */
 export function frostLevelFor(pathname: string): FrostLevel {
   if (
     pathname === '/dashboard' ||
     /^\/stage\/[^/]+$/.test(pathname) ||
-    /^\/stage\/[^/]+\/module\/[^/]+$/.test(pathname)
+    /^\/stage\/[^/]+\/module\/[^/]+$/.test(pathname) ||
+    /^\/stage\/[^/]+\/learn\/[^/]+$/.test(pathname)
   ) {
     return 'light';
   }

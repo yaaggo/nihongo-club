@@ -1,6 +1,6 @@
 import { Stage, Module, Character, Exercise, StageChallenge, Word } from '@/types';
 
-export const STAGES: Stage[] = [
+const INITIAL_STAGES: Stage[] = [
   {
     id: 'hiragana',
     slug: 'hiragana',
@@ -43,7 +43,7 @@ export const STAGES: Stage[] = [
   },
 ];
 
-export const MODULES: Module[] = [
+const INITIAL_MODULES: Module[] = [
   {
     id: 'hiragana-vogais',
     stage_id: 'hiragana',
@@ -154,7 +154,7 @@ export const MODULES: Module[] = [
   },
 ];
 
-export const CHARACTERS: Character[] = [
+const INITIAL_CHARACTERS: Character[] = [
   {
     id: 'hiragana-a',
     stroke_count: 3,
@@ -207,7 +207,7 @@ export const CHARACTERS: Character[] = [
   },
 ];
 
-export const WORDS: Word[] = [
+const INITIAL_WORDS: Word[] = [
   { id: 'word-ai', module_id: 'hiragana-vogais', kana: 'あい', romaji: 'ai', meaning: 'amor', aliases: ['o amor', 'amar'] },
   { id: 'word-ie', module_id: 'hiragana-vogais', kana: 'いえ', romaji: 'ie', meaning: 'casa', aliases: ['lar', 'a casa'] },
   { id: 'word-ue', module_id: 'hiragana-vogais', kana: 'うえ', romaji: 'ue', meaning: 'em cima', aliases: ['cima', 'acima', 'sobre'] },
@@ -218,7 +218,7 @@ export const WORDS: Word[] = [
   { id: 'word-uo', module_id: 'hiragana-vogais', kana: 'うお', romaji: 'uo', meaning: 'peixe', aliases: ['o peixe'] },
 ];
 
-export const EXERCISES: Exercise[] = [
+const INITIAL_EXERCISES: Exercise[] = [
   {
     id: 'ex-hiragana-vowels-romaji-to-char',
     module_id: 'hiragana-vogais',
@@ -265,7 +265,7 @@ export const EXERCISES: Exercise[] = [
   },
 ];
 
-export const STAGE_CHALLENGES: StageChallenge[] = [
+const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
   {
     id: 'challenge-hiragana',
     stage_id: 'hiragana',
@@ -286,3 +286,115 @@ export const STAGE_CHALLENGES: StageChallenge[] = [
     is_available: true,
   },
 ];
+
+
+// ==============================================================================
+// GLOBAL MUTABLE CONTENT STORE (Persists across dev hot-reloads)
+// ==============================================================================
+interface ContentStore {
+  stages: Stage[];
+  modules: Module[];
+  characters: Character[];
+  words: Word[];
+  exercises: Exercise[];
+  challenges: StageChallenge[];
+}
+
+const g = globalThis as unknown as { __nihongoContentStore?: ContentStore };
+if (!g.__nihongoContentStore) {
+  g.__nihongoContentStore = {
+    stages: [...INITIAL_STAGES],
+    modules: [...INITIAL_MODULES],
+    characters: [...INITIAL_CHARACTERS],
+    words: [...INITIAL_WORDS],
+    exercises: [...INITIAL_EXERCISES],
+    challenges: [...INITIAL_STAGE_CHALLENGES],
+  };
+}
+
+export const STAGES: Stage[] = g.__nihongoContentStore.stages;
+export const MODULES: Module[] = g.__nihongoContentStore.modules;
+export const CHARACTERS: Character[] = g.__nihongoContentStore.characters;
+export const WORDS: Word[] = g.__nihongoContentStore.words;
+export const EXERCISES: Exercise[] = g.__nihongoContentStore.exercises;
+export const STAGE_CHALLENGES: StageChallenge[] = g.__nihongoContentStore.challenges;
+
+// ==============================================================================
+// CRUD HELPERS (Used by Admin Panel)
+// ==============================================================================
+
+export function createModule(data: Omit<Module, 'id'>): Module {
+  const newModule: Module = {
+    ...data,
+    id: `${data.stage_id}-${data.slug}`,
+  };
+  MODULES.push(newModule);
+  return newModule;
+}
+
+export function updateModule(id: string, updates: Partial<Module>): Module | null {
+  const index = MODULES.findIndex((m) => m.id === id);
+  if (index === -1) return null;
+  MODULES[index] = { ...MODULES[index], ...updates };
+  return MODULES[index];
+}
+
+export function deleteModule(id: string): boolean {
+  const index = MODULES.findIndex((m) => m.id === id);
+  if (index === -1) return false;
+  MODULES.splice(index, 1);
+  return true;
+}
+
+export function createCharacter(data: Omit<Character, 'id'>): Character {
+  const newChar: Character = {
+    ...data,
+    id: `${data.module_id}-${data.romaji}`,
+  };
+  CHARACTERS.push(newChar);
+  return newChar;
+}
+
+export function updateCharacter(id: string, updates: Partial<Character>): Character | null {
+  const index = CHARACTERS.findIndex((c) => c.id === id);
+  if (index === -1) return null;
+  CHARACTERS[index] = { ...CHARACTERS[index], ...updates };
+  return CHARACTERS[index];
+}
+
+export function deleteCharacter(id: string): boolean {
+  const index = CHARACTERS.findIndex((c) => c.id === id);
+  if (index === -1) return false;
+  CHARACTERS.splice(index, 1);
+  return true;
+}
+
+export function createWord(data: Omit<Word, 'id'>): Word {
+  const newWord: Word = {
+    ...data,
+    id: `word-${data.romaji}-${Date.now()}`,
+  };
+  WORDS.push(newWord);
+  return newWord;
+}
+
+export function updateWord(id: string, updates: Partial<Word>): Word | null {
+  const index = WORDS.findIndex((w) => w.id === id);
+  if (index === -1) return null;
+  WORDS[index] = { ...WORDS[index], ...updates };
+  return WORDS[index];
+}
+
+export function deleteWord(id: string): boolean {
+  const index = WORDS.findIndex((w) => w.id === id);
+  if (index === -1) return false;
+  WORDS.splice(index, 1);
+  return true;
+}
+
+export function updateExercise(id: string, updates: Partial<Exercise>): Exercise | null {
+  const index = EXERCISES.findIndex((e) => e.id === id);
+  if (index === -1) return null;
+  EXERCISES[index] = { ...EXERCISES[index], ...updates };
+  return EXERCISES[index];
+}

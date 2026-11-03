@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth/get-user';
+import { activeChallenges } from '@/lib/exercises/active-sessions';
+
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const user = await getCurrentUser();
+  if (!user || user.username !== 'admin') {
+    return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const attemptId = searchParams.get('attemptId');
+  if (!attemptId) {
+    return NextResponse.json({ error: 'attemptId é obrigatório' }, { status: 400 });
+  }
+
+  const session = activeChallenges.get(attemptId);
+  if (!session || !session.currentQuestion) {
+    return NextResponse.json({ error: 'Sessão ou pergunta não encontrada' }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    success: true,
+    correctAnswer: session.currentQuestion.correctAnswer,
+  });
+}

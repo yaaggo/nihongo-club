@@ -32,10 +32,16 @@ export default async function WritePage({
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans">
-<Petals />
+      <Petals />
       <Navbar user={user} />
       <main className="relative z-10 pb-10">
-        <WritingPractice moduleId={moduleItem.id} stageSlug={stage.slug} characters={characters} initial={drawings} />
+        <WritingPractice
+          moduleId={moduleItem.id}
+          stageSlug={stage.slug}
+          characters={characters}
+          initial={drawings}
+          isAdmin={isAdmin}
+        />
       </main>
     </div>
   );

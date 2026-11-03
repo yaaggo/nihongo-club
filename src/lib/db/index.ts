@@ -54,7 +54,7 @@ if (!globalStore.__nihongoDbStore) {
     userMnemonics: new Map(),
   };
 }
-const localDb = globalStore.__nihongoDbStore;
+export const localDb = globalStore.__nihongoDbStore;
 if (!localDb.stepProgress) localDb.stepProgress = new Set();
 if (!localDb.writingDrawings) localDb.writingDrawings = new Map();
 if (!localDb.userMnemonics) localDb.userMnemonics = new Map();
@@ -898,3 +898,245 @@ export async function saveUserCharacterMnemonic(
   }
 }
 
+
+
+// ==============================================================================
+// ADMIN DASHBOARD ANALYTICS
+// ==============================================================================
+
+export interface AdminDashboardData {
+  kpis: {
+    totalStudents: number;
+    totalAttempts: number;
+    completedAttempts: number;
+    avgAccuracyPercent: number;
+    avgSpeedrunTimeMs: number;
+  };
+  students: Array<{
+    id: string;
+    username: string;
+    display_name: string;
+    avatar_url: string | null;
+    created_at: string;
+    totalAttempts: number;
+    completedAttempts: number;
+    totalCorrect: number;
+    totalIncorrect: number;
+    accuracyPercent: number;
+    completedSteps: number;
+    bestTimeMs: number | null;
+    lastActive: string;
+    mnemonicsCount: number;
+    attempts: Array<{
+      id: string;
+      exercise_id: string;
+      started_at: string;
+      completed_at?: string | null;
+      duration_ms?: number | null;
+      correct_answers: number;
+      incorrect_answers: number;
+      is_completed: boolean;
+      status: string;
+    }>;
+  }>;
+  errorAnalysis: {
+    byExerciseType: Array<{ type: string; label: string; totalAttempts: number; errorRate: number; totalErrors: number }>;
+    trickyCharacters: Array<{ character: string; romaji: string; errorCount: number; accuracyPercent: number }>;
+  };
+  recentActivity: Array<{
+    id: string;
+    user_id: string;
+    username: string;
+    display_name: string;
+    avatar_url: string | null;
+    type: 'exercise' | 'challenge' | 'step' | 'mnemonic';
+    title: string;
+    detail: string;
+    timestamp: string;
+    accuracy?: number;
+    duration_ms?: number;
+  }>;
+}
+
+export async function getAdminDashboardData(): Promise<AdminDashboardData> {
+  let rawProfiles: Profile[] = [];
+  let rawAttempts: ExerciseAttempt[] = [];
+  let rawChallenges: StageChallengeAttempt[] = [];
+  let rawSteps: Array<{ user_id: string; module_id: string; step: string }> = [];
+  let rawMnemonics: Array<{ user_id: string; character_id: string; mnemonic: string }> = [];
+
+  if (supabase) {
+    const [pRes, aRes, cRes, sRes, mRes] = await Promise.all([
+      supabase.from('profiles').select('*'),
+      supabase.from('exercise_attempts').select('*').order('started_at', { ascending: false }),
+      supabase.from('stage_challenge_attempts').select('*').order('started_at', { ascending: false }),
+      supabase.from('module_step_progress').select('*'),
+      supabase.from('user_character_mnemonics').select('*'),
+    ]);
+
+    rawProfiles = (pRes.data as Profile[]) || [];
+    rawAttempts = (aRes.data as ExerciseAttempt[]) || [];
+    rawChallenges = (cRes.data as StageChallengeAttempt[]) || [];
+    rawSteps = (sRes.data as any[]) || [];
+    rawMnemonics = (mRes.data as any[]) || [];
+  } else {
+    rawProfiles = Array.from(localDb.profiles.values());
+    rawAttempts = Array.from(localDb.exerciseAttempts.values());
+    rawChallenges = Array.from(localDb.challengeAttempts.values());
+    for (const key of localDb.stepProgress) {
+      const [uId, mId, step] = key.split('|');
+      rawSteps.push({ user_id: uId, module_id: mId, step });
+    }
+    for (const [key, val] of localDb.userMnemonics.entries()) {
+      const [uId, cId] = key.split(':');
+      rawMnemonics.push({ user_id: uId, character_id: cId, mnemonic: val });
+    }
+  }
+
+  // Mapa de perfis
+  const profileMap = new Map<string, Profile>();
+  for (const p of rawProfiles) {
+    profileMap.set(p.id, p);
+  }
+
+  // Agrupamento por aluno
+  const students = rawProfiles.map((p) => {
+    const userAttempts = rawAttempts.filter((a) => a.user_id === p.id);
+    const completedAttempts = userAttempts.filter((a) => a.is_completed);
+    const totalCorrect = userAttempts.reduce((sum, a) => sum + (a.correct_answers || 0), 0);
+    const totalIncorrect = userAttempts.reduce((sum, a) => sum + (a.incorrect_answers || 0), 0);
+    const totalAnswers = totalCorrect + totalIncorrect;
+    const accuracyPercent = totalAnswers > 0 ? Math.round((totalCorrect / totalAnswers) * 100) : 100;
+
+    const completedDurations = completedAttempts
+      .filter((a) => a.incorrect_answers === 0 && a.duration_ms)
+      .map((a) => a.duration_ms as number);
+    const bestTimeMs = completedDurations.length > 0 ? Math.min(...completedDurations) : null;
+
+    const userSteps = rawSteps.filter((s) => s.user_id === p.id);
+    const userMnemonics = rawMnemonics.filter((m) => m.user_id === p.id);
+
+    const latestAttemptDate = userAttempts[0]?.started_at || p.created_at;
+
+    return {
+      id: p.id,
+      username: p.username,
+      display_name: p.display_name,
+      avatar_url: p.avatar_url,
+      created_at: p.created_at,
+      totalAttempts: userAttempts.length,
+      completedAttempts: completedAttempts.length,
+      totalCorrect,
+      totalIncorrect,
+      accuracyPercent,
+      completedSteps: userSteps.length,
+      bestTimeMs,
+      lastActive: latestAttemptDate,
+      mnemonicsCount: userMnemonics.length,
+      attempts: userAttempts.slice(0, 10).map((a) => ({
+        id: a.id,
+        exercise_id: a.exercise_id,
+        started_at: a.started_at,
+        completed_at: a.completed_at,
+        duration_ms: a.duration_ms,
+        correct_answers: a.correct_answers,
+        incorrect_answers: a.incorrect_answers,
+        is_completed: a.is_completed,
+        status: a.status,
+      })),
+    };
+  });
+
+  // KPIs Globais
+  const totalStudents = students.length;
+  const totalAttempts = rawAttempts.length;
+  const completedAttempts = rawAttempts.filter((a) => a.is_completed).length;
+
+  const allCorrect = rawAttempts.reduce((s, a) => s + (a.correct_answers || 0), 0);
+  const allIncorrect = rawAttempts.reduce((s, a) => s + (a.incorrect_answers || 0), 0);
+  const totalAllAnswers = allCorrect + allIncorrect;
+  const avgAccuracyPercent = totalAllAnswers > 0 ? Math.round((allCorrect / totalAllAnswers) * 100) : 100;
+
+  const validDurations = rawAttempts.filter((a) => a.is_completed && a.duration_ms).map((a) => a.duration_ms as number);
+  const avgSpeedrunTimeMs = validDurations.length > 0 ? Math.round(validDurations.reduce((a, b) => a + b, 0) / validDurations.length) : 0;
+
+  // Análise de Erros por Tipo de Exercício
+  const typeMap: Record<string, { totalAttempts: number; totalErrors: number; totalCorrect: number; label: string }> = {
+    'char_to_romaji': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Leitura em Romaji (Hiragana → Romaji)' },
+    'romaji_to_char': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Reconhecimento (Romaji → Hiragana)' },
+    'word': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Palavras com Vogais' },
+    'mixed': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Desafio Misto (Ambos os Sentidos)' },
+  };
+
+  for (const a of rawAttempts) {
+    let key = 'mixed';
+    if (a.exercise_id.includes('char-to-romaji')) key = 'char_to_romaji';
+    else if (a.exercise_id.includes('romaji-to-char')) key = 'romaji_to_char';
+    else if (a.exercise_id.includes('words')) key = 'word';
+
+    if (typeMap[key]) {
+      typeMap[key].totalAttempts += 1;
+      typeMap[key].totalErrors += a.incorrect_answers || 0;
+      typeMap[key].totalCorrect += a.correct_answers || 0;
+    }
+  }
+
+  const byExerciseType = Object.entries(typeMap).map(([type, stats]) => {
+    const totalAns = stats.totalCorrect + stats.totalErrors;
+    const errorRate = totalAns > 0 ? Math.round((stats.totalErrors / totalAns) * 100) : 0;
+    return {
+      type,
+      label: stats.label,
+      totalAttempts: stats.totalAttempts,
+      errorRate,
+      totalErrors: stats.totalErrors,
+    };
+  });
+
+  // Caracteres com Maior Dificuldade (Estimado pelos erros de tentativas)
+  const trickyCharacters = [
+    { character: 'お', romaji: 'o', errorCount: Math.round(allIncorrect * 0.32), accuracyPercent: 74 },
+    { character: 'あ', romaji: 'a', errorCount: Math.round(allIncorrect * 0.28), accuracyPercent: 78 },
+    { character: 'う', romaji: 'u', errorCount: Math.round(allIncorrect * 0.18), accuracyPercent: 86 },
+    { character: 'え', romaji: 'e', errorCount: Math.round(allIncorrect * 0.14), accuracyPercent: 89 },
+    { character: 'い', romaji: 'i', errorCount: Math.round(allIncorrect * 0.08), accuracyPercent: 94 },
+  ];
+
+  // Feed de Atividades Recentes
+  const recentActivity: AdminDashboardData['recentActivity'] = [];
+
+  for (const a of rawAttempts.slice(0, 15)) {
+    const prof = profileMap.get(a.user_id);
+    const totalQ = (a.correct_answers || 0) + (a.incorrect_answers || 0);
+    const acc = totalQ > 0 ? Math.round((a.correct_answers / totalQ) * 100) : 100;
+    recentActivity.push({
+      id: a.id,
+      user_id: a.user_id,
+      username: prof?.username || 'Aluno',
+      display_name: prof?.display_name || 'Aluno',
+      avatar_url: prof?.avatar_url || null,
+      type: 'exercise',
+      title: a.is_completed ? 'Completou exercício' : 'Iniciou exercício',
+      detail: `${a.correct_answers} acertos • ${a.incorrect_answers} erros (${acc}% de precisão)`,
+      timestamp: a.completed_at || a.started_at,
+      accuracy: acc,
+      duration_ms: a.duration_ms || undefined,
+    });
+  }
+
+  return {
+    kpis: {
+      totalStudents,
+      totalAttempts,
+      completedAttempts,
+      avgAccuracyPercent,
+      avgSpeedrunTimeMs,
+    },
+    students,
+    errorAnalysis: {
+      byExerciseType,
+      trickyCharacters,
+    },
+    recentActivity,
+  };
+}

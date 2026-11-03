@@ -3,19 +3,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight } from 'lucide-react';
+import { ChevronLeft, Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight, Zap } from 'lucide-react';
 import { Character } from '@/types';
 import type { WritingDrawing, WritingPhase } from '@/lib/db';
 import { Point, strokeToPath } from '@/lib/writing/brush';
 import { History, Stroke, addStroke, clearAll, createHistory, eraseStroke, redo, undo } from '@/lib/writing/history';
 import { strokeHitsPoint } from '@/lib/writing/hit';
 import { SVG_SIZE, buildSvg, extractPaths, pathToPoints } from '@/lib/writing/svg';
+import { AdminPenButton } from '../admin/AdminPenButton';
 
 interface WritingPracticeProps {
   moduleId: string;
   stageSlug: string;
   characters: Character[];
   initial: WritingDrawing[];
+  isAdmin?: boolean;
 }
 
 type Tool = 'brush' | 'eraser';
@@ -78,7 +80,7 @@ async function readError(res: Response, fallback: string) {
   return data?.error ?? fallback;
 }
 
-export function WritingPractice({ moduleId, stageSlug, characters, initial }: WritingPracticeProps) {
+export function WritingPractice({ moduleId, stageSlug, characters, initial, isAdmin = false }: WritingPracticeProps) {
   const router = useRouter();
   const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
   const storageKey = (charId: string, phase: WritingPhase) => `writing:${moduleId}:${charId}:${phase}`;
@@ -103,6 +105,8 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial }: Wr
 
   const [histories, setHistories] = useState<Record<string, History>>({});
   const [tool, setTool] = useState<Tool>('brush');
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [simulateStudentView, setSimulateStudentView] = useState(false);
   const [live, setLive] = useState<Point[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -286,6 +290,43 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial }: Wr
 
   return (
     <div className="max-w-[860px] mx-auto px-4 py-4">
+      {isAdmin && (
+        <div className="flex items-center gap-2">
+          {isEditMode && (
+            <div className="fixed top-24 right-20 sm:top-24 sm:right-24 lg:top-28 lg:right-28 z-40 flex items-center gap-1.5 p-1 rounded-2xl bg-[rgba(16,16,22,0.95)] backdrop-blur-xl border border-white/10 shadow-xl animate-in fade-in">
+              <button
+                type="button"
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await fetch('/api/admin/god-mode', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ action: 'complete-single-step', moduleId, stepId: 'writing' }),
+                    });
+                    router.push(journeyHref);
+                    router.refresh();
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                disabled={busy}
+                className="px-3 py-1 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-bold text-xs shadow-md transition-all active:scale-95"
+              >
+                ⚡ Pular Caligrafia (100%)
+              </button>
+            </div>
+          )}
+
+          <AdminPenButton
+            isEditMode={isEditMode}
+            onToggleEditMode={() => setIsEditMode(!isEditMode)}
+            simulateStudentView={simulateStudentView}
+            onToggleStudentView={() => setSimulateStudentView(!simulateStudentView)}
+            modeLabel="God Mode Caligrafia"
+          />
+        </div>
+      )}
       <div className="flex items-center justify-between mb-4">
         <Link href={journeyHref} className="inline-flex items-center gap-1.5 text-[13px] text-[#c4bfbd] hover:text-white transition-colors">
           <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />

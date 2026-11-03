@@ -127,8 +127,21 @@ function Parts({
   onPlayKana?: (kana: string) => void;
 }) {
   const parts = breakdownWord(word, characters);
+  const isCompact = size === 'sm' || parts.length >= 4;
+  const buttonDimensions =
+    size === 'sm'
+      ? 'w-14 py-1.5 px-1'
+      : parts.length >= 4
+        ? 'w-14 sm:w-16 px-1 py-1.5'
+        : 'w-20 py-2.5 px-2';
+
   return (
-    <div className="flex items-center justify-center gap-2.5 flex-wrap" aria-label={`${word.kana} se lê ${word.romaji}`}>
+    <div
+      className={`flex items-center justify-center flex-wrap ${
+        parts.length >= 4 ? 'gap-1.5 sm:gap-2' : 'gap-2.5'
+      }`}
+      aria-label={`${word.kana} se lê ${word.romaji}`}
+    >
       {parts.map((p, i) => {
         const isPlaying = playingKana === p.kana;
         return (
@@ -149,25 +162,25 @@ function Parts({
                 isPlaying
                   ? 'bg-[#e5484d]/25 border-[#ff8a8e] scale-105 shadow-[0_0_14px_rgba(229,72,77,.55)]'
                   : 'bg-white/[0.07] hover:bg-white/[0.14] border-white/[0.1] hover:border-[#e5484d]/60 shadow-sm'
-              } ${size === 'lg' ? 'w-20 py-2.5 px-2' : 'w-14 py-1.5 px-1'}`}
+              } ${buttonDimensions}`}
             >
               <div
                 className={`${
-                  size === 'lg' ? 'text-3xl' : 'text-xl'
+                  !isCompact ? 'text-3xl' : 'text-xl'
                 } font-serif-jp text-white group-hover/part:text-[#ff8a8e] transition-colors`}
               >
                 {p.kana}
               </div>
               <div
                 className={`${
-                  size === 'lg' ? 'text-xs' : 'text-[11px]'
+                  !isCompact ? 'text-xs' : 'text-[11px]'
                 } text-[#e5484d] font-mono font-medium mt-0.5`}
               >
                 {p.romaji}
               </div>
               <div className="mt-1 flex items-center justify-center gap-1 text-[10px] text-[#8e898a] group-hover/part:text-white transition-colors">
                 <Volume2 className={`w-3 h-3 ${isPlaying ? 'text-[#ff8a8e] animate-pulse' : 'text-[#e5484d]'}`} />
-                {size === 'lg' && <span>Ouvir</span>}
+                {!isCompact && <span>Ouvir</span>}
               </div>
             </button>
           </React.Fragment>
@@ -195,6 +208,13 @@ function PresentCard({
   const [playingKana, setPlayingKana] = useState<string | null>(null);
   const [isPlayingWord, setIsPlayingWord] = useState(false);
 
+  const kanaSizeClass =
+    word.kana.length >= 4
+      ? 'text-[42px] sm:text-[54px]'
+      : word.kana.length === 3
+      ? 'text-[54px] sm:text-[68px]'
+      : 'text-[72px] sm:text-[88px]';
+
   function handlePlayWord() {
     setPlayingKana(null);
     setIsPlayingWord(true);
@@ -213,7 +233,7 @@ function PresentCard({
     <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-6 text-center">
       <div className="flex items-center justify-between text-xs text-[#8e898a] mb-1">
         <span>Palavra {index + 1} de {count}</span>
-        <span>formada só com vogais</span>
+        <span>{word.kana.length} caracteres</span>
       </div>
       <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden mb-5">
         <div className="bg-[#e5484d] h-full transition-all duration-300" style={{ width: `${((index + 1) / count) * 100}%` }} />
@@ -227,7 +247,7 @@ function PresentCard({
           className="group inline-flex flex-col items-center focus:outline-none"
         >
           <span
-            className={`text-[88px] sm:text-[96px] leading-none font-serif-jp select-none transition-transform ${
+            className={`${kanaSizeClass} leading-none font-serif-jp select-none transition-transform ${
               isPlayingWord ? 'scale-105 text-[#ff8a8e]' : 'group-hover:scale-102 text-[#E8E8E8]'
             }`}
           >
@@ -346,7 +366,15 @@ function PracticeCard({
               title="Ouvir palavra completa"
               className="group inline-flex items-center justify-center gap-2.5 my-2 focus:outline-none"
             >
-              <span className="text-7xl font-serif-jp text-[#E8E8E8] select-none group-hover:text-white transition-colors">
+              <span
+                className={`${
+                  item.word.kana.length >= 4
+                    ? 'text-4xl sm:text-5xl md:text-6xl'
+                    : item.word.kana.length === 3
+                    ? 'text-5xl sm:text-6xl md:text-7xl'
+                    : 'text-6xl sm:text-7xl'
+                } font-serif-jp text-[#E8E8E8] select-none group-hover:text-white transition-colors`}
+              >
                 {question.prompt}
               </span>
               <Volume2 className="w-5 h-5 text-[#B83C45] opacity-75 group-hover:opacity-100 transition-opacity" />

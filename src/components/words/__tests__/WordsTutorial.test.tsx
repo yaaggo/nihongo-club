@@ -38,6 +38,45 @@ const mockCharacters: Character[] = [
   },
 ];
 
+const mock4KanaWord: Word = {
+  id: 'word-ookii',
+  module_id: 'hiragana-linha-k',
+  kana: 'おおきい',
+  romaji: 'ookii',
+  meaning: 'grande',
+  aliases: ['grande'],
+};
+
+const mockCumulativeCharacters: Character[] = [
+  {
+    id: 'hiragana-o',
+    module_id: 'hiragana-vogais',
+    japanese_character: 'お',
+    romaji: 'o',
+    pronunciation: 'o fechado',
+    mnemonic: 'letra o',
+    order_index: 5,
+  },
+  {
+    id: 'hiragana-ki',
+    module_id: 'hiragana-linha-k',
+    japanese_character: 'き',
+    romaji: 'ki',
+    pronunciation: 'ki',
+    mnemonic: 'chave ki',
+    order_index: 7,
+  },
+  {
+    id: 'hiragana-i',
+    module_id: 'hiragana-vogais',
+    japanese_character: 'い',
+    romaji: 'i',
+    pronunciation: 'i frontal',
+    mnemonic: 'duas agulhas',
+    order_index: 2,
+  },
+];
+
 describe('WordsTutorial Component', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -99,6 +138,44 @@ describe('WordsTutorial Component', () => {
     const charBtnI = screen.getByTitle(/Ouvir caractere "い"/i);
     fireEvent.click(charBtnI);
 
+    expect(playSpy).toHaveBeenCalledWith('い');
+  });
+
+  it('handles 4-kana words breakdown and individual audio buttons correctly', () => {
+    const playSpy = vi.spyOn(speech, 'playJapaneseText').mockReturnValue(true);
+
+    render(
+      <WordsTutorial
+        words={[mock4KanaWord]}
+        characters={mockCumulativeCharacters}
+        items={buildGuidedItems([mock4KanaWord], mockCumulativeCharacters)}
+        exerciseHref="/stage/hiragana/exercise/ex-hiragana-k-words"
+        journeyHref="/stage/hiragana/module/hiragana-linha-k"
+      />
+    );
+
+    // Displays 4-kana subtitle indicating character count
+    expect(screen.getByText(/4 caracteres/i)).toBeDefined();
+    expect(screen.getByText('おおきい')).toBeDefined();
+
+    // 4 part buttons (two 'お', one 'き', one 'い')
+    const oButtons = screen.getAllByTitle(/Ouvir caractere "お"/i);
+    expect(oButtons).toHaveLength(2);
+
+    const kiButton = screen.getByTitle(/Ouvir caractere "き"/i);
+    expect(kiButton).toBeDefined();
+
+    const iButton = screen.getByTitle(/Ouvir caractere "い"/i);
+    expect(iButton).toBeDefined();
+
+    // Clicking individual buttons triggers audio for that kana
+    fireEvent.click(oButtons[0]);
+    expect(playSpy).toHaveBeenCalledWith('お');
+
+    fireEvent.click(kiButton);
+    expect(playSpy).toHaveBeenCalledWith('き');
+
+    fireEvent.click(iButton);
     expect(playSpy).toHaveBeenCalledWith('い');
   });
 });

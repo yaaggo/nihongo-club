@@ -150,7 +150,7 @@ function TilesAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
     <div className="w-full flex flex-col items-center">
       {/* Área superior: Display da palavra digitada */}
       <div
-        className="w-full min-h-[68px] mb-4 rounded-[18px] border border-white/[0.1] bg-[rgba(18,18,24,0.3)] backdrop-blur-md px-5 py-2 flex items-center justify-center gap-2 text-4xl sm:text-5xl font-sans-jp font-bold text-white tracking-widest shadow-inner select-none"
+        className="w-full min-h-[68px] mb-4 rounded-[18px] border border-white/[0.1] bg-[rgba(18,18,24,0.3)] backdrop-blur-md px-4 sm:px-5 py-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-3xl sm:text-4xl md:text-5xl font-sans-jp font-bold text-white tracking-widest shadow-inner select-none"
         aria-live="polite"
         aria-label="Palavra montada"
       >
@@ -171,14 +171,14 @@ function TilesAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
       </div>
 
       {/* Teclado Virtual: Teclas completas do módulo sem sumir nem dar dica visual */}
-      <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3 mb-4">
+      <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5 md:gap-3 mb-4">
         {uniqueKeys.map((tile, i) => (
           <button
             key={`${tile}_${i}`}
             type="button"
             disabled={disabled}
             onClick={() => handleAddChar(tile)}
-            className="w-14 h-14 sm:w-16 sm:h-16 rounded-[16px] bg-[rgba(18,18,24,0.35)] hover:bg-[rgba(255,255,255,0.1)] active:scale-85 active:bg-[#EF4444]/25 active:border-[#EF4444] border border-white/[0.1] hover:border-white/[0.25] text-white text-3xl font-bold font-sans-jp flex items-center justify-center transition-transform duration-75 shadow-[0_6px_16px_rgba(0,0,0,0.35)] cursor-pointer select-none"
+            className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-[14px] sm:rounded-[16px] bg-[rgba(18,18,24,0.35)] hover:bg-[rgba(255,255,255,0.1)] active:scale-85 active:bg-[#EF4444]/25 active:border-[#EF4444] border border-white/[0.1] hover:border-white/[0.25] text-white text-2xl sm:text-3xl font-bold font-sans-jp flex items-center justify-center transition-transform duration-75 shadow-[0_6px_16px_rgba(0,0,0,0.35)] cursor-pointer select-none"
           >
             {tile}
           </button>

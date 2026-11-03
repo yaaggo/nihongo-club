@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { STAGES, MODULES, CHARACTERS, WORDS } from '@/lib/content/data';
+import { STAGES, MODULES, WORDS } from '@/lib/content/data';
+import { getCumulativeCharacters } from '@/lib/exercises/generator';
 import { getCompletedSteps } from '@/lib/journey/service';
 import { computeStepStates, exerciseIdForStep } from '@/lib/journey/steps';
 import { buildGuidedItems } from '@/lib/words/tutorial';
@@ -27,7 +28,7 @@ export default async function WordsPage({
   if (computeStepStates(done, isAdmin).words === 'locked') redirect(journeyHref);
 
   const words = WORDS.filter((w) => w.module_id === moduleItem.id);
-  const characters = CHARACTERS.filter((c) => c.module_id === moduleItem.id);
+  const characters = getCumulativeCharacters(moduleItem.id);
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans">
@@ -38,7 +39,7 @@ export default async function WordsPage({
           words={words}
           characters={characters}
           items={buildGuidedItems(words, characters)}
-          exerciseHref={`/stage/${stage.slug}/exercise/${exerciseIdForStep('words')}`}
+          exerciseHref={`/stage/${stage.slug}/exercise/${exerciseIdForStep('words', moduleItem.id)}`}
           journeyHref={journeyHref}
         />
       </main>

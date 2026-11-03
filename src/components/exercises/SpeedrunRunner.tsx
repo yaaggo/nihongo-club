@@ -356,6 +356,15 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const currentQ = questions[currentIndex];
   const progressPercent = Math.round(((currentIndex + 1) / questions.length) * 100);
   const isAudioOnly = currentQ && (currentQ.kind === 'audio-choice-char' || currentQ.kind === 'audio-choice-romaji');
+  const promptLength = currentQ?.prompt?.length ?? 1;
+  const promptSizeClass =
+    promptLength >= 4
+      ? 'text-5xl sm:text-6xl md:text-7xl'
+      : promptLength === 3
+      ? 'text-6xl sm:text-7xl md:text-8xl'
+      : promptLength === 2
+      ? 'text-7xl sm:text-8xl md:text-9xl'
+      : 'text-[92px] sm:text-[116px]';
 
   return (
     <div className="w-full max-w-[660px] mx-auto px-4 py-3 sm:py-5 flex flex-col items-center">
@@ -501,7 +510,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
           </div>
         ) : (
           <div className="relative z-10 flex flex-col items-center justify-center">
-            <div className="text-[92px] sm:text-[116px] leading-none font-bold font-sans-jp text-white my-3 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)]">
+            <div
+              className={`${promptSizeClass} leading-none font-bold font-sans-jp text-white my-3 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)] break-words text-center`}
+            >
               {currentQ?.prompt}
             </div>
             {currentQ?.audioPrompt && (

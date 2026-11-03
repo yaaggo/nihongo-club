@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, Lock, Trash2, Edit2, Plus, Timer, Sparkles, X, ArrowRight } from 'lucide-react';
+import { Check, Lock, Trash2, Edit2, Plus, Timer } from 'lucide-react';
 import { JourneyStep, StepKey, StepState } from '@/lib/journey/steps';
 
 export interface JourneyNode extends JourneyStep {
@@ -112,15 +112,14 @@ export function JourneyMap({
   onDeleteNode,
   onAddNodeBetween,
   onNodeMove,
-  onBonusMove,
 }: JourneyMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [draggingTarget, setDraggingTarget] = useState<number | null>(null);
   const dragStartPos = useRef<{ x: number; y: number } | null>(null);
   const hasMovedRef = useRef<boolean>(false);
 
-  // Modal Seletor de Desafios do Cume (Portão Torii vs Modo Tempo)
-  const [showSummitModal, setShowSummitModal] = useState(false);
+  // Popover Contextual Minimalista no clique do mouse
+  const [summitMenu, setSummitMenu] = useState<{ x: number; y: number } | null>(null);
 
   // Calcula os pontos base ou usa as coordenadas personalizadas arrastadas pelo admin
   const defaultAnchors = computePoints(nodes.length);
@@ -128,7 +127,6 @@ export function JourneyMap({
   const segments = computeSegments(points);
 
   const summitNode = nodes[nodes.length - 1];
-  const isTimeModeUnlocked = summitNode?.state === 'completed';
 
   // Início do arrasto de um nó da trilha
   function handlePointerDown(index: number, e: React.PointerEvent) {
@@ -172,6 +170,35 @@ export function JourneyMap({
         onEditNode?.(index);
       }
     }
+  }
+
+  // Abertura do seletor minimalista posicionado exatamente no clique do mouse
+  function handleToriiClick(e: React.MouseEvent) {
+    if (isEditMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+
+    const MENU_WIDTH = 250;
+    const MENU_HEIGHT = 96;
+    const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1200;
+    const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
+
+    let posX = clientX - 20;
+    if (posX + MENU_WIDTH > viewportW - 16) {
+      posX = viewportW - MENU_WIDTH - 16;
+    }
+    if (posX < 16) posX = 16;
+
+    let posY = clientY + 10;
+    if (posY + MENU_HEIGHT > viewportH - 16) {
+      posY = clientY - MENU_HEIGHT - 10;
+    }
+    if (posY < 16) posY = 16;
+
+    setSummitMenu({ x: posX, y: posY });
   }
 
   return (
@@ -396,7 +423,7 @@ export function JourneyMap({
                     />
                   )}
 
-                  {/* Imagem do Portão Torii Sagrado (Vão limpo e majestoso) */}
+                  {/* Imagem do Portão Torii Sagrado (Vão limpo e majestoso sem caixa preta ou cadeado visual feio) */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <image
                     href="/images/torii-summit.png"
@@ -479,15 +506,15 @@ export function JourneyMap({
                 return <g key={`node-${node.key}-${i}`}>{toriiBody}</g>;
               }
 
-              // Ao clicar no Portão Torii (em modo normal), abre o Seletor de Desafios do Cume
+              // Ao clicar no Portão Torii (em modo normal), abre o seletor minimalista no clique
               return (
                 <g
                   key={`node-${node.key}-${i}`}
-                  onClick={() => setShowSummitModal(true)}
+                  onClick={(e) => handleToriiClick(e)}
                   className="cursor-pointer group focus:outline-none"
                   role="button"
                   tabIndex={0}
-                  aria-label="Abrir Desafios do Cume (Portão Torii)"
+                  aria-label="Abrir opções do cume (Portão Torii)"
                 >
                   {toriiBody}
                 </g>
@@ -781,13 +808,13 @@ export function JourneyMap({
             return <li key={node.key}>{row}</li>;
           }
 
-          // No mobile, clicar no Cume também abre o Seletor de Desafios do Cume
+          // No mobile, clicar no Cume também abre o seletor minimalista na posição do toque
           if (isSummit) {
             return (
               <li key={node.key}>
                 <button
                   type="button"
-                  onClick={() => setShowSummitModal(true)}
+                  onClick={(e) => handleToriiClick(e)}
                   className="w-full text-left block transition-transform active:scale-[.99] focus:outline-none"
                 >
                   {row}
@@ -809,171 +836,112 @@ export function JourneyMap({
       </ol>
 
       {/* ============================================================================== */}
-      {/* SELETOR MODERNO DE DESAFIOS DO CUME (DESAFIO FINAL VS MODO TEMPO)             */}
+      {/* SELETOR FLUTUANTE MINIMALISTA DE DESAFIOS (EXATAMENTE NO CLIQUE DO MOUSE)     */}
       {/* ============================================================================== */}
-      {showSummitModal && summitNode && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 pointer-events-auto"
-          onClick={() => setShowSummitModal(false)}
-        >
+      {summitMenu && summitNode && (
+        <div className="fixed inset-0 z-50 pointer-events-auto">
+          {/* Backdrop invisível para fechar ao clicar fora */}
           <div
-            className="bg-[#0e0d13]/95 border border-white/[0.12] rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_50px_rgba(239,68,68,0.2)] relative overflow-hidden animate-in zoom-in-95 duration-200 text-left"
+            className="fixed inset-0 z-10"
+            onClick={() => setSummitMenu(null)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setSummitMenu(null);
+            }}
+          />
+
+          {/* Menu Flutuante Compacto */}
+          <div
+            style={{
+              left: `${summitMenu.x}px`,
+              top: `${summitMenu.y}px`,
+            }}
+            className="fixed z-20 w-[240px] bg-[#141217]/95 border border-white/[0.14] rounded-xl shadow-[0_16px_36px_rgba(0,0,0,0.9),0_0_20px_rgba(239,68,68,0.2)] backdrop-blur-md p-1.5 animate-in fade-in zoom-in-95 duration-150 select-none text-left"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Luz ambiente carmesim no topo do modal */}
-            <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-40 bg-gradient-to-b from-[#EF4444]/30 to-transparent blur-3xl pointer-events-none" />
-
-            {/* Botão Fechar */}
-            <button
-              onClick={() => setShowSummitModal(false)}
-              className="absolute top-5 right-5 p-2 rounded-full bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition-colors"
-              aria-label="Fechar modal"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Cabeçalho */}
-            <div className="text-center mb-6 relative z-10">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#ff8a8e] text-xs font-bold uppercase tracking-wider mb-2.5">
-                <span>⛩️</span>
-                <span>Cume do Monte Fuji • 頂</span>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Desafios do Cume
-              </h3>
-              <p className="mt-1.5 text-xs sm:text-sm text-neutral-400 max-w-sm mx-auto">
-                Escolha o modo de desafio para testar sua maestria antes de avançar para a próxima etapa.
-              </p>
-            </div>
-
-            {/* Lista com as 2 Opções */}
-            <div className="space-y-4 relative z-10">
-              {/* 1. DESAFIO FINAL */}
+            <div className="flex flex-col gap-1">
+              {/* OPÇÃO 1: DESAFIO FINAL */}
               {summitNode.state === 'locked' ? (
-                <div className="p-4 sm:p-5 rounded-2xl bg-neutral-950/60 border border-white/5 opacity-70">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-neutral-900 border border-white/5 flex items-center justify-center shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src="/images/torii-summit.png"
-                        alt="Portão Torii"
-                        className="w-8 h-8 object-contain grayscale opacity-50"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-bold text-white text-base">Desafio Final</h4>
-                        <span className="text-[10px] font-bold text-neutral-400 bg-neutral-900 border border-white/10 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                          <Lock className="w-3 h-3 text-neutral-500" />
-                          Bloqueado
-                        </span>
-                      </div>
-                      <p className="text-xs text-neutral-400 mt-1">
-                        Conclusão do módulo • Teste completo para validar seu aprendizado.
-                      </p>
-                      <div className="mt-3 text-xs text-red-400/90 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl flex items-center gap-2">
-                        <Lock className="w-3.5 h-3.5 shrink-0" />
-                        <span>Complete as etapas 1 a {nodes.length - 1} da trilha para desbloquear.</span>
-                      </div>
-                    </div>
+                <div
+                  className="group/tip relative flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#706a6c] bg-white/[0.02] cursor-not-allowed transition-colors"
+                  title="Complete as etapas anteriores da trilha para desbloquear o Desafio Final."
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-base shrink-0 opacity-60">⛩️</span>
+                    <span className="truncate font-medium text-xs sm:text-sm">Desafio final</span>
+                  </div>
+                  <Lock className="w-3.5 h-3.5 text-[#8e898a] shrink-0 ml-2" />
+
+                  {/* Tooltip flutuante no hover */}
+                  <div
+                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 hidden group-hover/tip:block z-30 w-56 p-2 rounded-lg bg-[#0a0a0d] text-[11px] leading-tight text-[#e5e0dc] border border-white/20 shadow-2xl backdrop-blur-md text-center ${
+                      summitMenu.y >= 120 ? 'bottom-full mb-2' : 'top-full mt-2'
+                    }`}
+                  >
+                    Complete as etapas anteriores da trilha para desbloquear o Desafio Final.
+                    <div
+                      className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${
+                        summitMenu.y >= 120 ? 'top-full border-t-[#0a0a0d]' : 'bottom-full border-b-[#0a0a0d]'
+                      }`}
+                    />
                   </div>
                 </div>
               ) : (
-                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-950/40 via-[#181216] to-red-950/30 border border-red-500/30 hover:border-red-500/60 shadow-[0_4px_20px_rgba(239,68,68,0.15)] transition-all">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-900/50 to-neutral-900 border border-red-500/40 flex items-center justify-center shrink-0 shadow-lg shadow-red-950/50">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src="/images/torii-summit.png"
-                        alt="Portão Torii"
-                        className="w-9 h-9 object-contain filter drop-shadow-[0_0_8px_rgba(239,68,68,0.8)]"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-bold text-white text-base">Desafio Final</h4>
-                        {summitNode.state === 'completed' ? (
-                          <span className="text-[10px] font-bold text-green-400 bg-green-500/15 border border-green-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                            <Check className="w-3 h-3" />
-                            Concluído
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold text-[#ff8a8e] bg-red-500/20 border border-red-500/40 px-2.5 py-0.5 rounded-full animate-pulse">
-                            Disponível
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-neutral-300 mt-1">
-                        Conclusão do módulo • Teste completo de conhecimento para finalizar a etapa e avançar na jornada.
-                      </p>
-                      <div className="mt-3.5">
-                        <Link
-                          href={summitNode.href}
-                          className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-[#EF4444] hover:bg-[#D9383A] text-white text-xs font-bold shadow-lg shadow-[#EF4444]/30 hover:shadow-[#EF4444]/50 transition-all hover:scale-[1.01] active:scale-[0.99]"
-                        >
-                          <span>{summitNode.state === 'completed' ? 'Refazer Desafio Final' : 'Iniciar Desafio Final'}</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </Link>
-                      </div>
-                    </div>
+                <Link
+                  href={summitNode.href}
+                  onClick={() => setSummitMenu(null)}
+                  className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-white hover:bg-white/[0.08] hover:text-[#ff8a8e] transition-colors group"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-base shrink-0 group-hover:scale-110 transition-transform">⛩️</span>
+                    <span className="truncate text-xs sm:text-sm">Desafio final</span>
                   </div>
-                </div>
+                  {summitNode.state === 'completed' && (
+                    <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 ml-2" />
+                  )}
+                </Link>
               )}
 
-              {/* 2. MODO TEMPO (MODO EXTRA - SÓ ATIVO QUANDO SUMMIT ESTIVER COMPLETED) */}
-              {isTimeModeUnlocked ? (
-                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-950/40 via-[#1a1612] to-amber-950/30 border border-amber-500/40 hover:border-amber-500/70 shadow-[0_4px_20px_rgba(245,158,11,0.15)] transition-all">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-900/60 to-neutral-900 border border-amber-500/40 flex items-center justify-center shrink-0 shadow-lg shadow-amber-950/50">
-                      <Timer className="w-6 h-6 text-amber-400 animate-pulse" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-bold text-white text-base">Modo Tempo</h4>
-                        <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                          <Sparkles className="w-3 h-3" />
-                          Modo Extra
-                        </span>
-                      </div>
-                      <p className="text-xs text-neutral-300 mt-1">
-                        Contra o relógio • Responda o máximo em 60 segundos sem errar. Pontuação registrada no ranking mundial!
-                      </p>
-                      <div className="mt-3.5">
-                        <Link
-                          href={bonus?.href || '#'}
-                          className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-xs font-bold shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 transition-all hover:scale-[1.01] active:scale-[0.99]"
-                        >
-                          <Timer className="w-4 h-4" />
-                          <span>Iniciar Modo Tempo (60s)</span>
-                        </Link>
-                      </div>
-                    </div>
+              {/* OPÇÃO 2: MODO TEMPO */}
+              {summitNode.state !== 'completed' ? (
+                <div
+                  className="group/tip relative flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#706a6c] bg-white/[0.02] cursor-not-allowed transition-colors"
+                  title="Disponível após concluir o Desafio Final deste módulo."
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Timer className="w-4 h-4 text-[#706a6c] shrink-0" />
+                    <span className="truncate font-medium text-xs sm:text-sm">Modo tempo</span>
+                  </div>
+                  <Lock className="w-3.5 h-3.5 text-[#8e898a] shrink-0 ml-2" />
+
+                  {/* Tooltip flutuante no hover */}
+                  <div
+                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 hidden group-hover/tip:block z-30 w-56 p-2 rounded-lg bg-[#0a0a0d] text-[11px] leading-tight text-[#e5e0dc] border border-white/20 shadow-2xl backdrop-blur-md text-center ${
+                      summitMenu.y >= 120 ? 'bottom-full mb-2' : 'top-full mt-2'
+                    }`}
+                  >
+                    Disponível após concluir o Desafio Final deste módulo.
+                    <div
+                      className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${
+                        summitMenu.y >= 120 ? 'top-full border-t-[#0a0a0d]' : 'bottom-full border-b-[#0a0a0d]'
+                      }`}
+                    />
                   </div>
                 </div>
               ) : (
-                <div className="p-4 sm:p-5 rounded-2xl bg-neutral-950/40 border border-white/5 opacity-65">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-neutral-900/80 border border-white/5 flex items-center justify-center shrink-0">
-                      <Timer className="w-6 h-6 text-neutral-500" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-bold text-neutral-400 text-base">Modo Tempo</h4>
-                        <span className="text-[10px] font-bold text-neutral-500 bg-neutral-900 border border-white/5 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                          <Lock className="w-3 h-3 text-neutral-500" />
-                          Requer Conclusão
-                        </span>
-                      </div>
-                      <p className="text-xs text-neutral-400 mt-1">
-                        Speedrun de 60 segundos com pontuação no ranking geral.
-                      </p>
-                      <div className="mt-3 text-xs text-amber-400/80 bg-amber-500/10 border border-amber-500/20 px-3 py-2 rounded-xl flex items-center gap-2">
-                        <Lock className="w-3.5 h-3.5 shrink-0" />
-                        <span>Disponível exclusivamente após a conclusão do Desafio Final deste módulo.</span>
-                      </div>
-                    </div>
+                <Link
+                  href={bonus?.href || '#'}
+                  onClick={() => setSummitMenu(null)}
+                  className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-white hover:bg-amber-500/10 hover:text-amber-300 transition-colors group"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Timer className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
+                    <span className="truncate text-xs sm:text-sm">Modo tempo</span>
                   </div>
-                </div>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30 shrink-0 ml-2">
+                    60s
+                  </span>
+                </Link>
               )}
             </div>
           </div>

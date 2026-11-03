@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { saveJourneySteps, getJourneySteps, getBonusCoords, saveBonusCoords, JourneyStep } from '@/lib/journey/steps';
+import {
+  getPersistedJourneyConfig,
+  savePersistedJourneyConfig,
+  JourneyStep,
+} from '@/lib/journey/steps';
 import { updateModule, MODULES } from '@/lib/content/data';
 
 export async function GET(
@@ -8,14 +12,14 @@ export async function GET(
   { params }: { params: Promise<{ moduleId: string }> }
 ) {
   const { moduleId } = await params;
-  const steps = getJourneySteps(moduleId);
-  const bonusCoords = getBonusCoords(moduleId);
+  const config = await getPersistedJourneyConfig(moduleId);
   const moduleItem = MODULES.find((m) => m.id === moduleId);
 
   return NextResponse.json({
     success: true,
-    steps,
-    bonusCoords,
+    steps: config.steps,
+    bonusCoords: config.bonusCoords,
+    moduleUpdates: config.moduleUpdates,
     module: moduleItem,
   });
 }
@@ -33,15 +37,11 @@ export async function POST(
     const { moduleId } = await params;
     const body = await req.json();
 
-    let updatedSteps = getJourneySteps(moduleId);
-    if (Array.isArray(body.steps)) {
-      updatedSteps = saveJourneySteps(moduleId, body.steps as JourneyStep[]);
-    }
-
-    let updatedBonusCoords = getBonusCoords(moduleId);
-    if (Array.isArray(body.bonusCoords) && body.bonusCoords.length === 2) {
-      updatedBonusCoords = saveBonusCoords(moduleId, body.bonusCoords as [number, number]);
-    }
+    const config = await savePersistedJourneyConfig(moduleId, {
+      steps: Array.isArray(body.steps) ? (body.steps as JourneyStep[]) : [],
+      bonusCoords: Array.isArray(body.bonusCoords) ? (body.bonusCoords as [number, number]) : [1318, 205],
+      moduleUpdates: body.moduleUpdates || {},
+    });
 
     let updatedModule = MODULES.find((m) => m.id === moduleId);
     if (body.moduleUpdates && updatedModule) {
@@ -50,8 +50,9 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      steps: updatedSteps,
-      bonusCoords: updatedBonusCoords,
+      steps: config.steps,
+      bonusCoords: config.bonusCoords,
+      moduleUpdates: config.moduleUpdates,
       module: updatedModule,
     });
   } catch (err: unknown) {

@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/db';
 export type StepKey = 'learn' | 'questions' | 'writing' | 'romaji' | 'words' | 'summit' | string;
 export type StepState = 'completed' | 'current' | 'locked';
 
@@ -112,4 +113,92 @@ export function canComplete(done: ReadonlySet<string>, step: string, isAdmin = f
 
 export function exerciseIdForStep(step: string, steps = JOURNEY_STEPS): string | undefined {
   return steps.find((s) => s.key === step)?.exerciseId;
+}
+
+export interface PersistedJourneyConfig {
+  steps: JourneyStep[];
+  bonusCoords: [number, number];
+  moduleUpdates?: {
+    title?: string;
+    description?: string;
+    estimatedMinutes?: number;
+    icon?: string;
+  };
+}
+
+export async function getPersistedJourneyConfig(moduleId: string): Promise<PersistedJourneyConfig> {
+  // 1. Tenta carregar do Supabase (Compartilhado entre todas as instâncias do Vercel e todos os usuários)
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('module_journey_configs')
+        .select('*')
+        .eq('module_id', moduleId)
+        .maybeSingle();
+
+      if (!error && data && Array.isArray(data.steps) && data.steps.length > 0) {
+        // Atualiza o fallback local também
+        saveJourneySteps(moduleId, data.steps as JourneyStep[]);
+        if (Array.isArray(data.bonus_coords) && data.bonus_coords.length === 2) {
+          saveBonusCoords(moduleId, data.bonus_coords as [number, number]);
+        }
+
+        return {
+          steps: data.steps as JourneyStep[],
+          bonusCoords: (Array.isArray(data.bonus_coords) && data.bonus_coords.length === 2)
+            ? (data.bonus_coords as [number, number])
+            : DEFAULT_BONUS_COORDS,
+          moduleUpdates: data.module_updates || {},
+        };
+      }
+    } catch (err) {
+      console.warn('Erro ao consultar Supabase module_journey_configs:', err);
+    }
+  }
+
+  // 2. Fallback para memória local
+  return {
+    steps: getJourneySteps(moduleId),
+    bonusCoords: getBonusCoords(moduleId),
+    moduleUpdates: {},
+  };
+}
+
+export async function savePersistedJourneyConfig(
+  moduleId: string,
+  config: {
+    steps: JourneyStep[];
+    bonusCoords: [number, number];
+    moduleUpdates?: Record<string, any>;
+  }
+): Promise<PersistedJourneyConfig> {
+  const renumberedSteps = saveJourneySteps(moduleId, config.steps);
+  const updatedBonusCoords = saveBonusCoords(moduleId, config.bonusCoords);
+
+  // Salva no Supabase para que reflita imediatamente no deploy da Vercel para todos os alunos
+  if (supabase) {
+    try {
+      const { error } = await supabase
+        .from('module_journey_configs')
+        .upsert({
+          module_id: moduleId,
+          steps: renumberedSteps,
+          bonus_coords: updatedBonusCoords,
+          module_updates: config.moduleUpdates || {},
+          updated_at: new Date().toISOString(),
+        });
+
+      if (error) {
+        console.error('Erro ao salvar no Supabase module_journey_configs:', error);
+      }
+    } catch (err) {
+      console.error('Falha ao upsertar module_journey_configs no Supabase:', err);
+    }
+  }
+
+  return {
+    steps: renumberedSteps,
+    bonusCoords: updatedBonusCoords,
+    moduleUpdates: config.moduleUpdates,
+  };
 }

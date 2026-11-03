@@ -3,7 +3,7 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 import { STAGES, MODULES, CHARACTERS } from '@/lib/content/data';
 import { getAllUserStats } from '@/lib/db';
 import { getCompletedSteps } from '@/lib/journey/service';
-import { getJourneySteps, getBonusCoords } from '@/lib/journey/steps';
+import { getPersistedJourneyConfig } from '@/lib/journey/steps';
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
 import { InteractiveModuleJourney } from '@/components/journey/InteractiveModuleJourney';
@@ -33,8 +33,12 @@ export default async function ModuleJourneyPage({
   ]);
 
   const isAdmin = user.username.toLowerCase() === 'admin';
-  const initialSteps = getJourneySteps(moduleItem.id);
-  const initialBonusCoords = getBonusCoords(moduleItem.id);
+  const {
+    steps: initialSteps,
+    bonusCoords: initialBonusCoords,
+    moduleUpdates,
+  } = await getPersistedJourneyConfig(moduleItem.id);
+
   const characters = CHARACTERS.filter((c) => c.module_id === moduleItem.id).sort(
     (a, b) => a.order_index - b.order_index
   );
@@ -55,6 +59,7 @@ export default async function ModuleJourneyPage({
         characters={characters}
         initialSteps={initialSteps}
         initialBonusCoords={initialBonusCoords}
+        initialModuleUpdates={moduleUpdates}
         doneStepKeys={[...done]}
         bestTime={bestTime}
       />

@@ -29,6 +29,12 @@ interface InteractiveModuleJourneyProps {
   characters: Character[];
   initialSteps: JourneyStep[];
   initialBonusCoords?: [number, number];
+  initialModuleUpdates?: {
+    title?: string;
+    description?: string;
+    estimatedMinutes?: number;
+    icon?: string;
+  };
   doneStepKeys: string[];
   bestTime: string;
 }
@@ -41,6 +47,7 @@ export function InteractiveModuleJourney({
   characters,
   initialSteps,
   initialBonusCoords = [1318, 205],
+  initialModuleUpdates,
   doneStepKeys,
   bestTime,
 }: InteractiveModuleJourneyProps) {
@@ -63,17 +70,21 @@ export function InteractiveModuleJourney({
   const [editingNodeIndex, setEditingNodeIndex] = useState<number | null>(null);
   const [insertAfterIndex, setInsertAfterIndex] = useState<number | null>(null);
 
-  // Form de edição do Card Lateral (Totalmente editável)
+  // Form de edição do Card Lateral (Totalmente editável com dados persistidos do Supabase)
   const [moduleForm, setModuleForm] = useState({
     stageNumber: stage.order_index,
     stageTitle: stage.title.split('—')[1]?.trim() || stage.title,
     moduleNumber: moduleItem.order_index,
-    moduleTitle: moduleItem.title.replace(/^Módulo \d+:\s*/, '').replace(/\s*\(.*\)$/, ''),
-    description: moduleItem.description,
-    estimatedMinutes: 20,
+    moduleTitle:
+      initialModuleUpdates?.title ||
+      moduleItem.title.replace(/^Módulo \d+:\s*/, '').replace(/\s*\(.*\)$/, ''),
+    description: initialModuleUpdates?.description || moduleItem.description,
+    estimatedMinutes: initialModuleUpdates?.estimatedMinutes || 20,
   });
 
-  const [iconCharacter, setIconCharacter] = useState(characters[0]?.japanese_character || 'あ');
+  const [iconCharacter, setIconCharacter] = useState(
+    initialModuleUpdates?.icon || characters[0]?.japanese_character || 'あ'
+  );
   const [isEditingIcon, setIsEditingIcon] = useState(false);
   const [customIconInput, setCustomIconInput] = useState('');
 
@@ -296,6 +307,8 @@ export function InteractiveModuleJourney({
           moduleUpdates: {
             title: moduleForm.moduleTitle,
             description: moduleForm.description,
+            estimatedMinutes: moduleForm.estimatedMinutes,
+            icon: iconCharacter,
           },
         }),
       });

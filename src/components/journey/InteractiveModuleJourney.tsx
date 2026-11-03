@@ -716,7 +716,7 @@ export function InteractiveModuleJourney({
             <JourneyMap
               nodes={nodes}
               bonus={{
-                href: `/stage/${stage.slug}/challenge/challenge-vogais-tempo`,
+                href: `/stage/${stage.slug}/challenge/${moduleItem.slug === 'vogais' ? 'challenge-vogais-tempo' : `challenge-${moduleItem.slug}-tempo`}`,
                 unlocked: stepStates.summit === 'completed',
                 coords: bonusCoords,
               }}

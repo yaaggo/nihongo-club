@@ -38,7 +38,7 @@ export default async function LearnPage({
     <div className="relative min-h-screen text-[#E8E8E8]">
       <Petals />
       <Navbar user={user} />
-      <main className="relative z-10 py-6 sm:py-8">
+      <main className="relative z-10 pt-2 pb-6 sm:pt-3 sm:pb-8">
         <LearnFlashcards
           characters={characters}
           moduleTitle={moduleItem.title}

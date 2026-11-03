@@ -182,7 +182,7 @@ export function LearnFlashcards({
   return (
     <div className="w-full max-w-[940px] mx-auto px-4 flex flex-col items-center">
       {/* 1. Section 1: Module Sub-Header (Top Progress & Navigation Row) */}
-      <div className="w-full flex items-center justify-between gap-6 mb-7">
+      <div className="w-full flex items-center justify-between gap-6 mb-4">
         {/* Left: Voltar para o módulo */}
         <Link
           href={journeyHref}
@@ -226,7 +226,7 @@ export function LearnFlashcards({
       </div>
 
       {/* 2. Section 2: Centered Character Header */}
-      <div className="flex flex-col items-center justify-center text-center mb-7">
+      <div className="flex flex-col items-center justify-center text-center mb-5">
         <span className="text-[#EF4444] text-[16px] font-medium tracking-wide mb-1 select-none">
           {categoryName}
         </span>
@@ -268,15 +268,15 @@ export function LearnFlashcards({
           </div>
 
           {/* Spacer top */}
-          <div className="h-2" />
+          <div className="h-1" />
 
-          {/* Main Japanese Character (Noto Sans JP, 96px, 700, #FFFFFF) */}
-          <div className="relative z-10 text-[96px] leading-none font-bold text-white select-none font-sans-jp my-auto tracking-normal">
+          {/* Main Japanese Character (Noto Sans JP, destacado e ampliado) */}
+          <div className="relative z-10 text-[144px] leading-none font-bold text-white select-none font-sans-jp my-auto tracking-normal">
             {current.japanese_character}
           </div>
 
-          {/* Romanização Subtitle (32px, 600, #9CA3AF) */}
-          <div className="relative z-10 text-[32px] font-semibold text-[#9CA3AF] select-none mb-2">
+          {/* Romanização Subtitle */}
+          <div className="relative z-10 text-[28px] font-semibold text-[#9CA3AF] select-none mb-2">
             ({current.romaji})
           </div>
         </div>
@@ -439,7 +439,7 @@ export function LearnFlashcards({
       </div>
 
       {/* 4. Section 4: Área de escrita (Fundo #1F1F1F, Borda 1px #374151, Raio 12px, Altura 64px, Botão #374151) */}
-      <div className="w-full max-w-[940px] rounded-[16px] bg-[#151619]/85 backdrop-blur-md border border-white/[0.08] p-6 mt-6 shadow-2xl">
+      <div className="w-full max-w-[940px] rounded-[16px] bg-[#151619]/85 backdrop-blur-md border border-white/[0.08] p-6 mt-5 shadow-2xl">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

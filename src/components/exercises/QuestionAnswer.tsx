@@ -21,8 +21,26 @@ export function QuestionAnswer({ question, onAnswer, disabled, highlight }: Ques
     return <TilesAnswer question={question} onAnswer={onAnswer} disabled={disabled} />;
   }
 
+  // Detecta se as alternativas são palavras/frases (ex: significados em português ou palavras em romaji)
+  const isWordGrid = question.options.some((opt) => opt.length > 3 || opt.includes(' ') || opt.includes('/'));
+  const hasVeryLongText = question.options.some((opt) => opt.length > 12);
+
+  // Layout adaptável: se forem palavras, usa grade de 2 colunas com espaço confortável para o texto
+  const gridClass = isWordGrid
+    ? 'grid grid-cols-1 sm:grid-cols-2 gap-3'
+    : question.options.length === 4
+      ? 'grid grid-cols-2 sm:grid-cols-4 gap-2.5'
+      : 'grid grid-cols-2 sm:grid-cols-5 gap-2.5';
+
+  // Tipografia adaptável: textos longos não estouram o card
+  const textClass = isWordGrid
+    ? hasVeryLongText
+      ? 'text-sm sm:text-base px-4 py-3 min-h-[58px] leading-snug break-words'
+      : 'text-base sm:text-lg px-4 py-3.5 min-h-[60px] leading-snug break-words'
+    : 'text-xl py-4 px-3 min-h-[56px]';
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+    <div className={gridClass}>
       {question.options.map((option, idx) => {
         const isSelected = highlight?.value === option;
         let style = 'bg-[#151619] hover:bg-[#1D1F23] border-[#292B30] hover:border-[#B83C45]/50 text-[#E8E8E8]';
@@ -39,9 +57,9 @@ export function QuestionAnswer({ question, onAnswer, disabled, highlight }: Ques
             key={`${option}_${idx}`}
             onClick={() => onAnswer(option)}
             disabled={disabled}
-            className={`py-4 px-3 rounded-2xl border text-xl font-medium transition-all ${style}`}
+            className={`rounded-2xl border font-medium transition-all flex items-center justify-center text-center ${textClass} ${style} cursor-pointer`}
           >
-            {option}
+            <span className="w-full text-center select-none">{option}</span>
           </button>
         );
       })}

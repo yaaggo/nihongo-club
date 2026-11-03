@@ -56,7 +56,7 @@ export function WordsTutorial({ words, characters, items, exerciseHref, journeyH
   }
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-4">
+    <div className="w-full max-w-[560px] mx-auto px-4 py-4">
       <div className="flex items-center justify-between mb-4">
         <Link href={journeyHref} className="inline-flex items-center gap-1.5 text-xs text-[#c4bfbd] hover:text-white transition-colors">
           <ArrowLeft className="w-4 h-4" />
@@ -251,10 +251,10 @@ function PresentCard({
         />
       </div>
 
-      <div className="mt-5 text-2xl font-semibold">
-        <span className="text-[#e5484d] font-mono mr-3">{word.romaji}</span>
+      <div className="mt-5 text-xl sm:text-2xl font-semibold flex flex-wrap items-center justify-center gap-2">
+        <span className="text-[#e5484d] font-mono">{word.romaji}</span>
         <span className="text-[#d0cbc9]">=</span>
-        <span className="ml-3">{word.meaning}</span>
+        <span className="text-white break-words">{word.meaning}</span>
       </div>
       <p className="mt-2 text-xs text-[#8e898a]">Cada hiragana tem seu som próprio; juntos formam o sentido da palavra.</p>
 

@@ -7,6 +7,7 @@ import {
   getAllUserStats,
 } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
+import { getCompletedSteps } from '@/lib/journey/service';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
 import {
@@ -181,6 +182,20 @@ export default async function StagePage({
   const completedCount = Object.keys(exerciseBests).length;
   const progressPercent = Math.min(100, Math.max(8.3, Math.round((completedCount / 12) * 100)));
 
+  const isAdmin = user.username?.toLowerCase() === 'admin';
+  const vogaisDone = await getCompletedSteps(user.id, 'hiragana-vogais');
+  const isVogaisCompleted = vogaisDone.has('summit');
+
+  const modules = HIRAGANA_MODULES.map((mod) => {
+    if (mod.id === 'hiragana-vogais') {
+      return { ...mod, isUnlocked: true };
+    }
+    if (mod.id === 'hiragana-linha-k') {
+      return { ...mod, isUnlocked: isAdmin || isVogaisCompleted };
+    }
+    return { ...mod, isUnlocked: isAdmin };
+  });
+
   return (
     <div className="relative min-h-screen lg:h-screen lg:overflow-hidden text-[#f2f0ee] font-sans flex flex-col">
 <Petals />
@@ -326,7 +341,7 @@ export default async function StagePage({
 
               {/* Container de Rolagem dos Módulos (Scroll apenas neste componente) */}
               <div className="module-fade-list flex-1 min-h-0 lg:max-h-[470px] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-5">
-                {HIRAGANA_MODULES.map((mod) => {
+                {modules.map((mod) => {
                   if (mod.isUnlocked) {
                     return (
                       <div

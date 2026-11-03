@@ -22,6 +22,15 @@ export const JOURNEY_STEPS: JourneyStep[] = [
   { key: 'summit', number: 6, title: 'Desafio final', description: 'Teste final do módulo.', exerciseId: 'ex-hiragana-vowels-mixed' },
 ];
 
+export const LINHA_K_JOURNEY_STEPS: JourneyStep[] = [
+  { key: 'learn', number: 1, title: 'Aprender Linha K', description: 'Conheça か, き, く, け, こ e seus sons.' },
+  { key: 'questions', number: 2, title: 'Perguntas e respostas', description: 'Teste sua leitura e audição dos caracteres da Linha K.', exerciseId: 'ex-hiragana-k-char-romaji' },
+  { key: 'writing', number: 3, title: 'Caligrafia Linha K', description: 'Pratique a ordem e precisão dos traços de cada caractere.' },
+  { key: 'romaji', number: 4, title: 'Romaji para caractere', description: 'Exercício reverso com teclado virtual contendo Vogais e Linha K.', exerciseId: 'ex-hiragana-k-romaji-char' },
+  { key: 'words', number: 5, title: 'Palavras Linha K e Vogais', description: 'Aprenda e monte palavras com 2, 3 e 4 hiraganas acumulados.', exerciseId: 'ex-hiragana-k-words' },
+  { key: 'summit', number: 6, title: 'Desafio final ⛩️', description: 'Desafio definitivo no Portão Torii do Monte Fuji.', exerciseId: 'ex-hiragana-k-mixed' },
+];
+
 // Content Store Global para persistência de trilhas personalizadas por módulo
 interface JourneyStore {
   moduleSteps: Record<string, JourneyStep[]>;
@@ -35,21 +44,44 @@ if (!g.__nihongoJourneyStore) {
   g.__nihongoJourneyStore = {
     moduleSteps: {
       'hiragana-vogais': [...JOURNEY_STEPS],
+      'hiragana-linha-k': [...LINHA_K_JOURNEY_STEPS],
     },
     moduleBonusCoords: {
       'hiragana-vogais': [1318, 205],
+      'hiragana-linha-k': [1318, 205],
     },
   };
+}
+if (!g.__nihongoJourneyStore.moduleSteps) {
+  g.__nihongoJourneyStore.moduleSteps = {};
+}
+if (!g.__nihongoJourneyStore.moduleSteps['hiragana-vogais']) {
+  g.__nihongoJourneyStore.moduleSteps['hiragana-vogais'] = [...JOURNEY_STEPS];
+}
+if (!g.__nihongoJourneyStore.moduleSteps['hiragana-linha-k']) {
+  g.__nihongoJourneyStore.moduleSteps['hiragana-linha-k'] = [...LINHA_K_JOURNEY_STEPS];
 }
 if (!g.__nihongoJourneyStore.moduleBonusCoords) {
   g.__nihongoJourneyStore.moduleBonusCoords = {};
 }
+if (!g.__nihongoJourneyStore.moduleBonusCoords['hiragana-vogais']) {
+  g.__nihongoJourneyStore.moduleBonusCoords['hiragana-vogais'] = [1318, 205];
+}
+if (!g.__nihongoJourneyStore.moduleBonusCoords['hiragana-linha-k']) {
+  g.__nihongoJourneyStore.moduleBonusCoords['hiragana-linha-k'] = [1318, 205];
+}
 
 export function getJourneySteps(moduleId?: string): JourneyStep[] {
-  if (!moduleId || !g.__nihongoJourneyStore?.moduleSteps[moduleId]) {
+  if (!moduleId) {
     return [...JOURNEY_STEPS];
   }
-  return g.__nihongoJourneyStore.moduleSteps[moduleId];
+  if (g.__nihongoJourneyStore?.moduleSteps?.[moduleId]) {
+    return g.__nihongoJourneyStore.moduleSteps[moduleId];
+  }
+  if (moduleId === 'hiragana-linha-k') {
+    return [...LINHA_K_JOURNEY_STEPS];
+  }
+  return [...JOURNEY_STEPS];
 }
 
 export function saveJourneySteps(moduleId: string, steps: JourneyStep[]): JourneyStep[] {
@@ -111,7 +143,19 @@ export function canComplete(done: ReadonlySet<string>, step: string, isAdmin = f
   return computeStepStates(done, false, steps)[step] !== 'locked';
 }
 
-export function exerciseIdForStep(step: string, steps = JOURNEY_STEPS): string | undefined {
+export function exerciseIdForStep(
+  step: string,
+  moduleIdOrSteps?: string | JourneyStep[],
+  stepsFallback = JOURNEY_STEPS
+): string | undefined {
+  let steps: JourneyStep[];
+  if (Array.isArray(moduleIdOrSteps)) {
+    steps = moduleIdOrSteps;
+  } else if (typeof moduleIdOrSteps === 'string') {
+    steps = getJourneySteps(moduleIdOrSteps);
+  } else {
+    steps = stepsFallback;
+  }
   return steps.find((s) => s.key === step)?.exerciseId;
 }
 

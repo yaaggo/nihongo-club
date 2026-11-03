@@ -12,7 +12,7 @@ interface QuestionAnswerProps {
   highlight?: { value: string; isCorrect?: boolean } | null;
 }
 
-/** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar com peças. */
+/** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar como teclado virtual. */
 export function QuestionAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswerProps) {
   if (question.format === 'typed') {
     return <TypedAnswer question={question} onAnswer={onAnswer} disabled={disabled} />;
@@ -24,40 +24,46 @@ export function QuestionAnswer({ question, onAnswer, disabled, highlight }: Ques
   // Detecta se as alternativas são palavras/frases (ex: significados em português ou palavras em romaji)
   const isWordGrid = question.options.some((opt) => opt.length > 3 || opt.includes(' ') || opt.includes('/'));
   const hasVeryLongText = question.options.some((opt) => opt.length > 12);
+  const isKana = question.options.some((opt) => /[\u3040-\u309F\u30A0-\u30FF]/.test(opt));
 
-  // Layout adaptável: se forem palavras, usa grade de 2 colunas com espaço confortável para o texto
+  // Layout adaptável: palavras usam 2 colunas; caracteres de módulo (ex: 5 vogais) usam 5 colunas em linha
   const gridClass = isWordGrid
     ? 'grid grid-cols-1 sm:grid-cols-2 gap-3'
-    : question.options.length === 4
-      ? 'grid grid-cols-2 sm:grid-cols-4 gap-2.5'
-      : 'grid grid-cols-2 sm:grid-cols-5 gap-2.5';
+    : question.options.length === 5
+      ? 'grid grid-cols-5 gap-2 sm:gap-3'
+      : question.options.length === 4
+        ? 'grid grid-cols-4 gap-2.5 sm:gap-3'
+        : 'grid grid-cols-2 sm:grid-cols-5 gap-2.5';
 
-  // Tipografia adaptável: textos longos não estouram o card
+  // Tipografia adaptável: caracteres ficam enormes e palavras ficam proporcionais
   const textClass = isWordGrid
     ? hasVeryLongText
       ? 'text-sm sm:text-base px-4 py-3 min-h-[58px] leading-snug break-words'
       : 'text-base sm:text-lg px-4 py-3.5 min-h-[60px] leading-snug break-words'
-    : 'text-xl py-4 px-3 min-h-[56px]';
+    : isKana
+      ? 'text-3xl sm:text-4xl font-bold font-sans-jp h-[68px] sm:h-[76px]'
+      : 'text-2xl sm:text-3xl font-semibold font-mono h-[64px] sm:h-[72px]';
 
   return (
     <div className={gridClass}>
       {question.options.map((option, idx) => {
         const isSelected = highlight?.value === option;
-        let style = 'bg-[#151619] hover:bg-[#1D1F23] border-[#292B30] hover:border-[#B83C45]/50 text-[#E8E8E8]';
+        let style =
+          'bg-[rgba(18,18,24,0.32)] hover:bg-[rgba(255,255,255,0.08)] backdrop-blur-md border border-white/[0.09] hover:border-white/[0.22] text-white shadow-[0_8px_20px_rgba(0,0,0,0.35)]';
         if (isSelected) {
           style =
             highlight?.isCorrect === undefined
-              ? 'bg-[#B83C45] text-white border-[#B83C45] scale-95'
+              ? 'bg-[#EF4444] text-white border-[#EF4444] scale-95 shadow-[0_0_18px_rgba(239,68,68,0.6)]'
               : highlight.isCorrect
-                ? 'bg-[#6F9B80] border-[#6F9B80] text-[#101114]'
-                : 'bg-[#B83C45] border-[#B83C45] text-[#E8E8E8]';
+                ? 'bg-[#6F9B80] border-[#6F9B80] text-white shadow-[0_0_18px_rgba(111,155,128,0.6)] scale-95'
+                : 'bg-[#EF4444] border-[#EF4444] text-white shadow-[0_0_18px_rgba(239,68,68,0.6)] scale-95';
         }
         return (
           <button
             key={`${option}_${idx}`}
             onClick={() => onAnswer(option)}
             disabled={disabled}
-            className={`rounded-2xl border font-medium transition-all flex items-center justify-center text-center ${textClass} ${style} cursor-pointer`}
+            className={`rounded-[18px] font-medium transition-all flex items-center justify-center text-center ${textClass} ${style} cursor-pointer active:scale-90 active:border-[#EF4444]`}
           >
             <span className="w-full text-center select-none">{option}</span>
           </button>
@@ -83,7 +89,7 @@ function TypedAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
         e.preventDefault();
         submit();
       }}
-      className="flex gap-2.5"
+      className="flex gap-2.5 w-full"
     >
       <input
         key={question.id}
@@ -94,14 +100,14 @@ function TypedAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        placeholder="Digite sua resposta"
+        placeholder="Digite sua resposta..."
         aria-label="Sua resposta"
-        className="flex-1 min-w-0 h-14 px-4 rounded-2xl bg-[#101114] border border-[#292B30] focus:border-[#B83C45]/70 outline-none text-xl text-[#E8E8E8] placeholder:text-[#4f525a]"
+        className="flex-1 min-w-0 h-14 px-5 rounded-[16px] bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.12] focus:border-[#EF4444]/80 outline-none text-xl font-mono text-white placeholder:text-[#6B7280] shadow-inner transition-colors"
       />
       <button
         type="submit"
         disabled={disabled || value.trim() === ''}
-        className="h-14 px-5 rounded-2xl bg-gradient-to-b from-[#e0484d] to-[#c23439] text-white font-semibold inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="h-14 px-6 rounded-[16px] bg-gradient-to-b from-[#EF4444] to-[#C23439] hover:brightness-110 active:scale-95 text-white font-semibold inline-flex items-center gap-2 shadow-[0_0_16px_rgba(239,68,68,0.4)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shrink-0"
       >
         <CornerDownLeft className="w-4 h-4" />
         Responder
@@ -110,11 +116,29 @@ function TypedAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
   );
 }
 
+/** Teclado Virtual: as teclas não desaparecem nem ficam opacas, apenas têm animação de toque */
 function TilesAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps, 'highlight'>) {
-  const [picked, setPicked] = useState<number[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
   const sent = useRef(false);
 
-  const built = picked.map((i) => question.options[i]).join('');
+  // Teclas únicas ordenadas/disponíveis como teclado virtual
+  const uniqueKeys = Array.from(new Set(question.options));
+  const built = picked.join('');
+
+  function handleAddChar(ch: string) {
+    if (disabled || sent.current) return;
+    setPicked((prev) => [...prev, ch]);
+  }
+
+  function handleBackspace() {
+    if (disabled || sent.current || picked.length === 0) return;
+    setPicked((prev) => prev.slice(0, -1));
+  }
+
+  function handleClear() {
+    if (disabled || sent.current || picked.length === 0) return;
+    setPicked([]);
+  }
 
   function submit() {
     if (disabled || sent.current || picked.length === 0) return;
@@ -123,63 +147,75 @@ function TilesAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
   }
 
   return (
-    <div>
+    <div className="w-full flex flex-col items-center">
+      {/* Área superior: Display da palavra digitada */}
       <div
-        className="min-h-[64px] mb-3 rounded-2xl border border-dashed border-[#292B30] bg-[#101114] px-4 py-2 flex items-center justify-center gap-2 text-4xl font-serif-jp text-[#E8E8E8]"
+        className="w-full min-h-[68px] mb-4 rounded-[18px] border border-white/[0.1] bg-[rgba(18,18,24,0.3)] backdrop-blur-md px-5 py-2 flex items-center justify-center gap-2 text-4xl sm:text-5xl font-sans-jp font-bold text-white tracking-widest shadow-inner select-none"
         aria-live="polite"
         aria-label="Palavra montada"
       >
-        {picked.length === 0 ? <span className="text-sm text-[#4f525a] font-sans">Toque nas peças abaixo</span> : built}
-      </div>
-
-      <div className="flex flex-wrap justify-center gap-2.5 mb-3">
-        {question.options.map((tile, i) => {
-          const used = picked.includes(i);
-          return (
-            <button
-              key={`${tile}_${i}`}
-              type="button"
-              disabled={disabled || used}
-              onClick={() => setPicked((p) => [...p, i])}
-              className={`w-16 h-16 rounded-2xl border text-3xl font-serif-jp transition-all ${
-                used
-                  ? 'opacity-25 border-[#292B30] bg-[#151619]'
-                  : 'bg-[#151619] hover:bg-[#1D1F23] border-[#292B30] hover:border-[#B83C45]/50 text-[#E8E8E8]'
-              }`}
+        {picked.length === 0 ? (
+          <span className="text-sm sm:text-base text-[#6B7280] font-sans font-normal">
+            Toque nos caracteres do teclado abaixo
+          </span>
+        ) : (
+          picked.map((ch, idx) => (
+            <span
+              key={`${ch}_${idx}`}
+              className="inline-block px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/10 shadow-sm animate-fade"
             >
-              {tile}
-            </button>
-          );
-        })}
+              {ch}
+            </span>
+          ))
+        )}
       </div>
 
-      <div className="flex justify-center gap-2.5">
+      {/* Teclado Virtual: Teclas completas do módulo sem sumir nem dar dica visual */}
+      <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3 mb-4">
+        {uniqueKeys.map((tile, i) => (
+          <button
+            key={`${tile}_${i}`}
+            type="button"
+            disabled={disabled}
+            onClick={() => handleAddChar(tile)}
+            className="w-14 h-14 sm:w-16 sm:h-16 rounded-[16px] bg-[rgba(18,18,24,0.35)] hover:bg-[rgba(255,255,255,0.1)] active:scale-85 active:bg-[#EF4444]/25 active:border-[#EF4444] border border-white/[0.1] hover:border-white/[0.25] text-white text-3xl font-bold font-sans-jp flex items-center justify-center transition-transform duration-75 shadow-[0_6px_16px_rgba(0,0,0,0.35)] cursor-pointer select-none"
+          >
+            {tile}
+          </button>
+        ))}
+      </div>
+
+      {/* Ações: Apagar, Limpar e Confirmar */}
+      <div className="flex items-center justify-center gap-2.5">
         <button
           type="button"
-          onClick={() => setPicked((p) => p.slice(0, -1))}
+          onClick={handleBackspace}
           disabled={disabled || picked.length === 0}
           aria-label="Apagar a última peça"
-          className="h-12 px-4 rounded-xl bg-white/[0.06] border border-white/[0.1] text-[#d0cbc9] inline-flex items-center gap-2 disabled:opacity-35"
+          className="h-11 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] active:scale-95 border border-white/[0.1] text-[#D1D5DB] hover:text-white inline-flex items-center gap-1.5 text-xs font-medium disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
         >
           <Delete className="w-4 h-4" />
           Apagar
         </button>
+
         <button
           type="button"
-          onClick={() => setPicked([])}
+          onClick={handleClear}
           disabled={disabled || picked.length === 0}
           aria-label="Limpar tudo"
-          className="h-12 px-4 rounded-xl bg-white/[0.06] border border-white/[0.1] text-[#d0cbc9] inline-flex items-center gap-2 disabled:opacity-35"
+          className="h-11 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] active:scale-95 border border-white/[0.1] text-[#D1D5DB] hover:text-white inline-flex items-center gap-1.5 text-xs font-medium disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
         >
           <Eraser className="w-4 h-4" />
           Limpar
         </button>
+
         <button
           type="button"
           onClick={submit}
           disabled={disabled || picked.length === 0}
-          className="h-12 px-6 rounded-xl bg-gradient-to-b from-[#e0484d] to-[#c23439] text-white font-semibold disabled:opacity-40"
+          className="h-11 px-6 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#C23439] hover:brightness-110 active:scale-95 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-[0_0_14px_rgba(239,68,68,0.4)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-all"
         >
+          <CornerDownLeft className="w-4 h-4" />
           Confirmar
         </button>
       </div>

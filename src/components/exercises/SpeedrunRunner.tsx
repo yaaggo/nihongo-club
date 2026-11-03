@@ -59,6 +59,13 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref 
 
   // Immediate selection feedback
   const [selectedFeedback, setSelectedFeedback] = useState<string | null>(null);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+
+  function handlePlayPromptAudio(text: string) {
+    setIsPlayingAudio(true);
+    playJapaneseText(text);
+    setTimeout(() => setIsPlayingAudio(false), 900);
+  }
 
   // Start exercise session
   const startSession = useCallback(async () => {
@@ -208,103 +215,106 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref 
   // Result screen
   if (result) {
     return (
-      <div className="max-w-md mx-auto py-8 px-4 text-center">
+      <div className="w-full max-w-lg mx-auto py-8 px-4 text-center animate-fade">
         {/* Record / Accuracy Notice Banner */}
         {result.incorrect_answers === 0 ? (
           isNewPersonalBest ? (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#B83C45]/15 border border-[#B83C45]/40 text-[#D15A61] text-xs font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#ff8a8e] text-xs font-medium mb-6 shadow-[0_0_16px_rgba(239,68,68,0.3)]">
               <Zap className="w-3.5 h-3.5" />
               Novo Recorde Pessoal! (100% de Precisão)
             </div>
           ) : (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#6F9B80]/15 border border-[#6F9B80]/30 text-[#6F9B80] text-xs font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#6F9B80]/15 border border-[#6F9B80]/30 text-[#6F9B80] text-xs font-medium mb-6 shadow-[0_0_16px_rgba(111,155,128,0.25)]">
               <Check className="w-3.5 h-3.5" />
               100% de Precisão — Tempo Válido para a Leaderboard
             </div>
           )
         ) : (
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#B83C45]/15 border border-[#B83C45]/30 text-[#D15A61] text-xs font-medium mb-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#ff8a8e] text-xs font-medium mb-6">
             <X className="w-3.5 h-3.5" />
             Tentativa com {result.incorrect_answers} {result.incorrect_answers === 1 ? 'erro' : 'erros'} (apenas tentativas sem erros entram na tabela)
           </div>
         )}
 
-        <div className="font-serif text-xs text-[#B83C45] uppercase tracking-widest mb-1">
-          演習終了 • RESULTADO
-        </div>
-        <h2 className="text-xl font-bold text-[#E8E8E8] mb-1">
-          Exercício Finalizado
-        </h2>
-        <p className="text-xs text-[#777980] mb-8">{exerciseTitle}</p>
+        {/* Card Principal em Vidro Translúcido */}
+        <div className="w-full rounded-[24px] bg-[rgba(18,18,24,0.25)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.14)] p-8 relative overflow-hidden">
+          <div className="font-serif text-xs text-[#EF4444] uppercase tracking-widest mb-1 font-semibold">
+            演習終了 • RESULTADO
+          </div>
+          <h2 className="text-2xl font-bold text-white mb-1">
+            Exercício Finalizado
+          </h2>
+          <p className="text-xs text-[#9CA3AF] mb-8">{exerciseTitle}</p>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 gap-3 mb-8">
-          <div className="bg-[#151619] border border-[#292B30] rounded-2xl p-4 shadow-sm">
-            <span className="text-[11px] font-medium text-[#777980] block mb-1">
-              Tempo Oficial
-            </span>
-            <span className="text-2xl font-bold text-[#B83C45] font-mono tracking-tight">
-              {formatDuration(result.duration_ms)}
-            </span>
+          {/* Stats Grid */}
+          <div className="grid grid-cols-2 gap-3 mb-6">
+            <div className="bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 shadow-sm">
+              <span className="text-[11px] font-medium text-[#9CA3AF] block mb-1">
+                Tempo Oficial
+              </span>
+              <span className="text-2xl font-bold text-[#EF4444] font-mono tracking-tight">
+                {formatDuration(result.duration_ms)}
+              </span>
+            </div>
+
+            <div className="bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 shadow-sm">
+              <span className="text-[11px] font-medium text-[#9CA3AF] block mb-1">
+                Acertos / Erros
+              </span>
+              <div className="text-lg font-bold text-white flex items-center justify-center gap-3">
+                <span className="text-[#6F9B80] flex items-center gap-1">
+                  <Check className="w-4 h-4" /> {result.correct_answers}
+                </span>
+                <span className="text-[#EF4444] flex items-center gap-1">
+                  <X className="w-4 h-4" /> {result.incorrect_answers}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="bg-[#151619] border border-[#292B30] rounded-2xl p-4 shadow-sm">
-            <span className="text-[11px] font-medium text-[#777980] block mb-1">
-              Acertos / Erros
-            </span>
-            <div className="text-lg font-bold text-[#E8E8E8] flex items-center justify-center gap-3">
-              <span className="text-[#6F9B80] flex items-center gap-1">
-                <Check className="w-4 h-4" /> {result.correct_answers}
-              </span>
-              <span className="text-[#B83C45] flex items-center gap-1">
-                <X className="w-4 h-4" /> {result.incorrect_answers}
-              </span>
-            </div>
+          {/* Rank & Personal Best Info */}
+          <div className="bg-[rgba(10,10,14,0.4)] backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 mb-8 text-left space-y-2">
+            {result.incorrect_answers === 0 && rankPosition ? (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[#9CA3AF] flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5 text-[#EF4444]" /> Posição na Leaderboard:
+                </span>
+                <span className="font-semibold text-white">#{rankPosition}</span>
+              </div>
+            ) : result.incorrect_answers > 0 ? (
+              <div className="text-xs text-[#ff8a8e] flex items-center justify-between">
+                <span>Status na Leaderboard:</span>
+                <span className="font-medium">Não qualificado (houve erro)</span>
+              </div>
+            ) : null}
+
+            {personalBest && (
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-white/[0.06]">
+                <span className="text-[#9CA3AF]">Seu melhor tempo oficial:</span>
+                <span className="font-mono font-medium text-[#EF4444]">
+                  {formatDuration(personalBest.duration_ms)}
+                </span>
+              </div>
+            )}
           </div>
-        </div>
 
-        {/* Rank & Personal Best Info */}
-        <div className="bg-[#101114] border border-[#292B30] rounded-2xl p-4 mb-8 text-left space-y-2">
-          {result.incorrect_answers === 0 && rankPosition ? (
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-[#777980] flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5 text-[#B83C45]" /> Posição na Leaderboard:
-              </span>
-              <span className="font-semibold text-[#E8E8E8]">#{rankPosition}</span>
-            </div>
-          ) : result.incorrect_answers > 0 ? (
-            <div className="text-xs text-[#D15A61] flex items-center justify-between">
-              <span>Status na Leaderboard:</span>
-              <span className="font-medium">Não qualificado (houve erro)</span>
-            </div>
-          ) : null}
+          {/* Actions */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              onClick={startSession}
+              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#C23439] hover:brightness-110 active:scale-95 text-white text-xs font-semibold transition-all shadow-[0_0_16px_rgba(239,68,68,0.4)] cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Jogar Novamente
+            </button>
 
-          {personalBest && (
-            <div className="flex items-center justify-between text-xs pt-2 border-t border-[#151619]">
-              <span className="text-[#777980]">Seu melhor tempo oficial:</span>
-              <span className="font-mono font-medium text-[#B83C45]">
-                {formatDuration(personalBest.duration_ms)}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button
-            onClick={startSession}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#B83C45] hover:bg-[#C94A52] active:bg-[#9E323A] text-white text-xs font-semibold transition-all shadow-md"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Jogar Novamente
-          </button>
-
-          <Link
-            href={exitHref}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#151619] hover:bg-[#1D1F23] border border-[#292B30] text-xs text-[#E8E8E8] transition-colors"
-          >
-            Voltar à Etapa
-          </Link>
+            <Link
+              href={exitHref}
+              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs text-white transition-colors cursor-pointer"
+            >
+              Voltar à Etapa
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -312,70 +322,149 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref 
 
   const currentQ = questions[currentIndex];
   const progressPercent = Math.round(((currentIndex + 1) / questions.length) * 100);
+  const isAudioOnly = currentQ && (currentQ.kind === 'audio-choice-char' || currentQ.kind === 'audio-choice-romaji');
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-6">
-      {/* Top Header: Navigation & Realtime Stopwatch */}
-      <div className="flex items-center justify-between mb-4">
+    <div className="w-full max-w-[660px] mx-auto px-4 py-3 sm:py-5 flex flex-col items-center">
+      {/* 1. Sub-Header de Navegação & Cronômetro */}
+      <div className="w-full flex items-center justify-between gap-4 mb-3 sm:mb-4">
+        {/* Left: Voltar / Desistir */}
         <Link
           href={exitHref}
-          className="inline-flex items-center gap-1.5 text-xs text-[#777980] hover:text-[#E8E8E8] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#9CA3AF] hover:text-white transition-colors shrink-0 group select-none"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Desistir
+          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+          <span>Voltar à etapa</span>
         </Link>
 
-        {/* Realtime Live Timer */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#151619] border border-[#292B30]">
-          <Clock className="w-3.5 h-3.5 text-[#B83C45] animate-pulse" />
-          <span className="font-mono text-sm font-semibold text-[#E8E8E8] tracking-wider">
-            {formatDuration(elapsedMs)}
+        {/* Center: Barra de progresso fina em carmesim com brilho */}
+        <div className="flex-1 max-w-[280px] sm:max-w-[340px] h-[6px] rounded-full bg-white/10 overflow-hidden">
+          <div
+            className="h-full bg-[#EF4444] rounded-full transition-all duration-300 ease-out shadow-[0_0_8px_rgba(239,68,68,0.5)]"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
+
+        {/* Right: Cronômetro em pílula + Contador de questões */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] shadow-sm select-none">
+            <Clock className="w-3.5 h-3.5 text-[#EF4444] animate-pulse" />
+            <span className="font-mono text-xs sm:text-sm font-semibold text-white tracking-wider">
+              {formatDuration(elapsedMs)}
+            </span>
+          </div>
+
+          <span className="font-mono text-xs sm:text-sm text-[#9CA3AF] select-none font-medium min-w-[36px] text-right">
+            {currentIndex + 1} / {questions.length}
           </span>
         </div>
+      </div>
 
-        {/* Question Counter */}
-        <span className="text-xs font-mono text-[#777980]">
-          {currentIndex + 1}/{questions.length}
+      {/* 2. Cabeçalho da Questão */}
+      <div className="flex flex-col items-center justify-center text-center mb-3">
+        <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">
+          {exerciseTitle}
         </span>
+        <h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">
+          {currentQ?.promptSubtext}
+        </h2>
       </div>
 
-      {/* Progress Bar in Crimson */}
-      <div className="w-full bg-[#151619] h-1 rounded-full overflow-hidden mb-6 border border-[#292B30]/50">
-        <div
-          className="bg-[#B83C45] h-full transition-all duration-200 ease-out"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
-
-      {/* Question Card */}
-      <div className="bg-[#151619] border border-[#292B30] rounded-3xl p-8 text-center shadow-lg mb-6">
-        <p className="text-xs text-[#777980] mb-2">{currentQ?.promptSubtext}</p>
-        <div className="text-7xl sm:text-8xl font-serif font-bold text-[#E8E8E8] my-4 select-none tracking-normal">
-          {currentQ?.prompt}
-        </div>
-        {currentQ && /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(currentQ.prompt) && (
-          <button
-            type="button"
-            onClick={() => playJapaneseText(currentQ.prompt)}
-            className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] hover:border-[#e5484d]/50 text-xs text-[#b5b0ae] hover:text-white transition-colors focus:outline-none"
-            title="Ouvir pronúncia"
+      {/* 3. Card Central em Vidro Fosco Translúcido */}
+      <div className="w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5">
+        {/* Pétalas decorativas de cerejeira sutis no fundo do card */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
+          <svg
+            className="absolute top-4 right-5 w-7 h-7 text-[#EF4444] opacity-20 rotate-45 transform"
+            viewBox="0 0 24 24"
+            fill="currentColor"
           >
-            <Volume2 className="w-3.5 h-3.5 text-[#e5484d]" />
-            Ouvir som
-          </button>
+            <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
+          </svg>
+          <svg
+            className="absolute bottom-4 left-5 w-6 h-6 text-[#EF4444] opacity-20 rotate-135 transform"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
+          </svg>
+        </div>
+
+        {/* Exercício Puramente Sonoro vs Exibição Visual */}
+        {isAudioOnly ? (
+          <div className="relative z-10 flex flex-col items-center justify-center my-3 py-2">
+            <button
+              type="button"
+              onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}
+              title="Ouvir pronúncia"
+              className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#EF4444] hover:bg-[#DC2626] active:scale-95 flex items-center justify-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)] transition-all cursor-pointer group ${
+                isPlayingAudio ? 'scale-105 shadow-[0_0_40px_rgba(239,68,68,0.8)]' : ''
+              }`}
+            >
+              <Volume2 className={`w-9 h-9 sm:w-10 sm:h-10 text-white ${isPlayingAudio ? 'animate-pulse' : ''}`} />
+            </button>
+            <span className="mt-3.5 text-white text-[16px] font-semibold tracking-wide font-sans">
+              {isPlayingAudio ? 'Reproduzindo som...' : 'Ouvir pronúncia'}
+            </span>
+            <span className="text-[#9CA3AF] text-xs mt-1 font-sans">
+              Toque no botão para escutar quantas vezes precisar
+            </span>
+
+            {/* Ondas sonoras animadas */}
+            <div className="mt-3.5 flex items-center gap-[4px] h-6" aria-hidden>
+              {[
+                { hActive: 'h-5', hIdle: 'h-2', delay: '0s' },
+                { hActive: 'h-6', hIdle: 'h-3', delay: '0.1s' },
+                { hActive: 'h-4', hIdle: 'h-2', delay: '0.2s' },
+                { hActive: 'h-6', hIdle: 'h-3', delay: '0.15s' },
+                { hActive: 'h-4', hIdle: 'h-2', delay: '0.25s' },
+                { hActive: 'h-5', hIdle: 'h-3', delay: '0.05s' },
+                { hActive: 'h-3', hIdle: 'h-2', delay: '0.3s' },
+              ].map((bar, i) => (
+                <span
+                  key={i}
+                  className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
+                    isPlayingAudio ? `${bar.hActive} animate-pulse` : `${bar.hIdle} opacity-35`
+                  }`}
+                  style={{ animationDelay: bar.delay }}
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="relative z-10 flex flex-col items-center justify-center">
+            <div className="text-[92px] sm:text-[116px] leading-none font-bold font-sans-jp text-white my-3 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)]">
+              {currentQ?.prompt}
+            </div>
+            {currentQ?.audioPrompt && (
+              <button
+                type="button"
+                onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}
+                className="mt-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs text-[#D1D5DB] hover:text-white transition-colors cursor-pointer select-none"
+                title="Ouvir pronúncia deste som"
+              >
+                <Volume2
+                  className={`w-3.5 h-3.5 ${isPlayingAudio ? 'text-[#ff8a8e] animate-pulse' : 'text-[#EF4444]'}`}
+                />
+                <span>Ouvir som</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
-      {/* Resposta: clicar, escrever ou montar */}
-      {currentQ && (
-        <QuestionAnswer
-          key={currentQ.id}
-          question={currentQ}
-          onAnswer={handleSelectOption}
-          disabled={!!selectedFeedback || submitting}
-          highlight={selectedFeedback ? { value: selectedFeedback } : null}
-        />
-      )}
+      {/* 4. Área de Resposta: Escolha (com todas as opções do módulo em teclado), digitação ou montagem */}
+      <div className="w-full">
+        {currentQ && (
+          <QuestionAnswer
+            key={currentQ.id}
+            question={currentQ}
+            onAnswer={handleSelectOption}
+            disabled={!!selectedFeedback || submitting}
+            highlight={selectedFeedback ? { value: selectedFeedback } : null}
+          />
+        )}
+      </div>
     </div>
   );
 }

@@ -4,7 +4,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, Flame, Heart, RotateCcw, Trophy, XCircle, Check, X, Clock } from 'lucide-react';
+import { ArrowLeft, Flame, Heart, RotateCcw, Trophy, XCircle, Check, X, Clock, Volume2 } from 'lucide-react';
+import { playJapaneseText } from '@/lib/audio/speech';
 
 interface ChallengeRunnerProps {
   challengeId: string;
@@ -256,39 +257,44 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
 
   // 3 Strikes representation
   const strikesLeft = Math.max(0, maxErrors - incorrectCount);
+  const isAudioOnly =
+    currentQuestion &&
+    (currentQuestion.kind === 'audio-choice-char' || currentQuestion.kind === 'audio-choice-romaji');
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-6">
-      {/* Top Bar: Back & Strikes Display */}
-      <div className="flex items-center justify-between mb-6">
+    <div className="w-full max-w-[660px] mx-auto px-4 py-4 sm:py-6 flex flex-col items-center">
+      {/* Top Bar: Back, Score & Strikes Display */}
+      <div className="w-full flex items-center justify-between gap-3 mb-5">
         <Link
           href={exitHref}
-          className="inline-flex items-center gap-1.5 text-xs text-[#777980] hover:text-[#E8E8E8] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#9CA3AF] hover:text-white transition-colors group select-none shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Desistir
+          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+          <span>Desistir</span>
         </Link>
 
         {/* Score Counter */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#151619] border border-[#292B30] text-xs font-semibold text-[#E8E8E8]">
-          <Flame className="w-3.5 h-3.5 text-[#B83C45]" />
+        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] text-xs font-semibold text-white shadow-sm select-none">
+          <Flame className="w-3.5 h-3.5 text-[#EF4444]" />
           <span>{correctCount} acertos</span>
         </div>
 
         {remainingMs !== null && (
           <div
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-mono font-semibold ${
-              remainingMs < 10000 ? 'bg-[#B83C45]/20 border-[#B83C45]/50 text-[#ff8a8e]' : 'bg-[#151619] border-[#292B30] text-[#E8E8E8]'
+              remainingMs < 10000
+                ? 'bg-[#EF4444]/20 border-[#EF4444]/50 text-[#ff8a8e]'
+                : 'bg-[rgba(18,18,24,0.35)] border-white/[0.08] text-white'
             }`}
             aria-label="Tempo restante"
           >
-            <Clock className="w-3.5 h-3.5" />
+            <Clock className="w-3.5 h-3.5 text-[#EF4444]" />
             {Math.ceil(remainingMs / 1000)}s
           </div>
         )}
 
         {/* 3 Lives / Strikes */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {Array.from({ length: maxErrors }, (_, i) => i + 1).map((strikeIndex) => {
             const isLost = strikeIndex > strikesLeft;
             return (
@@ -296,8 +302,8 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
                 key={strikeIndex}
                 className={`w-7 h-7 rounded-lg flex items-center justify-center border transition-all ${
                   isLost
-                    ? 'bg-[#151619] border-[#292B30] text-[#666A73]/30'
-                    : 'bg-[#B83C45]/15 border-[#B83C45]/40 text-[#D15A61]'
+                    ? 'bg-white/[0.04] border-white/[0.06] text-white/20'
+                    : 'bg-[#EF4444]/15 border-[#EF4444]/40 text-[#EF4444]'
                 }`}
               >
                 <Heart className={`w-3.5 h-3.5 ${isLost ? 'opacity-20' : 'fill-current'}`} />
@@ -307,24 +313,78 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
         </div>
       </div>
 
-      {/* Question Card */}
-      <div className="bg-[#151619] border border-[#292B30] rounded-2xl p-8 text-center shadow-md mb-6">
-        <p className="text-xs text-[#777980] mb-2">{currentQuestion?.promptSubtext}</p>
-        <div className="text-7xl sm:text-8xl font-serif font-bold text-[#E8E8E8] my-4 select-none tracking-normal">
-          {currentQuestion?.prompt}
+      {/* Question Header */}
+      <div className="flex flex-col items-center justify-center text-center mb-3">
+        <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">
+          {challengeTitle}
+        </span>
+        <h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">
+          {currentQuestion?.promptSubtext}
+        </h2>
+      </div>
+
+      {/* Question Card em Vidro Fosco Translúcido */}
+      <div className="w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5">
+        {/* Pétalas de fundo */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
+          <svg
+            className="absolute top-4 right-5 w-7 h-7 text-[#EF4444] opacity-20 rotate-45 transform"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
+          </svg>
         </div>
+
+        {isAudioOnly ? (
+          <div className="relative z-10 flex flex-col items-center justify-center my-3 py-2">
+            <button
+              type="button"
+              onClick={() => currentQuestion?.audioPrompt && playJapaneseText(currentQuestion.audioPrompt)}
+              title="Ouvir som"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#EF4444] hover:bg-[#DC2626] active:scale-95 flex items-center justify-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)] transition-all cursor-pointer"
+            >
+              <Volume2 className="w-9 h-9 sm:w-10 sm:h-10 text-white" />
+            </button>
+            <span className="mt-3 text-white text-[16px] font-semibold tracking-wide font-sans">
+              Ouvir pronúncia
+            </span>
+            <span className="text-[#9CA3AF] text-xs mt-1 font-sans">
+              Toque no botão para escutar o som
+            </span>
+          </div>
+        ) : (
+          <div className="relative z-10 flex flex-col items-center justify-center">
+            <div className="text-[92px] sm:text-[116px] leading-none font-bold font-sans-jp text-white my-3 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)]">
+              {currentQuestion?.prompt}
+            </div>
+            {currentQuestion && /[぀-ゟ゠-ヿ]/.test(currentQuestion.prompt) && (
+              <button
+                type="button"
+                onClick={() => playJapaneseText(currentQuestion.prompt)}
+                className="mt-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs text-[#D1D5DB] hover:text-white transition-colors cursor-pointer select-none"
+                title="Ouvir pronúncia"
+              >
+                <Volume2 className="w-3.5 h-3.5 text-[#EF4444]" />
+                <span>Ouvir som</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Resposta: clicar, escrever ou montar */}
-      {currentQuestion && (
-        <QuestionAnswer
-          key={currentQuestion.id}
-          question={currentQuestion}
-          onAnswer={handleAnswer}
-          disabled={!!feedback}
-          highlight={feedback ? { value: feedback.selected, isCorrect: feedback.isCorrect } : null}
-        />
-      )}
+      <div className="w-full">
+        {currentQuestion && (
+          <QuestionAnswer
+            key={currentQuestion.id}
+            question={currentQuestion}
+            onAnswer={handleAnswer}
+            disabled={!!feedback}
+            highlight={feedback ? { value: feedback.selected, isCorrect: feedback.isCorrect } : null}
+          />
+        )}
+      </div>
     </div>
   );
 }

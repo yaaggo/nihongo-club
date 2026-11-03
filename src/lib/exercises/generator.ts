@@ -5,8 +5,10 @@ import { QuestionFormat } from './answers';
 export type QuestionKind =
   | 'char-choice-romaji'
   | 'char-type-romaji'
+  | 'audio-choice-romaji'
   | 'romaji-choice-char'
   | 'romaji-tiles-chars'
+  | 'audio-choice-char'
   | 'word-choice-romaji'
   | 'word-type-romaji'
   | 'word-type-meaning'
@@ -20,7 +22,9 @@ export interface GeneratedQuestion {
   prompt: string;
   promptSubtext?: string;
   type: 'char_to_romaji' | 'romaji_to_char';
-  /** Alternativas (choice) ou peças embaralhadas (tiles); vazio quando se digita. */
+  /** Áudio para pronúncia sob demanda ou exercício sonoro puro */
+  audioPrompt?: string;
+  /** Alternativas (choice) ou peças do teclado virtual (tiles); vazio quando se digita. */
   options: string[];
   /** Respostas aceitas. O servidor é o único que as conhece. */
   accepted: string[];
@@ -30,15 +34,26 @@ export interface GeneratedQuestion {
 
 export interface ClientQuestion {
   id: string;
+  kind?: QuestionKind;
   format: QuestionFormat;
   prompt: string;
   promptSubtext?: string;
   type: 'char_to_romaji' | 'romaji_to_char';
+  audioPrompt?: string;
   options: string[];
 }
 
 export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
-  return { id: q.id, format: q.format, prompt: q.prompt, promptSubtext: q.promptSubtext, type: q.type, options: q.options };
+  return {
+    id: q.id,
+    kind: q.kind,
+    format: q.format,
+    prompt: q.prompt,
+    promptSubtext: q.promptSubtext,
+    type: q.type,
+    audioPrompt: q.audioPrompt,
+    options: q.options,
+  };
 }
 
 function shuffleArray<T>(array: T[]): T[] {
@@ -52,9 +67,26 @@ function shuffleArray<T>(array: T[]): T[] {
 
 const pickOne = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
 
-const CHAR_KINDS: QuestionKind[] = ['char-choice-romaji', 'char-type-romaji'];
-const REVERSE_KINDS: QuestionKind[] = ['romaji-choice-char', 'romaji-tiles-chars'];
-const WORD_KINDS: QuestionKind[] = ['word-choice-romaji', 'word-type-romaji', 'word-type-meaning', 'meaning-tiles-word', 'romaji-tiles-word'];
+const CHAR_KINDS: QuestionKind[] = [
+  'char-choice-romaji',
+  'char-type-romaji',
+  'audio-choice-romaji',
+];
+
+const REVERSE_KINDS: QuestionKind[] = [
+  'romaji-choice-char',
+  'romaji-tiles-chars',
+  'audio-choice-char',
+];
+
+const WORD_KINDS: QuestionKind[] = [
+  'word-choice-romaji',
+  'word-type-romaji',
+  'word-type-meaning',
+  'meaning-tiles-word',
+  'romaji-tiles-word',
+];
+
 const ALL_KINDS: QuestionKind[] = [...CHAR_KINDS, ...REVERSE_KINDS, ...WORD_KINDS];
 
 const KINDS_BY_EXERCISE: Record<ExerciseType, QuestionKind[]> = {
@@ -66,11 +98,23 @@ const KINDS_BY_EXERCISE: Record<ExerciseType, QuestionKind[]> = {
 
 const isWordKind = (kind: QuestionKind) => WORD_KINDS.includes(kind);
 
-/** Peças para montar `answer`: as letras da resposta mais algumas que não servem, embaralhadas. */
-function tilesFor(answer: string, allKana: string[], extras = 2): string[] {
-  const used = new Set([...answer]);
-  const distractors = shuffleArray(allKana.filter((k) => !used.has(k))).slice(0, extras);
-  return shuffleArray([...answer, ...distractors]);
+/**
+ * Peças para teclado virtual de montagem: contém TODOS os caracteres do módulo
+ * (sem dar dicas visuais do que sobra) e garante que repetições da resposta sejam formáveis.
+ */
+function tilesFor(answer: string, allKana: string[]): string[] {
+  const answerChars = [...answer];
+  const keys = [...allKana];
+  for (const ch of answerChars) {
+    const needed = answerChars.filter((c) => c === ch).length;
+    const have = keys.filter((c) => c === ch).length;
+    if (needed > have) {
+      for (let k = 0; k < needed - have; k++) {
+        keys.push(ch);
+      }
+    }
+  }
+  return shuffleArray(keys);
 }
 
 interface Source {
@@ -80,33 +124,82 @@ interface Source {
 
 function build(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character): GeneratedQuestion {
   const allKana = source.characters.map((c) => c.japanese_character);
+  const allRomaji = source.characters.map((c) => c.romaji);
 
   switch (kind) {
     case 'char-choice-romaji': {
       const char = item as Character;
-      const distractors = shuffleArray(source.characters.filter((c) => c.id !== char.id).map((c) => c.romaji)).slice(0, 4);
       return {
-        id, kind, format: 'choice', type: 'char_to_romaji', prompt: char.japanese_character,
+        id,
+        kind,
+        format: 'choice',
+        type: 'char_to_romaji',
+        prompt: char.japanese_character,
         promptSubtext: 'Qual é o romaji correspondente?',
-        options: shuffleArray([char.romaji, ...distractors]), accepted: [char.romaji], correctAnswer: char.romaji,
+        audioPrompt: char.japanese_character,
+        options: shuffleArray(allRomaji),
+        accepted: [char.romaji],
+        correctAnswer: char.romaji,
       };
     }
     case 'char-type-romaji': {
       const char = item as Character;
       return {
-        id, kind, format: 'typed', type: 'char_to_romaji', prompt: char.japanese_character,
+        id,
+        kind,
+        format: 'typed',
+        type: 'char_to_romaji',
+        prompt: char.japanese_character,
         promptSubtext: 'Digite o romaji deste caractere',
-        options: [], accepted: [char.romaji], correctAnswer: char.romaji,
+        audioPrompt: char.japanese_character,
+        options: [],
+        accepted: [char.romaji],
+        correctAnswer: char.romaji,
+      };
+    }
+    case 'audio-choice-romaji': {
+      const char = item as Character;
+      return {
+        id,
+        kind,
+        format: 'choice',
+        type: 'char_to_romaji',
+        prompt: char.japanese_character,
+        promptSubtext: 'Ouça o áudio e selecione a leitura correspondente:',
+        audioPrompt: char.japanese_character,
+        options: shuffleArray(allRomaji),
+        accepted: [char.romaji],
+        correctAnswer: char.romaji,
       };
     }
     case 'romaji-choice-char': {
       const char = item as Character;
-      const distractors = shuffleArray(source.characters.filter((c) => c.id !== char.id).map((c) => c.japanese_character)).slice(0, 4);
       return {
-        id, kind, format: 'choice', type: 'romaji_to_char', prompt: char.romaji,
+        id,
+        kind,
+        format: 'choice',
+        type: 'romaji_to_char',
+        prompt: char.romaji,
         promptSubtext: 'Qual é o caractere Hiragana correspondente?',
-        options: shuffleArray([char.japanese_character, ...distractors]),
-        accepted: [char.japanese_character], correctAnswer: char.japanese_character,
+        audioPrompt: char.japanese_character,
+        options: shuffleArray(allKana),
+        accepted: [char.japanese_character],
+        correctAnswer: char.japanese_character,
+      };
+    }
+    case 'audio-choice-char': {
+      const char = item as Character;
+      return {
+        id,
+        kind,
+        format: 'choice',
+        type: 'romaji_to_char',
+        prompt: char.japanese_character,
+        promptSubtext: 'Ouça o som e selecione o caractere correto:',
+        audioPrompt: char.japanese_character,
+        options: shuffleArray(allKana),
+        accepted: [char.japanese_character],
+        correctAnswer: char.japanese_character,
       };
     }
     case 'romaji-tiles-chars': {
@@ -114,9 +207,15 @@ function build(kind: QuestionKind, id: string, source: Source, item: Character |
       const second = secondChar ?? first;
       const answer = first.japanese_character + second.japanese_character;
       return {
-        id, kind, format: 'tiles', type: 'romaji_to_char', prompt: first.romaji + second.romaji,
+        id,
+        kind,
+        format: 'tiles',
+        type: 'romaji_to_char',
+        prompt: first.romaji + second.romaji,
         promptSubtext: 'Toque nos hiraganas na ordem certa',
-        options: tilesFor(answer, allKana), accepted: [answer], correctAnswer: answer,
+        options: tilesFor(answer, allKana),
+        accepted: [answer],
+        correctAnswer: answer,
       };
     }
     case 'word-choice-romaji': {

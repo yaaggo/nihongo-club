@@ -120,6 +120,7 @@ export function JourneyMap({
 
   // Popover Contextual Minimalista no clique do mouse
   const [summitMenu, setSummitMenu] = useState<{ x: number; y: number } | null>(null);
+  const [isToriiHovered, setIsToriiHovered] = useState(false);
 
   // Calcula os pontos base ou usa as coordenadas personalizadas arrastadas pelo admin
   const defaultAnchors = computePoints(nodes.length);
@@ -325,36 +326,54 @@ export function JourneyMap({
               const toriiX = cx - TORII_W / 2;
               const toriiY = cy - TORII_H + 20;
 
-              // Filtros e iluminação de acordo com o estado do Desafio
+              // Filtros e iluminação de acordo com o estado do Desafio (com reação leve no hover)
               let toriiFilter = 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))';
               if (node.state === 'locked') {
-                toriiFilter = 'brightness(0.42) contrast(0.88) saturate(0.35) drop-shadow(0 4px 10px rgba(0,0,0,0.85))';
+                toriiFilter = isToriiHovered && !isEditMode
+                  ? 'brightness(0.55) contrast(0.92) saturate(0.5) drop-shadow(0 0 16px rgba(239,68,68,0.35)) drop-shadow(0 6px 14px rgba(0,0,0,0.9))'
+                  : 'brightness(0.42) contrast(0.88) saturate(0.35) drop-shadow(0 4px 10px rgba(0,0,0,0.85))';
               } else if (node.state === 'current') {
-                toriiFilter = isDraggingThis
-                  ? 'drop-shadow(0 0 25px #EF4444) brightness(1.1)'
-                  : 'drop-shadow(0 0 22px rgba(239,68,68,0.75)) drop-shadow(0 4px 14px rgba(0,0,0,0.8)) brightness(1.05)';
+                if (isDraggingThis) {
+                  toriiFilter = 'drop-shadow(0 0 25px #EF4444) brightness(1.1)';
+                } else if (isToriiHovered && !isEditMode) {
+                  toriiFilter = 'drop-shadow(0 0 32px rgba(239,68,68,0.95)) drop-shadow(0 0 14px rgba(255,100,100,0.8)) drop-shadow(0 6px 18px rgba(0,0,0,0.9)) brightness(1.1)';
+                } else {
+                  toriiFilter = 'drop-shadow(0 0 22px rgba(239,68,68,0.75)) drop-shadow(0 4px 14px rgba(0,0,0,0.8)) brightness(1.05)';
+                }
               } else if (node.state === 'completed') {
-                toriiFilter = 'drop-shadow(0 0 20px rgba(239,68,68,0.6)) drop-shadow(0 0 35px rgba(234,179,8,0.35)) brightness(1.05)';
+                if (isToriiHovered && !isEditMode) {
+                  toriiFilter = 'drop-shadow(0 0 28px rgba(239,68,68,0.85)) drop-shadow(0 0 45px rgba(234,179,8,0.55)) drop-shadow(0 6px 20px rgba(0,0,0,0.9)) brightness(1.12)';
+                } else {
+                  toriiFilter = 'drop-shadow(0 0 20px rgba(239,68,68,0.6)) drop-shadow(0 0 35px rgba(234,179,8,0.35)) brightness(1.05)';
+                }
               }
 
               const toriiBody = (
                 <g
                   onPointerDown={isEditMode ? (e) => handlePointerDown(i, e) : undefined}
                   onPointerUp={isEditMode ? (e) => handlePointerUp(i, e) : undefined}
-                  className="transition-transform duration-100 select-none group"
+                  onMouseEnter={() => !isEditMode && setIsToriiHovered(true)}
+                  onMouseLeave={() => !isEditMode && setIsToriiHovered(false)}
+                  className="select-none group"
                   style={{
                     cursor: isEditMode ? (isDraggingThis ? 'grabbing' : 'grab') : 'pointer',
                     transformOrigin: `${cx}px ${cy}px`,
-                    transform: isDraggingThis ? 'scale(1.12)' : 'scale(1)',
+                    transform: isDraggingThis
+                      ? 'scale(1.12)'
+                      : isToriiHovered && !isEditMode
+                        ? 'scale(1.04) translateY(-3px)'
+                        : 'scale(1)',
+                    transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease',
                   }}
                 >
-                  {/* Sombra de Contato Suave na Base de Pedras */}
+                  {/* Sombra de Contato Suave na Base de Pedras com Reação ao Hover */}
                   <ellipse
                     cx={cx}
                     cy={cy + 16}
-                    rx={TORII_W * 0.44}
-                    ry="15"
+                    rx={TORII_W * (isToriiHovered && !isEditMode ? 0.46 : 0.44)}
+                    ry={isToriiHovered && !isEditMode ? '16' : '15'}
                     fill="url(#toriiBaseShadow)"
+                    style={{ transition: 'all 0.25s ease' }}
                   />
 
                   {/* Lanternas de Pedra Iluminadas com Efeito Pulsante (Quando Ativo/Concluído) */}
@@ -364,28 +383,28 @@ export function JourneyMap({
                       <circle
                         cx={cx - TORII_W * 0.35}
                         cy={cy - TORII_H * 0.33}
-                        r="30"
+                        r={isToriiHovered && !isEditMode ? '34' : '30'}
                         fill="url(#toriiLanternGlow)"
                         className="animate-pulse"
-                        style={{ animationDuration: '2.5s' }}
+                        style={{ animationDuration: '2.5s', transition: 'r 0.25s ease' }}
                       />
                       {/* Lanterna Direita */}
                       <circle
                         cx={cx + TORII_W * 0.35}
                         cy={cy - TORII_H * 0.33}
-                        r="30"
+                        r={isToriiHovered && !isEditMode ? '34' : '30'}
                         fill="url(#toriiLanternGlow)"
                         className="animate-pulse"
-                        style={{ animationDuration: '2.5s', animationDelay: '0.4s' }}
+                        style={{ animationDuration: '2.5s', animationDelay: '0.4s', transition: 'r 0.25s ease' }}
                       />
                       {/* Placa Central com Kanji 頂 Iluminada */}
                       <circle
                         cx={cx}
                         cy={cy - TORII_H * 0.72}
-                        r="34"
+                        r={isToriiHovered && !isEditMode ? '38' : '34'}
                         fill="url(#toriiPlaqueGlow)"
                         className="animate-pulse"
-                        style={{ animationDuration: '3s' }}
+                        style={{ animationDuration: '3s', transition: 'r 0.25s ease' }}
                       />
                     </>
                   )}
@@ -436,7 +455,7 @@ export function JourneyMap({
                       filter: toriiFilter,
                       transition: 'filter 0.3s ease, transform 0.25s ease',
                     }}
-                    className={!isEditMode ? 'group-hover:brightness-110' : ''}
+                    className={!isEditMode ? 'hover:brightness-110' : ''}
                   />
 
                   {/* Coordenadas e Dica no Modo Edição */}
@@ -732,10 +751,10 @@ export function JourneyMap({
 
           const row = (
             <div
-              className={`flex items-center justify-between rounded-[16px] px-4 py-3.5 border backdrop-blur-[12px] ${
+              className={`flex items-center justify-between rounded-[16px] px-4 py-3.5 border backdrop-blur-[12px] transition-all duration-200 group ${
                 isSummit
-                  ? 'border-[#EF4444]/40 bg-gradient-to-r from-[rgba(40,16,20,0.85)] via-[rgba(22,20,24,0.9)] to-[rgba(40,16,20,0.85)] shadow-[0_4px_20px_rgba(239,68,68,0.25)] hover:border-[#EF4444]/70'
-                  : ''
+                  ? 'border-[#EF4444]/40 bg-gradient-to-r from-[rgba(40,16,20,0.85)] via-[rgba(22,20,24,0.9)] to-[rgba(40,16,20,0.85)] shadow-[0_4px_20px_rgba(239,68,68,0.25)] hover:border-[#EF4444]/80 hover:shadow-[0_6px_25px_rgba(239,68,68,0.4)] hover:scale-[1.015] hover:-translate-y-0.5'
+                  : 'hover:border-white/20 hover:bg-white/[0.04]'
               }`}
               style={
                 !isSummit
@@ -748,12 +767,12 @@ export function JourneyMap({
             >
               <div className="flex items-center gap-4">
                 {isSummit ? (
-                  <div className="relative w-11 h-11 shrink-0 flex items-center justify-center">
+                  <div className="relative w-11 h-11 shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-110">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/images/torii-summit.png"
                       alt="Portão Torii"
-                      className="w-full h-full object-contain filter drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]"
+                      className="w-full h-full object-contain filter drop-shadow-[0_0_8px_rgba(239,68,68,0.6)] group-hover:drop-shadow-[0_0_14px_rgba(239,68,68,0.95)] transition-all duration-200"
                     />
                   </div>
                 ) : (

@@ -3,7 +3,7 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 
 import { STAGES, EXERCISES } from '@/lib/content/data';
 import { getCompletedSteps } from '@/lib/journey/service';
-import { JOURNEY_STEPS, computeStepStates } from '@/lib/journey/steps';
+import { getJourneySteps, computeStepStates } from '@/lib/journey/steps';
 import { Navbar } from '@/components/ui/Navbar';
 import { SpeedrunRunner } from '@/components/exercises/SpeedrunRunner';
 
@@ -28,11 +28,12 @@ export default async function ExercisePage({
   const isAdmin = user.username.toLowerCase() === 'admin';
 
   // Exercícios da jornada só abrem quando o nível correspondente está liberado.
-  const journeyStep = JOURNEY_STEPS.find((s) => s.exerciseId === exercise.id);
+  const moduleSteps = getJourneySteps(exercise.module_id);
+  const journeyStep = moduleSteps.find((s) => s.exerciseId === exercise.id);
   const journeyHref = `/stage/${stage.slug}/module/${exercise.module_id}`;
   if (journeyStep) {
     const done = await getCompletedSteps(user.id, exercise.module_id);
-    if (computeStepStates(done, isAdmin)[journeyStep.key] === 'locked') {
+    if (computeStepStates(done, isAdmin, moduleSteps)[journeyStep.key] === 'locked') {
       redirect(journeyHref);
     }
   }

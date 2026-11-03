@@ -65,10 +65,14 @@ export async function isExerciseUnlocked(userId: string, exerciseId: string): Pr
 }
 
 /** Desafios que só abrem depois de concluir um nível da jornada. */
-const CHALLENGE_UNLOCKS: Record<string, { moduleId: string; step: StepKey }> = {
+export const CHALLENGE_UNLOCKS: Record<string, { moduleId: string; step: StepKey }> = {
   'challenge-vogais-tempo': { moduleId: 'hiragana-vogais', step: 'summit' },
   'challenge-linha-k-tempo': { moduleId: 'hiragana-linha-k', step: 'summit' },
 };
+
+export function getChallengeModule(challengeId: string): string | undefined {
+  return CHALLENGE_UNLOCKS[challengeId]?.moduleId;
+}
 
 export async function isChallengeUnlocked(userId: string, challengeId: string): Promise<boolean> {
   if (await checkIsAdmin(userId)) return true;

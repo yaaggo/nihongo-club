@@ -13,6 +13,8 @@ import {
   completeStep,
   isExerciseUnlocked,
   isChallengeUnlocked,
+  CHALLENGE_UNLOCKS,
+  getChallengeModule,
 } from '../service';
 import {
   createUser,
@@ -78,6 +80,33 @@ describe('Jornada Módulo 2 - Linha K', () => {
 
     it('configura as coordenadas de bônus no Portão Torii do Monte Fuji [1318, 205]', () => {
       expect(getBonusCoords(MODULE_K)).toEqual([1318, 205]);
+    });
+  });
+
+  describe('CHALLENGE_UNLOCKS e getChallengeModule', () => {
+    it('mapeia corretamente os módulos dos desafios de tempo', () => {
+      expect(CHALLENGE_UNLOCKS['challenge-vogais-tempo']).toEqual({
+        moduleId: 'hiragana-vogais',
+        step: 'summit',
+      });
+      expect(CHALLENGE_UNLOCKS['challenge-linha-k-tempo']).toEqual({
+        moduleId: 'hiragana-linha-k',
+        step: 'summit',
+      });
+      expect(getChallengeModule('challenge-vogais-tempo')).toBe('hiragana-vogais');
+      expect(getChallengeModule('challenge-linha-k-tempo')).toBe('hiragana-linha-k');
+      expect(getChallengeModule('unknown-challenge')).toBeUndefined();
+    });
+
+    it('permite que getJourneySteps encontre os steps para associar o exercício', () => {
+      const stepsK = getJourneySteps('hiragana-linha-k');
+      const step1 = stepsK.find((s) => s.exerciseId === 'ex-hiragana-k-char-romaji');
+      expect(step1).toBeDefined();
+      expect(step1?.key).toBe('questions');
+
+      const stepSummit = stepsK.find((s) => s.exerciseId === 'ex-hiragana-k-mixed');
+      expect(stepSummit).toBeDefined();
+      expect(stepSummit?.key).toBe('summit');
     });
   });
 

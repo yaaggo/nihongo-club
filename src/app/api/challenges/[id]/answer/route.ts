@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { updateChallengeAttempt, getStageChallengeLeaderboard, getUserChallengeBest } from '@/lib/db';
-import { generateSingleChallengeQuestion, generateTimeModeQuestion, toClientQuestion } from '@/lib/exercises/generator';
+import {
+  generateSingleChallengeQuestion,
+  generateTimeModeQuestion,
+  toClientQuestion,
+  getCumulativeCharacters,
+  getCumulativeWords,
+} from '@/lib/exercises/generator';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { STAGE_CHALLENGES } from '@/lib/content/data';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
+import { CHALLENGE_UNLOCKS } from '@/lib/journey/service';
 
 export async function POST(
   request: Request,
@@ -97,9 +104,13 @@ export async function POST(
       false
     );
 
+    const targetModuleId = session.moduleId ?? CHALLENGE_UNLOCKS[challengeId]?.moduleId;
+    const chars = targetModuleId ? getCumulativeCharacters(targetModuleId) : undefined;
+    const words = targetModuleId ? getCumulativeWords(targetModuleId) : undefined;
+
     const nextQuestion = timeLimit
-      ? generateTimeModeQuestion(session.currentQuestion.id)
-      : generateSingleChallengeQuestion(session.currentQuestion.id);
+      ? generateTimeModeQuestion(session.currentQuestion.id, chars, words)
+      : generateSingleChallengeQuestion(session.currentQuestion.id, chars);
     session.currentQuestion = nextQuestion;
 
     const clientNext = toClientQuestion(nextQuestion);

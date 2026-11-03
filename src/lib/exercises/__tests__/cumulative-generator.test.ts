@@ -3,6 +3,7 @@ import {
   getCumulativeCharacters,
   getCumulativeWords,
   generateExerciseQuestions,
+  generateTimeModeQuestion,
   tilesFor,
 } from '../generator';
 import { CHARACTERS, WORDS } from '@/lib/content/data';
@@ -130,6 +131,50 @@ describe('Cumulative Learning Rule in Exercise Generator', () => {
           expect(allowedWordKanas.has(q.prompt)).toBe(true);
         }
       }
+    });
+  });
+
+  describe('generateTimeModeQuestion with scoped characters and words', () => {
+    it('restricts questions to vogais only when passed vogais cumulative pool', () => {
+      const chars = getCumulativeCharacters('hiragana-vogais');
+      const words = getCumulativeWords('hiragana-vogais');
+      const allowedKana = new Set(chars.map((c) => c.japanese_character));
+      const allowedRomaji = new Set(chars.map((c) => c.romaji));
+      const allowedWordRomaji = new Set(words.map((w) => w.romaji));
+
+      for (let i = 0; i < 25; i++) {
+        const q = generateTimeModeQuestion(`q_v_${i}`, chars, words);
+        if (q.format === 'tiles') {
+          q.options.forEach((opt) => expect(allowedKana.has(opt)).toBe(true));
+        } else if (q.kind === 'char-choice-romaji') {
+          q.options.forEach((opt) => expect(allowedRomaji.has(opt)).toBe(true));
+          expect(allowedKana.has(q.prompt)).toBe(true);
+        } else if (q.kind === 'romaji-choice-char') {
+          q.options.forEach((opt) => expect(allowedKana.has(opt)).toBe(true));
+          expect(allowedRomaji.has(q.prompt)).toBe(true);
+        } else if (q.kind === 'word-choice-romaji') {
+          q.options.forEach((opt) => expect(allowedWordRomaji.has(opt)).toBe(true));
+        }
+      }
+    });
+
+    it('generates questions including Linha K when passed Linha K cumulative pool', () => {
+      const chars = getCumulativeCharacters('hiragana-linha-k');
+      const words = getCumulativeWords('hiragana-linha-k');
+      const allowedKana = new Set(chars.map((c) => c.japanese_character));
+      const kKana = new Set(['か', 'き', 'く', 'け', 'こ']);
+
+      let sawLinhaK = false;
+      for (let i = 0; i < 50; i++) {
+        const q = generateTimeModeQuestion(`q_k_${i}`, chars, words);
+        if (q.format === 'tiles') {
+          q.options.forEach((opt) => expect(allowedKana.has(opt)).toBe(true));
+          if (q.options.some((opt) => kKana.has(opt))) sawLinhaK = true;
+        } else if (q.kind === 'char-choice-romaji' || q.kind === 'romaji-choice-char') {
+          if (kKana.has(q.correctAnswer) || kKana.has(q.prompt)) sawLinhaK = true;
+        }
+      }
+      expect(sawLinhaK).toBe(true);
     });
   });
 });

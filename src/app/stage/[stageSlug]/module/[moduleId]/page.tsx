@@ -27,12 +27,20 @@ export default async function ModuleJourneyPage({
   const moduleItem = MODULES.find((m) => m.id === moduleId && m.is_available);
   if (!stage || !moduleItem || moduleItem.stage_id !== stage.id) notFound();
 
+  const isAdmin = user.username.toLowerCase() === 'admin';
+
+  if (!isAdmin && moduleId === 'hiragana-linha-k') {
+    const vogaisDone = await getCompletedSteps(user.id, 'hiragana-vogais');
+    if (!vogaisDone.has('summit')) {
+      redirect(`/stage/${stageSlug}`);
+    }
+  }
+
   const [done, { exerciseBests }] = await Promise.all([
     getCompletedSteps(user.id, moduleItem.id),
     getAllUserStats(user.id),
   ]);
 
-  const isAdmin = user.username.toLowerCase() === 'admin';
   const {
     steps: initialSteps,
     bonusCoords: initialBonusCoords,

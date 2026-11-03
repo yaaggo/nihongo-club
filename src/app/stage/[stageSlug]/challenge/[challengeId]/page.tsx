@@ -3,7 +3,7 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 
 import { STAGES, STAGE_CHALLENGES } from '@/lib/content/data';
 import { Navbar } from '@/components/ui/Navbar';
-import { isChallengeUnlocked } from '@/lib/journey/service';
+import { isChallengeUnlocked, CHALLENGE_UNLOCKS } from '@/lib/journey/service';
 import { ChallengeRunner } from '@/components/challenge/ChallengeRunner';
 
 export default async function ChallengePage({
@@ -26,7 +26,8 @@ export default async function ChallengePage({
 
   const isAdmin = user.username.toLowerCase() === 'admin';
 
-  const journeyHref = `/stage/${stage.slug}/module/hiragana-vogais`;
+  const targetModuleId = CHALLENGE_UNLOCKS[challenge.id]?.moduleId ?? 'hiragana-vogais';
+  const journeyHref = `/stage/${stage.slug}/module/${targetModuleId}`;
   if (!isAdmin && !(await isChallengeUnlocked(user.id, challenge.id))) {
     redirect(journeyHref);
   }

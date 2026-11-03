@@ -2,8 +2,14 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { STAGE_CHALLENGES } from '@/lib/content/data';
 import { startChallengeAttempt } from '@/lib/db';
-import { generateSingleChallengeQuestion, generateTimeModeQuestion, toClientQuestion } from '@/lib/exercises/generator';
-import { isChallengeUnlocked } from '@/lib/journey/service';
+import {
+  generateSingleChallengeQuestion,
+  generateTimeModeQuestion,
+  toClientQuestion,
+  getCumulativeCharacters,
+  getCumulativeWords,
+} from '@/lib/exercises/generator';
+import { isChallengeUnlocked, CHALLENGE_UNLOCKS } from '@/lib/journey/service';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
 
 export async function POST(
@@ -29,13 +35,20 @@ export async function POST(
     // Start DB attempt
     const attempt = await startChallengeAttempt(user.id, challenge.id);
 
+    const targetModuleId = CHALLENGE_UNLOCKS[challenge.id]?.moduleId;
+    const chars = targetModuleId ? getCumulativeCharacters(targetModuleId) : undefined;
+    const words = targetModuleId ? getCumulativeWords(targetModuleId) : undefined;
+
     // Generate first question
-    const firstQuestion = challenge.time_limit_ms ? generateTimeModeQuestion() : generateSingleChallengeQuestion();
+    const firstQuestion = challenge.time_limit_ms
+      ? generateTimeModeQuestion(undefined, chars, words)
+      : generateSingleChallengeQuestion(undefined, chars);
 
     activeChallenges.set(attempt.id, {
       attemptId: attempt.id,
       userId: user.id,
       challengeId: challenge.id,
+      moduleId: targetModuleId,
       startedAt: Date.now(),
       currentQuestion: firstQuestion,
       correctAnswers: 0,

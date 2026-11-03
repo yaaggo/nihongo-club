@@ -12,6 +12,7 @@ interface ActiveChallengeSession {
   attemptId: string;
   userId: string;
   challengeId: string;
+  moduleId?: string;
   startedAt: number;
   currentQuestion: GeneratedQuestion;
   correctAnswers: number;

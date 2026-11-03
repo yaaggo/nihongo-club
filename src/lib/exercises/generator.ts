@@ -1,6 +1,34 @@
-import { CHARACTERS, WORDS } from '@/lib/content/data';
+import { CHARACTERS, WORDS, MODULES } from '@/lib/content/data';
 import { ExerciseType, Character, Word } from '@/types';
 import { QuestionFormat } from './answers';
+
+export function getCumulativeCharacters(moduleId: string): Character[] {
+  const currentModule = MODULES.find((m) => m.id === moduleId);
+  if (!currentModule) {
+    const direct = CHARACTERS.filter((c) => c.module_id === moduleId);
+    return direct.length > 0 ? direct : CHARACTERS;
+  }
+  const allowedModuleIds = new Set(
+    MODULES.filter(
+      (m) => m.stage_id === currentModule.stage_id && m.order_index <= currentModule.order_index
+    ).map((m) => m.id)
+  );
+  return CHARACTERS.filter((c) => allowedModuleIds.has(c.module_id));
+}
+
+export function getCumulativeWords(moduleId: string): Word[] {
+  const currentModule = MODULES.find((m) => m.id === moduleId);
+  if (!currentModule) {
+    const direct = WORDS.filter((w) => w.module_id === moduleId);
+    return direct.length > 0 ? direct : WORDS;
+  }
+  const allowedModuleIds = new Set(
+    MODULES.filter(
+      (m) => m.stage_id === currentModule.stage_id && m.order_index <= currentModule.order_index
+    ).map((m) => m.id)
+  );
+  return WORDS.filter((w) => allowedModuleIds.has(w.module_id));
+}
 
 export type QuestionKind =
   | 'char-choice-romaji'
@@ -102,7 +130,7 @@ const isWordKind = (kind: QuestionKind) => WORD_KINDS.includes(kind);
  * Peças para teclado virtual de montagem: contém TODOS os caracteres do módulo
  * (sem dar dicas visuais do que sobra) e garante que repetições da resposta sejam formáveis.
  */
-function tilesFor(answer: string, allKana: string[]): string[] {
+export function tilesFor(answer: string, allKana: string[]): string[] {
   const answerChars = [...answer];
   const keys = [...allKana];
   for (const ch of answerChars) {
@@ -274,9 +302,10 @@ function makeDrawer<T>(items: T[]) {
 export function generateExerciseQuestions(
   exerciseType: ExerciseType,
   count = 5,
-  availableCharacters: Character[] = CHARACTERS
+  availableCharacters: Character[] = CHARACTERS,
+  availableWords: Word[] = WORDS
 ): GeneratedQuestion[] {
-  const source: Source = { characters: availableCharacters, words: WORDS };
+  const source: Source = { characters: availableCharacters, words: availableWords };
   const kinds = KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS;
 
   // Cada rodada usa todos os formatos uma vez, em ordem aleatória, para cobrir a variedade.
@@ -285,7 +314,7 @@ export function generateExerciseQuestions(
   sequence.length = count;
 
   const nextChar = makeDrawer(availableCharacters);
-  const nextWord = makeDrawer(WORDS);
+  const nextWord = makeDrawer(availableWords);
 
   return sequence.map((kind, index) => {
     const item = isWordKind(kind) ? nextWord() : nextChar();
@@ -312,12 +341,13 @@ export function generateSingleChallengeQuestion(
 /** Modo Tempo: perguntas ilimitadas, sorteando entre todos os formatos. */
 export function generateTimeModeQuestion(
   lastId?: string,
-  availableCharacters: Character[] = CHARACTERS
+  availableCharacters: Character[] = CHARACTERS,
+  availableWords: Word[] = WORDS
 ): GeneratedQuestion {
-  const source: Source = { characters: availableCharacters, words: WORDS };
+  const source: Source = { characters: availableCharacters, words: availableWords };
   for (let attempt = 0; attempt < 5; attempt++) {
     const kind = pickOne(ALL_KINDS);
-    const item = isWordKind(kind) ? pickOne(WORDS) : pickOne(availableCharacters);
+    const item = isWordKind(kind) ? pickOne(availableWords) : pickOne(availableCharacters);
     const second = kind === 'romaji-tiles-chars' ? pickOne(availableCharacters) : undefined;
     const id = `t_${Date.now()}_${Math.floor(Math.random() * 1e6)}_${kind}_${item.id}`;
     if (id !== lastId) return build(kind, id, source, item, second);

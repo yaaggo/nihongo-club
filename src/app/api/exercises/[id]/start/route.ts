@@ -3,7 +3,12 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 import { EXERCISES } from '@/lib/content/data';
 import { startExerciseAttempt } from '@/lib/db';
 import { isExerciseUnlocked } from '@/lib/journey/service';
-import { generateExerciseQuestions, toClientQuestion } from '@/lib/exercises/generator';
+import {
+  generateExerciseQuestions,
+  toClientQuestion,
+  getCumulativeCharacters,
+  getCumulativeWords,
+} from '@/lib/exercises/generator';
 import { activeExercises } from '@/lib/exercises/active-sessions';
 
 export async function POST(
@@ -30,7 +35,14 @@ export async function POST(
     const attempt = await startExerciseAttempt(user.id, exercise.id);
 
     // Generate questions with server-side secrets
-    const questions = generateExerciseQuestions(exercise.exercise_type, exercise.question_count);
+    const availableCharacters = getCumulativeCharacters(exercise.module_id);
+    const availableWords = getCumulativeWords(exercise.module_id);
+    const questions = generateExerciseQuestions(
+      exercise.exercise_type,
+      exercise.question_count,
+      availableCharacters,
+      availableWords
+    );
 
     // Save in active server session store
     activeExercises.set(attempt.id, {

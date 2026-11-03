@@ -235,15 +235,15 @@ export function LearnFlashcards({
         </h1>
       </div>
 
-      {/* 3. Section 3: Main Content Area (2-Column Asymmetric Grid, squarer left showcase card) */}
-      <div className="w-full grid grid-cols-1 md:grid-cols-[340px_1fr] gap-6 items-stretch">
-        {/* Left Column: Large Character Showcase Card (Squarer & Left Red Accent) */}
-        <div className="w-full md:w-[340px] aspect-square rounded-[16px] bg-[#151619]/85 backdrop-blur-md border border-white/[0.08] border-l-[3px] border-l-[#EF4444] p-6 flex flex-col items-center justify-between relative shadow-2xl overflow-hidden">
+      {/* 3. Section 3: Main Content Area (2-Column Asymmetric Grid, squarer left showcase card with smoked glass) */}
+      <div className="w-full grid grid-cols-1 md:grid-cols-[360px_1fr] gap-6 items-stretch">
+        {/* Left Column: Large Character Showcase Card (Smoked Frosted Glass & Massive Character) */}
+        <div className="w-full md:w-[360px] h-[360px] rounded-[20px] bg-[rgba(18,18,22,0.48)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] p-6 flex flex-col items-center justify-between relative shadow-[0_24px_60px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.14)] overflow-hidden">
           {/* Subtle realistic falling sakura petals inside card */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
             {/* Petal 1 - Top right */}
             <svg
-              className="absolute top-4 right-5 w-8 h-8 text-[#EF4444] opacity-25 rotate-45 transform"
+              className="absolute top-4 right-5 w-8 h-8 text-[#EF4444] opacity-30 rotate-45 transform"
               viewBox="0 0 24 24"
               fill="currentColor"
             >
@@ -251,7 +251,7 @@ export function LearnFlashcards({
             </svg>
             {/* Petal 2 - Top right smaller */}
             <svg
-              className="absolute top-11 right-14 w-5 h-5 text-[#EF4444] opacity-20 -rotate-12 transform"
+              className="absolute top-11 right-14 w-5 h-5 text-[#EF4444] opacity-25 -rotate-12 transform"
               viewBox="0 0 24 24"
               fill="currentColor"
             >
@@ -259,7 +259,7 @@ export function LearnFlashcards({
             </svg>
             {/* Petal 3 - Bottom left */}
             <svg
-              className="absolute bottom-5 left-5 w-7 h-7 text-[#EF4444] opacity-20 rotate-135 transform"
+              className="absolute bottom-5 left-5 w-7 h-7 text-[#EF4444] opacity-25 rotate-135 transform"
               viewBox="0 0 24 24"
               fill="currentColor"
             >
@@ -270,23 +270,23 @@ export function LearnFlashcards({
           {/* Spacer top */}
           <div className="h-1" />
 
-          {/* Main Japanese Character (Noto Sans JP, destacado e ampliado) */}
-          <div className="relative z-10 text-[144px] leading-none font-bold text-white select-none font-sans-jp my-auto tracking-normal">
+          {/* Main Japanese Character (Proporcional ao mockup: 192px monumental, centralizado) */}
+          <div className="relative z-10 text-[192px] leading-none font-bold text-white select-none font-sans-jp my-auto tracking-normal drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
             {current.japanese_character}
           </div>
 
           {/* Romanização Subtitle */}
-          <div className="relative z-10 text-[28px] font-semibold text-[#9CA3AF] select-none mb-2">
+          <div className="relative z-10 text-[28px] font-semibold text-[#9CA3AF] select-none mb-2 tracking-wide">
             ({current.romaji})
           </div>
         </div>
 
-        {/* Right Column: Vertical Stack of 3 Info Cards */}
+        {/* Right Column: Vertical Stack of 3 Info Cards (Smoked Glassmorphism) */}
         <div className="flex flex-col gap-3.5 flex-1 justify-between">
           {/* Card 1 — Botão de áudio com animação de ondas sonoras */}
           <div
             onClick={handlePlayAudio}
-            className="h-[74px] rounded-[12px] bg-[#151619]/85 backdrop-blur-md border border-white/[0.08] px-6 flex items-center gap-4 transition-all hover:border-white/[0.14] cursor-pointer select-none group"
+            className="h-[76px] rounded-[16px] bg-[rgba(18,18,22,0.48)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.08] px-6 flex items-center gap-4 transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer select-none group"
           >
             <button
               type="button"
@@ -361,7 +361,7 @@ export function LearnFlashcards({
           </div>
 
           {/* Card 2 — Seção de significado (com folhinha de cerejeira em queda) */}
-          <div className="h-[90px] rounded-[12px] bg-[#151619]/85 backdrop-blur-md border border-white/[0.08] px-6 py-3.5 flex flex-col justify-center gap-2">
+          <div className="h-[96px] rounded-[16px] bg-[rgba(18,18,22,0.48)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.08] px-6 py-4 flex flex-col justify-center gap-2.5 transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center gap-2 text-[#EF4444]">
               <BookOpen className="w-5 h-5" />
               <span className="text-white text-[16px] font-semibold font-sans">Significado</span>
@@ -384,7 +384,7 @@ export function LearnFlashcards({
           </div>
 
           {/* Card 3 — Exemplos (Kanji 18px 600 Noto Sans JP, Romaji 14px 400, Tradução 14px 400 Inter) */}
-          <div className="h-[148px] rounded-[12px] bg-[#151619]/85 backdrop-blur-md border border-white/[0.08] px-6 py-3.5 flex flex-col justify-between">
+          <div className="h-[154px] rounded-[16px] bg-[rgba(18,18,22,0.48)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.08] px-6 py-4 flex flex-col justify-between transition-all hover:border-white/[0.14] shadow-[0_12px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center gap-2 text-[#EF4444] mb-1">
               <Lightbulb className="w-5 h-5" />
               <span className="text-white text-[16px] font-semibold font-sans">Exemplos</span>
@@ -438,8 +438,8 @@ export function LearnFlashcards({
         </div>
       </div>
 
-      {/* 4. Section 4: Área de escrita (Fundo #1F1F1F, Borda 1px #374151, Raio 12px, Altura 64px, Botão #374151) */}
-      <div className="w-full max-w-[940px] rounded-[16px] bg-[#151619]/85 backdrop-blur-md border border-white/[0.08] p-6 mt-5 shadow-2xl">
+      {/* 4. Section 4: Área de escrita (Smoked Glassmorphism) */}
+      <div className="w-full max-w-[940px] rounded-[16px] bg-[rgba(18,18,22,0.48)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.08] p-6 mt-5 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)]">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -294,7 +294,7 @@ export function InteractiveModuleJourney({
     }
   }
 
-  // Salvar todas as alterações da tela (Trilha + Modo Tempo + Card Lateral)
+  // Salvar todas as alterações da tela (Trilha + Configurações do Módulo + Card Lateral)
   async function handleSaveAllChanges() {
     setSaving(true);
     try {
@@ -316,7 +316,7 @@ export function InteractiveModuleJourney({
       if (!res.ok) throw new Error('Falha ao salvar alterações');
 
       setHasUnsavedChanges(false);
-      setSaveToast('Trilha, Modo Tempo e Card salvos com sucesso!');
+      setSaveToast('Trilha e configurações do módulo salvas com sucesso!');
       setTimeout(() => setSaveToast(null), 3000);
       router.refresh();
     } catch {

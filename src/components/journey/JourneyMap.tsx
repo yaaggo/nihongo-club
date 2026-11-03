@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, Lock, Trash2, Edit2, Plus, Move } from 'lucide-react';
+import { Check, Lock, Trash2, Edit2, Plus, Timer, Sparkles, X, ArrowRight } from 'lucide-react';
 import { JourneyStep, StepKey, StepState } from '@/lib/journey/steps';
 
 export interface JourneyNode extends JourneyStep {
@@ -93,118 +93,6 @@ export interface BonusNode {
   coords?: [number, number];
 }
 
-const DEFAULT_BONUS_POINT: [number, number] = [1318, 205];
-
-function BonusMapNode({
-  bonus,
-  isEditMode,
-  isDragging,
-  onPointerDown,
-  onPointerUp,
-}: {
-  bonus: BonusNode;
-  isEditMode: boolean;
-  isDragging: boolean;
-  onPointerDown?: (e: React.PointerEvent) => void;
-  onPointerUp?: (e: React.PointerEvent) => void;
-}) {
-  const [cx, cy] = bonus.coords || DEFAULT_BONUS_POINT;
-  const r = 30;
-  const stroke = bonus.unlocked ? '#ff8a8e' : '#4a4447';
-
-  const body = (
-    <g
-      className="animate-up select-none"
-      style={{
-        animationDelay: '1.2s',
-        cursor: isEditMode ? (isDragging ? 'grabbing' : 'grab') : bonus.unlocked ? 'pointer' : 'not-allowed',
-        transformOrigin: `${cx}px ${cy}px`,
-        transform: isDragging ? 'scale(1.15)' : 'scale(1)',
-      }}
-      onPointerDown={isEditMode ? onPointerDown : undefined}
-      onPointerUp={isEditMode ? onPointerUp : undefined}
-    >
-      {bonus.unlocked && !isEditMode && (
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#e5484d" strokeWidth="2" className="node-halo" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
-      )}
-
-      {/* Halo de edição do botão Modo Tempo */}
-      {isEditMode && (
-        <circle
-          cx={cx}
-          cy={cy}
-          r={r + 8}
-          fill={isDragging ? 'rgba(239,68,68,0.25)' : 'none'}
-          stroke="#EF4444"
-          strokeWidth={isDragging ? '3' : '2'}
-          strokeDasharray={isDragging ? 'none' : '4 4'}
-          className={isDragging ? '' : 'animate-spin-slow'}
-          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-        />
-      )}
-
-      <g className="journey-node" style={{ transformBox: 'fill-box', transformOrigin: 'center', filter: isDragging ? 'drop-shadow(0 0 20px #EF4444)' : bonus.unlocked ? 'drop-shadow(0 0 14px rgba(229,72,77,.65))' : 'none' }}>
-        <circle cx={cx} cy={cy} r={r} fill={bonus.unlocked || isEditMode ? 'url(#nodeCurrent)' : 'url(#nodeLocked)'} stroke={isEditMode ? '#EF4444' : stroke} strokeWidth="2" />
-        <path
-          d="M12 7v5l3 2M9 2h6M12 2v3M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"
-          transform={`translate(${cx - 14} ${cy - 14}) scale(1.1667)`}
-          fill="none"
-          stroke={bonus.unlocked || isEditMode ? '#fff' : '#8e898a'}
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
-
-      {/* Ícone indicativo de mover se estiver no modo de edição */}
-      {isEditMode && (
-        <g transform={`translate(${cx - 8} ${cy - r - 22})`}>
-          <rect x="0" y="0" width="16" height="16" rx="4" fill="#15161A" stroke="#EF4444" strokeWidth="1" />
-          <path d="M8 2v12M2 8h12" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round" />
-        </g>
-      )}
-
-      <text
-        x={cx}
-        y={cy + r + 24}
-        textAnchor="middle"
-        fontSize="16"
-        fontWeight="600"
-        fill={bonus.unlocked || isEditMode ? '#fff' : '#b9b3b3'}
-        style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.75)', strokeWidth: 4, strokeLinejoin: 'round' }}
-      >
-        Modo Tempo
-      </text>
-
-      {isEditMode && (
-        <text
-          x={cx}
-          y={cy + r + 40}
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          fill="#EF4444"
-          style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.85)', strokeWidth: 3 }}
-        >
-          ({cx}, {cy})
-        </text>
-      )}
-    </g>
-  );
-
-  if (isEditMode) {
-    return <g className="pointer-events-auto">{body}</g>;
-  }
-
-  return bonus.unlocked ? (
-    <Link href={bonus.href} aria-label="Modo Tempo" className="pointer-events-auto">
-      {body}
-    </Link>
-  ) : (
-    <g role="img" aria-label="Modo Tempo (bloqueado)" className="pointer-events-auto">{body}</g>
-  );
-}
-
 export interface JourneyMapProps {
   nodes: JourneyNode[];
   bonus?: BonusNode;
@@ -227,14 +115,20 @@ export function JourneyMap({
   onBonusMove,
 }: JourneyMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [draggingTarget, setDraggingTarget] = useState<number | 'bonus' | null>(null);
+  const [draggingTarget, setDraggingTarget] = useState<number | null>(null);
   const dragStartPos = useRef<{ x: number; y: number } | null>(null);
   const hasMovedRef = useRef<boolean>(false);
+
+  // Modal Seletor de Desafios do Cume (Portão Torii vs Modo Tempo)
+  const [showSummitModal, setShowSummitModal] = useState(false);
 
   // Calcula os pontos base ou usa as coordenadas personalizadas arrastadas pelo admin
   const defaultAnchors = computePoints(nodes.length);
   const points = nodes.map((n, i) => n.coords || defaultAnchors[i] || [470, 770]);
   const segments = computeSegments(points);
+
+  const summitNode = nodes[nodes.length - 1];
+  const isTimeModeUnlocked = summitNode?.state === 'completed';
 
   // Início do arrasto de um nó da trilha
   function handlePointerDown(index: number, e: React.PointerEvent) {
@@ -248,19 +142,7 @@ export function JourneyMap({
     } catch {}
   }
 
-  // Início do arrasto do botão Modo Tempo
-  function handleBonusPointerDown(e: React.PointerEvent) {
-    if (!isEditMode) return;
-    e.stopPropagation();
-    setDraggingTarget('bonus');
-    hasMovedRef.current = false;
-    dragStartPos.current = { x: e.clientX, y: e.clientY };
-    try {
-      (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    } catch {}
-  }
-
-  // Movimento livre de nó ou botão Modo Tempo com atualização em tempo real
+  // Movimento livre de nó com atualização em tempo real
   function handlePointerMove(e: React.PointerEvent) {
     if (draggingTarget === null || !svgRef.current) return;
     const dxTotal = Math.abs(e.clientX - (dragStartPos.current?.x ?? e.clientX));
@@ -275,11 +157,7 @@ export function JourneyMap({
     const x = Math.max(80, Math.min(CANVAS_W - 80, Math.round((e.clientX - rect.left) * scaleX)));
     const y = Math.max(80, Math.min(CANVAS_H - 80, Math.round((e.clientY - rect.top) * scaleY)));
 
-    if (draggingTarget === 'bonus') {
-      onBonusMove?.([x, y]);
-    } else {
-      onNodeMove?.(draggingTarget, [x, y]);
-    }
+    onNodeMove?.(draggingTarget, [x, y]);
   }
 
   // Finalização do arrasto de nó
@@ -290,19 +168,9 @@ export function JourneyMap({
       } catch {}
       setDraggingTarget(null);
       // Se não moveu significativamente, tratamos como clique para edição
-      if (!hasMovedRef.current && typeof draggingTarget === 'number') {
+      if (!hasMovedRef.current) {
         onEditNode?.(index);
       }
-    }
-  }
-
-  // Finalização do arrasto do bônus
-  function handleBonusPointerUp(e: React.PointerEvent) {
-    if (draggingTarget === 'bonus') {
-      try {
-        (e.currentTarget as Element).releasePointerCapture(e.pointerId);
-      } catch {}
-      setDraggingTarget(null);
     }
   }
 
@@ -328,7 +196,7 @@ export function JourneyMap({
           </linearGradient>
           <linearGradient id="nodeDone" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#5a2024" />
-            <stop offset="1" stopColor="#1e1214" />
+            <stop offset="1" stopColor="#301417" />
           </linearGradient>
           <linearGradient id="nodeLocked" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#1e1c1f" />
@@ -354,58 +222,59 @@ export function JourneyMap({
         </defs>
 
         {/* Linhas / Segmentos da trilha conectando todos os nós na precedência dos números */}
-        <g className="animate-fade">
-          {segments.map((d, i) => (
-            <g key={`segment-${i}-${d}`}>
-              <path d={d} stroke="rgba(0,0,0,.6)" strokeWidth="14" />
-              <path d={d} stroke="#8a7f84" strokeWidth="3.5" strokeDasharray="2 12" className="trail-march" />
-              {(nodes[i]?.state === 'completed' || nodes[i + 1]?.state === 'completed') && !isEditMode && (
-                <path
-                  d={d}
-                  stroke="#e5484d"
-                  strokeWidth="5"
-                  strokeDasharray="14 14"
-                  className="trail-march"
-                  style={{ filter: 'drop-shadow(0 0 7px rgba(229,72,77,.85))' }}
-                />
-              )}
+        <g>
+          {segments.map((d) => (
+            <g key={d}>
+              {/* Linha externa escura com glow */}
+              <path
+                d={d}
+                stroke="rgba(0,0,0,.65)"
+                strokeWidth={isEditMode ? '16' : '14'}
+                style={{ filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.8))' }}
+              />
+              {/* Linha tracejada pontilhada vermelha */}
+              <path
+                d={d}
+                stroke={isEditMode ? '#EF4444' : '#e5484d'}
+                strokeWidth={isEditMode ? '6' : '5'}
+                strokeDasharray="14 14"
+                className={isEditMode ? '' : 'journey-dash'}
+              />
             </g>
           ))}
         </g>
 
-        {/* Botões "+" de Inserir Nodo Entre Segmentos (Aparece no Modo Edição) */}
-        {isEditMode && (
+        {/* Botões '+' intercalados no Modo Edição para inserir novos nós na trilha */}
+        {isEditMode && onAddNodeBetween && (
           <g className="pointer-events-auto">
-            {points.slice(0, -1).map((p1, i) => {
+            {segments.map((_, i) => {
+              const p1 = points[i];
               const p2 = points[i + 1];
-              const mx = Math.round((p1[0] + p2[0]) / 2);
-              const my = Math.round((p1[1] + p2[1]) / 2);
+              if (!p1 || !p2) return null;
+              const midX = Math.round((p1[0] + p2[0]) / 2);
+              const midY = Math.round((p1[1] + p2[1]) / 2);
 
               return (
                 <g
-                  key={`add-btn-${i}`}
+                  key={`add-between-${i}`}
+                  transform={`translate(${midX}, ${midY})`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onAddNodeBetween?.(i);
+                    onAddNodeBetween(i);
                   }}
-                  className="cursor-pointer group hover:scale-110 transition-transform"
-                  style={{ transformOrigin: `${mx}px ${my}px` }}
+                  className="cursor-pointer group hover:scale-125 transition-transform select-none"
+                  style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                 >
                   <circle
-                    cx={mx}
-                    cy={my}
-                    r="18"
+                    r="16"
                     fill="#15161A"
                     stroke="#EF4444"
                     strokeWidth="2"
                     strokeDasharray="3 3"
-                    className="hover:stroke-white shadow-[0_0_12px_rgba(239,68,68,0.7)]"
+                    className="group-hover:stroke-white transition-colors"
+                    style={{ filter: 'drop-shadow(0 0 10px rgba(239,68,68,0.5))' }}
                   />
-                  <line x1={mx - 6} y1={my} x2={mx + 6} y2={my} stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" />
-                  <line x1={mx} y1={my - 6} x2={mx} y2={my + 6} stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" />
-                  <text x={mx} y={my + 28} textAnchor="middle" fontSize="11" fontWeight="700" fill="#EF4444">
-                    + Inserir
-                  </text>
+                  <Plus className="w-4 h-4 text-[#EF4444] group-hover:text-white transition-colors" x="-8" y="-8" strokeWidth={2.5} />
                 </g>
               );
             })}
@@ -432,7 +301,7 @@ export function JourneyMap({
               // Filtros e iluminação de acordo com o estado do Desafio
               let toriiFilter = 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))';
               if (node.state === 'locked') {
-                toriiFilter = 'brightness(0.55) contrast(0.9) saturate(0.5) drop-shadow(0 4px 10px rgba(0,0,0,0.85))';
+                toriiFilter = 'brightness(0.42) contrast(0.88) saturate(0.35) drop-shadow(0 4px 10px rgba(0,0,0,0.85))';
               } else if (node.state === 'current') {
                 toriiFilter = isDraggingThis
                   ? 'drop-shadow(0 0 25px #EF4444) brightness(1.1)'
@@ -447,7 +316,7 @@ export function JourneyMap({
                   onPointerUp={isEditMode ? (e) => handlePointerUp(i, e) : undefined}
                   className="transition-transform duration-100 select-none group"
                   style={{
-                    cursor: isEditMode ? (isDraggingThis ? 'grabbing' : 'grab') : interactive ? 'pointer' : 'not-allowed',
+                    cursor: isEditMode ? (isDraggingThis ? 'grabbing' : 'grab') : 'pointer',
                     transformOrigin: `${cx}px ${cy}px`,
                     transform: isDraggingThis ? 'scale(1.12)' : 'scale(1)',
                   }}
@@ -527,7 +396,7 @@ export function JourneyMap({
                     />
                   )}
 
-                  {/* Imagem do Portão Torii Majestoso */}
+                  {/* Imagem do Portão Torii Sagrado (Vão limpo e majestoso) */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <image
                     href="/images/torii-summit.png"
@@ -540,47 +409,8 @@ export function JourneyMap({
                       filter: toriiFilter,
                       transition: 'filter 0.3s ease, transform 0.25s ease',
                     }}
-                    className={interactive ? 'group-hover:brightness-110' : ''}
+                    className={!isEditMode ? 'group-hover:brightness-110' : ''}
                   />
-
-                  {/* Selo Central no Vão do Portão: Bloqueado vs Concluído */}
-                  {node.state === 'locked' && (
-                    <g transform={`translate(${cx - 16} ${cy - TORII_H * 0.45})`}>
-                      <rect width="32" height="32" rx="10" fill="rgba(14,13,18,0.92)" stroke="#EF4444" strokeWidth="1.5" />
-                      <Lock className="w-4 h-4 text-[#EF4444]" x="8" y="8" />
-                    </g>
-                  )}
-
-                  {node.state === 'completed' && !isEditMode && (
-                    <g transform={`translate(${cx - 14} ${cy - TORII_H * 0.44})`}>
-                      <circle cx="14" cy="14" r="14" fill="#0d0c0e" stroke="#22c55e" strokeWidth="2" />
-                      <path d="M9 14l3 3 7-7" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </g>
-                  )}
-
-                  {/* Cápsula de Identificação do Desafio Final */}
-                  <g transform={`translate(${cx - 80} ${cy + 22})`}>
-                    <rect
-                      width="160"
-                      height="28"
-                      rx="14"
-                      fill="rgba(10,9,14,0.92)"
-                      stroke={node.state === 'current' ? '#EF4444' : node.state === 'completed' ? '#22c55e' : '#4a4447'}
-                      strokeWidth="1.5"
-                      style={{ filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.8))' }}
-                    />
-                    <text
-                      x="80"
-                      y="18.5"
-                      textAnchor="middle"
-                      fontSize="12"
-                      fontWeight="700"
-                      fill={node.state === 'locked' ? '#9CA3AF' : '#fff'}
-                      letterSpacing="0.02em"
-                    >
-                      ⛩️ {node.title}
-                    </text>
-                  </g>
 
                   {/* Coordenadas e Dica no Modo Edição */}
                   {isEditMode && (
@@ -649,12 +479,16 @@ export function JourneyMap({
                 return <g key={`node-${node.key}-${i}`}>{toriiBody}</g>;
               }
 
-              return interactive ? (
-                <Link key={`node-${node.key}-${i}`} href={node.href} aria-label={`${node.number}. ${node.title}`}>
-                  {toriiBody}
-                </Link>
-              ) : (
-                <g key={`node-${node.key}-${i}`} aria-label={`${node.number}. ${node.title} (bloqueado)`}>
+              // Ao clicar no Portão Torii (em modo normal), abre o Seletor de Desafios do Cume
+              return (
+                <g
+                  key={`node-${node.key}-${i}`}
+                  onClick={() => setShowSummitModal(true)}
+                  className="cursor-pointer group focus:outline-none"
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Abrir Desafios do Cume (Portão Torii)"
+                >
                   {toriiBody}
                 </g>
               );
@@ -678,88 +512,136 @@ export function JourneyMap({
                   transform: isDraggingThis ? 'scale(1.15)' : 'scale(1)',
                 }}
               >
-                {node.state === 'current' && !isEditMode && (
-                  <circle cx={cx} cy={cy} r={r} fill="none" stroke="#e5484d" strokeWidth="2" className="node-halo" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
-                )}
-
-                {/* Indicador visual de Edição Ativa / Arraste */}
+                {/* Halo de edição do nó */}
                 {isEditMode && (
                   <circle
                     cx={cx}
                     cy={cy}
                     r={r + 8}
-                    fill={isDraggingThis ? 'rgba(239,68,68,0.2)' : 'none'}
+                    fill={isDraggingThis ? 'rgba(239,68,68,0.25)' : 'none'}
                     stroke="#EF4444"
-                    strokeWidth={isDraggingThis ? '3' : '2'}
+                    strokeWidth={isDraggingThis ? '2.5' : '1.5'}
                     strokeDasharray={isDraggingThis ? 'none' : '4 4'}
                     className={isDraggingThis ? '' : 'animate-spin-slow'}
                     style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                   />
                 )}
 
-                <g className="journey-node" style={{ transformBox: 'fill-box', transformOrigin: 'center', filter: isDraggingThis ? 'drop-shadow(0 0 20px #EF4444)' : st.glow }}>
-                  <circle cx={cx} cy={cy} r={r} fill={st.fill} stroke={st.stroke} strokeWidth="2" />
+                {/* Halo pulsante do nó ativo atual */}
+                {node.state === 'current' && !isEditMode && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={r + 6}
+                    fill="none"
+                    stroke="#EF4444"
+                    strokeWidth="2"
+                    strokeDasharray="4 4"
+                    className="animate-spin-slow"
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                  />
+                )}
+
+                {/* Círculo base do nó */}
+                <g
+                  className="journey-node"
+                  style={{
+                    transformBox: 'fill-box',
+                    transformOrigin: 'center',
+                    filter: isDraggingThis ? 'drop-shadow(0 0 20px #EF4444)' : st.glow,
+                  }}
+                >
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={r}
+                    fill={isEditMode ? 'url(#nodeCurrent)' : st.fill}
+                    stroke={isEditMode ? '#EF4444' : st.stroke}
+                    strokeWidth="2"
+                  />
+
+                  {/* Ícone interno ou número da etapa */}
                   {node.state === 'completed' && !isEditMode ? (
-                    <path d="M-9 0l6 6 12-12" transform={`translate(${cx} ${cy})`} fill="none" stroke={st.icon} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                      d="M-7 0l4 4 10-10"
+                      transform={`translate(${cx} ${cy})`}
+                      fill="none"
+                      stroke={st.icon}
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : node.state === 'locked' && !isEditMode ? (
+                    <g transform={`translate(${cx - 9} ${cy - 9})`}>
+                      <rect x="2" y="7" width="14" height="10" rx="2" fill="none" stroke={st.icon} strokeWidth="1.8" />
+                      <path d="M5 7V4.5a4 4 0 0 1 8 0V7" fill="none" stroke={st.icon} strokeWidth="1.8" />
+                    </g>
                   ) : (
                     <path
                       d={iconPath}
-                      transform={`translate(${cx - 14} ${cy - 14}) scale(1.1667)`}
+                      transform={`translate(${cx - 12} ${cy - 12}) scale(1)`}
                       fill="none"
-                      stroke={st.icon}
-                      strokeWidth="1.7"
+                      stroke={isEditMode ? '#fff' : st.icon}
+                      strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                   )}
                 </g>
 
-                {/* Número do nodo precedido */}
-                <circle cx={cx + r * 0.72} cy={cy - r * 0.72} r="11" fill="#0d0c0e" stroke={st.stroke} strokeWidth="1" />
-                <text x={cx + r * 0.72} y={cy - r * 0.72 + 4.5} textAnchor="middle" fontSize="12" fontWeight="700" fill={st.icon}>
-                  {node.number}
-                </text>
+                {/* Badge do número da etapa */}
+                <g transform={`translate(${cx + r - 10} ${cy - r + 4})`}>
+                  <circle cx="9" cy="9" r="9" fill="#15161A" stroke={isEditMode ? '#EF4444' : st.stroke} strokeWidth="1.5" />
+                  <text
+                    x="9"
+                    y="12.5"
+                    textAnchor="middle"
+                    fontSize="9.5"
+                    fontWeight="bold"
+                    fill={isEditMode ? '#EF4444' : st.icon}
+                  >
+                    {node.number}
+                  </text>
+                </g>
 
-                {/* Dica de arraste no modo edição */}
-                {isEditMode && (
-                  <g transform={`translate(${cx - 8} ${cy - r - 22})`}>
-                    <rect x="0" y="0" width="16" height="16" rx="4" fill="#15161A" stroke="#EF4444" strokeWidth="1" />
-                    <path d="M8 2v12M2 8h12" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round" />
-                  </g>
-                )}
-
-                {/* Título do nodo */}
+                {/* Rótulo do nó */}
                 <text
-                  x={i === 0 ? cx - r : cx}
-                  y={cy + r + 26}
-                  textAnchor={i === 0 ? 'start' : 'middle'}
-                  fontSize="16"
+                  x={cx}
+                  y={cy + r + 18}
+                  textAnchor="middle"
+                  fontSize="12.5"
                   fontWeight="600"
-                  fill={node.state === 'locked' ? '#b9b3b3' : '#fff'}
-                  style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.75)', strokeWidth: 4, strokeLinejoin: 'round' }}
+                  fill={isEditMode ? '#fff' : node.state === 'locked' ? '#8e898a' : '#fff'}
+                  letterSpacing="0.01em"
+                  style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.85)', strokeWidth: 3 }}
                 >
                   {node.title}
                 </text>
 
-                {/* Coordenadas atuais no modo edição */}
+                {/* Coordenadas e Dica no Modo Edição */}
                 {isEditMode && (
-                  <text
-                    x={i === 0 ? cx - r : cx}
-                    y={cy + r + 42}
-                    textAnchor={i === 0 ? 'start' : 'middle'}
-                    fontSize="11"
-                    fontWeight="700"
-                    fill="#EF4444"
-                    style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.85)', strokeWidth: 3 }}
-                  >
-                    ({cx}, {cy})
-                  </text>
+                  <>
+                    <g transform={`translate(${cx - 7} ${cy - r - 22})`}>
+                      <rect x="0" y="0" width="14" height="14" rx="3" fill="#15161A" stroke="#EF4444" strokeWidth="1" />
+                      <path d="M7 2v10M2 7h10" stroke="#EF4444" strokeWidth="1.2" strokeLinecap="round" />
+                    </g>
+                    <text
+                      x={cx}
+                      y={cy + r + 33}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fontWeight="700"
+                      fill="#EF4444"
+                      style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.85)', strokeWidth: 3 }}
+                    >
+                      ({cx}, {cy})
+                    </text>
+                  </>
                 )}
 
-                {/* Controles Diretos no Nodo (Modo Edição Admin) */}
+                {/* Controles de Configuração e Exclusão no Modo Edição */}
                 {isEditMode && !isDraggingThis && (
                   <g>
-                    {/* Botão Excluir Nodo (Lixeira Vermelha) */}
                     {nodes.length > 2 && (
                       <g
                         onClick={(e) => {
@@ -767,27 +649,26 @@ export function JourneyMap({
                           onDeleteNode?.(i);
                         }}
                         className="cursor-pointer group hover:scale-125 transition-transform"
-                        style={{ transformOrigin: `${cx + r * 0.9}px ${cy + r * 0.6}px` }}
+                        style={{ transformOrigin: `${cx + r + 6}px ${cy - 12}px` }}
                       >
-                        <circle cx={cx + r * 0.9} cy={cy + r * 0.6} r="12" fill="#EF4444" stroke="#fff" strokeWidth="1.5" />
-                        <line x1={cx + r * 0.9 - 4} y1={cy + r * 0.6 - 4} x2={cx + r * 0.9 + 4} y2={cy + r * 0.6 + 4} stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-                        <line x1={cx + r * 0.9 + 4} y1={cy + r * 0.6 - 4} x2={cx + r * 0.9 - 4} y2={cy + r * 0.6 + 4} stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+                        <circle cx={cx + r + 6} cy={cy - 12} r="10" fill="#EF4444" stroke="#fff" strokeWidth="1.5" />
+                        <line x1={cx + r + 3} y1={cy - 15} x2={cx + r + 9} y2={cy - 9} stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+                        <line x1={cx + r + 9} y1={cy - 15} x2={cx + r + 3} y2={cy - 9} stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
                       </g>
                     )}
 
-                    {/* Botão Configurar Nodo (Lápis Azul) */}
                     <g
                       onClick={(e) => {
                         e.stopPropagation();
                         onEditNode?.(i);
                       }}
                       className="cursor-pointer group hover:scale-125 transition-transform"
-                      style={{ transformOrigin: `${cx - r * 0.9}px ${cy - r * 0.6}px` }}
+                      style={{ transformOrigin: `${cx - r - 6}px ${cy - 12}px` }}
                     >
-                      <circle cx={cx - r * 0.9} cy={cy - r * 0.6} r="12" fill="#2563EB" stroke="#fff" strokeWidth="1.5" />
+                      <circle cx={cx - r - 6} cy={cy - 12} r="10" fill="#2563EB" stroke="#fff" strokeWidth="1.5" />
                       <path
                         d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"
-                        transform={`translate(${cx - r * 0.9 - 7} ${cy - r * 0.6 - 7}) scale(0.6)`}
+                        transform={`translate(${cx - r - 12} ${cy - 18}) scale(0.5)`}
                         fill="none"
                         stroke="#fff"
                         strokeWidth="2.5"
@@ -814,16 +695,6 @@ export function JourneyMap({
               </g>
             );
           })}
-
-          {bonus && (
-            <BonusMapNode
-              bonus={bonus}
-              isEditMode={isEditMode}
-              isDragging={draggingTarget === 'bonus'}
-              onPointerDown={handleBonusPointerDown}
-              onPointerUp={handleBonusPointerUp}
-            />
-          )}
         </g>
       </svg>
 
@@ -836,7 +707,7 @@ export function JourneyMap({
             <div
               className={`flex items-center justify-between rounded-[16px] px-4 py-3.5 border backdrop-blur-[12px] ${
                 isSummit
-                  ? 'border-[#EF4444]/40 bg-gradient-to-r from-[rgba(40,16,20,0.85)] via-[rgba(22,20,24,0.9)] to-[rgba(40,16,20,0.85)] shadow-[0_4px_20px_rgba(239,68,68,0.25)]'
+                  ? 'border-[#EF4444]/40 bg-gradient-to-r from-[rgba(40,16,20,0.85)] via-[rgba(22,20,24,0.9)] to-[rgba(40,16,20,0.85)] shadow-[0_4px_20px_rgba(239,68,68,0.25)] hover:border-[#EF4444]/70'
                   : ''
               }`}
               style={
@@ -910,6 +781,21 @@ export function JourneyMap({
             return <li key={node.key}>{row}</li>;
           }
 
+          // No mobile, clicar no Cume também abre o Seletor de Desafios do Cume
+          if (isSummit) {
+            return (
+              <li key={node.key}>
+                <button
+                  type="button"
+                  onClick={() => setShowSummitModal(true)}
+                  className="w-full text-left block transition-transform active:scale-[.99] focus:outline-none"
+                >
+                  {row}
+                </button>
+              </li>
+            );
+          }
+
           return node.state === 'locked' ? (
             <li key={node.key}>{row}</li>
           ) : (
@@ -921,6 +807,178 @@ export function JourneyMap({
           );
         })}
       </ol>
+
+      {/* ============================================================================== */}
+      {/* SELETOR MODERNO DE DESAFIOS DO CUME (DESAFIO FINAL VS MODO TEMPO)             */}
+      {/* ============================================================================== */}
+      {showSummitModal && summitNode && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 pointer-events-auto"
+          onClick={() => setShowSummitModal(false)}
+        >
+          <div
+            className="bg-[#0e0d13]/95 border border-white/[0.12] rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_50px_rgba(239,68,68,0.2)] relative overflow-hidden animate-in zoom-in-95 duration-200 text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Luz ambiente carmesim no topo do modal */}
+            <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-40 bg-gradient-to-b from-[#EF4444]/30 to-transparent blur-3xl pointer-events-none" />
+
+            {/* Botão Fechar */}
+            <button
+              onClick={() => setShowSummitModal(false)}
+              className="absolute top-5 right-5 p-2 rounded-full bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition-colors"
+              aria-label="Fechar modal"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Cabeçalho */}
+            <div className="text-center mb-6 relative z-10">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#ff8a8e] text-xs font-bold uppercase tracking-wider mb-2.5">
+                <span>⛩️</span>
+                <span>Cume do Monte Fuji • 頂</span>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                Desafios do Cume
+              </h3>
+              <p className="mt-1.5 text-xs sm:text-sm text-neutral-400 max-w-sm mx-auto">
+                Escolha o modo de desafio para testar sua maestria antes de avançar para a próxima etapa.
+              </p>
+            </div>
+
+            {/* Lista com as 2 Opções */}
+            <div className="space-y-4 relative z-10">
+              {/* 1. DESAFIO FINAL */}
+              {summitNode.state === 'locked' ? (
+                <div className="p-4 sm:p-5 rounded-2xl bg-neutral-950/60 border border-white/5 opacity-70">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-neutral-900 border border-white/5 flex items-center justify-center shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/images/torii-summit.png"
+                        alt="Portão Torii"
+                        className="w-8 h-8 object-contain grayscale opacity-50"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="font-bold text-white text-base">Desafio Final</h4>
+                        <span className="text-[10px] font-bold text-neutral-400 bg-neutral-900 border border-white/10 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                          <Lock className="w-3 h-3 text-neutral-500" />
+                          Bloqueado
+                        </span>
+                      </div>
+                      <p className="text-xs text-neutral-400 mt-1">
+                        Conclusão do módulo • Teste completo para validar seu aprendizado.
+                      </p>
+                      <div className="mt-3 text-xs text-red-400/90 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl flex items-center gap-2">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Complete as etapas 1 a {nodes.length - 1} da trilha para desbloquear.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-950/40 via-[#181216] to-red-950/30 border border-red-500/30 hover:border-red-500/60 shadow-[0_4px_20px_rgba(239,68,68,0.15)] transition-all">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-900/50 to-neutral-900 border border-red-500/40 flex items-center justify-center shrink-0 shadow-lg shadow-red-950/50">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/images/torii-summit.png"
+                        alt="Portão Torii"
+                        className="w-9 h-9 object-contain filter drop-shadow-[0_0_8px_rgba(239,68,68,0.8)]"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="font-bold text-white text-base">Desafio Final</h4>
+                        {summitNode.state === 'completed' ? (
+                          <span className="text-[10px] font-bold text-green-400 bg-green-500/15 border border-green-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                            <Check className="w-3 h-3" />
+                            Concluído
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-[#ff8a8e] bg-red-500/20 border border-red-500/40 px-2.5 py-0.5 rounded-full animate-pulse">
+                            Disponível
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-neutral-300 mt-1">
+                        Conclusão do módulo • Teste completo de conhecimento para finalizar a etapa e avançar na jornada.
+                      </p>
+                      <div className="mt-3.5">
+                        <Link
+                          href={summitNode.href}
+                          className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-[#EF4444] hover:bg-[#D9383A] text-white text-xs font-bold shadow-lg shadow-[#EF4444]/30 hover:shadow-[#EF4444]/50 transition-all hover:scale-[1.01] active:scale-[0.99]"
+                        >
+                          <span>{summitNode.state === 'completed' ? 'Refazer Desafio Final' : 'Iniciar Desafio Final'}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 2. MODO TEMPO (MODO EXTRA - SÓ ATIVO QUANDO SUMMIT ESTIVER COMPLETED) */}
+              {isTimeModeUnlocked ? (
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-950/40 via-[#1a1612] to-amber-950/30 border border-amber-500/40 hover:border-amber-500/70 shadow-[0_4px_20px_rgba(245,158,11,0.15)] transition-all">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-900/60 to-neutral-900 border border-amber-500/40 flex items-center justify-center shrink-0 shadow-lg shadow-amber-950/50">
+                      <Timer className="w-6 h-6 text-amber-400 animate-pulse" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="font-bold text-white text-base">Modo Tempo</h4>
+                        <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" />
+                          Modo Extra
+                        </span>
+                      </div>
+                      <p className="text-xs text-neutral-300 mt-1">
+                        Contra o relógio • Responda o máximo em 60 segundos sem errar. Pontuação registrada no ranking mundial!
+                      </p>
+                      <div className="mt-3.5">
+                        <Link
+                          href={bonus?.href || '#'}
+                          className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-xs font-bold shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 transition-all hover:scale-[1.01] active:scale-[0.99]"
+                        >
+                          <Timer className="w-4 h-4" />
+                          <span>Iniciar Modo Tempo (60s)</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 sm:p-5 rounded-2xl bg-neutral-950/40 border border-white/5 opacity-65">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-neutral-900/80 border border-white/5 flex items-center justify-center shrink-0">
+                      <Timer className="w-6 h-6 text-neutral-500" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="font-bold text-neutral-400 text-base">Modo Tempo</h4>
+                        <span className="text-[10px] font-bold text-neutral-500 bg-neutral-900 border border-white/5 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                          <Lock className="w-3 h-3 text-neutral-500" />
+                          Requer Conclusão
+                        </span>
+                      </div>
+                      <p className="text-xs text-neutral-400 mt-1">
+                        Speedrun de 60 segundos com pontuação no ranking geral.
+                      </p>
+                      <div className="mt-3 text-xs text-amber-400/80 bg-amber-500/10 border border-amber-500/20 px-3 py-2 rounded-xl flex items-center gap-2">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Disponível exclusivamente após a conclusão do Desafio Final deste módulo.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

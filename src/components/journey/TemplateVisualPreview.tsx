@@ -112,8 +112,29 @@ export function TemplateVisualPreview({ template, onApply }: TemplateVisualPrevi
               {template.steps.map((step, idx) => {
                 const [cx, cy] = points[idx] || [470, 770];
                 const isSummit = idx === template.steps.length - 1;
-                const r = isSummit ? 48 : 38;
 
+                if (isSummit) {
+                  const TORII_W = 190;
+                  const TORII_H = 126;
+                  return (
+                    <g key={step.key} transform={`translate(${cx}, ${cy})`}>
+                      {/* Sombra suave de contato */}
+                      <ellipse cx="0" cy="14" rx="75" ry="12" fill="rgba(0,0,0,0.85)" />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <image
+                        href="/images/torii-summit.png"
+                        x={-TORII_W / 2}
+                        y={-TORII_H + 18}
+                        width={TORII_W}
+                        height={TORII_H}
+                        preserveAspectRatio="xMidYMid meet"
+                        style={{ filter: 'drop-shadow(0 0 16px rgba(239,68,68,0.7))' }}
+                      />
+                    </g>
+                  );
+                }
+
+                const r = 38;
                 return (
                   <g key={step.key} transform={`translate(${cx}, ${cy})`}>
                     <circle r={r} fill={idx === 0 ? '#EF4444' : '#181820'} stroke="#fff" strokeWidth="3" />
@@ -143,14 +164,6 @@ export function TemplateVisualPreview({ template, onApply }: TemplateVisualPrevi
                   </g>
                 );
               })}
-
-              {/* Modo Tempo no topo */}
-              <g transform="translate(1318, 205)">
-                <circle r="36" fill="#181820" stroke="#8e898a" strokeWidth="3" />
-                <text y={52} textAnchor="middle" fontSize="22" fontWeight="700" fill="#9CA3AF" stroke="#000" strokeWidth="6" style={{ paintOrder: 'stroke' }}>
-                  Modo Tempo
-                </text>
-              </g>
             </svg>
           </div>
         </div>

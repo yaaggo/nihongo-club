@@ -23,8 +23,8 @@ export default async function ModuleJourneyPage({
   if (!user) redirect('/login');
 
   const { stageSlug, moduleId } = await params;
-  const stage = STAGES.find((s) => s.slug === stageSlug);
-  const moduleItem = MODULES.find((m) => m.id === moduleId && m.is_available);
+  const stage = STAGES.find((s) => s.slug === stageSlug || s.id === stageSlug);
+  const moduleItem = MODULES.find((m) => (m.id === moduleId || m.slug === moduleId) && m.is_available);
   if (!stage || !moduleItem || moduleItem.stage_id !== stage.id) notFound();
 
   const isAdmin = user.username.toLowerCase() === 'admin';

@@ -18,7 +18,7 @@ export default async function ChallengePage({
 
   const { stageSlug, challengeId } = await params;
   const stage = STAGES.find((s) => s.slug === stageSlug);
-  const challenge = STAGE_CHALLENGES.find((c) => c.id === challengeId && c.is_available);
+  const challenge = STAGE_CHALLENGES.find((c) => (c.id === challengeId || c.slug === challengeId) && c.is_available);
 
   if (!stage || !challenge) {
     notFound();

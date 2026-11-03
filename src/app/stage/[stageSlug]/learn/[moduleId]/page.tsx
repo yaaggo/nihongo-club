@@ -19,7 +19,7 @@ export default async function LearnPage({
 
   const { stageSlug, moduleId } = await params;
   const stage = STAGES.find((s) => s.slug === stageSlug);
-  const moduleItem = MODULES.find((m) => m.id === moduleId && m.is_available);
+  const moduleItem = MODULES.find((m) => (m.id === moduleId || m.slug === moduleId) && m.is_available);
 
   if (!stage || !moduleItem) {
     notFound();

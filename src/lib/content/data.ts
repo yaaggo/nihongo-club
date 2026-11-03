@@ -428,6 +428,47 @@ if (!g.__nihongoContentStore) {
     exercises: [...INITIAL_EXERCISES],
     challenges: [...INITIAL_STAGE_CHALLENGES],
   };
+} else {
+  for (const m of INITIAL_MODULES) {
+    const idx = g.__nihongoContentStore.modules.findIndex((x) => x.id === m.id);
+    if (idx >= 0) {
+      g.__nihongoContentStore.modules[idx] = { ...g.__nihongoContentStore.modules[idx], ...m };
+    } else {
+      g.__nihongoContentStore.modules.push(m);
+    }
+  }
+  for (const c of INITIAL_CHARACTERS) {
+    const idx = g.__nihongoContentStore.characters.findIndex((x) => x.id === c.id);
+    if (idx >= 0) {
+      g.__nihongoContentStore.characters[idx] = { ...g.__nihongoContentStore.characters[idx], ...c };
+    } else {
+      g.__nihongoContentStore.characters.push(c);
+    }
+  }
+  for (const w of INITIAL_WORDS) {
+    const idx = g.__nihongoContentStore.words.findIndex((x) => x.id === w.id);
+    if (idx >= 0) {
+      g.__nihongoContentStore.words[idx] = { ...g.__nihongoContentStore.words[idx], ...w };
+    } else {
+      g.__nihongoContentStore.words.push(w);
+    }
+  }
+  for (const e of INITIAL_EXERCISES) {
+    const idx = g.__nihongoContentStore.exercises.findIndex((x) => x.id === e.id);
+    if (idx >= 0) {
+      g.__nihongoContentStore.exercises[idx] = { ...g.__nihongoContentStore.exercises[idx], ...e };
+    } else {
+      g.__nihongoContentStore.exercises.push(e);
+    }
+  }
+  for (const ch of INITIAL_STAGE_CHALLENGES) {
+    const idx = g.__nihongoContentStore.challenges.findIndex((x) => x.id === ch.id);
+    if (idx >= 0) {
+      g.__nihongoContentStore.challenges[idx] = { ...g.__nihongoContentStore.challenges[idx], ...ch };
+    } else {
+      g.__nihongoContentStore.challenges.push(ch);
+    }
+  }
 }
 
 export const STAGES: Stage[] = g.__nihongoContentStore.stages;

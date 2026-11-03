@@ -187,10 +187,12 @@ export default async function StagePage({
   const isVogaisCompleted = vogaisDone.has('summit');
 
   const modules = HIRAGANA_MODULES.map((mod) => {
+    // Only implemented and available modules can ever be unlocked
     if (mod.id === 'hiragana-vogais' || mod.id === 'hiragana-linha-k') {
       return { ...mod, isUnlocked: true };
     }
-    return { ...mod, isUnlocked: isAdmin };
+    // Linha S, Linha T and future modules are not implemented yet and stay locked to avoid 404
+    return { ...mod, isUnlocked: false };
   });
 
   return (

@@ -6,6 +6,8 @@ import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { isClientAnswerCorrect } from '@/lib/exercises/answers';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
+import type { ActivityCompletion } from '@/lib/journey/completion';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
 import { Clock, Zap, RotateCcw, Trophy, Check, X, Volume2 } from 'lucide-react';
@@ -18,6 +20,7 @@ interface SpeedrunRunnerProps {
   exerciseTitle: string;
   backHref?: string;
   isAdmin?: boolean;
+  moduleCharacter?: string;
 }
 
 interface SubmittedAnswer {
@@ -37,7 +40,7 @@ interface PersonalBest {
   correct_answers: number;
 }
 
-export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref, isAdmin = false }: SpeedrunRunnerProps) {
+export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref, isAdmin = false, moduleCharacter }: SpeedrunRunnerProps) {
   const exitHref = backHref ?? `/stage/${stageSlug}`;
 
   const [loading, setLoading] = useState(true);
@@ -59,6 +62,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const [isEditMode, setIsEditMode] = useState(false);
   const [simulateStudentView, setSimulateStudentView] = useState(false);
   const [result, setResult] = useState<AttemptResult | null>(null);
+  const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
   const [personalBest, setPersonalBest] = useState<PersonalBest | null>(null);
   const [isNewPersonalBest, setIsNewPersonalBest] = useState(false);
   const [rankPosition, setRankPosition] = useState<number | null>(null);
@@ -80,6 +84,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     setLoading(true);
     setError(null);
     setResult(null);
+    setCompletionReceipt(null);
     setCurrentIndex(0);
     setAnswers([]);
     setElapsedMs(0);
@@ -157,6 +162,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
           return;
         }
 
+        setCompletionReceipt(data.completion ?? null);
         setResult(data.attempt);
         setPersonalBest(data.personalBest);
         setIsNewPersonalBest(data.isNewPersonalBest);
@@ -262,6 +268,18 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         </button>
       </div>
     );
+  }
+
+  if (result && result.incorrect_answers === 0 && result.correct_answers > 0) {
+    return <ActivityCelebration completion={completionReceipt} title="Exercício concluído!" activityTitle={exerciseTitle}
+      character={moduleCharacter} journeyHref={exitHref}>
+      <span>Tempo oficial <strong>{formatDuration(result.duration_ms)}</strong></span>
+      <span><strong>{result.correct_answers} acertos · 100% de precisão</strong></span>
+      {isNewPersonalBest && <span><strong>Novo recorde pessoal!</strong></span>}
+      {rankPosition && <span>Posição <strong>#{rankPosition}</strong></span>}
+      {personalBest && <span>Melhor tempo <strong>{formatDuration(personalBest.duration_ms)}</strong></span>}
+      <Link href={`/leaderboard?exercise=${encodeURIComponent(exerciseId)}`}>Ver ranking</Link>
+    </ActivityCelebration>;
   }
 
   // Result screen

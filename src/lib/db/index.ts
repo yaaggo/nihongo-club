@@ -273,7 +273,7 @@ export const getProfileById = cache(fetchProfileById);
 
 export async function updateProfile(
   id: string,
-  updates: { display_name?: string; avatar_url?: string }
+  updates: { display_name?: string; avatar_url?: string; bio?: string; banner_url?: string | null }
 ): Promise<Profile | null> {
   const now = new Date().toISOString();
 
@@ -285,8 +285,8 @@ export async function updateProfile(
       .select()
       .maybeSingle();
 
-    if (!error && data) return data as Profile;
-    return null;
+    if (error) throw new Error('Não foi possível salvar seu perfil.');
+    return data as Profile | null;
   }
 
   const profile = localDb.profiles.get(id);
@@ -344,9 +344,9 @@ export async function finishExerciseAttempt(
   attemptId: string,
   userId: string,
   correctAnswers: number,
-  incorrectAnswers: number
+  incorrectAnswers: number,
+  completedAt = new Date().toISOString()
 ): Promise<ExerciseAttempt | null> {
-  const completedAt = new Date().toISOString();
 
   if (supabase) {
     // Buscar attempt para garantir matching de user e cálculo oficial de tempo

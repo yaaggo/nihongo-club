@@ -33,7 +33,7 @@ export function GlobalRanking({ snapshot, user, unavailable = false }: { snapsho
             const { current: rank } = classify(entry.total_rp, entry.education);
             return <tr key={entry.user_id} data-podium={entry.rank_position <= 3 ? entry.rank_position : undefined} data-self={entry.user_id === user.id || undefined}>
               <td><span className="ranking-place">{entry.rank_position <= 3 && <Crown size={21}/>}<b>{entry.rank_position}</b></span></td>
-              <td><div className="ranking-player"><Avatar src={entry.avatar_url} name={entry.display_name} /><span>{entry.display_name}{entry.user_id === user.id && <small>Você</small>}</span></div></td>
+              <td><Link href={`/profile/${entry.user_id}`} className="ranking-player"><Avatar src={entry.avatar_url} name={entry.display_name} /><span>{entry.display_name}{entry.user_id === user.id && <small>Você</small>}</span></Link></td>
               <td><div className="ranking-rank"><RankEmblem rank={rank}/><span><span lang="ja">{rank.japanese} {rank.division}</span><small>{rank.romanized} {rank.division}</small></span></div></td>
               <td className="ranking-points"><strong>{number(entry.total_rp)}</strong><small>RP</small></td>
             </tr>;

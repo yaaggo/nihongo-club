@@ -31,7 +31,7 @@ export function ModuleRanking({ moduleTitle, stageTitle, journeyHref, playHref, 
             <thead><tr><th scope="col">#</th><th scope="col">Usuário</th><th scope="col">{timed ? 'Acertos' : 'Tempo'}</th><th scope="col">{timed ? 'Tempo' : 'Precisão'}</th></tr></thead>
             <tbody>{visible.map((row) => <tr key={row.userId} data-podium={row.rankPosition<=3 ? row.rankPosition : undefined} data-self={row.userId===currentUserId || undefined}>
               <td><span className="ranking-place">{row.rankPosition<=3 && <Crown size={21}/>}<b>{row.rankPosition}</b></span></td>
-              <td><div className="ranking-player"><Avatar src={row.avatarUrl} name={row.displayName}/><span>{row.displayName}<small>{row.userId===currentUserId ? 'Você' : `@${row.username}`}</small></span></div></td>
+              <td><Link href={`/profile/${row.userId}`} className="ranking-player"><Avatar src={row.avatarUrl} name={row.displayName}/><span>{row.displayName}<small>{row.userId===currentUserId ? 'Você' : `@${row.username}`}</small></span></Link></td>
               <td className="module-result"><strong>{row.primaryValue}</strong></td>
               <td className="ranking-points"><span>{timed ? row.secondaryValue : <><Check size={13}/>100%</>}</span></td>
             </tr>)}</tbody>

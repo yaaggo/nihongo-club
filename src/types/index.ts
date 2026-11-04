@@ -12,6 +12,9 @@ export interface Profile {
   username: string;
   display_name: string;
   avatar_url: string | null;
+  bio?: string;
+  banner_url?: string | null;
+  avatar_frame?: string;
   created_at: string;
   updated_at: string;
 }

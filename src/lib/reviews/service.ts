@@ -115,5 +115,7 @@ export async function finishReview(userId:string,attemptId:string,answers:unknow
     review.last_passed_at=new Date().toISOString();review.due_at=new Date(Date.now()+review.interval_hours*3600000).toISOString();review.cycle++;
   } else if (attempt.mode==='short') {review.full_required=true;review.held_rp=review.final_rp+review.completion_rp;}
   attempt.correct_answers=correct;attempt.passed=passed;attempt.completed_at=new Date().toISOString();
+  const { recordLocalReviewActivity } = await import('@/lib/profile/service');
+  recordLocalReviewActivity(userId, attemptId, attempt.completed_at, correct, attempt.questions.length);
   return {...attempt,total:attempt.questions.length,questions:undefined};
 }

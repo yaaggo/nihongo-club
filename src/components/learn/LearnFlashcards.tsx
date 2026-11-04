@@ -4,7 +4,6 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Character } from '@/types';
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Volume2,
@@ -13,14 +12,14 @@ import {
   Pencil,
   Send,
   Check,
-  CheckCircle2,
-  RotateCcw,
   Loader2,
 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { getCharacterExamples } from '@/lib/content/examples';
 import './LearnFlashcards.css';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
+import type { ActivityCompletion } from '@/lib/journey/completion';
 
 interface LearnFlashcardsProps {
   characters: Character[];
@@ -43,6 +42,7 @@ export function LearnFlashcards({
   const reported = useRef(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
+  const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
   // Mnemônicas personalizadas do usuário
@@ -77,6 +77,8 @@ export function LearnFlashcards({
       try {
         const res = await fetch(`/api/modules/${moduleId}/steps/learn/complete`, { method: 'POST' });
         if (!res.ok) throw new Error('Não foi possível salvar seu progresso. Tente concluir novamente.');
+        const data = await res.json?.();
+        setCompletionReceipt(data?.completion ?? null);
         setCompleted(true);
       } catch {
         setContentToast('Não foi possível salvar seu progresso. Tente concluir novamente.');
@@ -96,6 +98,7 @@ export function LearnFlashcards({
   // Suporte a navegação por teclado (Seta esquerda / Seta direita)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      if (completed) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
@@ -107,12 +110,7 @@ export function LearnFlashcards({
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleNext, handlePrev]);
-
-  function handleReset() {
-    setCurrentIndex(0);
-    setCompleted(false);
-  }
+  }, [handleNext, handlePrev, completed]);
 
   async function persistMnemonic(charId: string, text: string) {
     setSaveStatus('saving');
@@ -151,39 +149,8 @@ export function LearnFlashcards({
   }
 
   if (completed) {
-    return (
-      <div className="max-w-md mx-auto text-center py-12 px-4 animate-fade">
-        <div className="w-16 h-16 rounded-2xl bg-[rgba(18,18,20,0.85)] border border-white/10 text-[#6F9B80] flex items-center justify-center mx-auto mb-6 shadow-2xl backdrop-blur-md">
-          <CheckCircle2 className="w-8 h-8 text-[#EF4444]" />
-        </div>
-        <div className="font-serif text-xs text-[#EF4444] uppercase tracking-widest mb-1 font-semibold">
-          完了 • CONCLUÍDO
-        </div>
-        <h2 className="text-2xl font-bold text-white mb-2 tracking-tight">
-          Estudo Concluído
-        </h2>
-        <p className="text-sm text-[#9CA3AF] mb-8 leading-relaxed">
-          Você passou pelos caracteres de {moduleTitle}. Suas associações mentais foram salvas e ajudarão na sua retenção!
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button
-            onClick={handleReset}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs font-medium text-white transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4 text-[#9CA3AF]" />
-            Rever Caracteres
-          </button>
-          <Link
-            href={journeyHref}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#C23439] hover:brightness-110 active:scale-95 text-xs font-semibold text-white transition-all shadow-[0_0_16px_rgba(239,68,68,0.4)]"
-          >
-            Voltar à jornada
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </div>
-    );
+    return <ActivityCelebration completion={completionReceipt} activityTitle={`Estudo de ${moduleTitle}`} title="Estudo concluído!"
+      character={characters[0]?.japanese_character} journeyHref={journeyHref}/>;
   }
 
   if (!current) return <p className="text-center p-10">Este módulo ainda não tem caracteres.</p>;

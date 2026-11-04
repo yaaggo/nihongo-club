@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { SessionUser } from '@/types';
+import { PresenceHeartbeat } from '@/components/profile/PresenceHeartbeat';
 import {
   House,
   BookOpen,
@@ -59,6 +60,7 @@ export function Navbar({ user }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-gradient-to-b from-[rgba(4,4,6,.92)] via-[rgba(4,4,6,.55)] to-transparent">
+      <PresenceHeartbeat />
       <div className="mx-auto px-4 sm:px-6 lg:px-8 xl:px-16 h-[72px] sm:h-[88px] lg:h-[112px] flex items-center justify-between gap-4">
         {/* Lado Esquerdo: Logo oficial Nihongo Club */}
         <Link href="/dashboard" className="flex items-center gap-3 group transition-transform hover:scale-[1.01]">

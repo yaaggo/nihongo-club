@@ -13,7 +13,7 @@ export default async function ExercisePage({
   params: Promise<{ stageSlug: string; exerciseId: string }>;
 }) {
   const user = await getCurrentUser();
-  const { STAGES, EXERCISES, MODULES } = await getContent();
+  const { STAGES, EXERCISES, MODULES, CHARACTERS } = await getContent();
   if (!user) {
     redirect('/login');
   }
@@ -40,6 +40,7 @@ export default async function ExercisePage({
           exerciseId={exercise.id}
           stageSlug={stage.slug}
           exerciseTitle={exercise.title}
+          moduleCharacter={CHARACTERS.filter((character) => character.module_id === exercise.module_id).sort((a, b) => a.order_index - b.order_index)[0]?.japanese_character}
           backHref={journeyHref}
           isAdmin={isAdmin}
         />

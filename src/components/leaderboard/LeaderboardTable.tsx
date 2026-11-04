@@ -1,6 +1,7 @@
+import Link from 'next/link';
 import React from 'react';
 import { Avatar } from '@/components/ui/Avatar';
-import { Trophy, Clock, Flame, Medal } from 'lucide-react';
+import { Trophy, Clock, Flame } from 'lucide-react';
 
 export interface LeaderboardRow {
   userId: string;
@@ -95,13 +96,13 @@ export function LeaderboardTable({
                     )}
                   </div>
 
-                  <Avatar src={row.avatarUrl} name={row.displayName} size="sm" />
+                  <Link href={`/profile/${row.userId}`} aria-label={`Ver perfil de ${row.displayName}`}><Avatar src={row.avatarUrl} name={row.displayName} size="sm" /></Link>
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-medium text-[#E8E8E8] truncate">
+                      <Link href={`/profile/${row.userId}`} className="text-xs font-medium text-[#E8E8E8] truncate hover:text-[#ef9aa3]">
                         {row.displayName}
-                      </span>
+                      </Link>
                       {isMe && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#B83C45]/15 text-[#D15A61] font-medium">
                           você

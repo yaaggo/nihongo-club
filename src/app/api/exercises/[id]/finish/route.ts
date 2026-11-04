@@ -5,6 +5,7 @@ import { getContent } from '@/lib/content/repository';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { activeExercises } from '@/lib/exercises/active-sessions';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
+import { captureCompletion, buildCompletion } from '@/lib/journey/completion-service';
 
 interface SubmittedAnswer {
   questionId: string;
@@ -15,6 +16,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const submittedAt = new Date().toISOString();
   try {
     const user = await getCurrentUser();
     if (!user) {
@@ -67,12 +69,17 @@ export async function POST(
       });
     }
 
+    const { EXERCISES } = await getContent();
+    const currentExercise = EXERCISES.find((exercise) => exercise.id === exerciseId);
+    const before = currentExercise ? await captureCompletion(user.id, currentExercise.module_id) : null;
+
     // Persist and calculate official server duration
     const finishedAttempt = await finishExerciseAttempt(
       attemptId,
       user.id,
       correctCount,
-      incorrectCount
+      incorrectCount,
+      submittedAt
     );
 
     // Remove from active store to prevent double submissions
@@ -121,6 +128,8 @@ export async function POST(
       success: true,
       qualifiesForLeaderboard,
       stepCompleted,
+      completion: currentExercise && before ? await buildCompletion(user.id, currentExercise.module_id,
+        before.config.steps.find((step) => step.exerciseId === exerciseId)?.key ?? '', before) : null,
       attempt: {
         id: finishedAttempt.id,
         duration_ms: finishedAttempt.duration_ms,

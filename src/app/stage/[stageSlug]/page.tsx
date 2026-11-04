@@ -2,7 +2,7 @@ import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
-import { getAllUserStats } from '@/lib/db';
+import { getAllUserStats, getStoredSteps } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
 import { isModuleUnlocked } from '@/lib/journey/service';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
@@ -10,6 +10,7 @@ import { getUserExerciseBest } from '@/lib/db';
 import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
+import { SilabarioModalTrigger } from '@/components/stage/SilabarioModalTrigger';
 import {
   Lock,
   ChevronRight,
@@ -32,7 +33,7 @@ export default async function StagePage({
   params: Promise<{ stageSlug: string }>;
 }) {
   const user = await getCurrentUser();
-  const { STAGES, MODULES, CHARACTERS, EXERCISES } = await getContent();
+  const { STAGES, MODULES, CHARACTERS, WORDS, EXERCISES } = await getContent();
   if (!user) {
     redirect('/login');
   }
@@ -61,6 +62,20 @@ export default async function StagePage({
     })
   );
   const completedModulesCount = completedModulesList.filter(Boolean).length;
+  // A consulta acompanha as etapas realmente vistas, inclusive antes do desafio final.
+  const referenceProgress = await Promise.all(MODULES.map(async (mod) => ({
+    id: mod.id,
+    steps: await getStoredSteps(user.id, mod.id),
+    hasExerciseProgress: EXERCISES.some((exercise) => exercise.module_id === mod.id && completedSet.has(exercise.id)),
+  })));
+  const learnedCharacterModules = new Set(referenceProgress
+    .filter((mod) => mod.steps.includes('learn') || mod.hasExerciseProgress).map((mod) => mod.id));
+  const learnedWordModuleIds = referenceProgress
+    .filter((mod) => mod.steps.includes('words') || mod.steps.includes('words_tutorial') ||
+      EXERCISES.some((exercise) => exercise.module_id === mod.id && exercise.exercise_type === 'word' && completedSet.has(exercise.id)))
+    .map((mod) => mod.id);
+  const seenCharacters = [...new Set(CHARACTERS.filter((character) => learnedCharacterModules.has(character.module_id))
+    .map((character) => character.japanese_character))];
   const modules: HiraganaModuleItem[] = await Promise.all(stageModules.map(async (mod) => ({
     id: mod.id, slug: mod.slug, title: mod.title, desc: mod.description,
     kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
@@ -101,9 +116,10 @@ export default async function StagePage({
             </div>
 
             <div className="relative z-10">
-              <h2 className="text-[15px] sm:text-[16px] font-semibold text-white mb-3.5 tracking-tight">
-                Etapas
-              </h2>
+              <div className="flex items-center justify-between gap-2 mb-3.5">
+                <h2 className="text-[15px] sm:text-[16px] font-semibold text-white tracking-tight">Etapas</h2>
+                <SilabarioModalTrigger seenCharacters={seenCharacters} allWords={WORDS} completedModuleIds={learnedWordModuleIds} />
+              </div>
 
               {/* Lista Vertical de Etapas */}
               <div className="space-y-2.5">
@@ -152,6 +168,12 @@ export default async function StagePage({
                   <Lock className="w-4 h-4 text-[#8e898a] stroke-[1.6]" />
                   <span className="text-[14px] font-medium">Gramática</span>
                 </div>
+                {['Kanji', 'Compreensão'].map((title) => (
+                  <div key={title} aria-disabled="true" className="h-[54px] rounded-xl px-4 flex items-center gap-3 bg-gradient-to-b from-[rgba(12,12,14,.72)] to-[rgba(18,17,19,.6)] border border-white/[0.05] shadow-[inset_0_-6px_12px_rgba(0,0,0,.35)] text-[#8e898a] cursor-not-allowed transition-colors">
+                    <Lock className="w-4 h-4 text-[#8e898a] stroke-[1.6]" />
+                    <span className="text-[14px] font-medium">{title}</span>
+                  </div>
+                ))}
               </div>
             </div>
 

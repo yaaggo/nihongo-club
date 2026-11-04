@@ -26,6 +26,14 @@ describe('Database Layer & Leaderboard Calculations', () => {
   });
 
   describe('Speedrun Exercise Flow & Leaderboard', () => {
+    it('uses the submission timestamp so loading the reward summary adds no racing time', async () => {
+      const user = await createUser('receipt_timer', hashPassword('pass123'), 'Receipt Timer');
+      const attempt = await startExerciseAttempt(user.id, 'ex-receipt-timer');
+      const submittedAt = new Date(Date.parse(attempt.started_at) + 2500).toISOString();
+      const finished = await finishExerciseAttempt(attempt.id, user.id, 5, 0, submittedAt);
+      expect(finished?.duration_ms).toBe(2500);
+      expect(finished?.completed_at).toBe(submittedAt);
+    });
     it('starts an attempt and finishes it with server-calculated duration', async () => {
       const user = await createUser('speedy_sam', hashPassword('pass123'), 'Speedy Sam');
       const attempt = await startExerciseAttempt(user.id, 'ex-hiragana-vowels-romaji-to-char');

@@ -5,6 +5,7 @@ import { completeStep } from '@/lib/journey/service';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { StepKey } from '@/lib/journey/steps';
 import { validateWordsProof } from '@/lib/words/completion-proof';
+import { captureCompletion, buildCompletion } from '@/lib/journey/completion-service';
 
 export async function POST(
   request: Request,
@@ -36,6 +37,7 @@ export async function POST(
         return NextResponse.json({ error: 'Conclua todas as perguntas da prática de palavras. Reabra a atividade se a sessão expirou.' }, { status: 400 });
       }
     }
+    const before = await captureCompletion(user.id, moduleItem.id);
     const result = await completeStep(user.id, moduleItem.id, targetKey);
     if (!result.ok) {
       if (result.reason === 'locked') {
@@ -47,7 +49,7 @@ export async function POST(
       return NextResponse.json({ error: 'Esta etapa é concluída pelo exercício.' }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, completion: await buildCompletion(user.id, moduleItem.id, targetKey, before) });
   } catch (error) {
     console.error('Complete step error:', error);
     return NextResponse.json({ error: 'Erro ao registrar a etapa.' }, { status: 500 });

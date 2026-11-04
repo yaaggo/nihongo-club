@@ -1,0 +1,135 @@
+.activity-completion { width: min(100%, 980px); margin: 0 auto; padding: 12px 24px 32px; color: #f2edec; text-align: center; animation: completion-enter .5s ease-out both; }
+.completion-heading { position: relative; }
+.completion-japanese { position: relative; display: inline-block; isolation: isolate; font-family: var(--font-noto-serif-jp), serif; font-size: clamp(40px, 6vw, 66px); font-weight: 700; line-height: 1.3; letter-spacing: .08em; color: #ffe3d2; text-shadow: 0 0 7px #f24948bd, 0 0 24px #ee3c3c80; }
+.completion-japanese::after { content: ''; position: absolute; z-index: -1; left: -18%; right: -18%; bottom: 5%; height: 24%; transform: rotate(-6deg); background: linear-gradient(90deg, transparent, #a0212ac0 20%, #e64548 50%, #731a22a0 80%, transparent); clip-path: polygon(0 64%, 17% 16%, 85% 0, 100% 23%, 86% 85%, 22% 100%); }
+.completion-heading h1 { margin: 14px 0 7px; font-size: clamp(25px, 3.5vw, 39px); line-height: 1.15; font-weight: 700; letter-spacing: -.035em; text-shadow: 0 2px 20px #ffffff18; }
+.completion-heading > p:not(.completion-japanese) { color: #bdb4b8; font-size: 14px; line-height: 1.7; }
+.completion-heading strong { font-weight: 400; color: #e0d4d5; }
+.completion-badge { width: 265px; height: 214px; position: relative; margin: 8px auto 9px; filter: drop-shadow(0 0 22px #df5d2a45); animation: completion-badge-reveal .75s cubic-bezier(.2,.8,.2,1) both; }
+.completion-badge-character { position: absolute; top: 25%; left: 20%; right: 20%; font-family: var(--font-noto-serif-jp), serif; font-size: 56px; line-height: 1; color: #fff1db; text-shadow: 0 0 15px #e46c3480; }
+.completion-rewards, .completion-journey-panel { border: 1px solid #ad424a68; border-radius: 22px; background: linear-gradient(120deg, #32141c6b, #151115b8 55%, #32161b50); box-shadow: inset 0 1px 0 #ffffff04, 0 12px 45px #0003; backdrop-filter: blur(14px); text-align: left; }
+.completion-rewards { padding: 17px 22px; }
+.completion-rewards h2 { font-size: 18px; font-weight: 600; display: flex; gap: 10px; align-items: center; margin-bottom: 13px; letter-spacing: -.015em; }
+.completion-rewards h2 svg { color: #e1535e; }
+.completion-reward-row { display: grid; grid-template-columns: 1fr 1.2fr; align-items: center; background: linear-gradient(120deg, #b83c450b, #08070a40); border: 1px solid #ffffff06; border-radius: 15px; padding: 16px 23px; gap: 24px; }
+.completion-rp { display: flex; align-items: center; gap: 16px; }
+.completion-rp-coin { width: 46px; height: 46px; display: grid; place-items: center; background: linear-gradient(145deg, #f3676a, #9b202a); border: 1px solid #fa8b8b70; box-shadow: 0 0 18px #e33e4540, inset 0 2px 3px #ffffff25; border-radius: 50%; font-size: 17px; font-weight: 600; flex-shrink: 0; }
+.completion-rp strong { font-size: 27px; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.completion-rp p, .completion-progress p { font-size: 10px; color: #b39a9e; margin-top: 4px; line-height: 1.5; }
+.completion-rp.has-reward .completion-rp-coin { animation: completion-coin 1.2s .5s ease-out both; }
+.completion-progress { border-left: 1px solid #bda2a32b; padding-left: 26px; }
+.completion-progress > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; margin-bottom: 10px; }
+.completion-progress strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.completion-progress strong small { font-size: 12px; color: #b9a4aa; font-weight: 400; }
+.completion-progress-track { width: 100%; height: 9px; background: #ffffff0c; border-radius: 20px; overflow: hidden; }
+.completion-progress-track > span { display: block; height: 100%; width: var(--progress-after); border-radius: inherit; background: linear-gradient(90deg, #af2d3c, #ff6c79); box-shadow: 0 0 12px #ef526960; animation: completion-progress 1.4s .5s cubic-bezier(.2,.8,.2,1) both; }
+.completion-journey-panel { margin-top: 12px; padding: 15px 10px 20px; }
+.completion-journey-caption { font-size: 9px; letter-spacing: .13em; text-transform: uppercase; color: #b8959d; text-align: center; margin-bottom: 16px; }
+.completion-journey-scroll { overflow-x: auto; padding: 5px 0; }
+.completion-journey { display: grid; grid-template-columns: repeat(var(--step-count), minmax(0,1fr)); position: relative; list-style: none; padding: 0; margin: 0; isolation: isolate; }
+.completion-journey::before, .completion-journey::after { content: ''; position: absolute; height: 3px; top: 16px; left: calc(50% / var(--step-count)); right: calc(50% / var(--step-count)); z-index: -1; background: #524047; }
+.completion-journey::after { right: auto; width: calc((100% - 100% / var(--step-count)) * 1); background: #e65562; transform: scaleX(0); transform-origin: left; animation: completion-path 1.3s .6s ease both; box-shadow: 0 0 9px #ef526975; }
+.completion-journey li { text-align: center; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 0 5px; }
+.completion-node { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 50%; color: #a18a92; border: 1.5px solid #a18a9280; background: #20191d; font-size: 11px; position: relative; }
+.is-complete .completion-node { color: #fff5ed; background: linear-gradient(135deg, #ec6069, #a82c36); border-color: #f48e8c; box-shadow: 0 0 12px #e6485d3b; }
+.is-new .completion-node { animation: completion-node 1.5s 1s ease-out both; }
+.is-current .completion-node { outline: 3px solid #f57d7430; outline-offset: 3px; }
+.completion-node-title { display: block; color: #b4a6ab; font-size: 10px; line-height: 1.4; margin-top: 12px; max-width: 112px; }
+.is-current .completion-node-title { color: #fff0e8; }
+.completion-journey li > small { color: #ab828b; font-size: 10px; margin-top: 6px; }
+.completion-details { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 22px; color: #bcadb2; font-size: 11px; margin-top: 17px; }
+.completion-details strong { color: #f4dbdb; font-weight: 500; }
+.completion-details a { color: #e99ea5; text-decoration: underline; text-underline-offset: 3px; }
+.completion-actions { display: flex; justify-content: center; gap: 16px; margin: 23px auto 0; max-width: 560px; }
+.completion-actions > * { display: flex; align-items: center; justify-content: center; gap: 11px; min-height: 48px; flex: 1; border-radius: 13px; padding: 10px 20px; border: 1px solid #b74750; color: #f6e9e8; background: #1b101658; font-size: 14px; font-weight: 500; cursor: pointer; transition: .2s ease; }
+.completion-actions > .completion-continue { background: linear-gradient(145deg, #de484f, #a42833); border-color: #e35c61; box-shadow: inset 0 1px 0 #ffffff20, 0 6px 24px #a2263325; }
+.completion-actions > *:hover { filter: brightness(1.15); transform: translateY(-1px); }
+.completion-actions > *:focus-visible, .completion-back:focus-visible { outline: 2px solid #ffd1bb; outline-offset: 5px; }
+.completion-back { display: inline-block; color: #b18b96; font-size: 10px; margin-top: 15px; text-underline-offset: 3px; }
+.completion-back:hover { text-decoration: underline; }
+@keyframes completion-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes completion-badge-reveal { from { opacity: 0; transform: scale(.78) translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes completion-progress { from { width: var(--progress-before); } to { width: var(--progress-after); } }
+@keyframes completion-path { from { transform: scaleX(var(--path-before)); } to { transform: scaleX(var(--path-after)); } }
+@keyframes completion-node { 0% { background: #20191d; border-color: #a18a9280; box-shadow: none; transform: scale(1); } 40% { transform: scale(1.18); box-shadow: 0 0 0 9px #ee666633, 0 0 28px #ffad7870; } 100% { transform: scale(1); } }
+@keyframes completion-coin { 0% { transform: scale(.8) rotateY(-90deg); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+@keyframes completion-spark { 0% { opacity: 0; transform: scale(.3); } 40% { opacity: 1; transform: scale(1.2); } 100% { opacity: .6; transform: scale(.8); } }
+@media (max-width: 700px) { .activity-completion { padding: 14px 16px 25px; } .completion-heading > p:not(.completion-japanese) { font-size: 12px; } .completion-badge { width: 225px; height: 181px; margin: 13px auto; } .completion-badge-character { font-size: 48px; } .completion-badge-book { width: 64px; height: 38px; left: calc(50% - 32px); } .completion-badge-ribbon { font-size: 8px; } .completion-rewards { padding: 15px; border-radius: 17px; } .completion-reward-row { padding: 13px; gap: 16px; } .completion-rp { gap: 10px; } .completion-rp strong { font-size: 23px; } .completion-rp-coin { width: 38px; height: 38px; font-size: 15px; } .completion-progress { padding-left: 16px; } .completion-journey { min-width: 650px; } .completion-actions { margin-top: 20px; gap: 10px; } }
+@media (max-width: 480px) { .completion-reward-row { grid-template-columns: 1fr; } .completion-progress { padding-left: 0; padding-top: 14px; border-left: 0; border-top: 1px solid #bda2a32b; } .completion-rewards h2 { font-size: 16px; } .completion-heading h1 { font-size: 27px; } .completion-rp p { font-size: 10px; } .completion-journey-panel { border-radius: 17px; } .completion-actions > * { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .activity-completion, .completion-badge, .completion-progress-track > span, .completion-journey::after, .is-new .completion-node, .completion-rp.has-reward .completion-rp-coin, .completion-spark { animation: none; } .completion-journey::after { transform: scaleX(var(--path-after)); } .completion-actions > * { transition: none; } }
+
+
+/* The entire result fits below the existing navbar; the measured scale also
+   accounts for the different padding used by study, writing and exercise pages. */
+.completion-viewport { position: relative; width: 100%; height: calc(100dvh - 144px); min-height: 0; overflow: clip; }
+.completion-viewport > .activity-completion { position: absolute; width: min(980px, 100%); left: 50%; top: var(--completion-center-y, 50%); margin: 0; transform: translate(-50%, -50%) scale(var(--completion-scale, 1)); transform-origin: center; animation: none; }
+.completion-heading h1 { font-size: clamp(25px, 3vw, 34px); margin-top: 10px; }
+.completion-japanese { font-size: clamp(40px, 5vw, 56px); }
+.completion-badge { width: 235px; height: 189px; margin-top: 5px; margin-bottom: 6px; }
+.completion-badge-character { font-size: 50px; }
+.completion-rewards { padding-top: 14px; padding-bottom: 14px; }
+.completion-journey-panel { padding-top: 12px; padding-bottom: 15px; }
+.completion-actions { margin-top: 18px; }
+@media (max-width: 700px) {
+  .completion-viewport > .activity-completion { padding: 8px 14px 12px; }
+  .completion-badge { width: 185px; height: 149px; margin: 6px auto; }
+  .completion-badge-character { font-size: 39px; }
+  .completion-heading h1 { font-size: 26px; }
+  .completion-heading > p:not(.completion-japanese) { font-size: 12px; }
+  .completion-node-title { margin-top: 8px; font-size: 10px; }
+  .completion-journey-caption { margin-bottom: 10px; }
+  .completion-journey li > small { margin-top: 3px; }
+  .completion-details { margin-top: 12px; gap: 5px 14px; font-size: 10px; }
+  .completion-actions { margin-top: 14px; }
+  .completion-actions > * { min-height: 42px; }
+  .completion-back { margin-top: 10px; }
+}
+
+@media (min-width: 701px) and (max-height: 850px) {
+  .activity-completion { padding-top: 6px; padding-bottom: 14px; }
+  .completion-japanese { font-size: 40px; line-height: 1.1; }
+  .completion-heading h1 { font-size: 30px; margin: 8px 0 5px; }
+  .completion-heading > p:not(.completion-japanese) { font-size: 12px; line-height: 1.4; }
+  .completion-badge { width: 180px; height: 145px; margin: 4px auto; }
+  .completion-badge-character { font-size: 38px; }
+  .completion-rewards { padding: 12px 18px; border-radius: 17px; }
+  .completion-rewards h2 { font-size: 16px; line-height: 1.2; margin-bottom: 8px; }
+  .completion-reward-row { padding: 10px 18px; }
+  .completion-rp strong { font-size: 25px; line-height: 1.2; }
+  .completion-rp-coin { width: 40px; height: 40px; font-size: 16px; }
+  .completion-journey-panel { margin-top: 10px; padding: 10px 8px 12px; border-radius: 17px; }
+  .completion-journey-caption { margin-bottom: 10px; }
+  .completion-node { width: 30px; height: 30px; }
+  .completion-journey::before, .completion-journey::after { top: 14px; }
+  .completion-node-title { margin-top: 8px; }
+  .completion-journey li > small { margin-top: 4px; }
+  .completion-details { margin-top: 12px; }
+  .completion-actions { margin-top: 15px; }
+  .completion-actions > * { min-height: 43px; }
+  .completion-back { margin-top: 10px; }
+}
+@media (max-width: 700px) {
+  .completion-viewport { height: auto; overflow: visible; }
+  .completion-viewport > .activity-completion { position: relative; top: auto; left: auto; width: 100%; transform: none; padding-bottom: 24px; }
+}
+
+/* Narrower panels with their contents scaled together. */
+.completion-rewards, .completion-journey-panel { width: 86%; margin-inline: auto; }
+.completion-rewards > *, .completion-journey-panel > * { zoom: .9; }
+@media (max-width: 700px) {
+  .completion-rewards, .completion-journey-panel { width: 94%; }
+  .completion-rewards > *, .completion-journey-panel > * { zoom: .94; }
+}
+
+/* Preserve the frame's soft alpha halo instead of cropping it to the shield. */
+.completion-badge { width: 300px; height: 200px; overflow: visible; filter: none; }
+.completion-badge-art { object-fit: contain; pointer-events: none; user-select: none; }
+.completion-badge-character { top: 29%; left: 28%; right: 28%; font-size: 51px; }
+@media (min-width: 701px) and (max-height: 850px) {
+  .completion-badge { width: 240px; height: 160px; margin: 0 auto; }
+  .completion-badge-character { font-size: 41px; }
+}
+@media (max-width: 700px) {
+  .completion-badge { width: 240px; height: 160px; margin: 3px auto; }
+  .completion-badge-character { font-size: 41px; }
+}

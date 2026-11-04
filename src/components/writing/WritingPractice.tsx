@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
+import type { ActivityCompletion } from '@/lib/journey/completion';
 import { useRouter } from 'next/navigation';
 import { Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight } from 'lucide-react';
 import { Character } from '@/types';
@@ -83,6 +85,8 @@ async function readError(res: Response, fallback: string) {
 
 export function WritingPractice({ userId, moduleId, stageSlug, characters, initial, isAdmin = false }: WritingPracticeProps) {
   const router = useRouter();
+  const [completed, setCompleted] = useState(false);
+  const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
   const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
   const storageKey = (charId: string, phase: WritingPhase) => `writing:${userId}:${moduleId}:${charId}:${phase}`;
 
@@ -282,8 +286,10 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
     try {
       const res = await fetch(`/api/modules/${moduleId}/steps/writing/complete`, { method: 'POST' });
       if (!res.ok) throw new Error(await readError(res, 'Não foi possível concluir a escrita.'));
-      router.push(journeyHref);
-      router.refresh();
+      const data = await res.json();
+      setCompletionReceipt(data.completion ?? null);
+      setCompleted(true);
+      setBusy(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro inesperado.');
       setBusy(false);
@@ -292,6 +298,11 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
 
   const doneCount = characters.filter((c) => isDone(c, saved)).length;
   const savedPhases = characters.reduce((count, character) => count + PHASES.filter((phase) => (saved[character.id]?.[phase]?.length ?? 0) >= need(character)).length, 0);
+
+  if (completed) {
+    return <ActivityCelebration completion={completionReceipt} title="Escrita concluída!" activityTitle="Escrita dos caracteres"
+      character={characters[0]?.japanese_character} journeyHref={journeyHref}/>;
+  }
 
   return (
     <div className="max-w-[860px] mx-auto px-4 py-4">

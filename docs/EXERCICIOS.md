@@ -1,0 +1,68 @@
+# Tipos de exercícios
+
+Este documento descreve os exercícios e atividades implementados no código até o momento. Os exemplos são ilustrativos; as questões são geradas a partir dos caracteres e palavras disponíveis em cada módulo.
+
+## Formas de responder
+
+- **Múltipla escolha:** selecionar uma alternativa entre as apresentadas.
+- **Digitação:** escrever a resposta e confirmá-la. A correção ignora diferenças de maiúsculas, acentos, certos sinais de pontuação e espaços excedentes. Para significados, também são aceitos os sinônimos cadastrados para a palavra.
+- **Montagem:** tocar nos caracteres do teclado virtual na ordem correta e confirmar. É possível apagar, limpar e repetir caracteres. A sequência deve corresponder exatamente à resposta esperada.
+
+## Questões com caracteres
+
+| Tipo | O que o aluno faz | Exemplo |
+| --- | --- | --- |
+| Caractere → romaji | Vê um hiragana e escolhe ou digita sua leitura. | あ → `a` |
+| Áudio → romaji | Ouve um caractere e escolhe sua leitura. | Som de か → `ka` |
+| Romaji → caractere | Vê uma leitura em romaji e escolhe o hiragana correspondente. | `ki` → き |
+| Áudio → caractere | Ouve um som e escolhe o hiragana correspondente. | Som de う → う |
+| Sequência em romaji → caracteres | Lê uma sequência em romaji e monta os hiraganas na ordem correta. | `aoi` → あおい |
+| Sequência de caracteres → romaji | Vê uma sequência de hiraganas e digita a leitura completa. | あおい → `aoi` |
+| Áudio de sequência → romaji | Ouve uma sequência e digita sua leitura completa. | Som de あおい → `aoi` |
+
+## Questões com palavras
+
+| Tipo | O que o aluno faz |
+| --- | --- |
+| Palavra → leitura | Vê a palavra em hiragana e escolhe ou digita sua leitura em romaji. |
+| Palavra → significado | Vê a palavra em hiragana e escolhe ou digita seu significado em português. |
+| Significado → palavra | Vê o significado em português e monta a palavra em hiragana. |
+| Romaji → palavra | Vê a leitura em romaji e monta a palavra em hiragana. |
+| Áudio → significado | Ouve a palavra e escolhe seu significado. |
+| Áudio → leitura | Ouve a palavra e digita sua leitura em romaji. |
+| Áudio → palavra | Ouve a palavra e monta sua escrita em hiragana. |
+
+Nas questões específicas de áudio, a interface apresenta o botão de áudio em vez do enunciado visual com a resposta. Algumas questões visuais de caracteres também oferecem áudio como apoio.
+
+## Atividades da jornada
+
+A jornada padrão dos módulos de vogais, linha K e linha S contém as seguintes etapas, em ordem. A configuração pode ser alterada no painel administrativo.
+
+1. **Aprender caracteres:** apresentação dos caracteres e seus sons, com recursos de apoio à memorização.
+2. **Perguntas e respostas:** treino de leitura de caracteres em romaji, incluindo seleção, digitação e reconhecimento por áudio.
+3. **Escrita dos caracteres:** prática com pincel em três fases para cada caractere: traçar sobre o modelo, copiar o modelo ao lado e escrever de memória. Há ferramentas para apagar, desfazer e refazer. O progresso considera a quantidade de traços registrada; isso não implica avaliação automática da forma ou da ordem dos traços.
+4. **Romaji para caractere:** reconhecimento inverso, com escolha de hiragana, montagem de sequências e questões de áudio.
+5. **Prática guiada de palavras:** apresenta palavras e sua decomposição em caracteres; depois propõe montagem com modelo e exercícios progressivos de vocabulário, sem cronômetro.
+6. **Palavras contra o tempo:** rodada cronometrada com questões de leitura, significado, montagem e áudio de palavras.
+7. **Desafio final:** exercício misto e progressivo com caracteres, sequências e palavras. Na configuração padrão são 32 questões para vogais, 40 para a linha K e 48 para a linha S.
+
+## Dificuldade e seleção do conteúdo
+
+As questões são classificadas em quatro níveis: **reconhecimento** (alternativas), **memória** (recordar ou digitar, além de algumas questões de áudio), **aplicação** (montagem, sequências e interpretação de áudio) e **domínio** (transcrição ou montagem a partir de áudio). Nos exercícios com perfil progressivo, a dificuldade avança ao longo da rodada, conforme os tipos disponíveis.
+
+O conteúdo pode ser cumulativo: o gerador considera caracteres e palavras do módulo atual e dos módulos anteriores da mesma etapa. Nos treinos, prioriza o módulo atual; a disponibilidade de palavras e as regras específicas da rodada influenciam o sorteio. As questões são embaralhadas e podem variar a cada tentativa.
+
+## Desafios e revisões
+
+- **Desafio geral de sobrevivência:** questões de múltipla escolha sobre caracteres; a partida termina após três erros.
+- **Modo tempo:** questões de diferentes formatos durante até 60 segundos; o primeiro erro encerra a partida. Há modos associados aos módulos implementados.
+- **Revisão de módulo:** reaproveita as questões do exercício final com conteúdo acumulado. Pode ser curta ou completa, conforme o estado da revisão; a revisão completa usa progressão de dificuldade.
+
+## Referências no código
+
+- Gerador e tipos de questão: `src/lib/exercises/generator.ts` e `src/lib/exercises/difficulty.ts`.
+- Correção das respostas: `src/lib/exercises/answers.ts`.
+- Etapas padrão: `src/lib/journey/steps.ts`.
+- Prática de palavras e escrita: `src/lib/words/tutorial.ts` e `src/components/writing/WritingPractice.tsx`.
+- Desafios e conteúdo inicial: `src/lib/content/data.ts` e `src/lib/content/linha-s.ts`.
+- Revisões: `src/lib/reviews/service.ts` e `src/lib/reviews/config.ts`.

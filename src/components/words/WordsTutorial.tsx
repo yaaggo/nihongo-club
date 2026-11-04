@@ -6,6 +6,8 @@ import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
+import type { ActivityCompletion } from '@/lib/journey/completion';
 import { ArrowLeft, ArrowRight, Check, RotateCcw, Volume2 } from 'lucide-react';
 import type { Character, Word } from '@/types';
 import type { ClientQuestion } from '@/lib/exercises/generator';
@@ -35,6 +37,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
   const completedAnswers = useRef<string[]>([]);
   const [completion, setCompletion] = useState<'pending' | 'saved' | 'error'>('pending');
   const [completionRetry, setCompletionRetry] = useState(0);
+  const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
 
   const total = items.length;
 
@@ -43,7 +46,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
     const controller = new AbortController();
     fetch(`/api/modules/${moduleId}/steps/words/complete`, { method: 'POST', signal: controller.signal,
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ completionProof, answers: completedAnswers.current }) })
-      .then((res) => { if (!res.ok) throw new Error('Não foi possível salvar o progresso.'); setCompletion('saved'); })
+      .then(async (res) => { if (!res.ok) throw new Error('Não foi possível salvar o progresso.'); const data = await res.json?.(); setCompletionReceipt(data?.completion ?? null); setCompletion('saved'); })
       .catch(() => { if (!controller.signal.aborted) setCompletion('error'); });
     return () => controller.abort();
   }, [stage, moduleId, completionRetry, completionProof]);
@@ -75,6 +78,12 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
       setFeedback('wrong');
       setAttempt((a) => a + 1); // reinicia a área de resposta para tentar de novo
     }
+  }
+
+  if (stage === 'done' && (!moduleId || completion === 'saved')) {
+    return <ActivityCelebration completion={completionReceipt} title="Palavras aprendidas!" activityTitle="Prática de palavras"
+      character={characters.find((character) => character.module_id === moduleId)?.japanese_character}
+      journeyHref={journeyHref} continueHref={exerciseHref} continueLabel="Palavras contra o tempo"/>;
   }
 
   return (

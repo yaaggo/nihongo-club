@@ -26,7 +26,7 @@ export default async function DashboardPage() {
   const displayName = user.display_name?.trim() || user.username;
   const userRank = 'Em breve';
 
-  const { MODULES, EXERCISES } = await getContent();
+  const { MODULES, EXERCISES, CHARACTERS } = await getContent();
   const available = MODULES.filter((m) => m.is_available).sort((a,b) => a.order_index - b.order_index);
   let currentModule = available[0];
   for (const item of available) {
@@ -166,7 +166,7 @@ export default async function DashboardPage() {
               </div>
             </div>
           </div>
-          <div className="w-full rounded-2xl border border-white/10 bg-black/20 p-5 mt-4"><PersonalRecords modules={MODULES.filter((m) => m.stage_id === (currentModule?.stage_id ?? 'hiragana'))} exercises={EXERCISES} bests={exerciseBests} stageSlug={currentModule?.stage_id ?? 'hiragana'} top1Only={false} /></div>
+          <div className="w-full rounded-2xl border border-white/10 bg-black/20 p-5 mt-4"><PersonalRecords modules={MODULES.filter((m) => m.stage_id === (currentModule?.stage_id ?? 'hiragana'))} exercises={EXERCISES} characters={CHARACTERS} bests={exerciseBests} stageSlug={currentModule?.stage_id ?? 'hiragana'} top1Only={false} /></div>
         </div>
       </main>
     </div>

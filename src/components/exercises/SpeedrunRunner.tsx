@@ -417,7 +417,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
                 className="px-2.5 py-1 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 text-xs font-bold transition-colors"
                 title="Auto-responder questão atual"
               >
-                💡 Auto-responder
+                Auto-responder
               </button>
               <button
                 type="button"
@@ -426,7 +426,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
                 className="px-3 py-1 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-bold text-xs shadow-md transition-all active:scale-95"
                 title="Pular com tempo recorde"
               >
-                ⚡ Pular Exercício (100%)
+                Pular Exercício (100%)
               </button>
             </div>
           )}

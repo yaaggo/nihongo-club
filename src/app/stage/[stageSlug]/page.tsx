@@ -341,7 +341,7 @@ export default async function StagePage({
             {/* Divisor Horizontal */}
             <div className="h-[1px] bg-white/[0.07] my-4" />
 
-            <PersonalRecords modules={stageModules} exercises={EXERCISES} bests={exerciseBests} stageSlug={stage.slug} top1Only={true} />
+            <PersonalRecords modules={stageModules} exercises={EXERCISES} characters={CHARACTERS} bests={exerciseBests} stageSlug={stage.slug} top1Only={true} />
           </aside>
         </div>
       </main>

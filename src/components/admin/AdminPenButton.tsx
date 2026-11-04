@@ -43,8 +43,8 @@ export function AdminPenButton({
         onToggleStudentView();
         showToast(
           simulateStudentView
-            ? '⚡ Modo Administrador Restaurado'
-            : '👁️ Visão do Aluno Ativada (Bloqueios Ativos)'
+            ? 'Modo Administrador Restaurado'
+            : 'Visão do Aluno Ativada (Bloqueios Ativos)'
         );
       }
     } else {
@@ -52,7 +52,7 @@ export function AdminPenButton({
       clickTimer.current = setTimeout(() => {
         clickTimer.current = null;
         onToggleEditMode();
-        showToast(isEditMode ? 'Edição Desativada' : '✏️ Modo de Edição Ativo');
+        showToast(isEditMode ? 'Edição Desativada' : 'Modo de Edição Ativo');
       }, 240);
     }
   }

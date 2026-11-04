@@ -318,7 +318,7 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
                 disabled={busy}
                 className="px-3 py-1 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-bold text-xs shadow-md transition-all active:scale-95"
               >
-                ⚡ Pular Caligrafia (100%)
+                Pular Caligrafia (100%)
               </button>
             </div>
           )}

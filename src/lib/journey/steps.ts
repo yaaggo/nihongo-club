@@ -31,7 +31,7 @@ export const LINHA_K_JOURNEY_STEPS: JourneyStep[] = [
   { key: 'romaji', number: 4, title: 'Romaji para caractere', description: 'Exercício reverso com teclado virtual contendo Vogais e Linha K.', exerciseId: 'ex-hiragana-k-romaji-char' },
   { key: 'words', number: 5, title: 'Palavras Linha K e Vogais', description: 'Pratique palavras da Linha K e das vogais, sem cronômetro.' },
   { key: 'words_speedrun', number: 6, title: 'Palavras contra o tempo', description: 'Teste o vocabulário acumulado com cronômetro e sem ajuda.', exerciseId: 'ex-hiragana-k-words-speedrun' },
-  { key: 'summit', number: 7, title: 'Desafio final ⛩️', description: '40 questões progressivas com palavras, Linha K e vogais acumuladas.', exerciseId: 'ex-hiragana-k-final' },
+  { key: 'summit', number: 7, title: 'Desafio final', description: '40 questões progressivas com palavras, Linha K e vogais acumuladas.', exerciseId: 'ex-hiragana-k-final' },
 ];
 
 export const DEFAULT_ANCHORS: [number, number][] = [[491,745], [704,738], [880,685], [1048,619], [1208,533], [1310,455], [...FUJI_SUMMIT]];

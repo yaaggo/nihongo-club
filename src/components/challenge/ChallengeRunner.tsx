@@ -289,7 +289,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
                 className="px-3 py-1 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 text-xs font-bold transition-colors"
                 title="Auto-responder pergunta atual"
               >
-                💡 Auto-responder
+                Auto-responder
               </button>
             </div>
           )}

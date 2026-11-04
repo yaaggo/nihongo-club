@@ -2,11 +2,16 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PersonalRecords } from '../PersonalRecords';
-import type { Exercise, Module } from '@/types';
+import type { Exercise, Module, Character } from '@/types';
 
 const mockModules: Module[] = [
   { id: 'hiragana-vogais', slug: 'vogais', title: 'Vogais', stage_id: 'hiragana', order_index: 1, is_available: true, description: 'Vogais' },
   { id: 'hiragana-linha-k', slug: 'linha-k', title: 'Linha K', stage_id: 'hiragana', order_index: 2, is_available: true, description: 'Linha K' },
+];
+
+const mockCharacters: Character[] = [
+  { id: 'char-a', module_id: 'hiragana-vogais', japanese_character: 'あ', romaji: 'a', pronunciation: 'a', order_index: 1 },
+  { id: 'char-ka', module_id: 'hiragana-linha-k', japanese_character: 'か', romaji: 'ka', pronunciation: 'ka', order_index: 1 },
 ];
 
 const mockExercises: Exercise[] = [
@@ -29,6 +34,7 @@ describe('PersonalRecords Component', () => {
       <PersonalRecords
         modules={mockModules}
         exercises={mockExercises}
+        characters={mockCharacters}
         bests={bests}
         stageSlug="hiragana"
         top1Only={true}
@@ -56,6 +62,7 @@ describe('PersonalRecords Component', () => {
       <PersonalRecords
         modules={mockModules}
         exercises={mockExercises}
+        characters={mockCharacters}
         bests={bests}
         stageSlug="hiragana"
         top1Only={false}
@@ -72,6 +79,7 @@ describe('PersonalRecords Component', () => {
       <PersonalRecords
         modules={mockModules}
         exercises={mockExercises}
+        characters={mockCharacters}
         bests={{}}
         stageSlug="hiragana"
         top1Only={true}
@@ -95,6 +103,7 @@ describe('PersonalRecords Component', () => {
       <PersonalRecords
         modules={mockModules}
         exercises={mockExercises}
+        characters={mockCharacters}
         bests={bests}
         stageSlug="hiragana"
         top1Only={true}
@@ -105,5 +114,35 @@ describe('PersonalRecords Component', () => {
     expect(scrollContainer).toBeDefined();
     expect(scrollContainer?.classList.contains('max-h-[168px]')).toBe(true);
     expect(scrollContainer?.classList.contains('overflow-y-auto')).toBe(true);
+  });
+
+  it('displays the module character and NO emoji in the rendered content', () => {
+    const bests = {
+      'ex-vowels-read': { duration_ms: 12400, is_top_1: true },
+      'ex-k-read': { duration_ms: 21000, is_top_1: true },
+    };
+
+    const { container } = render(
+      <PersonalRecords
+        modules={mockModules}
+        exercises={mockExercises}
+        characters={mockCharacters}
+        bests={bests}
+        stageSlug="hiragana"
+        top1Only={true}
+      />
+    );
+
+    // Module representative characters should be displayed
+    expect(screen.getByText('あ')).toBeDefined();
+    expect(screen.getByText('か')).toBeDefined();
+
+    // Verify there are absolutely NO emojis in text content
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E0}-\u{1F1FF}]/u;
+    expect(emojiRegex.test(container.textContent || '')).toBe(false);
+
+    // Verify Crown SVG icons are present
+    const crownIcons = container.querySelectorAll('svg.lucide-crown');
+    expect(crownIcons.length).toBeGreaterThan(0);
   });
 });

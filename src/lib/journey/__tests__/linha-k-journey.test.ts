@@ -61,7 +61,7 @@ describe('Jornada Módulo 2 - Linha K', () => {
       expect(steps[4].title).toBe('Palavras Linha K e Vogais');
       expect(steps[4].exerciseId).toBeUndefined();
       expect(steps[5].exerciseId).toBe('ex-hiragana-k-words-speedrun');
-      expect(steps[6].title).toBe('Desafio final ⛩️');
+      expect(steps[6].title).toBe('Desafio final');
       expect(steps[6].exerciseId).toBe('ex-hiragana-k-final');
     });
 

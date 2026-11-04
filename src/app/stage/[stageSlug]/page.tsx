@@ -4,7 +4,8 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
 import { getAllUserStats } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
-import { isModuleUnlocked } from '@/lib/journey/service';
+import { isModuleUnlocked, getCompletedSteps } from '@/lib/journey/service';
+import { StageQuickActions } from '@/components/stage/StageQuickActions';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { getUserExerciseBest } from '@/lib/db';
 import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
@@ -32,7 +33,7 @@ export default async function StagePage({
   params: Promise<{ stageSlug: string }>;
 }) {
   const user = await getCurrentUser();
-  const { STAGES, MODULES, CHARACTERS, EXERCISES } = await getContent();
+  const { STAGES, MODULES, CHARACTERS, EXERCISES, WORDS } = await getContent();
   if (!user) {
     redirect('/login');
   }
@@ -52,21 +53,50 @@ export default async function StagePage({
   const progressPercent = Math.min(100, Math.max(0, Math.round((completedCount / Math.max(1, availableExercises.length)) * 100)));
 
   const stageModules = MODULES.filter((m) => m.stage_id === stage.id).sort((a,b) => a.order_index - b.order_index);
-  const completedModulesList = await Promise.all(
+  const moduleProgressData = await Promise.all(
     stageModules.map(async (mod) => {
+      const isUnlocked = mod.is_available && (await isModuleUnlocked(user.id, mod.id));
+      const done = isUnlocked ? await getCompletedSteps(user.id, mod.id) : new Set<string>();
       const { steps } = await getPersistedJourneyConfig(mod.id);
       const final = steps.find((s) => s.key === 'summit');
-      if (!final?.exerciseId) return false;
-      return (await getUserExerciseBest(user.id, final.exerciseId)) != null;
+      const isSummitDone = final?.exerciseId ? (await getUserExerciseBest(user.id, final.exerciseId)) != null : false;
+      return {
+        id: mod.id,
+        slug: mod.slug,
+        title: mod.title,
+        desc: mod.description,
+        kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
+        charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
+        isUnlocked,
+        isSummitDone,
+        hasSeenChars: isUnlocked && (done.has('learn') || done.size > 0 || mod.order_index === 1),
+        hasLearnedWords: isUnlocked && (done.has('words') || done.has('words_speedrun') || isSummitDone),
+      };
     })
   );
-  const completedModulesCount = completedModulesList.filter(Boolean).length;
-  const modules: HiraganaModuleItem[] = await Promise.all(stageModules.map(async (mod) => ({
-    id: mod.id, slug: mod.slug, title: mod.title, desc: mod.description,
-    kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
-    charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
-    isUnlocked: mod.is_available && await isModuleUnlocked(user.id, mod.id),
-  })));
+
+  const completedModulesCount = moduleProgressData.filter((m) => m.isSummitDone).length;
+  const modules: HiraganaModuleItem[] = moduleProgressData.map((m) => ({
+    id: m.id,
+    slug: m.slug,
+    title: m.title,
+    desc: m.desc,
+    kana: m.kana,
+    charCount: m.charCount,
+    isUnlocked: m.isUnlocked,
+  }));
+
+  const seenKanas = Array.from(
+    new Set(
+      moduleProgressData
+        .filter((m) => m.hasSeenChars)
+        .flatMap((m) => CHARACTERS.filter((c) => c.module_id === m.id).map((c) => c.japanese_character))
+    )
+  );
+
+  const learnedWords = WORDS.filter((w) =>
+    moduleProgressData.some((m) => m.hasLearnedWords && m.id === w.module_id)
+  );
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans flex flex-col">
@@ -336,6 +366,13 @@ export default async function StagePage({
               <p className="text-[14px] text-[#c4bfbd] text-center font-normal">
                 {completedModulesCount} / {stageModules.length} módulos
               </p>
+
+              {/* Ações Rápidas: Silabário e Palavras */}
+              <StageQuickActions
+                seenKanas={seenKanas}
+                learnedWords={learnedWords}
+                modules={stageModules}
+              />
             </div>
 
             {/* Divisor Horizontal */}

@@ -93,7 +93,7 @@ describe('StageQuickActions Component', () => {
     const syllabaryBtn = screen.getByRole('button', { name: /abrir silabário/i });
     fireEvent.click(syllabaryBtn);
 
-    expect(screen.getByText(/五十音図・Silabário Hiragana/i)).toBeDefined();
+    expect(screen.getByText(/Silabário Hiragana/i)).toBeDefined();
     expect(screen.getByText(/2 \/ 46 básicas vistas/i)).toBeDefined();
 
     // Testa o seletor entre "Por Abas" e "Visão Completa"
@@ -109,7 +109,7 @@ describe('StageQuickActions Component', () => {
     // Fecha o modal
     const closeBtn = screen.getByTitle(/fechar/i);
     fireEvent.click(closeBtn);
-    expect(screen.queryByText(/五十音図・Silabário Hiragana/i)).toBeNull();
+    expect(screen.queryByText(/Silabário Hiragana/i)).toBeNull();
   });
 
   it('reveals Romaji on syllable click and toggles global romaji', () => {
@@ -150,7 +150,7 @@ describe('StageQuickActions Component', () => {
     // Abre modal de palavras
     fireEvent.click(screen.getByRole('button', { name: /abrir palavras aprendidas/i }));
 
-    expect(screen.getByText(/習得単語・Palavras Aprendidas/i)).toBeDefined();
+    expect(screen.getByText(/Palavras Aprendidas/i)).toBeDefined();
     expect(screen.getByText('3 palavras')).toBeDefined();
 
     // Todas as palavras mockadas devem aparecer

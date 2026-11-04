@@ -25,7 +25,17 @@ const notoSansJP = Noto_Sans_JP({
 
 export const metadata: Metadata = {
   title: 'Nihongo Club — 日本語クラブ',
-  description: 'Aprenda japonês. Supere seus amigos. Plataforma minimalista com estética japonesa noturna.',
+  description: 'Bora aprender japonês tropa',
+  openGraph: {
+    title: 'Nihongo Club — 日本語クラブ',
+    description: 'Bora aprender japonês tropa',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Nihongo Club — 日本語クラブ',
+    description: 'Bora aprender japonês tropa',
+  },
 };
 
 export default function RootLayout({

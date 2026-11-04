@@ -4,14 +4,15 @@ import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { getAllUserStats } from '@/lib/db';
-import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
+import { getGlobalRanking } from '@/lib/ranking/service';
+import { classify } from '@/lib/ranking/config';
+import { RankEmblem } from '@/components/leaderboard/RankEmblem';
 import { Navbar } from '@/components/ui/Navbar';
+import './dashboard.css';
 import {
   BookOpen,
   Play,
-  Timer,
-  ChartNoAxesColumnIncreasing,
+  Swords,
   Trophy,
   ChevronRight,
 } from 'lucide-react';
@@ -22,11 +23,12 @@ export default async function DashboardPage() {
     redirect('/login');
   }
 
-  const { exerciseBests } = await getAllUserStats(user.id);
+  const ranking = await getGlobalRanking(user.id);
+  const personal = ranking.personal;
+  const { current: rank } = classify(personal?.total_rp ?? 0, personal?.education);
   const displayName = user.display_name?.trim() || user.username;
-  const userRank = 'Em breve';
 
-  const { MODULES, EXERCISES, CHARACTERS } = await getContent();
+  const { MODULES } = await getContent();
   const available = MODULES.filter((m) => m.is_available).sort((a,b) => a.order_index - b.order_index);
   let currentModule = available[0];
   for (const item of available) {
@@ -104,7 +106,7 @@ export default async function DashboardPage() {
           </div>
 
           <div className="flex items-center justify-between px-1 mb-6">
-            <span className="text-xs text-[#8e898a]">Módulos Disponíveis: Vogais & Linha K</span>
+            <span className="text-xs text-[#8e898a]">Módulos Disponíveis: {available.map((module) => module.title).join(' · ')}</span>
             <Link
               href="/stage/hiragana"
               className="text-xs text-[#e5484d] hover:text-[#ff8a8e] transition-colors flex items-center gap-1 font-medium group"
@@ -114,59 +116,17 @@ export default async function DashboardPage() {
             </Link>
           </div>
 
-          {/* Cards de Estatísticas em Grade Horizontal com Degradê, Brilho e Hover */}
-          <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-3">
-            {/* Card 1: Melhor tempo */}
-            <div className="bg-gradient-to-b from-[#18181c]/90 to-[#121215]/85 backdrop-blur-md border border-white/[0.07] hover:border-white/[0.14] rounded-[18px] p-4 sm:p-4 flex items-center gap-3 shadow-xl hover:shadow-[0_8px_30px_rgba(0,0,0,0.5),0_0_20px_rgba(217,56,58,0.08)] hover:-translate-y-0.5 transition-all duration-300 min-h-[92px] sm:min-h-[98px]">
-              <Timer className="w-6 h-6 sm:w-6 sm:h-6 text-[#D9383A] shrink-0" strokeWidth={1.5} />
-              <div className="min-w-0 flex-1">
-                <span className="text-[12px] sm:text-[12px] text-[#92949B] font-medium leading-tight block">
-                  Recordes pessoais
-                </span>
-                <span className="text-[10px] sm:text-[11px] text-[#71717A] leading-tight block mt-0.5">
-                  atividades sem erros
-                </span>
-                <span className="text-[17px] sm:text-[18px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2">
-                  {Object.keys(exerciseBests).length}
-                </span>
-              </div>
-            </div>
-
-            {/* Card 2: Melhor resultado */}
-            <div className="bg-gradient-to-b from-[#18181c]/90 to-[#121215]/85 backdrop-blur-md border border-white/[0.07] hover:border-white/[0.14] rounded-[18px] p-4 sm:p-4 flex items-center gap-3 shadow-xl hover:shadow-[0_8px_30px_rgba(0,0,0,0.5),0_0_20px_rgba(217,56,58,0.08)] hover:-translate-y-0.5 transition-all duration-300 min-h-[92px] sm:min-h-[98px]">
-              <ChartNoAxesColumnIncreasing className="w-6 h-6 sm:w-6 sm:h-6 text-[#D9383A] shrink-0" strokeWidth={1.5} />
-              <div className="min-w-0 flex-1">
-                <span className="text-[12px] sm:text-[12px] text-[#92949B] font-medium leading-tight block">
-                  Módulo atual
-                </span>
-                <span className="text-[10px] sm:text-[11px] text-[#71717A] leading-tight block mt-0.5">
-                  Em andamento
-                </span>
-                <span className="text-[17px] sm:text-[18px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2">
-                  {currentModule?.title ?? '—'}
-                </span>
-              </div>
-            </div>
-
-            {/* Card 3: Sua posição */}
-            <div className="bg-gradient-to-b from-[#18181c]/90 to-[#121215]/85 backdrop-blur-md border border-white/[0.07] hover:border-white/[0.14] rounded-[18px] p-4 sm:p-4 flex items-center gap-3 shadow-xl hover:shadow-[0_8px_30px_rgba(0,0,0,0.5),0_0_20px_rgba(217,56,58,0.08)] hover:-translate-y-0.5 transition-all duration-300 min-h-[92px] sm:min-h-[98px]">
-              <Trophy className="w-6 h-6 sm:w-6 sm:h-6 text-[#A1A1AA] shrink-0" strokeWidth={1.5} />
-              <div className="min-w-0 flex-1">
-                <span className="text-[12px] sm:text-[12px] text-[#92949B] font-medium leading-tight block">
-                  Ranking global
-                </span>
-                <span className="text-[10px] sm:text-[11px] text-[#71717A] leading-tight block mt-0.5">
-                  Classificação geral
-                </span>
-                <span
-                  className="leading-tight block mt-2 text-[#E8E8E8] text-sm font-medium"
-                >
-                  {userRank}
-                </span>
-              </div>
-            </div>
+          <div className="dashboard-competition-cards">
+            <Link href="/leaderboard" className="dashboard-competition-card">
+              <Trophy/><span><small>Classificação global</small><strong>{personal ? '#' + personal.rank_position : '—'}</strong><em>Ver ranking <ChevronRight size={13}/></em></span>
+            </Link>
+            <Link href="/elo" className="dashboard-competition-card dashboard-elo-card">
+              <RankEmblem rank={rank}/><span><small>Seu elo</small><strong>{rank.romanized} {rank.division}</strong><em>{(personal?.total_rp ?? 0).toLocaleString('pt-BR')} RP</em></span>
+            </Link>
+            <button type="button" disabled className="dashboard-competition-card dashboard-duels-card">
+              <Swords/><span><small>Duelos</small><strong>Em breve</strong><em>Desafie outros jogadores</em></span>
+            </button>
           </div>
-          <div className="w-full rounded-2xl border border-white/10 bg-black/20 p-5 mt-4"><PersonalRecords modules={MODULES.filter((m) => m.stage_id === (currentModule?.stage_id ?? 'hiragana'))} exercises={EXERCISES} characters={CHARACTERS} bests={exerciseBests} stageSlug={currentModule?.stage_id ?? 'hiragana'} top1Only={false} /></div>
         </div>
       </main>
     </div>

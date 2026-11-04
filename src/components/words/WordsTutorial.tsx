@@ -20,17 +20,19 @@ interface WordsTutorialProps {
   items: GuidedItem[];
   exerciseHref: string;
   journeyHref: string;
+  completionProof?: string;
 }
 
 type Stage = 'present' | 'practice' | 'done';
 
-export function WordsTutorial({ moduleId, words, characters, items, exerciseHref, journeyHref }: WordsTutorialProps) {
+export function WordsTutorial({ moduleId, words, characters, items, exerciseHref, journeyHref, completionProof }: WordsTutorialProps) {
   const [stage, setStage] = useState<Stage>('present');
   const [wordIndex, setWordIndex] = useState(0);
   const [itemIndex, setItemIndex] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [feedback, setFeedback] = useState<'right' | 'wrong' | null>(null);
   const advancing = useRef(false);
+  const completedAnswers = useRef<string[]>([]);
   const [completion, setCompletion] = useState<'pending' | 'saved' | 'error'>('pending');
   const [completionRetry, setCompletionRetry] = useState(0);
 
@@ -39,13 +41,15 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
   useEffect(() => {
     if (stage !== 'done' || !moduleId) return;
     const controller = new AbortController();
-    fetch(`/api/modules/${moduleId}/steps/words/complete`, { method: 'POST', signal: controller.signal })
+    fetch(`/api/modules/${moduleId}/steps/words/complete`, { method: 'POST', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ completionProof, answers: completedAnswers.current }) })
       .then((res) => { if (!res.ok) throw new Error('Não foi possível salvar o progresso.'); setCompletion('saved'); })
       .catch(() => { if (!controller.signal.aborted) setCompletion('error'); });
     return () => controller.abort();
-  }, [stage, moduleId, completionRetry]);
+  }, [stage, moduleId, completionRetry, completionProof]);
 
   function restart() {
+    completedAnswers.current = [];
     setStage('present');
     setCompletion('pending');
     setWordIndex(0);
@@ -57,6 +61,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
   function handleAnswer(item: GuidedItem, value: string) {
     if (advancing.current) return;
     if (isAnswerCorrect(item.question?.format ?? (item.kind === 'build' ? 'tiles' : 'choice'), value, item.accepted ?? [item.answer])) {
+      completedAnswers.current[itemIndex] = value;
       advancing.current = true;
       setFeedback('right');
       setTimeout(() => {

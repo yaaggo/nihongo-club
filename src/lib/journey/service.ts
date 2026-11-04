@@ -76,6 +76,7 @@ export async function isExerciseUnlocked(userId: string, exerciseId: string): Pr
 /** Desafios que só abrem depois de concluir um nível da jornada. */
 export const CHALLENGE_UNLOCKS: Record<string, { moduleId: string; step: StepKey }> = {
   'challenge-vogais-tempo': { moduleId: 'hiragana-vogais', step: 'summit' },
+  'challenge-linha-s-tempo': { moduleId: 'hiragana-linha-s', step: 'summit' },
   'challenge-linha-k-tempo': { moduleId: 'hiragana-linha-k', step: 'summit' },
 };
 

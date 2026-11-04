@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createModule, createCharacter, createWord, getContent, updateModule, updateCharacter, deleteModule } from '../repository';
+import { createModule, createCharacter, createWord, getContent, updateModule, updateCharacter, updateExercise, deleteModule } from '../repository';
 import { getPersistedJourneyConfig, savePersistedJourneyConfig } from '@/lib/journey/config';
 
 describe('administrative content', () => {
@@ -10,6 +10,9 @@ describe('administrative content', () => {
     expect(config.steps).toHaveLength(7);
     const content = await getContent();
     expect(content.EXERCISES.filter((e) => e.module_id === createdModule.id)).toHaveLength(4);
+    expect(content.EXERCISES.find((e) => e.module_id === createdModule.id && e.exercise_type === 'mixed')?.question_count).toBe(56);
+    const finalId = config.steps.find((step) => step.key === 'summit')!.exerciseId!;
+    await expect(updateExercise(finalId, { question_count: 60 })).rejects.toThrow('no máximo 56');
     expect(config.steps.filter((s) => s.exerciseId).every((s) => content.EXERCISES.some((e) => e.id === s.exerciseId && e.module_id === createdModule.id))).toBe(true);
     await expect(updateModule(createdModule.id, { is_available: true })).rejects.toThrow('Complete');
     await createCharacter({ module_id: createdModule.id, japanese_character: 'あ', romaji: 'a', pronunciation: 'a', stroke_count: 3, order_index: 1 });

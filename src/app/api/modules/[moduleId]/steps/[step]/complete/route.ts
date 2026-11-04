@@ -4,9 +4,10 @@ import { getContent } from '@/lib/content/repository';
 import { completeStep } from '@/lib/journey/service';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { StepKey } from '@/lib/journey/steps';
+import { validateWordsProof } from '@/lib/words/completion-proof';
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ moduleId: string; step: string }> }
 ) {
   try {
@@ -29,6 +30,12 @@ export async function POST(
     }
 
     const targetKey = (stepItem ? stepItem.key : step) as StepKey;
+    if (targetKey === 'words') {
+      const evidence = await request.json().catch(() => null);
+      if (!validateWordsProof(user.id, moduleItem.id, evidence?.completionProof, evidence?.answers)) {
+        return NextResponse.json({ error: 'Conclua todas as perguntas da prática de palavras. Reabra a atividade se a sessão expirou.' }, { status: 400 });
+      }
+    }
     const result = await completeStep(user.id, moduleItem.id, targetKey);
     if (!result.ok) {
       if (result.reason === 'locked') {

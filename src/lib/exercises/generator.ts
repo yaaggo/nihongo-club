@@ -1,6 +1,7 @@
+import { makeRecentDrawer, makeWeightedDrawer, wordUsefulness } from './sampling';
 import { CHARACTERS, WORDS, MODULES } from '@/lib/content/data';
 import type { LearningContent } from '@/lib/content/repository';
-import { ExerciseType, Character, Word } from '@/types';
+import { ExerciseType, Character, Word, Module } from '@/types';
 import { QuestionFormat, hashAnswer } from './answers';
 import { QUESTION_DIFFICULTY, difficultyAt, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
 export type { QuestionKind } from './difficulty';
@@ -260,7 +261,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
     case 'word-choice-meaning':
     case 'audio-choice-meaning': {
       const word = item as Word;
-      const wordPool = source.words.length >= 4 ? source.words : WORDS;
+      const wordPool = source.words;
       const others = [...new Set(wordPool.filter((w) => w.meaning !== word.meaning).map((w) => w.meaning))];
       return { id, kind, format: 'choice', type: 'char_to_romaji', prompt: word.kana,
         promptSubtext: kind === 'audio-choice-meaning' ? 'Ouça a palavra e escolha o significado' : 'O que esta palavra significa?',
@@ -281,7 +282,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
     }
     case 'word-choice-romaji': {
       const word = item as Word;
-      const wordPool = source.words.length >= 4 ? source.words : WORDS;
+      const wordPool = source.words;
       const distractors = shuffleArray(wordPool.filter((w) => w.id !== word.id).map((w) => w.romaji)).slice(0, 4);
       return {
         id, kind, format: 'choice', type: 'char_to_romaji', prompt: word.kana,
@@ -342,19 +343,23 @@ export function generateExerciseQuestions(
   count = 5,
   availableCharacters: Character[] = CHARACTERS,
   availableWords: Word[] = WORDS,
-  options: { profile?: DifficultyProfile; currentModuleId?: string } = {}
+  options: { profile?: DifficultyProfile; currentModuleId?: string; modules?: Module[] } = {}
 ): GeneratedQuestion[] {
   if (count <= 0) return [];
   if (!availableCharacters.length) throw new Error('O exercício precisa de caracteres disponíveis.');
 
+  const modules = options.modules ?? MODULES;
   // Determina o módulo ativo da rodada
   const allModuleIds = [...new Set(availableCharacters.map((c) => c.module_id))];
   const targetModuleId =
     options.currentModuleId ??
     (allModuleIds.length === 1
       ? allModuleIds[0]
-      : MODULES.filter((m) => allModuleIds.includes(m.id)).sort((a, b) => b.order_index - a.order_index)[0]?.id ??
+      : modules.filter((m) => allModuleIds.includes(m.id)).sort((a, b) => b.order_index - a.order_index)[0]?.id ??
         allModuleIds[0]);
+
+  const recentFinal = exerciseType === 'mixed' && options.profile === 'progressive' && (modules.find((m) => m.id === targetModuleId)?.order_index ?? 0) >= 4;
+  const usefulWords = exerciseType === 'word' && options.profile === 'progressive';
 
   const focusChars = availableCharacters.filter((c) => c.module_id === targetModuleId);
   const activeFocusChars = focusChars.length > 0 ? focusChars : availableCharacters;
@@ -363,11 +368,11 @@ export function generateExerciseQuestions(
   const focusKanaSet = new Set(activeFocusChars.map((c) => c.japanese_character));
   const previousKanaSet = new Set(previousChars.map((c) => c.japanese_character));
 
-  // As palavras testadas DEVEM conter obrigatoriamente a sílaba/caractere do módulo ativo
+  // Treinos do módulo exigem sua sílaba; os futuros finais também revisam palavras antigas completas.
   const candidateWords = availableWords.filter((w) =>
     [...w.kana].some((k) => focusKanaSet.has(k))
   );
-  const validWords = candidateWords.length > 0 ? candidateWords : availableWords;
+  const validWords = recentFinal ? availableWords : candidateWords.length > 0 ? candidateWords : availableWords;
 
   // Palavras puras (apenas caracteres do módulo ativo) e misturadas (módulo ativo + módulos anteriores)
   const pureWords = validWords.filter((w) =>
@@ -411,6 +416,13 @@ export function generateExerciseQuestions(
   const nextPureWord = pureWords.length > 0 ? makeDrawer(pureWords) : makeDrawer(validWords);
   const nextMixedWord = mixedWords.length > 0 ? makeDrawer(mixedWords) : makeDrawer(validWords);
 
+  const wordCount = sequence.filter(isWordKind).length;
+  const charCount = sequence.length-wordCount;
+  const nextRecentWord = recentFinal && validWords.length ? makeRecentDrawer(validWords, wordCount, targetModuleId, modules, wordUsefulness) : undefined;
+  const nextUsefulWord = usefulWords && validWords.length ? makeWeightedDrawer(validWords, wordUsefulness) : undefined;
+  const nextRecentChar = recentFinal ? makeRecentDrawer(availableCharacters, charCount, targetModuleId, modules) : undefined;
+  const nextSequenceChar = recentFinal ? makeRecentDrawer(availableCharacters, Math.max(1,charCount*2), targetModuleId, modules) : undefined;
+
   // ~65% inicial focado exclusivamente no módulo ativo; ~35% final misturando com módulos anteriores
   const earlyCutoff = previousChars.length > 0 ? Math.floor(count * 0.65) : count;
 
@@ -423,13 +435,16 @@ export function generateExerciseQuestions(
     let third: Character | undefined;
 
     if (isWord) {
-      item = isEarly ? nextPureWord() : nextMixedWord();
+      item = recentFinal ? nextRecentWord!() : usefulWords ? nextUsefulWord!() : isEarly ? nextPureWord() : nextMixedWord();
     } else {
-      // Pergunta de caractere SEMPRE testa uma sílaba do módulo ativo (obrigatório)
-      item = nextFocusChar();
+      // Os treinos focam no módulo; os futuros finais distribuem o conteúdo pela janela de revisão.
+      item = recentFinal ? nextRecentChar!() : nextFocusChar();
       const chain = kind === 'romaji-tiles-chars' || kind === 'sequence-type-romaji' || kind === 'audio-type-sequence';
       if (chain) {
-        if (isEarly) {
+        if (recentFinal) {
+          second = nextSequenceChar!();
+          third = nextSequenceChar!();
+        } else if (isEarly) {
           second = nextFocusChar();
           third = (options.profile === 'progressive' || kind !== 'romaji-tiles-chars') ? nextFocusChar() : undefined;
         } else {
@@ -439,7 +454,7 @@ export function generateExerciseQuestions(
       }
     }
 
-    const questionSource: Source = isEarly
+    const questionSource: Source = isEarly && !recentFinal && !usefulWords
       ? { characters: activeFocusChars, words: pureWords.length > 0 ? pureWords : validWords }
       : { characters: availableCharacters, words: validWords };
 

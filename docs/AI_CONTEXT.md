@@ -3,9 +3,11 @@
 Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprenderem japonês, com speedruns e rankings. Para detalhes: `ARCHITECTURE.md`, `DATABASE.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, `ROADMAP.md` — abra apenas se a tarefa exigir.
 
 ## Estado
-- Etapa 1 Hiragana ativa; só o módulo Vogais (あいうえお) é jogável. "Continuar" abre a jornada `/stage/hiragana/module/hiragana-vogais` (6 níveis até o cume do Fuji: Aprender, Perguntas, Escrita, Romaji, Palavras, Cume = Desafio Misto). Há também o desafio da etapa (elimina no 3º erro). Demais módulos/etapas aparecem bloqueados.
+- Hiragana ativo: Vogais, Linha K e Linha S jogáveis, sete níveis cada (Aprender, Perguntas, Escrita, Romaji, Palavras, Palavras contra o tempo, Desafio final). Conteúdo/jornadas são persistidos no Supabase; identificadores preservados.
 - Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).
-- Testes: `npm test` (100 verdes). Build: `npm run build`. Dev: `npm run dev`.
+- Ranking global e RP implementados; migração `20261104110106_competitive_ranking.sql` aplicada no Supabase vinculado em 04/11/2026 após aprovação do usuário. Banco remoto verificado: histórico e saldos consistentes, backfill idempotente, nove tabelas com RLS e funções privadas. Leia `RANKING.md` para regras, segurança, ativação e expansão. O deploy do código da aplicação é separado da migração.
+- Nova tela `/elo` e revisões: suspensão de 35 RP após 24h; reprovar suspende 55 RP e exige o final completo com 100%; aprovar a revisão simplificada exige 80%; intervalo aumenta 12h a cada aprovação. Não bloqueia módulos seguintes. Migrações `20261104115007_module_review_retention.sql` e `20261104131903_contested_module_records.sql` aplicadas com sucesso no Supabase remoto em 04/11/2026. Leia `MODULE_REVIEWS.md`. Início agora tem classificação global, elo com RP e Duelos desabilitado; sem painel de recordes. UI usa romaji em vez de nomes de metais.
+- Testes: `npm test -- src` (237 verdes, incluindo PostgreSQL embutido para RP e revisões). Build: `npm run build`. Dev: `npm run dev`.
 
 ## Mapa de código
 - `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
@@ -20,7 +22,8 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - CSS util em `globals.css`: `animate-up/fade/moon/shine/pulse-btn`, `.petal`, `.module-fade-list/.module-fade-item` (fade ao rolar, CSS puro).
 
 ## Regras de negócio
-- Sem XP/níveis. Speedrun: menor tempo; só tentativas com 0 erros entram no ranking (desempate: menos erros, data). Desafio: mais acertos; desempate por tempo e data.
+- RP fixo de aprendizado (150/módulo ativo), 21 classificações e requisitos educacionais em `src/lib/ranking/config.ts`; transações e histórico na migração de ranking. Top 3 usa RP base para ordenar e bônus temporário separado. Recordes de RP continuam desativados; duelos não implementados. Sem badges N1–N5 na interface.
+- Speedrun: menor tempo; só tentativas com 0 erros entram no ranking da atividade. Desafio: mais acertos; desempate por tempo e data. Esses rankings existentes foram preservados.
 - Servidor carimba `started_at`/`completed_at`.
 
 ## Convenções visuais (preferências do dono)
@@ -39,4 +42,17 @@ Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe 
 - Jornada: mapa só em telas >= 16:10 (`.journey-map-svg`); senão lista.
 
 ## Próximos passos
-Módulos Linha K em diante (jornada e escrita já são dirigidas por `data.ts`: adicionar caracteres com `stroke_count`, palavras e exercícios). Supabase CLI integrado: `npm run db:push` (ou GitHub Actions `.github/workflows/supabase-migration.yml`) aplica migrações e seed automaticamente (`20261102120300_initial_schema.sql`, `20261102120500_module_step_progress.sql`, `20261102152600_writing_drawings.sql` e `20261102153800_writing_drawings_phase.sql`).
+Módulos Linha T em diante (jornada e escrita já são dirigidas por `data.ts`: adicionar caracteres com `stroke_count`, palavras e exercícios). Supabase CLI integrado: `npm run db:push` (ou GitHub Actions `.github/workflows/supabase-migration.yml`) aplica migrações e seed automaticamente (`20261102120300_initial_schema.sql`, `20261102120500_module_step_progress.sql`, `20261102152600_writing_drawings.sql` e `20261102153800_writing_drawings_phase.sql`).
+
+## Linha S
+- Ativada em `20261104123755_hiragana_linha_s.sql`: さ・し・す・せ・そ, 20 palavras, 12/12/24/48 questões e Modo Tempo de 60 segundos.
+- Mesmos sete níveis, escrita trace/copy/memory, desbloqueio após os finais de Vogais e Linha K, orçamento de 150 RP.
+- As migrações de revisões e de recordes contestados foram aplicadas com sucesso no Supabase.
+
+## Próximos desafios finais
+- Teto de 56 questões a partir do quarto módulo. Janela aproximada 50% atual / 30% dois anteriores / 20% antigos, usando a ordem persistida.
+- Vocabulário priorizado por utilidade cotidiana em `src/lib/exercises/sampling.ts` (pesos editoriais 4/2/1, revisar ao criar palavras). Treinos progressivos de palavras também usam esses pesos. Detalhes: `docs/DIFFICULTY.md`.
+
+## Rankings dos módulos
+- Visual compartilhado com o global; seletor à direita e paginação de dez resultados.
+- Migração `20261104131903_contested_module_records.sql`: exige dois competidores distintos válidos para RP de recordes; retira apenas esse bônus se a disputa deixar de existir. Boards seguem desabilitados; confirmar status remoto em `docs/RANKING.md`.

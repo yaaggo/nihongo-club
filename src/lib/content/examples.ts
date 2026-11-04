@@ -49,24 +49,24 @@ export const CHARACTER_EXAMPLES: Record<string, [CharacterExample, CharacterExam
   ],
   // Hiragana Linha S
   'さ': [
-    { kana: 'さくら', romaji: 'sakura', meaning: 'cerejeira' },
-    { kana: 'さかな', romaji: 'sakana', meaning: 'peixe' },
+    { kana: 'かさ', romaji: 'kasa', meaning: 'guarda-chuva' },
+    { kana: 'あさ', romaji: 'asa', meaning: 'manhã' },
   ],
   'し': [
-    { kana: 'しろ', romaji: 'shiro', meaning: 'branco' },
-    { kana: 'しま', romaji: 'shima', meaning: 'ilha' },
+    { kana: 'いし', romaji: 'ishi', meaning: 'pedra' },
+    { kana: 'あし', romaji: 'ashi', meaning: 'pé' },
   ],
   'す': [
     { kana: 'すし', romaji: 'sushi', meaning: 'sushi' },
-    { kana: 'すずめ', romaji: 'suzume', meaning: 'pardal' },
+    { kana: 'いす', romaji: 'isu', meaning: 'cadeira' },
   ],
   'せ': [
     { kana: 'せかい', romaji: 'sekai', meaning: 'mundo' },
-    { kana: 'せみ', romaji: 'semi', meaning: 'cigarra' },
+    { kana: 'せいかい', romaji: 'seikai', meaning: 'resposta correta' },
   ],
   'そ': [
-    { kana: 'そら', romaji: 'sora', meaning: 'céu' },
-    { kana: 'そば', romaji: 'soba', meaning: 'soba' },
+    { kana: 'そこ', romaji: 'soko', meaning: 'ali' },
+    { kana: 'すそ', romaji: 'suso', meaning: 'barra de roupa' },
   ],
   // Hiragana Linha T
   'た': [

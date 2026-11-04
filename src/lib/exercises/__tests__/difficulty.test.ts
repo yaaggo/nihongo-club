@@ -39,7 +39,7 @@ describe('progressive assessments', () => {
   });
 
   it('caps future finals and safely supports modules without words', () => {
-    expect([1, 2, 3, 4, 5, 20].map(finalQuestionCount)).toEqual([32, 40, 48, 56, 60, 60]);
+    expect([1, 2, 3, 4, 5, 20].map(finalQuestionCount)).toEqual([32, 40, 48, 56, 56, 56]);
     expect(generateExerciseQuestions('mixed', 32, CHARACTERS, [], { profile: 'progressive' })).toHaveLength(32);
   });
 });

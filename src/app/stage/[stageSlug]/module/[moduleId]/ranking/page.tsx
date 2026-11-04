@@ -1,6 +1,4 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ChevronLeft, Play, Trophy } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
 import { learningTitle } from '@/lib/content/presentation';
@@ -8,11 +6,12 @@ import { getExerciseLeaderboard, getStageChallengeLeaderboard } from '@/lib/db';
 import { supabase } from '@/lib/db/client';
 import { moduleRankingHref, moduleTimedChallenge } from '@/lib/leaderboard/module';
 import { Navbar } from '@/components/ui/Navbar';
-import { LeaderboardTable, type LeaderboardRow } from '@/components/leaderboard/LeaderboardTable';
+import type { LeaderboardRow } from '@/components/leaderboard/LeaderboardTable';
+import { ModuleRanking } from '@/components/leaderboard/ModuleRanking';
 
 export default async function ModuleRankingPage({ params, searchParams }: {
   params: Promise<{ stageSlug: string; moduleId: string }>;
-  searchParams: Promise<{ exercise?: string }>;
+  searchParams: Promise<{ exercise?: string; page?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
@@ -39,20 +38,28 @@ export default async function ModuleRankingPage({ params, searchParams }: {
       primaryValue: `${entry.correct_answers} acertos`, secondaryValue: `${(entry.duration_ms / 1000).toFixed(2)}s`,
     }));
   }
-  return <div className="min-h-screen text-[#E8E8E8]">
+  rows = rows.filter((row) => !['admin','adm'].includes(row.username.toLowerCase()));
+  let rewardsEnabled = false;
+  let reward = 0;
+  if (exercise && supabase) {
+    const { data, error } = await supabase.from('rp_record_boards').select('enabled,reward').eq('exercise_id',exercise.id).maybeSingle();
+    if (error) throw new Error(`Não foi possível carregar as regras deste ranking: ${error.message}`);
+    rewardsEnabled = data?.enabled ?? false;
+    reward = data?.reward ?? 0;
+  }
+  const page = /^\d+$/.test(query.page ?? '') ? Math.max(1,Math.min(100000,Number(query.page))) : 1;
+  return <div className="ranking-page text-[#E8E8E8]">
     <Navbar user={user}/>
-    <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
-      <Link href={`/stage/${stage.slug}/module/${moduleItem.id}`} className="inline-flex items-center gap-1 text-sm text-[#a09b9b] hover:text-white"><ChevronLeft size={16}/>Voltar à jornada</Link>
-      <div className="flex flex-wrap items-center justify-between gap-4 my-6">
-        <div><p className="text-sm text-[#a09b9b]">{stage.title}</p><h1 className="text-3xl font-semibold flex items-center gap-3 mt-1"><Trophy className="text-[#e5484d]"/>{moduleItem.title}</h1></div>
-        {(exercise || challenge) && <Link href={exercise ? `/stage/${stage.slug}/exercise/${exercise.id}` : `/stage/${stage.slug}/challenge/${challenge!.id}`} className="inline-flex items-center gap-2 rounded-xl bg-[#b8323c] px-4 py-3 text-sm font-semibold hover:bg-[#cf3d48]"><Play size={16}/>Fazer atividade</Link>}
-      </div>
-      <nav aria-label="Rankings do módulo" className="flex flex-wrap gap-2 mb-6">
-        {challenge && <Link href={baseHref} aria-current={!exercise ? 'page' : undefined} className={`rounded-lg px-3 py-2 text-sm border ${!exercise ? 'bg-[#b8323c] border-[#b8323c]' : 'border-white/10 hover:bg-white/5'}`}>Modo Tempo · 60s</Link>}
-        {exercises.map((item) => <Link key={item.id} href={moduleRankingHref(stage.slug, moduleItem.id, item.id)} aria-current={exercise?.id === item.id ? 'page' : undefined} className={`rounded-lg px-3 py-2 text-sm border ${exercise?.id === item.id ? 'bg-[#b8323c] border-[#b8323c]' : 'border-white/10 hover:bg-white/5'}`}>{learningTitle(item.title)}</Link>)}
-      </nav>
-      {!supabase && process.env.NODE_ENV !== 'production' && <p className="text-xs text-[#b5b0ae] mb-4">Ambiente local · participantes de demonstração identificados como “Demo”.</p>}
-      {exercise || challenge ? <LeaderboardTable currentUserId={user.id} title={exercise ? learningTitle(exercise.title) : 'Modo Tempo'} type={exercise ? 'speedrun' : 'challenge'} rows={rows} subtitle={exercise ? 'Melhor tentativa de cada participante. Menor tempo com 100% de acerto; empate pela conclusão mais antiga.' : 'Mais acertos em até 60 segundos. Desempate por menor tempo e, depois, pela conclusão mais antiga.'}/> : <p className="text-[#a09b9b]">O Modo Tempo ainda não está disponível neste módulo. Escolha uma atividade acima.</p>}
-    </main>
+    <ModuleRanking
+      moduleTitle={moduleItem.title} stageTitle={stage.title} journeyHref={`/stage/${stage.slug}/module/${moduleItem.id}`}
+      title={exercise ? learningTitle(exercise.title) : 'Modo Tempo'}
+      playHref={exercise ? `/stage/${stage.slug}/exercise/${exercise.id}` : challenge ? `/stage/${stage.slug}/challenge/${challenge.id}` : undefined}
+      options={[
+        ...(challenge ? [{id:challenge.id,title:'Modo Tempo · 60s',href:baseHref,timed:true,selected:!exercise}] : []),
+        ...exercises.map((item) => ({id:item.id,title:learningTitle(item.title),href:moduleRankingHref(stage.slug,moduleItem.id,item.id),timed:false,selected:exercise?.id===item.id})),
+      ]}
+      rows={rows} currentUserId={user.id} timed={!exercise} page={page}
+      pageHref={moduleRankingHref(stage.slug,moduleItem.id,exercise?.id)} reward={reward} rewardsEnabled={rewardsEnabled}
+    />
   </div>;
 }

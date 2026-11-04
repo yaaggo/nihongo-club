@@ -14,6 +14,7 @@ import {
   ChevronDown,
   LogOut,
   ShieldCheck,
+  Layers3,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -51,6 +52,7 @@ export function Navbar({ user }: NavbarProps) {
     { href: '/dashboard', label: 'Início', icon: House, isHome: true },
     { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen },
     { href: '/leaderboard', label: 'Rankings', icon: Trophy },
+    { href: '/elo', label: 'Elo', icon: Layers3 },
     { href: '/profile', label: 'Perfil', icon: User },
     ...(isAdministrator(user) ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck, isHome: false }] : []),
   ];
@@ -73,8 +75,8 @@ export function Navbar({ user }: NavbarProps) {
           </span>
         </Link>
 
-        {/* Centro: Navegação com 4 Itens (Início, Aprender, Rankings, Perfil) */}
-        <nav className="flex items-center gap-3 sm:gap-5 xl:gap-10 2xl:gap-[62px] h-full" aria-label="Navegação principal">
+        {/* Navegação principal */}
+        <nav className="flex items-center gap-3 sm:gap-5 xl:gap-8 2xl:gap-12 h-full" aria-label="Navegação principal">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =

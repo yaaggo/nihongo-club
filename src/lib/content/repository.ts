@@ -54,6 +54,12 @@ async function save<T extends keyof Entities>(table: T, id: string, input: Parti
   const row = Object.fromEntries(Object.entries(input).filter(([key]) => (allowed[table] as readonly string[]).includes(key)));
   validate(table, row);
   const content = await getContent();
+  if (table === 'exercises') {
+    const existing = content.EXERCISES.find((exercise) => exercise.id === id);
+    const type = row.exercise_type ?? existing?.exercise_type;
+    const count = Number(row.question_count ?? existing?.question_count);
+    if (type === 'mixed' && count > 56) throw new Error('O desafio final pode ter no máximo 56 questões.');
+  }
   if (row.module_id && !content.MODULES.some((m) => m.id === row.module_id)) throw new Error('Módulo inexistente.');
   if (row.stage_id && !content.STAGES.some((s) => s.id === row.stage_id)) throw new Error('Etapa inexistente.');
   if (table === 'modules' && row.is_available) {
@@ -104,7 +110,9 @@ export async function createModule(data: Omit<Module, 'id'>) {
   const { getJourneySteps } = await import('@/lib/journey/steps');
   const steps = getJourneySteps('hiragana-vogais').map((s) => ({ ...s,
     title: s.key === 'words' ? 'Palavras do módulo' : s.title,
-    description: s.key === 'words' ? 'Pratique o vocabulário aprendido.' : s.description,
+    description: s.key === 'summit'
+      ? `${finalQuestionCount(data.order_index)} questões de dificuldade crescente, priorizando conteúdo recente e vocabulário cotidiano.`
+      : s.key === 'words' ? 'Pratique o vocabulário aprendido.' : s.description,
     exerciseId: s.exerciseId ? `ex-${id}-${s.key}` : undefined,
   }));
   const exercises = steps.filter((s) => s.exerciseId).map((s, i): Exercise => ({

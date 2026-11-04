@@ -1,3 +1,4 @@
+import { LINHA_S_MODULE, LINHA_S_CHARACTERS, LINHA_S_WORDS, LINHA_S_EXERCISES, LINHA_S_CHALLENGE } from './linha-s';
 import { Stage, Module, Character, Exercise, StageChallenge, Word } from '@/types';
 
 const INITIAL_STAGES: Stage[] = [
@@ -62,15 +63,7 @@ const INITIAL_MODULES: Module[] = [
     order_index: 2,
     is_available: true,
   },
-  {
-    id: 'hiragana-linha-s',
-    stage_id: 'hiragana',
-    slug: 'linha-s',
-    title: 'Linha S',
-    description: 'Consoante S com o som especial "shi".',
-    order_index: 3,
-    is_available: false,
-  },
+  LINHA_S_MODULE,
   {
     id: 'hiragana-linha-t',
     stage_id: 'hiragana',
@@ -256,6 +249,7 @@ const INITIAL_CHARACTERS: Character[] = [
     order_index: 5,
   },
 
+  ...LINHA_S_CHARACTERS,
 ];
 
 const INITIAL_WORDS: Word[] = [
@@ -282,6 +276,7 @@ const INITIAL_WORDS: Word[] = [
   { id: 'word-k-kikai', module_id: 'hiragana-linha-k', kana: 'きかい', romaji: 'kikai', meaning: 'oportunidade', aliases: ['máquina', 'ocasião'] },
   { id: 'word-k-ookii', module_id: 'hiragana-linha-k', kana: 'おおきい', romaji: 'ookii', meaning: 'grande', aliases: ['enorme'] },
 
+  ...LINHA_S_WORDS,
 ];
 
 const INITIAL_EXERCISES: Exercise[] = [
@@ -374,6 +369,7 @@ const INITIAL_EXERCISES: Exercise[] = [
     is_available: true,
   },
 
+  ...LINHA_S_EXERCISES,
 ];
 
 const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
@@ -407,6 +403,7 @@ const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
     is_available: true,
   },
 
+  LINHA_S_CHALLENGE,
 ];
 
 

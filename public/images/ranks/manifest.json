@@ -1,0 +1,212 @@
+[
+  {
+    "original": "bronze_n5_divisao_01.png",
+    "output": "bronze-1.webp",
+    "crop": {
+      "left": 171,
+      "top": 181,
+      "right": 338,
+      "bottom": 330
+    }
+  },
+  {
+    "original": "bronze_n5_divisao_02.png",
+    "output": "bronze-2.webp",
+    "crop": {
+      "left": 171,
+      "top": 180,
+      "right": 340,
+      "bottom": 330
+    }
+  },
+  {
+    "original": "bronze_n5_divisao_03.png",
+    "output": "bronze-3.webp",
+    "crop": {
+      "left": 161,
+      "top": 175,
+      "right": 350,
+      "bottom": 336
+    }
+  },
+  {
+    "original": "diamante_n3_divisao_01.png",
+    "output": "diamante-1.webp",
+    "crop": {
+      "left": 170,
+      "top": 179,
+      "right": 341,
+      "bottom": 331
+    }
+  },
+  {
+    "original": "diamante_n3_divisao_02.png",
+    "output": "diamante-2.webp",
+    "crop": {
+      "left": 169,
+      "top": 178,
+      "right": 341,
+      "bottom": 332
+    }
+  },
+  {
+    "original": "diamante_n3_divisao_03.png",
+    "output": "diamante-3.webp",
+    "crop": {
+      "left": 163,
+      "top": 172,
+      "right": 347,
+      "bottom": 339
+    }
+  },
+  {
+    "original": "mestre_n2_divisao_01.png",
+    "output": "mestre-1.webp",
+    "crop": {
+      "left": 165,
+      "top": 181,
+      "right": 345,
+      "bottom": 329
+    }
+  },
+  {
+    "original": "mestre_n2_divisao_02.png",
+    "output": "mestre-2.webp",
+    "crop": {
+      "left": 162,
+      "top": 176,
+      "right": 349,
+      "bottom": 335
+    }
+  },
+  {
+    "original": "mestre_n2_divisao_03.png",
+    "output": "mestre-3.webp",
+    "crop": {
+      "left": 156,
+      "top": 163,
+      "right": 355,
+      "bottom": 349
+    }
+  },
+  {
+    "original": "nippon_n1_divisao_01.png",
+    "output": "nippon-1.webp",
+    "crop": {
+      "left": 157,
+      "top": 170,
+      "right": 354,
+      "bottom": 340
+    }
+  },
+  {
+    "original": "nippon_n1_divisao_02.png",
+    "output": "nippon-2.webp",
+    "crop": {
+      "left": 154,
+      "top": 169,
+      "right": 357,
+      "bottom": 342
+    }
+  },
+  {
+    "original": "nippon_n1_divisao_03.png",
+    "output": "nippon-3.webp",
+    "crop": {
+      "left": 151,
+      "top": 159,
+      "right": 361,
+      "bottom": 352
+    }
+  },
+  {
+    "original": "ouro_n4_divisao_01.png",
+    "output": "ouro-1.webp",
+    "crop": {
+      "left": 169,
+      "top": 182,
+      "right": 340,
+      "bottom": 330
+    }
+  },
+  {
+    "original": "ouro_n4_divisao_02.png",
+    "output": "ouro-2.webp",
+    "crop": {
+      "left": 171,
+      "top": 181,
+      "right": 341,
+      "bottom": 330
+    }
+  },
+  {
+    "original": "ouro_n4_divisao_03.png",
+    "output": "ouro-3.webp",
+    "crop": {
+      "left": 161,
+      "top": 172,
+      "right": 349,
+      "bottom": 338
+    }
+  },
+  {
+    "original": "platina_n4_divisao_01.png",
+    "output": "platina-1.webp",
+    "crop": {
+      "left": 170,
+      "top": 183,
+      "right": 341,
+      "bottom": 327
+    }
+  },
+  {
+    "original": "platina_n4_divisao_02.png",
+    "output": "platina-2.webp",
+    "crop": {
+      "left": 164,
+      "top": 182,
+      "right": 346,
+      "bottom": 329
+    }
+  },
+  {
+    "original": "platina_n4_divisao_03.png",
+    "output": "platina-3.webp",
+    "crop": {
+      "left": 159,
+      "top": 175,
+      "right": 353,
+      "bottom": 336
+    }
+  },
+  {
+    "original": "prata_n5_divisao_01.png",
+    "output": "prata-1.webp",
+    "crop": {
+      "left": 171,
+      "top": 181,
+      "right": 339,
+      "bottom": 330
+    }
+  },
+  {
+    "original": "prata_n5_divisao_02.png",
+    "output": "prata-2.webp",
+    "crop": {
+      "left": 168,
+      "top": 181,
+      "right": 342,
+      "bottom": 330
+    }
+  },
+  {
+    "original": "prata_n5_divisao_03.png",
+    "output": "prata-3.webp",
+    "crop": {
+      "left": 161,
+      "top": 172,
+      "right": 349,
+      "bottom": 340
+    }
+  }
+]

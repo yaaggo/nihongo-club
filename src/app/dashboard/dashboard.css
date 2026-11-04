@@ -1,0 +1,13 @@
+.dashboard-competition-cards { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+.dashboard-competition-card { display:flex;align-items:center;gap:12px;padding:18px 14px;min-height:110px;border:1px solid #ffffff13;border-radius:18px;background:linear-gradient(#19171ddc,#111015df);backdrop-filter:blur(10px);text-align:left;transition:background .2s,border-color .2s; }
+a.dashboard-competition-card:hover { border-color:#df58694d;background:#251a20db; }
+.dashboard-competition-card>svg { width:25px;height:25px;color:#dc4c59;flex-shrink:0; }
+.dashboard-competition-card>span { min-width:0; }
+.dashboard-competition-card small { display:block;font-size:11px;color:#a295aa; }
+.dashboard-competition-card strong { display:block;font-size:20px;font-weight:550;margin-top:5px;color:#f1e8f3; }
+.dashboard-elo-card strong { font-size:14px; }
+.dashboard-competition-card em { display:flex;align-items:center;gap:3px;font-size:10px;color:#a997b0;font-style:normal;margin-top:5px; }
+.dashboard-elo-card .rank-emblem { width:60px;height:60px; }
+.dashboard-duels-card { cursor:default;opacity:.65; }
+.dashboard-duels-card strong { font-size:15px; }
+@media(max-width:600px) { .dashboard-competition-cards { grid-template-columns:1fr; } .dashboard-competition-card { min-height:90px;padding:16px 20px; } }

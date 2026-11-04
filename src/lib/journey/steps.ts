@@ -34,9 +34,19 @@ export const LINHA_K_JOURNEY_STEPS: JourneyStep[] = [
   { key: 'summit', number: 7, title: 'Desafio final', description: '40 questões progressivas com palavras, Linha K e vogais acumuladas.', exerciseId: 'ex-hiragana-k-final' },
 ];
 
+export const LINHA_S_JOURNEY_STEPS: JourneyStep[] = [
+  { key: 'learn', number: 1, title: 'Aprender Linha S', description: 'Conheça さ, し, す, せ, そ e seus sons.' },
+  { key: 'questions', number: 2, title: 'Perguntas e respostas', description: 'Teste sua leitura e audição dos caracteres da Linha S.', exerciseId: 'ex-hiragana-s-char-romaji' },
+  { key: 'writing', number: 3, title: 'Caligrafia Linha S', description: 'Pratique a ordem e precisão dos traços de cada caractere.' },
+  { key: 'romaji', number: 4, title: 'Romaji para caractere', description: 'Exercício reverso com teclado virtual contendo Vogais, Linha K e Linha S.', exerciseId: 'ex-hiragana-s-romaji-char' },
+  { key: 'words', number: 5, title: 'Palavras Linha S, Linha K e Vogais', description: 'Pratique palavras das linhas S, K e das vogais, sem cronômetro.' },
+  { key: 'words_speedrun', number: 6, title: 'Palavras contra o tempo', description: 'Teste o vocabulário acumulado com cronômetro e sem ajuda.', exerciseId: 'ex-hiragana-s-words-speedrun' },
+  { key: 'summit', number: 7, title: 'Desafio final', description: '48 questões progressivas com palavras, Linha S, Linha K e vogais acumuladas.', exerciseId: 'ex-hiragana-s-final' },
+];
+
 export const DEFAULT_ANCHORS: [number, number][] = [[491,745], [704,738], [880,685], [1048,619], [1208,533], [1310,455], [...FUJI_SUMMIT]];
 export function getJourneySteps(moduleId = 'hiragana-vogais'): JourneyStep[] {
-  const steps = moduleId === 'hiragana-vogais' ? JOURNEY_STEPS : moduleId === 'hiragana-linha-k' ? LINHA_K_JOURNEY_STEPS : [];
+  const steps = moduleId === 'hiragana-vogais' ? JOURNEY_STEPS : moduleId === 'hiragana-linha-k' ? LINHA_K_JOURNEY_STEPS : moduleId === 'hiragana-linha-s' ? LINHA_S_JOURNEY_STEPS : [];
   return steps.map((step, i) => ({ ...step, coords: [...DEFAULT_ANCHORS[i]] as [number, number] }));
 }
 export function getBonusCoords(_moduleId?: string): [number, number] { return [1318, 205]; }

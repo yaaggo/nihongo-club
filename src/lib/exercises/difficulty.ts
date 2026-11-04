@@ -22,9 +22,9 @@ export function difficultyAt(index: number, total: number): DifficultyLevel {
   return Math.min(4, 1 + Math.floor(index * 4 / Math.max(1, total))) as DifficultyLevel;
 }
 
-/** A bounded progression for future modules: 32, 40, 48, 56, then 60 questions. */
+/** A bounded progression for future modules: 32, 40, 48, then at most 56 questions. */
 export function finalQuestionCount(moduleOrder: number) {
-  return Math.min(60, 24 + Math.max(1, moduleOrder) * 8);
+  return Math.min(56, 24 + Math.max(1, moduleOrder) * 8);
 }
 
 export function isAudioQuestion(kind?: QuestionKind) {

@@ -7,6 +7,7 @@ import { getCumulativeCharacters } from '@/lib/exercises/generator';
 import { exerciseIdForStep } from '@/lib/journey/steps';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { buildGuidedItems } from '@/lib/words/tutorial';
+import { createWordsProof } from '@/lib/words/completion-proof';
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
 import { WordsTutorial } from '@/components/words/WordsTutorial';
@@ -32,6 +33,7 @@ export default async function WordsPage({
 
   const words = WORDS.filter((w) => w.module_id === moduleItem.id);
   const characters = getCumulativeCharacters(moduleItem.id, await getContent());
+  const items = buildGuidedItems(words, characters);
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans">
@@ -42,7 +44,8 @@ export default async function WordsPage({
           moduleId={moduleItem.id}
           words={words}
           characters={characters}
-          items={buildGuidedItems(words, characters)}
+          items={items}
+          completionProof={createWordsProof(user.id, moduleItem.id, items)}
           exerciseHref={`/stage/${stage.slug}/exercise/${exerciseIdForStep('words_speedrun', steps)}`}
           journeyHref={journeyHref}
         />

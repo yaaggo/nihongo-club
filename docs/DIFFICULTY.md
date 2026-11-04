@@ -27,8 +27,8 @@ contra o tempo → desafio final. O portão continua fixo no pico do Fuji.
 - **Palavras contra o tempo:** prova com cronômetro de duração, apenas com palavras;
   16 questões em Vogais e 20 em Linha K. Seu ranking exige 100% de acerto.
 - **Desafio final:** todos os formatos, com caracteres e palavras do módulo atual e
-  anteriores da mesma etapa. Vogais tem 32 questões; Linha K tem 40. Para novos
-  módulos, `finalQuestionCount(order)` cresce de oito em oito até o limite de 60.
+  anteriores da mesma etapa. Vogais tem 32 questões; Linha K tem 40; Linha S tem 48. Para novos
+  módulos, `finalQuestionCount(order)` cresce de oito em oito até o limite de 56.
 - **Modo Tempo no portão:** continua sendo a competição de 60 segundos, por acertos.
   É diferente do novo nó de palavras contra o tempo.
 
@@ -50,3 +50,36 @@ resultados das provas antigas não entram nos rankings novos. A migração
 `progressive_word_journey` arquiva os exercícios antigos sem apagar tentativas,
 preserva os demais nós/configurações e insere o novo nó antes do portão. Aplicar
 essa migração é necessário ao publicar a mudança em um ambiente Supabase existente.
+
+## Janela de conteúdo e utilidade do vocabulário
+
+A partir do quarto módulo da etapa (Linha T em Hiragana), o desafio final tem no
+máximo 56 questões. A criação administrativa usa esse teto e rejeita edições que
+o ultrapassem. Os finais existentes de Vogais, K e S mantêm seus volumes e sua
+composição. Não há alteração de tentativas, pontos ou progresso já registrados.
+
+Nos novos finais progressivos, os itens principais são distribuídos aproximadamente
+em 50% do módulo atual, 20% do imediatamente anterior, 10% do penúltimo e 20% dos
+mais antigos. As cotas são calculadas separadamente para palavras e caracteres,
+com arredondamento pelo maior resto. Módulos sem conteúdo naquela categoria são
+ignorados e os pesos restantes são normalizados. O grupo antigo alterna módulos
+sem repetir até percorrer suas opções; um módulo com muitas palavras não ganha
+mais espaço só pelo tamanho do cadastro. A ordem vem do conteúdo persistido,
+incluindo módulos criados pelo administrador, sempre dentro da mesma etapa.
+Sequências de caracteres também usam essa distribuição. As quatro dificuldades
+e os formatos de resposta continuam presentes; a recência não determina a dificuldade.
+
+Dentro do vocabulário, `sampling.ts` atribui peso 4 às palavras cotidianas
+selecionadas, 2 às demais e 1 a termos específicos. A classificação é editorial,
+voltada à utilidade para iniciantes, e **não representa frequência medida em corpus**.
+Referências de currículo cotidiano: [Irodori — Japan Foundation](https://www.irodori.jpf.go.jp/about.html)
+e [vocabulário Starter](https://www.irodori.jpf.go.jp/assets/data/wordlist_X.pdf).
+Ao acrescentar vocabulário, revisar essas listas: palavras novas começam com peso
+neutro 2. Os pesos não excluem palavras raras nem introduzem caracteres futuros.
+
+Essa prioridade também se aplica à prática progressiva de palavras (tutorial e
+Palavras contra o tempo) dos módulos atuais. Nesses treinos, as palavras ainda
+precisam conter caracteres do módulo ativo, mas deixam de reservar 65% das questões
+para palavras puras, o que repetia termos específicos demais. A apresentação guiada
+inicial continua ensinando cada palavra. Sacos ponderados dão mais turnos às palavras
+úteis, preservam as demais e reduzem repetições consecutivas quando possível.

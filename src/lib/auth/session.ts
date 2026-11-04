@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { SessionUser } from '@/types';
 
-function authSecret(): string {
+export function authSecret(): string {
   const secret = process.env.AUTH_SECRET;
   if (process.env.NODE_ENV === 'production' && (!secret || secret.length < 32)) {
     throw new Error('AUTH_SECRET deve ter ao menos 32 caracteres em produção.');

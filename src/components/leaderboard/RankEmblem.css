@@ -1,0 +1,3 @@
+.rank-emblem { display:inline-flex;flex:none;align-items:center;justify-content:center;width:48px;height:48px; }
+.rank-emblem img { width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 6px color-mix(in srgb,currentColor 15%,transparent)); }
+.rank-emblem svg { width:65%;height:65%; }

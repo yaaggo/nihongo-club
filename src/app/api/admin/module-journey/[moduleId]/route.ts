@@ -1,16 +1,20 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import {
   getPersistedJourneyConfig,
   savePersistedJourneyConfig,
   JourneyStep,
-} from '@/lib/journey/steps';
-import { updateModule, MODULES } from '@/lib/content/data';
+} from '@/lib/journey/config';
+import { getContent } from '@/lib/content/repository';
 
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ moduleId: string }> }
 ) {
+  const user = await getCurrentUser();
+  if (!user || !isAdministrator(user)) return NextResponse.json({ error: 'Acesso restrito.' }, { status: 403 });
+  const { MODULES } = await getContent();
   const { moduleId } = await params;
   const config = await getPersistedJourneyConfig(moduleId);
   const moduleItem = MODULES.find((m) => m.id === moduleId);
@@ -29,7 +33,8 @@ export async function POST(
   { params }: { params: Promise<{ moduleId: string }> }
 ) {
   const user = await getCurrentUser();
-  if (!user || user.username.toLowerCase() !== 'admin') {
+  const { MODULES } = await getContent();
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -43,11 +48,7 @@ export async function POST(
       moduleUpdates: body.moduleUpdates || {},
     });
 
-    let updatedModule = MODULES.find((m) => m.id === moduleId);
-    if (body.moduleUpdates && updatedModule) {
-      updatedModule = updateModule(moduleId, body.moduleUpdates) || updatedModule;
-    }
-
+    const updatedModule = MODULES.find((m) => m.id === moduleId);
     return NextResponse.json({
       success: true,
       steps: config.steps,

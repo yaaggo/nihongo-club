@@ -1,3 +1,4 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
@@ -7,7 +8,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -17,8 +18,9 @@ export async function GET(
     return NextResponse.json({ error: 'attemptId é obrigatório' }, { status: 400 });
   }
 
-  const session = activeChallenges.get(attemptId);
-  if (!session || !session.currentQuestion) {
+  const session = await activeChallenges.get(attemptId);
+  const { id } = await params;
+  if (!session || session.userId !== user.id || session.challengeId !== id || !session.currentQuestion) {
     return NextResponse.json({ error: 'Sessão ou pergunta não encontrada' }, { status: 404 });
   }
 

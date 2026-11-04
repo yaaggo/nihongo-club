@@ -1,226 +1,49 @@
 'use client';
-
-import React, { useState, useEffect, useCallback } from 'react';
-import type { SessionUser, Stage, Module, Character, Word, Exercise, StageChallenge } from '@/types';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Layers, Users, PenTool, Sliders, FlaskConical, ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react';
+import type { SessionUser } from '@/types';
 import type { AdminDashboardData } from '@/lib/db';
+import type { LearningContent } from '@/lib/content/repository';
 import { StudentAnalyticsView } from './StudentAnalyticsView';
 import { StudentDrawingsView } from './StudentDrawingsView';
 import { ModuleManagementView } from './ModuleManagementView';
 import { ExerciseManagementView } from './ExerciseManagementView';
 import { QuestionSandboxView } from './QuestionSandboxView';
-import {
-  BarChart3,
-  Layers,
-  Sliders,
-  Sparkles,
-  ShieldCheck,
-  RefreshCw,
-  ExternalLink,
-  Loader2,
-  AlertTriangle,
-  PenTool,
-} from 'lucide-react';
 
-interface AdminDashboardProps {
-  user: SessionUser;
-}
-
-type TabKey = 'analytics' | 'drawings' | 'modules' | 'exercises' | 'sandbox';
-
-interface ContentData {
-  stages: Stage[];
-  modules: Module[];
-  characters: Character[];
-  words: Word[];
-  exercises: Exercise[];
-  challenges: StageChallenge[];
-}
-
-export function AdminDashboard({ user }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>('analytics');
-
-  const [dashboardData, setDashboardData] = useState<AdminDashboardData | null>(null);
-  const [contentData, setContentData] = useState<ContentData | null>(null);
-
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadAllData = useCallback(async () => {
-    try {
-      const [dashRes, contentRes] = await Promise.all([
-        fetch('/api/admin/dashboard'),
-        fetch('/api/admin/content'),
-      ]);
-
-      if (!dashRes.ok) throw new Error('Falha ao carregar métricas do painel');
-      if (!contentRes.ok) throw new Error('Falha ao carregar conteúdo de módulos');
-
-      const dashJson = await dashRes.json();
-      const contentJson = await contentRes.json();
-
-      setDashboardData(dashJson.data);
-      setContentData(contentJson.data);
-      setError(null);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Erro ao carregar dados');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadAllData();
-  }, [loadAllData]);
-
-  async function handleRefresh() {
-    setRefreshing(true);
-    await loadAllData();
-  }
-
-  const tabs = [
-    { key: 'analytics' as TabKey, label: 'Analytics & Alunos', icon: BarChart3, badge: dashboardData ? `${dashboardData.kpis.totalStudents} alunos` : undefined },
-    { key: 'drawings' as TabKey, label: 'Desenhos & Caligrafia', icon: PenTool, badge: 'Canvas Shodō' },
-    { key: 'modules' as TabKey, label: 'Módulos & Conteúdo', icon: Layers, badge: contentData ? `${contentData.modules.length} módulos` : undefined },
-    { key: 'exercises' as TabKey, label: 'Exercícios', icon: Sliders, badge: contentData ? `${contentData.exercises.length} configs` : undefined },
-    { key: 'sandbox' as TabKey, label: 'Sandbox de Questões', icon: Sparkles, badge: '11 modelos' },
-  ];
-
-  if (loading) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4">
-        <Loader2 className="w-10 h-10 text-[#EF4444] animate-spin" />
-        <p className="text-sm text-[#9CA3AF]">Carregando Painel Administrativo...</p>
-      </div>
-    );
-  }
-
-  if (error && !dashboardData) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto">
-        <div className="w-14 h-14 rounded-2xl bg-[#EF4444]/15 border border-[#EF4444]/30 flex items-center justify-center text-[#EF4444] mb-4">
-          <AlertTriangle className="w-7 h-7" />
-        </div>
-        <h3 className="text-lg font-bold text-white mb-2">Erro ao carregar painel</h3>
-        <p className="text-xs text-[#9CA3AF] mb-6">{error}</p>
-        <button
-          onClick={loadAllData}
-          className="px-5 py-2.5 rounded-xl bg-[#EF4444] hover:bg-[#D9383A] text-xs font-semibold text-white shadow-lg shadow-[#EF4444]/25 transition-all"
-        >
-          Tentar Novamente
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-8 pb-16">
-      {/* 1. Header do Painel com Smoked Glassmorphism */}
-      <div className="bg-[rgba(18,18,24,0.7)] backdrop-blur-xl border border-white/[0.08] rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-        {/* Glow de fundo */}
-        <div className="absolute -top-16 -right-16 w-64 h-64 bg-[#EF4444]/15 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/30 text-xs font-semibold text-[#EF4444]">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Administrador Master
-              </span>
-              <span className="text-xs text-[#9CA3AF]">@{user.username}</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-2.5">
-              Painel de Controle & Gestão Pedagógica
-            </h1>
-            <p className="text-xs sm:text-sm text-[#9CA3AF] mt-1">
-              Monitore o progresso dos estudantes, inspecione desenhos de caligrafia, configure a trilha e teste exercícios interativamente.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-white border border-white/[0.1] transition-all hover:scale-[1.02] active:scale-98"
-              title="Atualizar dados"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#EF4444]' : 'text-[#9CA3AF]'}`} />
-              <span>{refreshing ? 'Atualizando...' : 'Sincronizar'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 2. Barra de Navegação das 5 Abas Principais */}
-        <div className="flex items-center gap-2 mt-8 pt-6 border-t border-white/[0.08] overflow-x-auto">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'bg-[#EF4444] text-white shadow-lg shadow-[#EF4444]/25 scale-[1.02]'
-                    : 'bg-white/[0.03] text-[#9CA3AF] hover:text-white hover:bg-white/[0.06] border border-white/[0.05]'
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-[#9CA3AF]'}`} />
-                <span>{tab.label}</span>
-                {tab.badge && (
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
-                      isActive
-                        ? 'bg-black/30 text-white'
-                        : 'bg-white/[0.06] text-[#9CA3AF]'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. Renderização da Aba Ativa */}
-      <div>
-        {activeTab === 'analytics' && dashboardData && (
-          <StudentAnalyticsView data={dashboardData} onRefresh={loadAllData} />
-        )}
-
-        {activeTab === 'drawings' && (
-          <StudentDrawingsView />
-        )}
-
-        {activeTab === 'modules' && contentData && (
-          <ModuleManagementView
-            stages={contentData.stages}
-            modules={contentData.modules}
-            characters={contentData.characters}
-            words={contentData.words}
-            exercises={contentData.exercises}
-            onRefresh={loadAllData}
-          />
-        )}
-
-        {activeTab === 'exercises' && contentData && (
-          <ExerciseManagementView
-            modules={contentData.modules}
-            exercises={contentData.exercises}
-            onRefresh={loadAllData}
-            onJumpToSandbox={() => setActiveTab('sandbox')}
-          />
-        )}
-
-        {activeTab === 'sandbox' && (
-          <QuestionSandboxView />
-        )}
-      </div>
+const tabs = [
+  { key: 'modules', label: 'Conteúdo e jornadas', detail: 'Organize o aprendizado', icon: Layers },
+  { key: 'exercises', label: 'Exercícios', detail: 'Perguntas e disponibilidade', icon: Sliders },
+  { key: 'analytics', label: 'Alunos e progresso', detail: 'Acompanhe a aprendizagem', icon: Users },
+  { key: 'drawings', label: 'Caligrafia', detail: 'Revise as práticas', icon: PenTool },
+  { key: 'sandbox', label: 'Prévia de questões', detail: 'Experimente os formatos', icon: FlaskConical },
+] as const;
+type Tab = typeof tabs[number]['key'];
+interface Props { user: SessionUser; content: LearningContent; analytics: AdminDashboardData; initialModuleId?: string }
+export function AdminDashboard({ user, content, analytics, initialModuleId }: Props) {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('modules');
+  const refresh = () => router.refresh();
+  return <div className="pb-16">
+    <header className="flex flex-wrap justify-between gap-4 py-6 mb-6 border-b border-white/10">
+      <div><p className="flex items-center gap-2 text-xs uppercase tracking-[.2em] text-[#ce858b]"><ShieldCheck size={15}/>Administração · Nihongo Club</p><h1 className="mt-3 text-3xl font-semibold tracking-tight">Um lugar para cuidar do aprendizado.</h1><p className="mt-2 text-sm text-[#a6a3aa]">Gerencie o conteúdo, organize as jornadas e acompanhe seus alunos.</p></div>
+      <div className="flex items-center gap-3 self-end"><button onClick={refresh} className="admin-button"><RefreshCw size={15}/>Atualizar</button><Link href="/stage/hiragana" className="admin-button">Ver plataforma<ArrowUpRight size={15}/></Link></div>
+    </header>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">{[
+      ['Módulos publicados', content.MODULES.filter((m) => m.is_available).length],
+      ['Em preparação', content.MODULES.filter((m) => !m.is_available).length],
+      ['Alunos', analytics.kpis.totalStudents], ['Exercícios', content.EXERCISES.length],
+    ].map(([label, value]) => <div key={label} className="rounded-2xl border border-white/10 bg-[#161419]/75 p-5"><p className="text-xs text-[#a6a3aa]">{label}</p><p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p></div>)}</div>
+    <div className="grid lg:grid-cols-[220px_minmax(0,1fr)] gap-7">
+      <nav aria-label="Administração" className="flex lg:flex-col gap-2 overflow-x-auto lg:sticky lg:top-6 self-start">{tabs.map((item) => <button key={item.key} onClick={() => setTab(item.key)} aria-current={tab === item.key ? 'page' : undefined} className={`flex items-center gap-3 rounded-xl p-3 text-left shrink-0 transition-colors ${tab === item.key ? 'bg-[#b8323c]/15 text-[#ffacb2] border border-[#b8323c]/35' : 'text-[#a6a3aa] border border-transparent hover:bg-white/5'}`}><item.icon size={18}/><span><span className="block text-sm font-medium">{item.label}</span><span className="hidden lg:block text-[11px] opacity-65 mt-1">{item.detail}</span></span></button>)}<p className="hidden lg:block mt-6 px-3 text-xs text-[#77747c]">Conectado como @{user.username}</p></nav>
+      <section className="min-w-0" aria-label={tabs.find((t) => t.key === tab)?.label}>
+        {tab === 'modules' && <ModuleManagementView stages={content.STAGES} modules={content.MODULES} characters={content.CHARACTERS} words={content.WORDS} exercises={content.EXERCISES} onRefresh={refresh} initialModuleId={initialModuleId}/>}
+        {tab === 'exercises' && <ExerciseManagementView modules={content.MODULES} exercises={content.EXERCISES} onRefresh={refresh} onJumpToSandbox={() => setTab('sandbox')}/>}
+        {tab === 'analytics' && <StudentAnalyticsView data={analytics} onRefresh={refresh}/>}
+        {tab === 'drawings' && <StudentDrawingsView/>}
+        {tab === 'sandbox' && <QuestionSandboxView/>}
+      </section>
     </div>
-  );
+  </div>;
 }

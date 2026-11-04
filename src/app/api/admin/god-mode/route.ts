@@ -1,6 +1,7 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { EXERCISES, MODULES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import {
   storeStep,
   startExerciseAttempt,
@@ -12,7 +13,8 @@ import { getJourneySteps } from '@/lib/journey/steps';
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  const { EXERCISES, MODULES } = await getContent();
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -20,7 +22,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { action, moduleId, stepKey, exerciseId } = body;
 
-    if (!moduleId) {
+    if (!moduleId || !MODULES.some((m) => m.id === moduleId)) {
       return NextResponse.json({ error: 'moduleId é obrigatório' }, { status: 400 });
     }
 
@@ -44,10 +46,11 @@ export async function POST(req: Request) {
         await storeStep(user.id, moduleId, stepKey);
       }
 
-      const exId = exerciseId || EXERCISES.find((e) => e.module_id === moduleId)?.id;
+      const exId = exerciseId || getJourneySteps(moduleId).find((s) => s.key === stepKey)?.exerciseId;
       if (exId) {
         const ex = EXERCISES.find((e) => e.id === exId);
-        const qCount = ex?.question_count || 8;
+        if (!ex || ex.module_id !== moduleId) return NextResponse.json({ error: 'Exercício inválido.' }, { status: 400 });
+        const qCount = ex.question_count;
         const attempt = await startExerciseAttempt(user.id, exId);
         await finishExerciseAttempt(attempt.id, user.id, qCount, 0);
       }
@@ -58,7 +61,9 @@ export async function POST(req: Request) {
     // 3. Resetar progresso deste módulo para testar como aluno novo
     if (action === 'reset-module-progress') {
       if (supabase) {
-        await supabase.from('module_step_progress').delete().eq('user_id', user.id).eq('module_id', moduleId);
+        const ids = EXERCISES.filter((e) => e.module_id === moduleId).map((e) => e.id);
+        const results = await Promise.all([supabase.from('module_step_progress').delete().eq('user_id', user.id).eq('module_id', moduleId), supabase.from('exercise_attempts').delete().eq('user_id', user.id).in('exercise_id', ids)]);
+        for (const result of results) if (result.error) throw new Error(result.error.message);
       } else {
         localDb.stepProgress.delete(`${user.id}|${moduleId}|learn`);
         localDb.stepProgress.delete(`${user.id}|${moduleId}|writing`);

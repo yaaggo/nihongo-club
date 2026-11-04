@@ -2,13 +2,14 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 
 import { getProfileById, getAllUserStats } from '@/lib/db';
-import { EXERCISES, STAGE_CHALLENGES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { Navbar } from '@/components/ui/Navbar';
 import { ProfileEditor } from '@/components/profile/ProfileEditor';
 import { Clock, Flame, Trophy } from 'lucide-react';
 
 export default async function ProfilePage() {
   const user = await getCurrentUser();
+  const { EXERCISES, STAGE_CHALLENGES } = await getContent();
   if (!user) {
     redirect('/login');
   }

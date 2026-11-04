@@ -1,4 +1,5 @@
 'use client';
+import { playJapaneseText } from '@/lib/audio/speech';
 
 import React, { useState } from 'react';
 import type { AdminDashboardData } from '@/lib/db';
@@ -35,13 +36,7 @@ export function StudentAnalyticsView({ data, onRefresh }: StudentAnalyticsViewPr
       s.display_name.toLowerCase().includes(search.toLowerCase())
   );
 
-  function playAudio(text: string) {
-    if (typeof window === 'undefined') return;
-    try {
-      const audio = new Audio(`/api/audio/tts?text=${encodeURIComponent(text)}`);
-      audio.play().catch(() => {});
-    } catch {}
-  }
+  function playAudio(text: string) { playJapaneseText(text); }
 
   function formatDuration(ms: number | null | undefined) {
     if (!ms) return '—';

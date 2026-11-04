@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { saveUserCharacterMnemonic } from '@/lib/db';
-import { CHARACTERS } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 
 export async function PUT(
   request: Request,
@@ -9,6 +9,7 @@ export async function PUT(
 ) {
   try {
     const user = await getCurrentUser();
+  const { CHARACTERS } = await getContent();
     if (!user) {
       return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
     }
@@ -28,7 +29,7 @@ export async function PUT(
       success: true,
       mnemonic: mnemonic.trim(),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Update character mnemonic error:', error);
     return NextResponse.json(
       { error: 'Erro ao salvar mnemônica.' },

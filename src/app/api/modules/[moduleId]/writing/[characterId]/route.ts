@@ -1,9 +1,8 @@
+import { isStepUnlocked } from '@/lib/journey/service';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { CHARACTERS, MODULES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { deleteWritingDrawings, saveWritingDrawing, WRITING_PHASES, WritingPhase } from '@/lib/db';
-import { getCompletedSteps } from '@/lib/journey/service';
-import { computeStepStates } from '@/lib/journey/steps';
 import { buildSvg, extractPaths } from '@/lib/writing/svg';
 
 export async function PUT(
@@ -12,22 +11,19 @@ export async function PUT(
 ) {
   try {
     const user = await getCurrentUser();
+  const { CHARACTERS, MODULES } = await getContent();
     if (!user) {
       return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
     }
 
     const { moduleId, characterId } = await params;
+    if (!(await isStepUnlocked(user.id, moduleId, 'writing'))) return NextResponse.json({ error: 'Etapa ainda bloqueada.' }, { status: 409 });
     const moduleItem = MODULES.find((m) => m.id === moduleId && m.is_available);
     const character = CHARACTERS.find((c) => c.id === characterId && c.module_id === moduleId);
     if (!moduleItem || !character) {
       return NextResponse.json({ error: 'Módulo ou caractere não encontrados.' }, { status: 404 });
     }
 
-    const isAdmin = user.username.toLowerCase() === 'admin';
-    const done = await getCompletedSteps(user.id, moduleItem.id);
-    if (computeStepStates(done, isAdmin).writing === 'locked') {
-      return NextResponse.json({ error: 'Etapa ainda bloqueada.' }, { status: 409 });
-    }
 
     const body = (await request.json().catch(() => null)) as { svg?: unknown; phase?: unknown } | null;
     const phase = WRITING_PHASES.find((p) => p === body?.phase) as WritingPhase | undefined;
@@ -59,11 +55,13 @@ export async function DELETE(
 ) {
   try {
     const user = await getCurrentUser();
+  const { CHARACTERS, MODULES } = await getContent();
     if (!user) {
       return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
     }
 
     const { moduleId, characterId } = await params;
+    if (!(await isStepUnlocked(user.id, moduleId, 'writing'))) return NextResponse.json({ error: 'Etapa ainda bloqueada.' }, { status: 409 });
     const moduleItem = MODULES.find((m) => m.id === moduleId && m.is_available);
     const character = CHARACTERS.find((c) => c.id === characterId && c.module_id === moduleId);
     if (!moduleItem || !character) {

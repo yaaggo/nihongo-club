@@ -39,10 +39,10 @@ export async function POST(request: Request) {
       success: true,
       avatarUrl,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Avatar upload error:', error);
     return NextResponse.json(
-      { error: error.message || 'Erro ao fazer upload da imagem.' },
+      { error: (error instanceof Error ? error.message : '') || 'Erro ao fazer upload da imagem.' },
       { status: 500 }
     );
   }

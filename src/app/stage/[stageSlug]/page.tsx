@@ -1,13 +1,15 @@
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { STAGES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import {
   getStageChallengeLeaderboard,
   getAllUserStats,
 } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
-import { getCompletedSteps } from '@/lib/journey/service';
+import { isModuleUnlocked } from '@/lib/journey/service';
+import { getPersistedJourneyConfig } from '@/lib/journey/config';
+import { getUserExerciseBest } from '@/lib/db';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
 import {
@@ -29,135 +31,25 @@ interface HiraganaModuleItem {
   isUnlocked: boolean;
 }
 
-const HIRAGANA_MODULES: HiraganaModuleItem[] = [
-  {
-    id: 'hiragana-vogais',
-    slug: 'vogais',
-    kana: 'あ',
-    title: 'Vogais',
-    desc: 'Aprenda as cinco vogais do Hiragana.',
-    charCount: 5,
-    isUnlocked: true,
-  },
-  {
-    id: 'hiragana-linha-k',
-    slug: 'linha-k',
-    kana: 'か',
-    title: 'Linha K',
-    desc: 'Aprenda os caracteres da linha K (ka, ki, ku, ke, ko).',
-    charCount: 5,
-    isUnlocked: true,
-  },
-  {
-    id: 'hiragana-linha-s',
-    slug: 'linha-s',
-    kana: 'さ',
-    title: 'Linha S',
-    desc: 'Aprenda os caracteres da linha S (sa, shi, su, se, so).',
-    charCount: 5,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-linha-t',
-    slug: 'linha-t',
-    kana: 'た',
-    title: 'Linha T',
-    desc: 'Aprenda os caracteres da linha T (ta, chi, tsu, te, to).',
-    charCount: 5,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-linha-n',
-    slug: 'linha-n',
-    kana: 'な',
-    title: 'Linha N',
-    desc: 'Aprenda os caracteres da linha N (na, ni, nu, ne, no).',
-    charCount: 5,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-linha-h',
-    slug: 'linha-h',
-    kana: 'は',
-    title: 'Linha H',
-    desc: 'Aprenda os caracteres da linha H (ha, hi, fu, he, ho).',
-    charCount: 5,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-linha-m',
-    slug: 'linha-m',
-    kana: 'ま',
-    title: 'Linha M',
-    desc: 'Aprenda os caracteres da linha M (ma, mi, mu, me, mo).',
-    charCount: 5,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-linha-y',
-    slug: 'linha-y',
-    kana: 'や',
-    title: 'Linha Y',
-    desc: 'Aprenda os caracteres da linha Y (ya, yu, yo).',
-    charCount: 3,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-linha-r',
-    slug: 'linha-r',
-    kana: 'ら',
-    title: 'Linha R',
-    desc: 'Aprenda os caracteres da linha R (ra, ri, ru, re, ro).',
-    charCount: 5,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-linha-w-n',
-    slug: 'linha-w-n',
-    kana: 'わ',
-    title: 'Linha W / ん',
-    desc: 'Aprenda os caracteres da linha W e o som isolado ん.',
-    charCount: 3,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-dakuten',
-    slug: 'dakuten',
-    kana: 'が',
-    title: 'Dakuten e Handakuten',
-    desc: 'Modificadores sonoros (g, z, d, b, p).',
-    charCount: 25,
-    isUnlocked: false,
-  },
-  {
-    id: 'hiragana-combinacoes',
-    slug: 'combinacoes',
-    kana: 'きゃ',
-    title: 'Combinações (Yōon)',
-    desc: 'Sons contraídos como kya, shu, cho.',
-    charCount: 36,
-    isUnlocked: false,
-  },
-];
-
 export default async function StagePage({
   params,
 }: {
   params: Promise<{ stageSlug: string }>;
 }) {
   const user = await getCurrentUser();
+  const { STAGES, MODULES, CHARACTERS, EXERCISES } = await getContent();
   if (!user) {
     redirect('/login');
   }
 
   const { stageSlug } = await params;
   const stage = STAGES.find((s) => s.slug === stageSlug);
-  if (!stage) {
+  if (!stage || !stage.is_available) {
     notFound();
   }
 
   // Estatísticas e dados reais do usuário
-  const [{ exerciseBests, challengeBest }, challengeLeaderboard] = await Promise.all([
+  const [{ exerciseBests, completedExerciseIds, challengeBest }, challengeLeaderboard] = await Promise.all([
     getAllUserStats(user.id),
     getStageChallengeLeaderboard('challenge-hiragana'),
   ]);
@@ -176,34 +68,40 @@ export default async function StagePage({
   const bestSpeedrunMs = recordedTimes.length > 0 ? Math.min(...recordedTimes) : null;
 
   const myRankEntry = challengeLeaderboard.find((entry) => entry.user_id === user.id);
-  const userRank = myRankEntry ? `#${myRankEntry.rank_position}` : '#2';
+  const userRank = myRankEntry ? `#${myRankEntry.rank_position}` : '—';
 
   // Progresso em Hiragana
-  const completedCount = Object.keys(exerciseBests).length;
-  const progressPercent = Math.min(100, Math.max(8.3, Math.round((completedCount / 12) * 100)));
+  const availableExercises = EXERCISES.filter((e) => e.is_available && MODULES.some((m) => m.id === e.module_id && m.stage_id === stage.id && m.is_available));
+  const completedSet = new Set([...(completedExerciseIds || []), ...Object.keys(exerciseBests)]);
+  const completedCount = availableExercises.filter((e) => completedSet.has(e.id)).length;
+  const progressPercent = Math.min(100, Math.max(0, Math.round((completedCount / Math.max(1, availableExercises.length)) * 100)));
 
-  const isAdmin = user.username?.toLowerCase() === 'admin';
-  const vogaisDone = await getCompletedSteps(user.id, 'hiragana-vogais');
-  const isVogaisCompleted = vogaisDone.has('summit');
-
-  const modules = HIRAGANA_MODULES.map((mod) => {
-    // Only implemented and available modules can ever be unlocked
-    if (mod.id === 'hiragana-vogais' || mod.id === 'hiragana-linha-k') {
-      return { ...mod, isUnlocked: true };
-    }
-    // Linha S, Linha T and future modules are not implemented yet and stay locked to avoid 404
-    return { ...mod, isUnlocked: false };
-  });
+  const stageModules = MODULES.filter((m) => m.stage_id === stage.id).sort((a,b) => a.order_index - b.order_index);
+  const completedModulesList = await Promise.all(
+    stageModules.map(async (mod) => {
+      const { steps } = await getPersistedJourneyConfig(mod.id);
+      const final = steps.find((s) => s.key === 'summit');
+      if (!final?.exerciseId) return false;
+      return (await getUserExerciseBest(user.id, final.exerciseId)) != null;
+    })
+  );
+  const completedModulesCount = completedModulesList.filter(Boolean).length;
+  const modules: HiraganaModuleItem[] = await Promise.all(stageModules.map(async (mod) => ({
+    id: mod.id, slug: mod.slug, title: mod.title, desc: mod.description,
+    kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
+    charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
+    isUnlocked: mod.is_available && await isModuleUnlocked(user.id, mod.id),
+  })));
 
   return (
-    <div className="relative min-h-screen lg:h-screen lg:overflow-hidden text-[#f2f0ee] font-sans flex flex-col">
+    <div className="relative min-h-screen text-[#f2f0ee] font-sans flex flex-col">
 <Petals />
 
       {/* 2. Top Navbar com navegação rápida */}
       <Navbar user={user} />
 
       {/* 3. Layout Desktop Single-Viewport (Sem Scroll na Janela inteira) */}
-      <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-0 flex flex-col overflow-visible">
+      <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-5 pb-4 flex flex-col overflow-visible">
         <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr_300px] xl:grid-cols-[300px_1fr_316px] gap-6 lg:gap-7 items-stretch flex-1 min-h-0 overflow-visible lg:grid-rows-[auto_minmax(0,1fr)]">
 
           {/* ========================================================
@@ -256,7 +154,7 @@ export default async function StagePage({
 
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] text-white/80 font-normal font-mono">
-                      2 / 2
+                      {completedModulesCount} / {stageModules.length}
                     </span>
                     <ChevronRight className="w-4 h-4 text-white stroke-[2.4]" />
                   </div>
@@ -314,7 +212,7 @@ export default async function StagePage({
 
                   <div className="flex items-center gap-3 mt-2">
                     <p className="text-xs sm:text-[13px] text-[#c4bfbd] font-medium animate-up">
-                      1 / 12 módulos concluídos
+                      {completedModulesCount} / {stageModules.length} módulos concluídos
                     </p>
                   </div>
                 </div>
@@ -339,7 +237,7 @@ export default async function StagePage({
               </div>
 
               {/* Container de Rolagem dos Módulos (Scroll apenas neste componente) */}
-              <div className="module-fade-list flex-1 min-h-0 lg:max-h-[470px] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-5">
+              <div className="module-fade-list flex-1 min-h-0 max-h-[min(500px,calc(100vh-250px))] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-2 sm:py-4">
                 {modules.map((mod) => {
                   if (mod.isUnlocked) {
                     return (
@@ -461,7 +359,7 @@ export default async function StagePage({
 
               {/* Legenda Inferior */}
               <p className="text-[14px] text-[#c4bfbd] text-center font-normal">
-                1 / 12 módulos
+                {completedModulesCount} / {stageModules.length} módulos
               </p>
             </div>
 

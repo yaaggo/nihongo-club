@@ -1,3 +1,6 @@
+import { getContent } from '@/lib/content/repository';
+import { getCompletedSteps, isModuleUnlocked } from '@/lib/journey/service';
+import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
@@ -46,13 +49,18 @@ export default async function DashboardPage() {
   const myRankEntry = challengeLeaderboard.find((entry) => entry.user_id === user.id);
   const userRank = myRankEntry ? `#${myRankEntry.rank_position}` : 'Sem classificação';
 
-  // Progresso real de caracteres dominados no Módulo 1 (Hiragana — Vogais)
-  const completedExercisesCount = Object.keys(exerciseBests).length;
-  let learnedCount = 0;
-  if (completedExercisesCount === 1) learnedCount = 2;
-  else if (completedExercisesCount === 2) learnedCount = 4;
-  else if (completedExercisesCount >= 3) learnedCount = 5;
-  const progressPercent = Math.round((learnedCount / 5) * 100);
+  const { MODULES } = await getContent();
+  const available = MODULES.filter((m) => m.is_available).sort((a,b) => a.order_index - b.order_index);
+  let currentModule = available[0];
+  for (const item of available) {
+    if (!(await isModuleUnlocked(user.id, item.id))) break;
+    currentModule = item;
+    if (!(await getCompletedSteps(user.id, item.id)).has('summit')) break;
+  }
+  const steps = currentModule ? (await getPersistedJourneyConfig(currentModule.id)).steps : [];
+  const done = currentModule ? await getCompletedSteps(user.id, currentModule.id) : new Set<string>();
+  const learnedCount = steps.filter((s) => done.has(s.key)).length;
+  const progressPercent = Math.round(learnedCount / Math.max(1, steps.length) * 100);
 
   return (
     <div className="relative min-h-screen text-[#E8E8E8] overflow-x-hidden">
@@ -92,7 +100,7 @@ export default async function DashboardPage() {
                   Continuar aprendendo
                 </span>
                 <h3 className="text-[15px] sm:text-[16px] font-semibold text-[#E8E8E8] tracking-tight mt-0.5 group-hover:text-red-200 transition-colors">
-                  Hiragana — Vogais
+                  {currentModule?.title || 'Escolha um módulo'}
                 </h3>
                 <div className="flex items-center gap-4 mt-3">
                   <div className="w-40 sm:w-52 h-1.5 bg-[#27272A] rounded-full overflow-hidden">
@@ -102,14 +110,14 @@ export default async function DashboardPage() {
                     />
                   </div>
                   <span className="text-xs sm:text-[13px] font-mono text-[#92949B]">
-                    {learnedCount} / 5
+                    {learnedCount} / {steps.length} etapas
                   </span>
                 </div>
               </div>
             </div>
 
             <Link
-              href="/stage/hiragana/module/hiragana-vogais"
+              href={currentModule ? `/stage/${currentModule.stage_id}/module/${currentModule.id}` : '/stage/hiragana'}
               className="w-full sm:w-[150px] h-[46px] sm:h-[48px] rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-white text-[14px] sm:text-[15px] font-semibold transition-transform duration-200 flex items-center justify-center gap-2.5 shrink-0 shadow-lg animate-pulse-btn hover:scale-[1.04] relative overflow-hidden"
             >
               <div className="absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none" />

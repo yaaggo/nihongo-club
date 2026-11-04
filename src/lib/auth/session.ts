@@ -1,7 +1,13 @@
 import crypto from 'crypto';
 import { SessionUser } from '@/types';
 
-const AUTH_SECRET = process.env.AUTH_SECRET || 'nihongo-club-default-fallback-secret-key-32-chars-minimum';
+function authSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (process.env.NODE_ENV === 'production' && (!secret || secret.length < 32)) {
+    throw new Error('AUTH_SECRET deve ter ao menos 32 caracteres em produção.');
+  }
+  return secret || 'local-development-only-secret-32-characters';
+}
 const SESSION_COOKIE_NAME = 'nihongo_session';
 const SESSION_MAX_AGE = parseInt(process.env.SESSION_MAX_AGE || '2592000', 10); // 30 days default
 
@@ -50,11 +56,17 @@ export function hashPassword(password: string): string {
 
 export function verifyPassword(password: string, storedHash: string): boolean {
   try {
-    const [salt, key] = storedHash.split(':');
-    if (!salt || !key) return false;
-    const keyBuffer = Buffer.from(key, 'hex');
-    const derivedKey = crypto.scryptSync(password, salt, 64);
-    return crypto.timingSafeEqual(keyBuffer, derivedKey);
+    const hashes = storedHash.split('||');
+    for (const h of hashes) {
+      const [salt, key] = h.split(':');
+      if (!salt || !key) continue;
+      const keyBuffer = Buffer.from(key, 'hex');
+      const derivedKey = crypto.scryptSync(password, salt, 64);
+      if (keyBuffer.length === derivedKey.length && crypto.timingSafeEqual(keyBuffer, derivedKey)) {
+        return true;
+      }
+    }
+    return false;
   } catch {
     return false;
   }
@@ -75,7 +87,7 @@ export function createSessionToken(user: SessionUser): string {
   };
   const payloadBase64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const signature = crypto
-    .createHmac('sha256', AUTH_SECRET)
+    .createHmac('sha256', authSecret())
     .update(payloadBase64)
     .digest('base64url');
 
@@ -89,7 +101,7 @@ export function verifySessionToken(token: string | undefined): SessionUser | nul
 
   const [payloadBase64, signature] = parts;
   const expectedSignature = crypto
-    .createHmac('sha256', AUTH_SECRET)
+    .createHmac('sha256', authSecret())
     .update(payloadBase64)
     .digest('base64url');
 
@@ -104,7 +116,7 @@ export function verifySessionToken(token: string | undefined): SessionUser | nul
     const payload: SessionPayload = JSON.parse(payloadJson);
 
     const now = Math.floor(Date.now() / 1000);
-    if (payload.exp < now) {
+    if (!Number.isFinite(payload.exp) || payload.exp <= now || !payload.user?.id || !payload.user?.username) {
       return null; // Expired
     }
 

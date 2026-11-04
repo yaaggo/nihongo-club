@@ -1,9 +1,11 @@
+import { isAdministrator } from '@/lib/auth/admin';
+import { isModuleUnlocked, isStepUnlocked } from '@/lib/journey/service';
 import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { STAGES, MODULES, WORDS } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { getCumulativeCharacters } from '@/lib/exercises/generator';
-import { getCompletedSteps } from '@/lib/journey/service';
-import { computeStepStates, exerciseIdForStep } from '@/lib/journey/steps';
+import { exerciseIdForStep } from '@/lib/journey/steps';
+import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { buildGuidedItems } from '@/lib/words/tutorial';
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
@@ -15,20 +17,21 @@ export default async function WordsPage({
   params: Promise<{ stageSlug: string; moduleId: string }>;
 }) {
   const user = await getCurrentUser();
+  const { STAGES, MODULES, WORDS } = await getContent();
   if (!user) redirect('/login');
 
   const { stageSlug, moduleId } = await params;
   const stage = STAGES.find((s) => s.slug === stageSlug);
-  const moduleItem = MODULES.find((m) => (m.id === moduleId || m.slug === moduleId) && m.is_available);
+  const moduleItem = MODULES.find((m) => (m.id === moduleId || m.slug === moduleId) && (m.is_available || isAdministrator(user)));
   if (!stage || !moduleItem || moduleItem.stage_id !== stage.id) notFound();
 
   const journeyHref = `/stage/${stage.slug}/module/${moduleItem.id}`;
-  const isAdmin = user.username.toLowerCase() === 'admin';
-  const done = await getCompletedSteps(user.id, moduleItem.id);
-  if (computeStepStates(done, isAdmin).words === 'locked') redirect(journeyHref);
+  if (!(await isModuleUnlocked(user.id, moduleItem.id))) redirect(`/stage/${stage.slug}`);
+  const { steps } = await getPersistedJourneyConfig(moduleItem.id);
+  if (!(await isStepUnlocked(user.id, moduleItem.id, 'words'))) redirect(journeyHref);
 
   const words = WORDS.filter((w) => w.module_id === moduleItem.id);
-  const characters = getCumulativeCharacters(moduleItem.id);
+  const characters = getCumulativeCharacters(moduleItem.id, await getContent());
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans">
@@ -39,7 +42,7 @@ export default async function WordsPage({
           words={words}
           characters={characters}
           items={buildGuidedItems(words, characters)}
-          exerciseHref={`/stage/${stage.slug}/exercise/${exerciseIdForStep('words', moduleItem.id)}`}
+          exerciseHref={`/stage/${stage.slug}/exercise/${exerciseIdForStep('words', steps)}`}
           journeyHref={journeyHref}
         />
       </main>

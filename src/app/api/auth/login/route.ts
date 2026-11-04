@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { username, password } = body;
 
-    if (!username || !password) {
+    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password || password.length > 256) {
       return NextResponse.json(
         { error: 'Informe o usuário e a senha.' },
         { status: 400 }
@@ -27,10 +27,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const isKnownAdmin = user.username.toLowerCase() === 'admin';
-    const isValid =
-      verifyPassword(password, user.password_hash) ||
-      (isKnownAdmin && (password === 'admin' || password === 'admin123'));
+    const isValid = verifyPassword(password, user.password_hash);
     if (!isValid) {
       return NextResponse.json(
         { error: 'Usuário ou senha incorretos.' },
@@ -64,7 +61,7 @@ export async function POST(request: Request) {
     });
 
     return response;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Login error:', error);
     return NextResponse.json(
       { error: 'Ocorreu um erro interno durante o login.' },

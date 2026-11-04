@@ -1,6 +1,8 @@
 'use client';
+import { playJapaneseText } from '@/lib/audio/speech';
 
 import React, { useState } from 'react';
+import { JourneyEditor } from './JourneyEditor';
 import type { Module, Character, Word, Stage, Exercise } from '@/types';
 import {
   Layers,
@@ -26,6 +28,7 @@ interface ModuleManagementViewProps {
   words: Word[];
   exercises: Exercise[];
   onRefresh: () => void;
+  initialModuleId?: string;
 }
 
 export function ModuleManagementView({
@@ -35,8 +38,9 @@ export function ModuleManagementView({
   words,
   exercises,
   onRefresh,
+  initialModuleId,
 }: ModuleManagementViewProps) {
-  const [selectedModuleId, setSelectedModuleId] = useState<string>(modules[0]?.id || '');
+  const [selectedModuleId, setSelectedModuleId] = useState<string>(initialModuleId || modules[0]?.id || '');
   const [isCreatingModule, setIsCreatingModule] = useState(false);
   const [editingModule, setEditingModule] = useState<Module | null>(null);
 
@@ -49,7 +53,7 @@ export function ModuleManagementView({
   const [isCreatingWord, setIsCreatingWord] = useState(false);
 
   // Active subtab: 'characters' | 'words'
-  const [contentTab, setContentTab] = useState<'characters' | 'words'>('characters');
+  const [contentTab, setContentTab] = useState<'characters' | 'words' | 'journey'>('characters');
 
   // Form states
   const [moduleForm, setModuleForm] = useState({
@@ -58,7 +62,7 @@ export function ModuleManagementView({
     title: '',
     description: '',
     order_index: 1,
-    is_available: true,
+    is_available: false,
   });
 
   const [charForm, setCharForm] = useState({
@@ -76,6 +80,8 @@ export function ModuleManagementView({
     aliases: '',
   });
 
+  const [search, setSearch] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -84,13 +90,7 @@ export function ModuleManagementView({
   const moduleWords = words.filter((w) => w.module_id === activeModule?.id);
   const moduleExercises = exercises.filter((e) => e.module_id === activeModule?.id);
 
-  function playAudio(text: string) {
-    if (typeof window === 'undefined') return;
-    try {
-      const audio = new Audio(`/api/audio/tts?text=${encodeURIComponent(text)}`);
-      audio.play().catch(() => {});
-    } catch {}
-  }
+  function playAudio(text: string) { playJapaneseText(text); }
 
   // Handle Create / Update Module
   async function handleSaveModule(e: React.FormEvent) {
@@ -117,6 +117,7 @@ export function ModuleManagementView({
 
       setEditingModule(null);
       setIsCreatingModule(false);
+      setSuccessMessage('Alterações salvas.');
       onRefresh();
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Falha na requisição');
@@ -155,6 +156,7 @@ export function ModuleManagementView({
 
       setEditingCharacter(null);
       setIsCreatingCharacter(false);
+      setSuccessMessage('Alterações salvas.');
       onRefresh();
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Falha na requisição');
@@ -172,6 +174,7 @@ export function ModuleManagementView({
         method: 'DELETE',
       });
       if (!res.ok) throw new Error('Erro ao excluir');
+      setSuccessMessage('Alterações salvas.');
       onRefresh();
     } catch {
       alert('Falha ao excluir caractere');
@@ -209,6 +212,7 @@ export function ModuleManagementView({
 
       setEditingWord(null);
       setIsCreatingWord(false);
+      setSuccessMessage('Alterações salvas.');
       onRefresh();
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Falha na requisição');
@@ -226,6 +230,7 @@ export function ModuleManagementView({
         method: 'DELETE',
       });
       if (!res.ok) throw new Error('Erro ao excluir');
+      setSuccessMessage('Alterações salvas.');
       onRefresh();
     } catch {
       alert('Falha ao excluir palavra');
@@ -244,7 +249,7 @@ export function ModuleManagementView({
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Estrutura & Grade dos Módulos</h3>
+              <h3 className="text-lg font-bold text-white">Conteúdo e jornadas</h3>
               <p className="text-xs text-[#9CA3AF]">
                 Gerencie módulos de aprendizagem, caracteres Hiragana e vocabulário associado
               </p>
@@ -259,7 +264,7 @@ export function ModuleManagementView({
                 title: '',
                 description: '',
                 order_index: modules.length + 1,
-                is_available: true,
+                is_available: false,
               });
               setEditingModule(null);
               setIsCreatingModule(true);
@@ -267,13 +272,15 @@ export function ModuleManagementView({
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#EF4444] hover:bg-[#D9383A] text-white text-xs font-semibold shadow-lg shadow-[#EF4444]/20 transition-all hover:scale-[1.02]"
           >
             <Plus className="w-4 h-4" />
-            Criar Novo Módulo
+            Novo módulo
           </button>
         </div>
 
-        {/* Lista Horizontal de Módulos (Tabs) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {modules.map((m) => {
+        <label className="block mb-3 text-xs text-[#a6a3aa]">Buscar módulo<input className="admin-input mt-1" placeholder="Título ou etapa…" value={search} onChange={(e) => setSearch(e.target.value)}/></label>
+        <p role="status" className="text-sm text-[#91b29b] mb-3">{successMessage}</p>
+        {/* Module picker */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-2">
+          {modules.filter((m) => `${m.title} ${m.stage_id}`.toLowerCase().includes(search.toLowerCase())).map((m) => {
             const isSelected = m.id === selectedModuleId;
             const cCount = characters.filter((c) => c.module_id === m.id).length;
             const wCount = words.filter((w) => w.module_id === m.id).length;
@@ -301,7 +308,7 @@ export function ModuleManagementView({
                           : 'bg-gray-500/15 text-gray-400 border border-gray-500/30'
                       }`}
                     >
-                      {m.is_available ? 'Ativo' : 'Oculto'}
+                      {m.is_available ? 'Publicado' : 'Rascunho'}
                     </span>
                     <button
                       onClick={(e) => {
@@ -350,7 +357,7 @@ export function ModuleManagementView({
                 <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444]">
                   {activeModule.stage_id} / {activeModule.slug}
                 </span>
-                <span className="text-xs text-[#9CA3AF]">Módulo Ativo</span>
+                <span className="text-xs text-[#9CA3AF]">{activeModule.is_available ? 'Publicado' : 'Rascunho'}</span>
               </div>
               <h3 className="text-xl font-bold text-white mt-1">{activeModule.title}</h3>
               <p className="text-xs text-[#9CA3AF] mt-0.5">{activeModule.description}</p>
@@ -360,13 +367,14 @@ export function ModuleManagementView({
               <a
                 href={`/stage/${activeModule.stage_id}/module/${activeModule.id}`}
                 className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#EF4444]/15 hover:bg-[#EF4444] text-[#EF4444] hover:text-white border border-[#EF4444]/30 text-xs font-bold transition-all"
-                title="Abre o Monte Fuji no modo de edição com nodos interativos"
+                title="Visualizar a jornada do módulo"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Abrir Editor Visual da Trilha
+                Visualizar módulo
                 <ExternalLink className="w-3 h-3" />
               </a>
 
+              <button className="admin-button" onClick={() => setContentTab('journey')}>Jornada</button>
               {/* Alternador de Conteúdo: Caracteres vs Palavras */}
               <div className="flex items-center gap-2 bg-white/[0.04] p-1 rounded-xl border border-white/[0.08]">
 
@@ -396,6 +404,7 @@ export function ModuleManagementView({
             </div>
           </div>
 
+          {contentTab === 'journey' && <JourneyEditor key={activeModule.id} moduleId={activeModule.id} exercises={moduleExercises}/>}
           {/* Subaba 1: Caracteres */}
           {contentTab === 'characters' && (
             <div className="space-y-4">
@@ -580,6 +589,7 @@ export function ModuleManagementView({
         </div>
       )}
 
+      {errorMessage && !isCreatingModule && <p role="alert" className="text-sm text-red-300">{errorMessage}</p>}
       {/* Modal Criar / Editar Módulo */}
       {isCreatingModule && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
@@ -595,7 +605,7 @@ export function ModuleManagementView({
               {editingModule ? 'Editar Módulo' : 'Novo Módulo de Aprendizagem'}
             </h3>
             <p className="text-xs text-[#9CA3AF] mb-5">
-              Defina as propriedades do módulo para a jornada de aprendizado
+              Novos módulos começam como rascunho, com seis etapas. Adicione caracteres e palavras antes de publicar.
             </p>
 
             {errorMessage && (
@@ -609,13 +619,12 @@ export function ModuleManagementView({
               <div>
                 <label className="block text-xs font-medium text-[#9CA3AF] mb-1">Etapa / Fase</label>
                 <select
+                  disabled={Boolean(editingModule)}
                   value={moduleForm.stage_id}
                   onChange={(e) => setModuleForm({ ...moduleForm, stage_id: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#EF4444]"
                 >
-                  <option value="hiragana" className="bg-[#121218]">Hiragana</option>
-                  <option value="katakana" className="bg-[#121218]">Katakana</option>
-                  <option value="kanji" className="bg-[#121218]">Kanji</option>
+                  {stages.map((stage) => <option key={stage.id} value={stage.id} className="bg-[#121218]">{stage.title}</option>)}
                 </select>
               </div>
 
@@ -636,7 +645,8 @@ export function ModuleManagementView({
                   <input
                     type="text"
                     required
-                    value={moduleForm.slug}
+                    disabled={Boolean(editingModule)}
+                  value={moduleForm.slug}
                     onChange={(e) => setModuleForm({ ...moduleForm, slug: e.target.value })}
                     placeholder="Ex: vogais, familia-ka"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#EF4444]"

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { MODULES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { completeStep } from '@/lib/journey/service';
-import { JOURNEY_STEPS, StepKey } from '@/lib/journey/steps';
+import { getPersistedJourneyConfig } from '@/lib/journey/config';
+import { StepKey } from '@/lib/journey/steps';
 
 export async function POST(
   _request: Request,
@@ -10,18 +11,25 @@ export async function POST(
 ) {
   try {
     const user = await getCurrentUser();
+    const { MODULES } = await getContent();
     if (!user) {
       return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
     }
 
     const { moduleId, step } = await params;
-    const moduleItem = MODULES.find((m) => m.id === moduleId && m.is_available);
-    const stepItem = JOURNEY_STEPS.find((s) => s.key === step);
-    if (!moduleItem || !stepItem) {
-      return NextResponse.json({ error: 'Módulo ou etapa não encontrados.' }, { status: 404 });
+    const moduleItem = MODULES.find((m) => (m.id === moduleId || m.slug === moduleId) && m.is_available);
+    if (!moduleItem) {
+      return NextResponse.json({ error: 'Módulo não encontrado.' }, { status: 404 });
     }
 
-    const result = await completeStep(user.id, moduleItem.id, stepItem.key as StepKey);
+    const { steps } = await getPersistedJourneyConfig(moduleItem.id);
+    const stepItem = steps.find((s) => s.key === step) || (step === 'words_tutorial' ? { key: 'words_tutorial' } : null);
+    if (!stepItem && step !== 'words' && step !== 'words_tutorial') {
+      return NextResponse.json({ error: 'Etapa não encontrada.' }, { status: 404 });
+    }
+
+    const targetKey = (stepItem ? stepItem.key : step) as StepKey;
+    const result = await completeStep(user.id, moduleItem.id, targetKey);
     if (!result.ok) {
       if (result.reason === 'locked') {
         return NextResponse.json({ error: 'Etapa ainda bloqueada.' }, { status: 409 });

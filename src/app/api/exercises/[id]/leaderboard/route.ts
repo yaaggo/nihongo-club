@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getExerciseLeaderboard } from '@/lib/db';
-import { EXERCISES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { EXERCISES } = await getContent();
     const { id: exerciseId } = await params;
     const exercise = EXERCISES.find((e) => e.id === exerciseId);
     if (!exercise) {
@@ -24,7 +25,7 @@ export async function GET(
       },
       leaderboard,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Exercise leaderboard error:', error);
     return NextResponse.json({ error: 'Erro ao carregar a leaderboard.' }, { status: 500 });
   }

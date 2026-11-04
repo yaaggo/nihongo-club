@@ -1,10 +1,11 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { createWord, updateWord, deleteWord } from '@/lib/content/data';
+import { createWord, updateWord, deleteWord } from '@/lib/content/repository';
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Módulo, kana, romaji e significado são obrigatórios' }, { status: 400 });
     }
 
-    const newWord = createWord({
+    const newWord = await createWord({
       module_id: body.module_id,
       kana: body.kana,
       romaji: body.romaji,
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -45,7 +46,7 @@ export async function PUT(req: Request) {
       body.aliases = body.aliases.split(',').map((s: string) => s.trim()).filter(Boolean);
     }
 
-    const updated = updateWord(body.id, body);
+    const updated = await updateWord(body.id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Palavra não encontrada' }, { status: 404 });
     }
@@ -58,7 +59,7 @@ export async function PUT(req: Request) {
 
 export async function DELETE(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -69,7 +70,7 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: 'ID da palavra obrigatório' }, { status: 400 });
     }
 
-    const deleted = deleteWord(id);
+    const deleted = await deleteWord(id);
     if (!deleted) {
       return NextResponse.json({ error: 'Palavra não encontrada' }, { status: 404 });
     }

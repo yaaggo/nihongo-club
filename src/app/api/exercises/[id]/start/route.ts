@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { EXERCISES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { startExerciseAttempt } from '@/lib/db';
 import { isExerciseUnlocked } from '@/lib/journey/service';
 import {
@@ -17,6 +17,8 @@ export async function POST(
 ) {
   try {
     const user = await getCurrentUser();
+  const content = await getContent();
+  const { EXERCISES } = content;
     if (!user) {
       return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
     }
@@ -35,8 +37,8 @@ export async function POST(
     const attempt = await startExerciseAttempt(user.id, exercise.id);
 
     // Generate questions with server-side secrets
-    const availableCharacters = getCumulativeCharacters(exercise.module_id);
-    const availableWords = getCumulativeWords(exercise.module_id);
+    const availableCharacters = getCumulativeCharacters(exercise.module_id, content);
+    const availableWords = getCumulativeWords(exercise.module_id, content);
     const questions = generateExerciseQuestions(
       exercise.exercise_type,
       exercise.question_count,
@@ -45,11 +47,11 @@ export async function POST(
     );
 
     // Save in active server session store
-    activeExercises.set(attempt.id, {
+    await activeExercises.set(attempt.id, {
       attemptId: attempt.id,
       userId: user.id,
       exerciseId: exercise.id,
-      startedAt: Date.now(),
+      startedAt: Date.parse(attempt.started_at),
       questions,
     });
 
@@ -64,7 +66,7 @@ export async function POST(
       questions: clientQuestions,
       startedAt: attempt.started_at,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Start exercise error:', error);
     return NextResponse.json({ error: 'Erro ao iniciar o exercício.' }, { status: 500 });
   }

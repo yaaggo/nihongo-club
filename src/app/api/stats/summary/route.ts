@@ -15,7 +15,7 @@ export async function GET() {
       user,
       stats,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Stats error:', error);
     return NextResponse.json({ error: 'Erro ao carregar estatísticas.' }, { status: 500 });
   }

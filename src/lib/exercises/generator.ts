@@ -1,12 +1,14 @@
 import { CHARACTERS, WORDS, MODULES } from '@/lib/content/data';
+import type { LearningContent } from '@/lib/content/repository';
 import { ExerciseType, Character, Word } from '@/types';
 import { QuestionFormat } from './answers';
 
-export function getCumulativeCharacters(moduleId: string): Character[] {
+export function getCumulativeCharacters(moduleId: string, content = { MODULES, CHARACTERS } as Pick<LearningContent, 'MODULES' | 'CHARACTERS'>): Character[] {
+  const { MODULES, CHARACTERS } = content;
   const currentModule = MODULES.find((m) => m.id === moduleId);
   if (!currentModule) {
     const direct = CHARACTERS.filter((c) => c.module_id === moduleId);
-    return direct.length > 0 ? direct : CHARACTERS;
+    return direct;
   }
   const allowedModuleIds = new Set(
     MODULES.filter(
@@ -16,11 +18,12 @@ export function getCumulativeCharacters(moduleId: string): Character[] {
   return CHARACTERS.filter((c) => allowedModuleIds.has(c.module_id));
 }
 
-export function getCumulativeWords(moduleId: string): Word[] {
+export function getCumulativeWords(moduleId: string, content = { MODULES, WORDS } as Pick<LearningContent, 'MODULES' | 'WORDS'>): Word[] {
+  const { MODULES, WORDS } = content;
   const currentModule = MODULES.find((m) => m.id === moduleId);
   if (!currentModule) {
     const direct = WORDS.filter((w) => w.module_id === moduleId);
-    return direct.length > 0 ? direct : WORDS;
+    return direct;
   }
   const allowedModuleIds = new Set(
     MODULES.filter(

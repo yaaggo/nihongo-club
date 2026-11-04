@@ -1,4 +1,3 @@
-import { supabase } from '@/lib/db';
 export type StepKey = 'learn' | 'questions' | 'writing' | 'romaji' | 'words' | 'summit' | string;
 export type StepState = 'completed' | 'current' | 'locked';
 
@@ -31,86 +30,12 @@ export const LINHA_K_JOURNEY_STEPS: JourneyStep[] = [
   { key: 'summit', number: 6, title: 'Desafio final ⛩️', description: 'Desafio definitivo no Portão Torii do Monte Fuji.', exerciseId: 'ex-hiragana-k-mixed' },
 ];
 
-// Content Store Global para persistência de trilhas personalizadas por módulo
-interface JourneyStore {
-  moduleSteps: Record<string, JourneyStep[]>;
-  moduleBonusCoords: Record<string, [number, number]>;
+export const DEFAULT_ANCHORS: [number, number][] = [[491,745], [704,738], [880,685], [1048,619], [1208,533], [1385,384]];
+export function getJourneySteps(moduleId = 'hiragana-vogais'): JourneyStep[] {
+  const steps = moduleId === 'hiragana-vogais' ? JOURNEY_STEPS : moduleId === 'hiragana-linha-k' ? LINHA_K_JOURNEY_STEPS : [];
+  return steps.map((step, i) => ({ ...step, coords: [...DEFAULT_ANCHORS[i]] as [number, number] }));
 }
-
-const DEFAULT_BONUS_COORDS: [number, number] = [1318, 205];
-
-const g = globalThis as unknown as { __nihongoJourneyStore?: JourneyStore };
-if (!g.__nihongoJourneyStore) {
-  g.__nihongoJourneyStore = {
-    moduleSteps: {
-      'hiragana-vogais': [...JOURNEY_STEPS],
-      'hiragana-linha-k': [...LINHA_K_JOURNEY_STEPS],
-    },
-    moduleBonusCoords: {
-      'hiragana-vogais': [1318, 205],
-      'hiragana-linha-k': [1318, 205],
-    },
-  };
-}
-if (!g.__nihongoJourneyStore.moduleSteps) {
-  g.__nihongoJourneyStore.moduleSteps = {};
-}
-if (!g.__nihongoJourneyStore.moduleSteps['hiragana-vogais']) {
-  g.__nihongoJourneyStore.moduleSteps['hiragana-vogais'] = [...JOURNEY_STEPS];
-}
-if (!g.__nihongoJourneyStore.moduleSteps['hiragana-linha-k']) {
-  g.__nihongoJourneyStore.moduleSteps['hiragana-linha-k'] = [...LINHA_K_JOURNEY_STEPS];
-}
-if (!g.__nihongoJourneyStore.moduleBonusCoords) {
-  g.__nihongoJourneyStore.moduleBonusCoords = {};
-}
-if (!g.__nihongoJourneyStore.moduleBonusCoords['hiragana-vogais']) {
-  g.__nihongoJourneyStore.moduleBonusCoords['hiragana-vogais'] = [1318, 205];
-}
-if (!g.__nihongoJourneyStore.moduleBonusCoords['hiragana-linha-k']) {
-  g.__nihongoJourneyStore.moduleBonusCoords['hiragana-linha-k'] = [1318, 205];
-}
-
-export function getJourneySteps(moduleId?: string): JourneyStep[] {
-  if (!moduleId) {
-    return [...JOURNEY_STEPS];
-  }
-  if (g.__nihongoJourneyStore?.moduleSteps?.[moduleId]) {
-    return g.__nihongoJourneyStore.moduleSteps[moduleId];
-  }
-  if (moduleId === 'hiragana-linha-k') {
-    return [...LINHA_K_JOURNEY_STEPS];
-  }
-  return [...JOURNEY_STEPS];
-}
-
-export function saveJourneySteps(moduleId: string, steps: JourneyStep[]): JourneyStep[] {
-  if (!g.__nihongoJourneyStore) {
-    g.__nihongoJourneyStore = { moduleSteps: {}, moduleBonusCoords: {} };
-  }
-  // Renumera os passos de 1 a N
-  const renumbered = steps.map((s, idx) => ({ ...s, number: idx + 1 }));
-  g.__nihongoJourneyStore.moduleSteps[moduleId] = renumbered;
-  return renumbered;
-}
-
-export function getBonusCoords(moduleId?: string): [number, number] {
-  if (!moduleId || !g.__nihongoJourneyStore?.moduleBonusCoords?.[moduleId]) {
-    return DEFAULT_BONUS_COORDS;
-  }
-  return g.__nihongoJourneyStore.moduleBonusCoords[moduleId];
-}
-
-export function saveBonusCoords(moduleId: string, coords: [number, number]): [number, number] {
-  if (!g.__nihongoJourneyStore) {
-    g.__nihongoJourneyStore = { moduleSteps: {}, moduleBonusCoords: {} };
-  }
-  if (!g.__nihongoJourneyStore.moduleBonusCoords) {
-    g.__nihongoJourneyStore.moduleBonusCoords = {};
-  }
-  g.__nihongoJourneyStore.moduleBonusCoords[moduleId] = coords;
-  return coords;
-}
+export function getBonusCoords(_moduleId?: string): [number, number] { return [1318, 205]; }
 
 export function computeStepStates(
   done: ReadonlySet<string>,
@@ -139,6 +64,7 @@ export function computeStepStates(
 }
 
 export function canComplete(done: ReadonlySet<string>, step: string, isAdmin = false, steps = JOURNEY_STEPS): boolean {
+  if (!steps.some((s) => s.key === step)) return false;
   if (isAdmin) return true;
   return computeStepStates(done, false, steps)[step] !== 'locked';
 }
@@ -159,90 +85,3 @@ export function exerciseIdForStep(
   return steps.find((s) => s.key === step)?.exerciseId;
 }
 
-export interface PersistedJourneyConfig {
-  steps: JourneyStep[];
-  bonusCoords: [number, number];
-  moduleUpdates?: {
-    title?: string;
-    description?: string;
-    estimatedMinutes?: number;
-    icon?: string;
-  };
-}
-
-export async function getPersistedJourneyConfig(moduleId: string): Promise<PersistedJourneyConfig> {
-  // 1. Tenta carregar do Supabase (Compartilhado entre todas as instâncias do Vercel e todos os usuários)
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('module_journey_configs')
-        .select('*')
-        .eq('module_id', moduleId)
-        .maybeSingle();
-
-      if (!error && data && Array.isArray(data.steps) && data.steps.length > 0) {
-        // Atualiza o fallback local também
-        saveJourneySteps(moduleId, data.steps as JourneyStep[]);
-        if (Array.isArray(data.bonus_coords) && data.bonus_coords.length === 2) {
-          saveBonusCoords(moduleId, data.bonus_coords as [number, number]);
-        }
-
-        return {
-          steps: data.steps as JourneyStep[],
-          bonusCoords: (Array.isArray(data.bonus_coords) && data.bonus_coords.length === 2)
-            ? (data.bonus_coords as [number, number])
-            : DEFAULT_BONUS_COORDS,
-          moduleUpdates: data.module_updates || {},
-        };
-      }
-    } catch (err) {
-      console.warn('Erro ao consultar Supabase module_journey_configs:', err);
-    }
-  }
-
-  // 2. Fallback para memória local
-  return {
-    steps: getJourneySteps(moduleId),
-    bonusCoords: getBonusCoords(moduleId),
-    moduleUpdates: {},
-  };
-}
-
-export async function savePersistedJourneyConfig(
-  moduleId: string,
-  config: {
-    steps: JourneyStep[];
-    bonusCoords: [number, number];
-    moduleUpdates?: Record<string, any>;
-  }
-): Promise<PersistedJourneyConfig> {
-  const renumberedSteps = saveJourneySteps(moduleId, config.steps);
-  const updatedBonusCoords = saveBonusCoords(moduleId, config.bonusCoords);
-
-  // Salva no Supabase para que reflita imediatamente no deploy da Vercel para todos os alunos
-  if (supabase) {
-    try {
-      const { error } = await supabase
-        .from('module_journey_configs')
-        .upsert({
-          module_id: moduleId,
-          steps: renumberedSteps,
-          bonus_coords: updatedBonusCoords,
-          module_updates: config.moduleUpdates || {},
-          updated_at: new Date().toISOString(),
-        });
-
-      if (error) {
-        console.error('Erro ao salvar no Supabase module_journey_configs:', error);
-      }
-    } catch (err) {
-      console.error('Falha ao upsertar module_journey_configs no Supabase:', err);
-    }
-  }
-
-  return {
-    steps: renumberedSteps,
-    bonusCoords: updatedBonusCoords,
-    moduleUpdates: config.moduleUpdates,
-  };
-}

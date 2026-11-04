@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, Lock, Trash2, Edit2, Plus, Timer } from 'lucide-react';
-import { JourneyStep, StepKey, StepState } from '@/lib/journey/steps';
+import { JourneyStep, StepState, DEFAULT_ANCHORS } from '@/lib/journey/steps';
 
 export interface JourneyNode extends JourneyStep {
   state: StepState;
@@ -25,14 +25,7 @@ const ICONS: Record<string, string> = {
 // Coordenadas base do design (canvas 1672x941): o caminho sobe de baixo-esquerda até o topo do Fuji.
 const CANVAS_W = 1672;
 const CANVAS_H = 941;
-const ANCHORS: Array<[number, number]> = [
-  [470, 770],
-  [680, 690],
-  [890, 610],
-  [1080, 540],
-  [1250, 470],
-  [1500, 330],
-];
+const ANCHORS = DEFAULT_ANCHORS;
 
 export function computePoints(count: number): Array<[number, number]> {
   if (count <= 1) return [ANCHORS[0]];
@@ -209,7 +202,7 @@ export function JourneyMap({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio="xMidYMid meet"
         className="journey-map-svg fixed inset-0 w-full h-full z-[8] pointer-events-none select-none"
         fill="none"
         strokeLinecap="round"
@@ -321,8 +314,8 @@ export function JourneyMap({
             // NODO DO DESAFIO FINAL: PORTÃO SAGRADO TORII NO TOPO DO MONTE FUJI
             // ==============================================================================
             if (summit) {
-              const TORII_W = 210;
-              const TORII_H = 140;
+              const TORII_W = 180;
+              const TORII_H = 120;
               const toriiX = cx - TORII_W / 2;
               const toriiY = cy - TORII_H + 20;
 
@@ -376,39 +369,6 @@ export function JourneyMap({
                     style={{ transition: 'all 0.25s ease' }}
                   />
 
-                  {/* Lanternas de Pedra Iluminadas com Efeito Pulsante (Quando Ativo/Concluído) */}
-                  {node.state !== 'locked' && (
-                    <>
-                      {/* Lanterna Esquerda */}
-                      <circle
-                        cx={cx - TORII_W * 0.35}
-                        cy={cy - TORII_H * 0.33}
-                        r={isToriiHovered && !isEditMode ? '34' : '30'}
-                        fill="url(#toriiLanternGlow)"
-                        className="animate-pulse"
-                        style={{ animationDuration: '2.5s', transition: 'r 0.25s ease' }}
-                      />
-                      {/* Lanterna Direita */}
-                      <circle
-                        cx={cx + TORII_W * 0.35}
-                        cy={cy - TORII_H * 0.33}
-                        r={isToriiHovered && !isEditMode ? '34' : '30'}
-                        fill="url(#toriiLanternGlow)"
-                        className="animate-pulse"
-                        style={{ animationDuration: '2.5s', animationDelay: '0.4s', transition: 'r 0.25s ease' }}
-                      />
-                      {/* Placa Central com Kanji 頂 Iluminada */}
-                      <circle
-                        cx={cx}
-                        cy={cy - TORII_H * 0.72}
-                        r={isToriiHovered && !isEditMode ? '38' : '34'}
-                        fill="url(#toriiPlaqueGlow)"
-                        className="animate-pulse"
-                        style={{ animationDuration: '3s', transition: 'r 0.25s ease' }}
-                      />
-                    </>
-                  )}
-
                   {/* Halo do Portão no Modo Current */}
                   {node.state === 'current' && !isEditMode && (
                     <ellipse
@@ -457,6 +417,31 @@ export function JourneyMap({
                     }}
                     className={!isEditMode ? 'hover:brightness-110' : ''}
                   />
+                  {/* Lanternas de Pedra Iluminadas com Efeito Pulsante (Quando Ativo/Concluído) */}
+                  {node.state !== 'locked' && (
+                    <>
+                      {/* Lanterna Esquerda */}
+                      <circle
+                        cx={toriiX + TORII_W * 0.23}
+                        cy={toriiY + TORII_H * 0.675}
+                        r={TORII_W * (isToriiHovered ? 0.13 : 0.11)}
+                        fill="url(#toriiLanternGlow)"
+                        className="animate-pulse"
+                        style={{ animationDuration: '2.5s', transition: 'r 0.25s ease' }}
+                      />
+                      {/* Lanterna Direita */}
+                      <circle
+                        cx={toriiX + TORII_W * 0.77}
+                        cy={toriiY + TORII_H * 0.675}
+                        r={TORII_W * (isToriiHovered ? 0.13 : 0.11)}
+                        fill="url(#toriiLanternGlow)"
+                        className="animate-pulse"
+                        style={{ animationDuration: '2.5s', animationDelay: '0.4s', transition: 'r 0.25s ease' }}
+                      />
+                    </>
+                  )}
+
+
 
                   {/* Coordenadas e Dica no Modo Edição */}
                   {isEditMode && (

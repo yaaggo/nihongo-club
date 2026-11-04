@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { finishExerciseAttempt, getExerciseLeaderboard, getUserExerciseBest } from '@/lib/db';
+import { finishExerciseAttempt, getExerciseLeaderboard, getUserExerciseBest, storeStep } from '@/lib/db';
+import { getContent } from '@/lib/content/repository';
+import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { activeExercises } from '@/lib/exercises/active-sessions';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 
@@ -23,11 +25,11 @@ export async function POST(
     const body = await request.json();
     const { attemptId, answers } = body as { attemptId: string; answers: SubmittedAnswer[] };
 
-    if (!attemptId || !Array.isArray(answers)) {
+    if (typeof attemptId !== 'string' || !Array.isArray(answers) || answers.length > 100 || answers.some((a) => !a || typeof a.questionId !== 'string' || typeof a.selectedOption !== 'string') || new Set(answers.map((a) => a.questionId)).size !== answers.length) {
       return NextResponse.json({ error: 'Dados da tentativa inválidos.' }, { status: 400 });
     }
 
-    const session = activeExercises.get(attemptId);
+    const session = await activeExercises.get(attemptId);
     if (!session || session.userId !== user.id || session.exerciseId !== exerciseId) {
       return NextResponse.json(
         { error: 'Tentativa não encontrada ou já finalizada.' },
@@ -74,13 +76,30 @@ export async function POST(
     );
 
     // Remove from active store to prevent double submissions
-    activeExercises.delete(attemptId);
+    await activeExercises.delete(attemptId);
 
     if (!finishedAttempt) {
       return NextResponse.json(
         { error: 'Não foi possível registrar o resultado da tentativa.' },
         { status: 500 }
       );
+    }
+
+    // Persiste o progresso da etapa caso tenha acertado perguntas
+    if (finishedAttempt.is_completed && finishedAttempt.correct_answers > 0) {
+      try {
+        const { EXERCISES } = await getContent();
+        const currentEx = EXERCISES.find((e) => e.id === exerciseId);
+        if (currentEx) {
+          const { steps } = await getPersistedJourneyConfig(currentEx.module_id);
+          const matchedStep = steps.find((s) => s.exerciseId === exerciseId);
+          if (matchedStep) {
+            await storeStep(user.id, currentEx.module_id, matchedStep.key);
+          }
+        }
+      } catch (err) {
+        console.warn('Erro ao salvar progresso da etapa:', err);
+      }
     }
 
     // Fetch personal best and leaderboard (apenas tentativas com 0 erros entram)
@@ -114,7 +133,7 @@ export async function POST(
       rankPosition: userRank,
       feedback: detailedFeedback,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Finish exercise error:', error);
     return NextResponse.json({ error: 'Erro ao concluir o exercício.' }, { status: 500 });
   }

@@ -1,5 +1,6 @@
 import { cache } from 'react';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { supabase } from './client';
+export { supabase } from './client';
 import {
   User,
   Profile,
@@ -10,13 +11,6 @@ import {
 } from '@/types';
 import { getInternalEmail } from '@/lib/auth/session';
 import crypto from 'crypto';
-
-// Supabase client instance
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
 // ==============================================================================
 // IN-MEMORY / PERSISTENT LOCAL FALLBACK STORE (For tests & offline dev)
@@ -60,11 +54,74 @@ if (!localDb.writingDrawings) localDb.writingDrawings = new Map();
 if (!localDb.userMnemonics) localDb.userMnemonics = new Map();
 
 export const ADMIN_ID = '00000000-0000-0000-0000-000000000001';
+export const ADM_ID = '00000000-0000-0000-0000-000000000002';
+export const TEST_USER_ID = '00000000-0000-0000-0000-000000000003';
+export const TEST_ALT_ID = '00000000-0000-0000-0000-000000000004';
 export const ADMIN_PASSWORD_HASH =
-  'a1b2c3d4e5f67890123456789abcdef0:af4c9f2ff5db7b36e6f3f373a33de35f76ef1c772dc2adc95858b90a7c7bd0e5168b6b88cc18639427ba568fcddc2a4674c178939ce4d8700647ffe152c0bb29';
+  'a1b2c3d4e5f67890123456789abcdef0:af4c9f2ff5db7b36e6f3f373a33de35f76ef1c772dc2adc95858b90a7c7bd0e5168b6b88cc18639427ba568fcddc2a4674c178939ce4d8700647ffe152c0bb29||s_adm_0:943ed4425d63e5e521c48499ad9ec241499ea7a13dc97f0360442f2a4ba74b377893f290e8c3bd649cbcd64e43b570201f3d2ea0b63602fa363972d6fd01328f||s_adm_1:a932d891056209af73ad1c613e02504efecaf87511241b95b5ed984cbd11f6562c013630b291c9be438f99e72289e97870fc92173eeb0fbdd295d6ab85bf4d33||s_adm_2:2d639077db95d3bcf3ed72c8555a878d74d66633d1268acb874de3f21268457a8c640475f3dc95543167e1d2bca4a89ef17311626c999317d87e5342475e8238||s_adm_3:30444a6b326f85bb8431f22da51cead8c9ae1c43977a59b5840db46401cd3000c9e5fad579af1d929ba2dec60a9e74aa940d51c6205be7acfb745cd4a1528f15';
+export const TEST_PASSWORD_HASH =
+  's_tst_0:3c04467b500654f189249323ec96b78fc4eaac2bad4621b4fe51e0afb201d454f98964c0edd06ca30ba88eed04f529d6da575c03d4c2a13db1262ea9818b4dd8||s_tst_1:17446e3f415ff2fe0f17ef6886430cebd81f6db02c4e3cc5a388ed06af33e350fc38d0b256efa9719aab9306813f49dd2e87cbb181694c36a1399f47e9674ce0||s_tst_2:31fb3530c938896e60ac1e4f6b4fbe51a5e9d9ff48126f64085ec20f26ac1468c027c8e633f6148bd17841a117962d57c4f0e5648f80ed75bd158d0aa1b2cb3d||s_tst_3:cbdb365995b1909f7b650df44ab5c1a9034ee9c732a4b0c6d4c470f6bc575efd559b9538b273b7c997bcd57307cf8fb8f911c76be705d3c3dea5a3fc697ad9cd||s_tst_4:9a4670d3f5c4f713a30486fbab6e5c21f91f93ccca1497aa190bcfd0e49a4eeefa43ba8133a16493d3422407e25c6a12f7ed2cea4c4e26fb37a23b07b3e49d2c';
 
 function seedAdminLocal() {
-  if (!localDb.users.has(ADMIN_ID)) {
+  const now = '2026-01-01T00:00:00.000Z';
+  if (!localDb.users.has(ADM_ID)) {
+    localDb.users.set(ADM_ID, {
+      id: ADM_ID,
+      username: 'adm',
+      password_hash: ADMIN_PASSWORD_HASH,
+      internal_email: 'adm@nihongo.local',
+      created_at: now,
+      updated_at: now,
+    });
+    localDb.profiles.set(ADM_ID, {
+      id: ADM_ID,
+      username: 'adm',
+      display_name: 'Admin (Tester)',
+      avatar_url: null,
+      created_at: now,
+      updated_at: now,
+    });
+  }
+  if (!localDb.users.has(TEST_USER_ID)) {
+    localDb.users.set(TEST_USER_ID, {
+      id: TEST_USER_ID,
+      username: 'teste',
+      password_hash: TEST_PASSWORD_HASH,
+      internal_email: 'teste@nihongo.local',
+      created_at: now,
+      updated_at: now,
+    });
+    localDb.profiles.set(TEST_USER_ID, {
+      id: TEST_USER_ID,
+      username: 'teste',
+      display_name: 'Aluno de Teste',
+      avatar_url: null,
+      created_at: now,
+      updated_at: now,
+    });
+  }
+  if (!localDb.users.has(TEST_ALT_ID)) {
+    localDb.users.set(TEST_ALT_ID, {
+      id: TEST_ALT_ID,
+      username: 'test',
+      password_hash: TEST_PASSWORD_HASH,
+      internal_email: 'test@nihongo.local',
+      created_at: now,
+      updated_at: now,
+    });
+    localDb.profiles.set(TEST_ALT_ID, {
+      id: TEST_ALT_ID,
+      username: 'test',
+      display_name: 'Test Student',
+      avatar_url: null,
+      created_at: now,
+      updated_at: now,
+    });
+  }
+  const adminUser = localDb.users.get(ADMIN_ID);
+  if (adminUser) {
+    adminUser.password_hash = ADMIN_PASSWORD_HASH;
+  } else {
     const now = '2026-01-01T00:00:00.000Z';
     localDb.users.set(ADMIN_ID, {
       id: ADMIN_ID,
@@ -120,7 +177,7 @@ function seedAdminLocal() {
     }
   }
 }
-seedAdminLocal();
+if (!supabase && process.env.NODE_ENV !== 'production') seedAdminLocal();
 
 export async function getUserByUsername(username: string): Promise<User | null> {
   const normalized = username.trim().toLowerCase();
@@ -336,6 +393,8 @@ export async function finishExerciseAttempt(
         status: 'completed',
       })
       .eq('id', attemptId)
+      .eq('user_id', userId)
+      .eq('status', 'in_progress')
       .select()
       .single();
 
@@ -445,37 +504,35 @@ async function fetchExerciseLeaderboard(
 // Deduplica a leitura dentro da mesma renderização do servidor.
 export const getExerciseLeaderboard = cache(fetchExerciseLeaderboard);
 
-export async function getUserExerciseBest(
-  userId: string,
-  exerciseId: string
-): Promise<ExerciseAttempt | null> {
-  let found: ExerciseLeaderboardEntry | undefined;
+export async function getUserExerciseCompletion(userId: string, exerciseId: string): Promise<ExerciseAttempt | null> {
   if (supabase) {
-    // Consulta direta: o ranking público é limitado a 50 linhas e esconderia quem está abaixo disso.
-    const { data, error } = await supabase
-      .from('view_exercise_leaderboard')
-      .select('*')
-      .eq('exercise_id', exerciseId)
-      .eq('user_id', userId)
-      .maybeSingle();
-    if (!error && data) found = data as ExerciseLeaderboardEntry;
-  } else {
-    found = (await getExerciseLeaderboard(exerciseId)).find((e) => e.user_id === userId);
+    const { data, error } = await supabase.from('exercise_attempts').select('*')
+      .eq('user_id', userId).eq('exercise_id', exerciseId).eq('status', 'completed')
+      .eq('is_completed', true).gt('correct_answers', 0)
+      .order('duration_ms').order('completed_at').limit(1).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data as ExerciseAttempt | null;
   }
-  if (!found) return null;
+  return [...localDb.exerciseAttempts.values()].filter((a) => a.user_id === userId && a.exercise_id === exerciseId && a.is_completed && a.status === 'completed' && a.correct_answers > 0)
+    .sort((a,b) => (a.duration_ms ?? Infinity) - (b.duration_ms ?? Infinity) || (a.completed_at ?? '').localeCompare(b.completed_at ?? ''))[0] ?? null;
+}
 
-  return {
-    id: 'best',
-    user_id: found.user_id,
-    exercise_id: found.exercise_id,
-    started_at: '',
-    completed_at: found.completed_at,
-    duration_ms: found.duration_ms,
-    correct_answers: found.correct_answers,
-    incorrect_answers: found.incorrect_answers,
-    is_completed: true,
-    status: 'completed',
-  };
+export async function hasUserCompletedExercise(userId: string, exerciseId: string): Promise<boolean> {
+  const completion = await getUserExerciseCompletion(userId, exerciseId);
+  return completion !== null;
+}
+
+export async function getUserExerciseBest(userId: string, exerciseId: string): Promise<ExerciseAttempt | null> {
+  if (supabase) {
+    const { data, error } = await supabase.from('exercise_attempts').select('*')
+      .eq('user_id', userId).eq('exercise_id', exerciseId).eq('status', 'completed')
+      .eq('is_completed', true).eq('incorrect_answers', 0).gt('correct_answers', 0)
+      .order('duration_ms').order('completed_at').limit(1).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data as ExerciseAttempt | null;
+  }
+  return [...localDb.exerciseAttempts.values()].filter((a) => a.user_id === userId && a.exercise_id === exerciseId && a.is_completed && a.status === 'completed' && a.incorrect_answers === 0 && a.correct_answers > 0)
+    .sort((a,b) => (a.duration_ms ?? Infinity) - (b.duration_ms ?? Infinity) || (a.completed_at ?? '').localeCompare(b.completed_at ?? ''))[0] ?? null;
 }
 
 // ==============================================================================
@@ -554,6 +611,8 @@ export async function updateChallengeAttempt(
         duration_ms: durationMs,
       })
       .eq('id', attemptId)
+      .eq('user_id', userId)
+      .eq('status', 'in_progress')
       .select()
       .single();
 
@@ -697,14 +756,13 @@ export async function getUserChallengeBest(
 export async function getAllUserStats(userId: string) {
   const exerciseBests: Record<string, { duration_ms: number; correct_answers: number; completed_at: string }> = {};
 
-  const exIds = [
-    'ex-hiragana-vowels-romaji-to-char',
-    'ex-hiragana-vowels-char-to-romaji',
-    'ex-hiragana-vowels-mixed',
-  ];
+  const { getContent } = await import('@/lib/content/repository');
+  const { EXERCISES } = await getContent();
+  const exIds = EXERCISES.filter((e) => e.is_available).map((e) => e.id);
 
-  const [bests, challengeBest] = await Promise.all([
+  const [bests, completions, challengeBest] = await Promise.all([
     Promise.all(exIds.map((exId) => getUserExerciseBest(userId, exId))),
+    Promise.all(exIds.map((exId) => getUserExerciseCompletion(userId, exId))),
     getUserChallengeBest(userId, 'challenge-hiragana'),
   ]);
 
@@ -719,8 +777,10 @@ export async function getAllUserStats(userId: string) {
     }
   });
 
+  const completedExerciseIds = exIds.filter((exId, i) => bests[i] != null || completions[i] != null);
   return {
     exerciseBests,
+    completedExerciseIds,
     challengeBest: challengeBest
       ? {
           correct_answers: challengeBest.correct_answers,
@@ -734,7 +794,7 @@ export async function getAllUserStats(userId: string) {
 // ==============================================================================
 // PROGRESSO MANUAL DA JORNADA (Aprender e Escrita)
 // ==============================================================================
-export type ManualStep = 'learn' | 'writing';
+export type ManualStep = 'learn' | 'writing' | 'words' | 'words_tutorial' | string;
 
 export async function getStoredSteps(userId: string, moduleId: string): Promise<ManualStep[]> {
   if (supabase) {
@@ -776,7 +836,8 @@ export async function getWritingDrawings(userId: string, moduleId: string): Prom
       .eq('user_id', userId)
       .eq('module_id', moduleId);
 
-    if (error || !data) return [];
+    if (error) throw new Error(error.message);
+    if (!data) return [];
     return data as WritingDrawing[];
   }
 
@@ -961,28 +1022,25 @@ export interface AdminDashboardData {
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   let rawProfiles: Profile[] = [];
   let rawAttempts: ExerciseAttempt[] = [];
-  let rawChallenges: StageChallengeAttempt[] = [];
   let rawSteps: Array<{ user_id: string; module_id: string; step: string }> = [];
   let rawMnemonics: Array<{ user_id: string; character_id: string; mnemonic: string }> = [];
 
   if (supabase) {
-    const [pRes, aRes, cRes, sRes, mRes] = await Promise.all([
+    const [pRes, aRes, sRes, mRes] = await Promise.all([
       supabase.from('profiles').select('*'),
       supabase.from('exercise_attempts').select('*').order('started_at', { ascending: false }),
-      supabase.from('stage_challenge_attempts').select('*').order('started_at', { ascending: false }),
       supabase.from('module_step_progress').select('*'),
       supabase.from('user_character_mnemonics').select('*'),
     ]);
 
+    for (const result of [pRes, aRes, sRes, mRes]) if (result.error) throw new Error(result.error.message);
     rawProfiles = (pRes.data as Profile[]) || [];
     rawAttempts = (aRes.data as ExerciseAttempt[]) || [];
-    rawChallenges = (cRes.data as StageChallengeAttempt[]) || [];
-    rawSteps = (sRes.data as any[]) || [];
-    rawMnemonics = (mRes.data as any[]) || [];
+    rawSteps = sRes.data || [];
+    rawMnemonics = mRes.data || [];
   } else {
     rawProfiles = Array.from(localDb.profiles.values());
     rawAttempts = Array.from(localDb.exerciseAttempts.values());
-    rawChallenges = Array.from(localDb.challengeAttempts.values());
     for (const key of localDb.stepProgress) {
       const [uId, mId, step] = key.split('|');
       rawSteps.push({ user_id: uId, module_id: mId, step });
@@ -993,6 +1051,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     }
   }
 
+  const studentIds = new Set(rawProfiles.filter((p) => p.username !== 'admin').map((p) => p.id));
+  rawAttempts = rawAttempts.filter((a) => studentIds.has(a.user_id));
+  const { getContent } = await import('@/lib/content/repository');
+  const { EXERCISES } = await getContent();
   // Mapa de perfis
   const profileMap = new Map<string, Profile>();
   for (const p of rawProfiles) {
@@ -1000,13 +1062,13 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   }
 
   // Agrupamento por aluno
-  const students = rawProfiles.map((p) => {
+  const students = rawProfiles.filter((p) => p.username.toLowerCase() !== 'admin').map((p) => {
     const userAttempts = rawAttempts.filter((a) => a.user_id === p.id);
     const completedAttempts = userAttempts.filter((a) => a.is_completed);
     const totalCorrect = userAttempts.reduce((sum, a) => sum + (a.correct_answers || 0), 0);
     const totalIncorrect = userAttempts.reduce((sum, a) => sum + (a.incorrect_answers || 0), 0);
     const totalAnswers = totalCorrect + totalIncorrect;
-    const accuracyPercent = totalAnswers > 0 ? Math.round((totalCorrect / totalAnswers) * 100) : 100;
+    const accuracyPercent = totalAnswers > 0 ? Math.round((totalCorrect / totalAnswers) * 100) : 0;
 
     const completedDurations = completedAttempts
       .filter((a) => a.incorrect_answers === 0 && a.duration_ms)
@@ -1055,7 +1117,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const allCorrect = rawAttempts.reduce((s, a) => s + (a.correct_answers || 0), 0);
   const allIncorrect = rawAttempts.reduce((s, a) => s + (a.incorrect_answers || 0), 0);
   const totalAllAnswers = allCorrect + allIncorrect;
-  const avgAccuracyPercent = totalAllAnswers > 0 ? Math.round((allCorrect / totalAllAnswers) * 100) : 100;
+  const avgAccuracyPercent = totalAllAnswers > 0 ? Math.round((allCorrect / totalAllAnswers) * 100) : 0;
 
   const validDurations = rawAttempts.filter((a) => a.is_completed && a.duration_ms).map((a) => a.duration_ms as number);
   const avgSpeedrunTimeMs = validDurations.length > 0 ? Math.round(validDurations.reduce((a, b) => a + b, 0) / validDurations.length) : 0;
@@ -1069,10 +1131,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   };
 
   for (const a of rawAttempts) {
-    let key = 'mixed';
-    if (a.exercise_id.includes('char-to-romaji')) key = 'char_to_romaji';
-    else if (a.exercise_id.includes('romaji-to-char')) key = 'romaji_to_char';
-    else if (a.exercise_id.includes('words')) key = 'word';
+    const key = EXERCISES.find((e) => e.id === a.exercise_id)?.exercise_type ?? 'mixed';
 
     if (typeMap[key]) {
       typeMap[key].totalAttempts += 1;
@@ -1108,7 +1167,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   for (const a of rawAttempts.slice(0, 15)) {
     const prof = profileMap.get(a.user_id);
     const totalQ = (a.correct_answers || 0) + (a.incorrect_answers || 0);
-    const acc = totalQ > 0 ? Math.round((a.correct_answers / totalQ) * 100) : 100;
+    const acc = totalQ > 0 ? Math.round((a.correct_answers / totalQ) * 100) : 0;
     recentActivity.push({
       id: a.id,
       user_id: a.user_id,

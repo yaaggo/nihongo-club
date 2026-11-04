@@ -1,10 +1,11 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { createCharacter, updateCharacter, deleteCharacter } from '@/lib/content/data';
+import { createCharacter, updateCharacter, deleteCharacter } from '@/lib/content/repository';
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Módulo, caractere japonês e romaji são obrigatórios' }, { status: 400 });
     }
 
-    const newChar = createCharacter({
+    const newChar = await createCharacter({
       module_id: body.module_id,
       japanese_character: body.japanese_character,
       romaji: body.romaji,
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -43,7 +44,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'ID do caractere obrigatório' }, { status: 400 });
     }
 
-    const updated = updateCharacter(body.id, body);
+    const updated = await updateCharacter(body.id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Caractere não encontrado' }, { status: 404 });
     }
@@ -56,7 +57,7 @@ export async function PUT(req: Request) {
 
 export async function DELETE(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -67,7 +68,7 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: 'ID do caractere obrigatório' }, { status: 400 });
     }
 
-    const deleted = deleteCharacter(id);
+    const deleted = await deleteCharacter(id);
     if (!deleted) {
       return NextResponse.json({ error: 'Caractere não encontrado' }, { status: 404 });
     }

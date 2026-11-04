@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       success: true,
       profile: updated,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Update profile error:', error);
     return NextResponse.json(
       { error: 'Erro ao atualizar perfil.' },

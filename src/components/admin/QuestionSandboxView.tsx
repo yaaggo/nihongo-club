@@ -1,4 +1,5 @@
 'use client';
+import { playJapaneseText } from '@/lib/audio/speech';
 
 import React, { useState, useMemo } from 'react';
 import type { QuestionKind, ClientQuestion } from '@/lib/exercises/generator';
@@ -297,13 +298,7 @@ export function QuestionSandboxView() {
     return QUESTION_CATALOG.find((m) => m.kind === selectedKind) || QUESTION_CATALOG[0];
   }, [selectedKind]);
 
-  function playAudio(text: string) {
-    if (typeof window === 'undefined') return;
-    try {
-      const audio = new Audio(`/api/audio/tts?text=${encodeURIComponent(text)}`);
-      audio.play().catch(() => {});
-    } catch {}
-  }
+  function playAudio(text: string) { playJapaneseText(text); }
 
   function handleTestAnswer(value: string) {
     const isCorrect = activeModel.sampleQuestion.accepted.includes(value.trim().toLowerCase());

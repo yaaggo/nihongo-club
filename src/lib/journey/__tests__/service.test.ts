@@ -140,9 +140,9 @@ describe('journey service', () => {
       expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-mixed')).toBe(false);
     });
 
-    it('does not guard exercises outside the journey', async () => {
+    it('rejects unknown exercises', async () => {
       const id = await newUser('guarda_livre');
-      expect(await isExerciseUnlocked(id, 'qualquer-outro-exercicio')).toBe(true);
+      expect(await isExerciseUnlocked(id, 'qualquer-outro-exercicio')).toBe(false);
     });
   });
 

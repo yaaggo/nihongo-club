@@ -1,4 +1,5 @@
 'use client';
+import { isAdministrator } from '@/lib/auth/admin';
 
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
@@ -53,7 +54,7 @@ export function Navbar({ user }: NavbarProps) {
     { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen },
     { href: '/leaderboard', label: 'Rankings', icon: Trophy },
     { href: '/profile', label: 'Perfil', icon: User },
-    ...(user.username === 'admin' ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck, isHome: false }] : []),
+    ...(isAdministrator(user) ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck, isHome: false }] : []),
   ];
 
   return (
@@ -161,7 +162,7 @@ export function Navbar({ user }: NavbarProps) {
                 Meu Perfil
               </Link>
 
-              {user.username === 'admin' && (
+              {isAdministrator(user) && (
                 <Link
                   href="/admin"
                   onClick={() => setDropdownOpen(false)}

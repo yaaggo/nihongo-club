@@ -1,10 +1,11 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { createModule } from '@/lib/content/data';
+import { createModule } from '@/lib/content/repository';
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Título, slug e etapa são obrigatórios' }, { status: 400 });
     }
 
-    const newModule = createModule({
+    const newModule = await createModule({
       stage_id: body.stage_id,
       slug: body.slug,
       title: body.title,

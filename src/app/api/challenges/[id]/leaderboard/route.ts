@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getStageChallengeLeaderboard } from '@/lib/db';
-import { STAGE_CHALLENGES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { STAGE_CHALLENGES } = await getContent();
     const { id: challengeId } = await params;
     const challenge = STAGE_CHALLENGES.find((c) => c.id === challengeId);
     if (!challenge) {
@@ -24,7 +25,7 @@ export async function GET(
       },
       leaderboard,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Challenge leaderboard error:', error);
     return NextResponse.json({ error: 'Erro ao carregar leaderboard do desafio.' }, { status: 500 });
   }

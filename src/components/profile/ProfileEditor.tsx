@@ -113,8 +113,8 @@ export function ProfileEditor({ user, createdAtText }: ProfileEditorProps) {
       setAvatarSuccess(true);
       router.refresh();
       setTimeout(() => setAvatarSuccess(false), 3000);
-    } catch (err: any) {
-      setAvatarError(err?.message || 'Erro ao processar e enviar imagem.');
+    } catch (err: unknown) {
+      setAvatarError(err instanceof Error ? err.message : 'Erro ao processar e enviar imagem.');
       setUploadingAvatar(false);
       setUploadStatus('');
     } finally {

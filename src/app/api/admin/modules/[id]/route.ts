@@ -1,20 +1,21 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { updateModule, deleteModule } from '@/lib/content/data';
+import { updateModule, deleteModule } from '@/lib/content/repository';
 
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
   try {
     const { id } = await params;
     const body = await req.json();
-    const updated = updateModule(id, body);
+    const updated = await updateModule(id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Módulo não encontrado' }, { status: 404 });
     }
@@ -30,13 +31,13 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 
   try {
     const { id } = await params;
-    const deleted = deleteModule(id);
+    const deleted = await deleteModule(id);
     if (!deleted) {
       return NextResponse.json({ error: 'Módulo não encontrado' }, { status: 404 });
     }

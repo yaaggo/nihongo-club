@@ -48,8 +48,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-vogais',
     stage_id: 'hiragana',
     slug: 'vogais',
-    title: 'Módulo 1: Vogais (a, i, u, e, o)',
-    description: 'As cinco vogais fundamentais que formam a base de quase todos os sons da língua japonesa.',
+    title: 'Módulo 1: Vogais',
+    description: 'As 5 vogais fundamentais do japonês: あ (a), い (i), う (u), え (e), お (o).',
     order_index: 1,
     is_available: true,
   },
@@ -57,8 +57,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-k',
     stage_id: 'hiragana',
     slug: 'linha-k',
-    title: 'Módulo 2: Linha K (ka, ki, ku, ke, ko)',
-    description: 'Consoante K combinada com as 5 vogais fundamentais.',
+    title: 'Módulo 2: Linha K',
+    description: 'Caracteres da consoante K: か (ka), き (ki), く (ku), け (ke), こ (ko).',
     order_index: 2,
     is_available: true,
   },
@@ -66,8 +66,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-s',
     stage_id: 'hiragana',
     slug: 'linha-s',
-    title: 'Módulo 3: Linha S (sa, shi, su, se, so)',
-    description: 'Consoante S com o som especial "shi".',
+    title: 'Módulo 3: Linha S',
+    description: 'Caracteres da consoante S: さ (sa), し (shi), す (su), せ (se), そ (so).',
     order_index: 3,
     is_available: false,
   },
@@ -75,8 +75,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-t',
     stage_id: 'hiragana',
     slug: 'linha-t',
-    title: 'Módulo 4: Linha T (ta, chi, tsu, te, to)',
-    description: 'Consoante T com os sons especiais "chi" e "tsu".',
+    title: 'Módulo 4: Linha T',
+    description: 'Caracteres da consoante T: た (ta), ち (chi), つ (tsu), て (te), と (to).',
     order_index: 4,
     is_available: false,
   },
@@ -84,8 +84,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-n',
     stage_id: 'hiragana',
     slug: 'linha-n',
-    title: 'Módulo 5: Linha N (na, ni, nu, ne, no)',
-    description: 'Consoante nasal N combinada com as vogais.',
+    title: 'Módulo 5: Linha N',
+    description: 'Caracteres da consoante nasal N: な (na), に (ni), ぬ (nu), ね (ne), の (no).',
     order_index: 5,
     is_available: false,
   },
@@ -93,8 +93,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-h',
     stage_id: 'hiragana',
     slug: 'linha-h',
-    title: 'Módulo 6: Linha H (ha, hi, fu, he, ho)',
-    description: 'Consoante aspirada H com o som suave "fu".',
+    title: 'Módulo 6: Linha H',
+    description: 'Caracteres da consoante aspirada H: は (ha), ひ (hi), ふ (fu), へ (he), ほ (ho).',
     order_index: 6,
     is_available: false,
   },
@@ -102,8 +102,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-m',
     stage_id: 'hiragana',
     slug: 'linha-m',
-    title: 'Módulo 7: Linha M (ma, mi, mu, me, mo)',
-    description: 'Sons bilabiais suaves com M.',
+    title: 'Módulo 7: Linha M',
+    description: 'Caracteres da consoante bilabial M: ま (ma), み (mi), む (mu), め (me), も (mo).',
     order_index: 7,
     is_available: false,
   },
@@ -111,8 +111,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-y',
     stage_id: 'hiragana',
     slug: 'linha-y',
-    title: 'Módulo 8: Linha Y (ya, yu, yo)',
-    description: 'Semivogais combinadas com a, u, o.',
+    title: 'Módulo 8: Linha Y',
+    description: 'Caracteres da semivogal Y: や (ya), ゆ (yu), よ (yo).',
     order_index: 8,
     is_available: false,
   },
@@ -120,8 +120,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-r',
     stage_id: 'hiragana',
     slug: 'linha-r',
-    title: 'Módulo 9: Linha R (ra, ri, ru, re, ro)',
-    description: 'Líquida alveolar suave japonesa (semelhante ao "r" brando em "caro").',
+    title: 'Módulo 9: Linha R',
+    description: 'Caracteres da consoante líquida R: ら (ra), り (ri), る (ru), れ (re), ろ (ro).',
     order_index: 9,
     is_available: false,
   },
@@ -129,8 +129,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-linha-w-n',
     stage_id: 'hiragana',
     slug: 'linha-w-n',
-    title: 'Módulo 10: Linha W e ん (wa, o/wo, n)',
-    description: 'Semivogais finais e a única consoante isolada "n".',
+    title: 'Módulo 10: Linha W e N',
+    description: 'Caracteres finais do silabário: わ (wa), を (wo), ん (n).',
     order_index: 10,
     is_available: false,
   },
@@ -139,7 +139,7 @@ const INITIAL_MODULES: Module[] = [
     stage_id: 'hiragana',
     slug: 'dakuten',
     title: 'Módulo 11: Dakuten e Handakuten',
-    description: 'Modificadores sonoros (g, z, d, b, p).',
+    description: 'Modificadores sonoros do Hiragana: が, ざ, だ, ば e ぱ.',
     order_index: 11,
     is_available: false,
   },
@@ -147,8 +147,8 @@ const INITIAL_MODULES: Module[] = [
     id: 'hiragana-combinacoes',
     stage_id: 'hiragana',
     slug: 'combinacoes',
-    title: 'Módulo 12: Combinações (Yōon)',
-    description: 'Sons contraídos como kya, shu, cho.',
+    title: 'Módulo 12: Combinações',
+    description: 'Sons contraídos (Yōon) com os pequenos や, ゆ, よ.',
     order_index: 12,
     is_available: false,
   },
@@ -406,154 +406,10 @@ const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
 ];
 
 
-// ==============================================================================
-// GLOBAL MUTABLE CONTENT STORE (Persists across dev hot-reloads)
-// ==============================================================================
-interface ContentStore {
-  stages: Stage[];
-  modules: Module[];
-  characters: Character[];
-  words: Word[];
-  exercises: Exercise[];
-  challenges: StageChallenge[];
-}
-
-const g = globalThis as unknown as { __nihongoContentStore?: ContentStore };
-if (!g.__nihongoContentStore) {
-  g.__nihongoContentStore = {
-    stages: [...INITIAL_STAGES],
-    modules: [...INITIAL_MODULES],
-    characters: [...INITIAL_CHARACTERS],
-    words: [...INITIAL_WORDS],
-    exercises: [...INITIAL_EXERCISES],
-    challenges: [...INITIAL_STAGE_CHALLENGES],
-  };
-} else {
-  for (const m of INITIAL_MODULES) {
-    const idx = g.__nihongoContentStore.modules.findIndex((x) => x.id === m.id);
-    if (idx >= 0) {
-      g.__nihongoContentStore.modules[idx] = { ...g.__nihongoContentStore.modules[idx], ...m };
-    } else {
-      g.__nihongoContentStore.modules.push(m);
-    }
-  }
-  for (const c of INITIAL_CHARACTERS) {
-    const idx = g.__nihongoContentStore.characters.findIndex((x) => x.id === c.id);
-    if (idx >= 0) {
-      g.__nihongoContentStore.characters[idx] = { ...g.__nihongoContentStore.characters[idx], ...c };
-    } else {
-      g.__nihongoContentStore.characters.push(c);
-    }
-  }
-  for (const w of INITIAL_WORDS) {
-    const idx = g.__nihongoContentStore.words.findIndex((x) => x.id === w.id);
-    if (idx >= 0) {
-      g.__nihongoContentStore.words[idx] = { ...g.__nihongoContentStore.words[idx], ...w };
-    } else {
-      g.__nihongoContentStore.words.push(w);
-    }
-  }
-  for (const e of INITIAL_EXERCISES) {
-    const idx = g.__nihongoContentStore.exercises.findIndex((x) => x.id === e.id);
-    if (idx >= 0) {
-      g.__nihongoContentStore.exercises[idx] = { ...g.__nihongoContentStore.exercises[idx], ...e };
-    } else {
-      g.__nihongoContentStore.exercises.push(e);
-    }
-  }
-  for (const ch of INITIAL_STAGE_CHALLENGES) {
-    const idx = g.__nihongoContentStore.challenges.findIndex((x) => x.id === ch.id);
-    if (idx >= 0) {
-      g.__nihongoContentStore.challenges[idx] = { ...g.__nihongoContentStore.challenges[idx], ...ch };
-    } else {
-      g.__nihongoContentStore.challenges.push(ch);
-    }
-  }
-}
-
-export const STAGES: Stage[] = g.__nihongoContentStore.stages;
-export const MODULES: Module[] = g.__nihongoContentStore.modules;
-export const CHARACTERS: Character[] = g.__nihongoContentStore.characters;
-export const WORDS: Word[] = g.__nihongoContentStore.words;
-export const EXERCISES: Exercise[] = g.__nihongoContentStore.exercises;
-export const STAGE_CHALLENGES: StageChallenge[] = g.__nihongoContentStore.challenges;
-
-// ==============================================================================
-// CRUD HELPERS (Used by Admin Panel)
-// ==============================================================================
-
-export function createModule(data: Omit<Module, 'id'>): Module {
-  const newModule: Module = {
-    ...data,
-    id: `${data.stage_id}-${data.slug}`,
-  };
-  MODULES.push(newModule);
-  return newModule;
-}
-
-export function updateModule(id: string, updates: Partial<Module>): Module | null {
-  const index = MODULES.findIndex((m) => m.id === id);
-  if (index === -1) return null;
-  MODULES[index] = { ...MODULES[index], ...updates };
-  return MODULES[index];
-}
-
-export function deleteModule(id: string): boolean {
-  const index = MODULES.findIndex((m) => m.id === id);
-  if (index === -1) return false;
-  MODULES.splice(index, 1);
-  return true;
-}
-
-export function createCharacter(data: Omit<Character, 'id'>): Character {
-  const newChar: Character = {
-    ...data,
-    id: `${data.module_id}-${data.romaji}`,
-  };
-  CHARACTERS.push(newChar);
-  return newChar;
-}
-
-export function updateCharacter(id: string, updates: Partial<Character>): Character | null {
-  const index = CHARACTERS.findIndex((c) => c.id === id);
-  if (index === -1) return null;
-  CHARACTERS[index] = { ...CHARACTERS[index], ...updates };
-  return CHARACTERS[index];
-}
-
-export function deleteCharacter(id: string): boolean {
-  const index = CHARACTERS.findIndex((c) => c.id === id);
-  if (index === -1) return false;
-  CHARACTERS.splice(index, 1);
-  return true;
-}
-
-export function createWord(data: Omit<Word, 'id'>): Word {
-  const newWord: Word = {
-    ...data,
-    id: `word-${data.romaji}-${Date.now()}`,
-  };
-  WORDS.push(newWord);
-  return newWord;
-}
-
-export function updateWord(id: string, updates: Partial<Word>): Word | null {
-  const index = WORDS.findIndex((w) => w.id === id);
-  if (index === -1) return null;
-  WORDS[index] = { ...WORDS[index], ...updates };
-  return WORDS[index];
-}
-
-export function deleteWord(id: string): boolean {
-  const index = WORDS.findIndex((w) => w.id === id);
-  if (index === -1) return false;
-  WORDS.splice(index, 1);
-  return true;
-}
-
-export function updateExercise(id: string, updates: Partial<Exercise>): Exercise | null {
-  const index = EXERCISES.findIndex((e) => e.id === id);
-  if (index === -1) return null;
-  EXERCISES[index] = { ...EXERCISES[index], ...updates };
-  return EXERCISES[index];
-}
+// Immutable bootstrap content; runtime edits belong to the server repository.
+export const STAGES = INITIAL_STAGES;
+export const MODULES = INITIAL_MODULES;
+export const CHARACTERS = INITIAL_CHARACTERS;
+export const WORDS = INITIAL_WORDS;
+export const EXERCISES = INITIAL_EXERCISES;
+export const STAGE_CHALLENGES = INITIAL_STAGE_CHALLENGES;

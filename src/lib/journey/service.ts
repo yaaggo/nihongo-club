@@ -1,15 +1,16 @@
-import { getStoredSteps, storeStep, getUserExerciseBest, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
-import { CHARACTERS } from '@/lib/content/data';
-import { JOURNEY_STEPS, StepKey, canComplete, computeStepStates, getJourneySteps } from './steps';
-import { EXERCISES } from '@/lib/content/data';
+import { isAdministrator } from '@/lib/auth/admin';
+import { getStoredSteps, storeStep, getUserExerciseBest, getUserExerciseCompletion, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
+import { getContent } from '@/lib/content/repository';
+import { getPersistedJourneyConfig } from './config';
+import { StepKey, canComplete, computeStepStates } from './steps';
 
 async function checkIsAdmin(userId: string): Promise<boolean> {
   const user = await getUserById(userId);
-  return user?.username?.toLowerCase() === 'admin';
+  return isAdministrator(user);
 }
 
 export async function getCompletedSteps(userId: string, moduleId: string): Promise<Set<StepKey>> {
-  const steps = getJourneySteps(moduleId);
+  const { steps } = await getPersistedJourneyConfig(moduleId);
   const exerciseSteps = steps.filter((s) => s.exerciseId);
   const [stored, bests] = await Promise.all([
     getStoredSteps(userId, moduleId),
@@ -28,17 +29,21 @@ export type CompleteResult = { ok: true } | { ok: false; reason: 'locked' | 'not
 async function hasAllDrawings(userId: string, moduleId: string): Promise<boolean> {
   const drawings = await getWritingDrawings(userId, moduleId);
   const strokes = new Map(drawings.map((d) => [`${d.character_id}|${d.phase}`, d.stroke_count]));
-  return CHARACTERS.filter((c) => c.module_id === moduleId).every((c) =>
+  const { CHARACTERS } = await getContent();
+  const characters = CHARACTERS.filter((c) => c.module_id === moduleId);
+  if (!characters.length) return false;
+  return characters.filter((c) => c.module_id === moduleId).every((c) =>
     WRITING_PHASES.every((phase) => (strokes.get(`${c.id}|${phase}`) ?? 0) >= (c.stroke_count ?? 1))
   );
 }
 
 export async function completeStep(userId: string, moduleId: string, step: StepKey): Promise<CompleteResult> {
-  if (step !== 'learn' && step !== 'writing') return { ok: false, reason: 'not_manual' };
+  if (step !== 'learn' && step !== 'writing' && step !== 'words' && step !== 'words_tutorial') return { ok: false, reason: 'not_manual' };
 
+  if (!(await isModuleUnlocked(userId, moduleId))) return { ok: false, reason: 'locked' };
   const isAdmin = await checkIsAdmin(userId);
   const done = await getCompletedSteps(userId, moduleId);
-  const steps = getJourneySteps(moduleId);
+  const { steps } = await getPersistedJourneyConfig(moduleId);
   if (!canComplete(done, step, isAdmin, steps)) return { ok: false, reason: 'locked' };
 
   if (!isAdmin && step === 'writing' && !(await hasAllDrawings(userId, moduleId))) {
@@ -51,14 +56,14 @@ export async function completeStep(userId: string, moduleId: string, step: StepK
 
 /** Exercícios da jornada só podem ser jogados quando o nível correspondente está liberado. */
 export async function isExerciseUnlocked(userId: string, exerciseId: string): Promise<boolean> {
+  const { EXERCISES } = await getContent();
+  const exercise = EXERCISES.find((e) => e.id === exerciseId);
+  if (!exercise || !exercise.is_available || !(await isModuleUnlocked(userId, exercise.module_id))) return false;
   if (await checkIsAdmin(userId)) return true;
 
-  const exercise = EXERCISES.find((e) => e.id === exerciseId);
-  if (!exercise) return true;
-
-  const steps = getJourneySteps(exercise.module_id);
+  const { steps } = await getPersistedJourneyConfig(exercise.module_id);
   const step = steps.find((s) => s.exerciseId === exerciseId);
-  if (!step) return true;
+  if (!step) return false;
 
   const done = await getCompletedSteps(userId, exercise.module_id);
   return computeStepStates(done, false, steps)[step.key] !== 'locked';
@@ -78,9 +83,37 @@ export async function isChallengeUnlocked(userId: string, challengeId: string): 
   if (await checkIsAdmin(userId)) return true;
 
   const rule = CHALLENGE_UNLOCKS[challengeId];
+  const { STAGE_CHALLENGES } = await getContent();
+  if (!STAGE_CHALLENGES.some((c) => c.id === challengeId && c.is_available)) return false;
   if (!rule) return true;
+  if (!(await isModuleUnlocked(userId, rule.moduleId))) return false;
 
-  const steps = getJourneySteps(rule.moduleId);
+  const { steps } = await getPersistedJourneyConfig(rule.moduleId);
   const done = await getCompletedSteps(userId, rule.moduleId);
   return computeStepStates(done, false, steps)[rule.step] === 'completed';
+}
+
+/** Every entry point uses this guard, including direct URLs and API calls. */
+export async function isModuleUnlocked(userId: string, moduleId: string): Promise<boolean> {
+  const { MODULES, STAGES } = await getContent();
+  const moduleItem = MODULES.find((m) => m.id === moduleId);
+  if (!moduleItem) return false;
+  if (await checkIsAdmin(userId)) return true;
+  if (!moduleItem.is_available || !STAGES.some((s) => s.id === moduleItem.stage_id && s.is_available)) return false;
+  const previous = MODULES.filter((m) => m.stage_id === moduleItem.stage_id && m.order_index < moduleItem.order_index);
+  for (const prerequisite of previous) {
+    const { steps } = await getPersistedJourneyConfig(prerequisite.id);
+    const final = steps.find((s) => s.key === 'summit');
+    if (!final?.exerciseId || !(await getUserExerciseBest(userId, final.exerciseId))) return false;
+  }
+  return true;
+}
+
+export async function isStepUnlocked(userId: string, moduleId: string, step: string): Promise<boolean> {
+  if (!(await isModuleUnlocked(userId, moduleId))) return false;
+  const { steps } = await getPersistedJourneyConfig(moduleId);
+  if (!steps.some((s) => s.key === step)) return false;
+  if (await checkIsAdmin(userId)) return true;
+  const done = await getCompletedSteps(userId, moduleId);
+  return computeStepStates(done, false, steps)[step] !== 'locked';
 }

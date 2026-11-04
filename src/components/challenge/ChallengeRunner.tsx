@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, Flame, Heart, RotateCcw, Trophy, XCircle, Check, X, Clock, Volume2, Zap, Lightbulb } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Flame, Heart, RotateCcw, Trophy, XCircle, Clock, Volume2 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
@@ -88,7 +88,8 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
   }, [challengeId]);
 
   useEffect(() => {
-    startChallenge();
+    const kickoff = setTimeout(() => void startChallenge(), 0);
+    return () => clearTimeout(kickoff);
   }, [startChallenge]);
 
   // Modo Tempo: contagem regressiva; no zero avisa o servidor, que confere o relógio dele.
@@ -190,10 +191,8 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
     );
   }
 
+  if (error) return <div role="alert" className="max-w-md mx-auto py-12 text-center"><p className="text-red-300 mb-4">{error}</p><button className="admin-button" onClick={startChallenge}>Recomeçar desafio</button><Link href={exitHref} className="admin-button ml-2">Voltar</Link></div>;
   if (finishedResult) {
-    const isNewBest =
-      finishedResult.personalBest != null &&
-      finishedResult.correctCount >= finishedResult.personalBest.correct_answers;
 
     return (
       <div className="max-w-md mx-auto py-8 px-4 text-center">

@@ -29,10 +29,10 @@ describe('Cumulative Learning Rule in Exercise Generator', () => {
       expect(chars.filter((c) => c.module_id === 'hiragana-linha-k')).toHaveLength(5);
     });
 
-    it('falls back gracefully when moduleId is unknown', () => {
+    it('returns no content when moduleId is unknown', () => {
       const chars = getCumulativeCharacters('unknown-module');
-      expect(chars.length).toBeGreaterThan(0);
-      expect(chars).toEqual(CHARACTERS);
+      expect(chars).toHaveLength(0);
+      expect(chars).toEqual([]);
     });
   });
 
@@ -52,10 +52,10 @@ describe('Cumulative Learning Rule in Exercise Generator', () => {
       expect(words.filter((w) => w.module_id === 'hiragana-linha-k')).toHaveLength(10);
     });
 
-    it('falls back gracefully when moduleId is unknown', () => {
+    it('returns no content when moduleId is unknown', () => {
       const words = getCumulativeWords('unknown-module');
-      expect(words.length).toBeGreaterThan(0);
-      expect(words).toEqual(WORDS);
+      expect(words).toHaveLength(0);
+      expect(words).toEqual([]);
     });
   });
 

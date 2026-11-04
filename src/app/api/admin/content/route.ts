@@ -1,10 +1,12 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { STAGES, MODULES, CHARACTERS, WORDS, EXERCISES, STAGE_CHALLENGES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user || user.username !== 'admin') {
+  const { STAGES, MODULES, CHARACTERS, WORDS, EXERCISES, STAGE_CHALLENGES } = await getContent();
+  if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }
 

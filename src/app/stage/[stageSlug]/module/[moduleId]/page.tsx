@@ -1,9 +1,11 @@
+import { isAdministrator } from '@/lib/auth/admin';
+import { isModuleUnlocked, isStepUnlocked } from '@/lib/journey/service';
 import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { STAGES, MODULES, CHARACTERS } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { getAllUserStats } from '@/lib/db';
 import { getCompletedSteps } from '@/lib/journey/service';
-import { getPersistedJourneyConfig } from '@/lib/journey/steps';
+import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
 import { InteractiveModuleJourney } from '@/components/journey/InteractiveModuleJourney';
@@ -20,14 +22,16 @@ export default async function ModuleJourneyPage({
   params: Promise<{ stageSlug: string; moduleId: string }>;
 }) {
   const user = await getCurrentUser();
+  const { STAGES, MODULES, CHARACTERS } = await getContent();
   if (!user) redirect('/login');
 
   const { stageSlug, moduleId } = await params;
   const stage = STAGES.find((s) => s.slug === stageSlug || s.id === stageSlug);
-  const moduleItem = MODULES.find((m) => (m.id === moduleId || m.slug === moduleId) && m.is_available);
+  const moduleItem = MODULES.find((m) => (m.id === moduleId || m.slug === moduleId) && (m.is_available || isAdministrator(user)));
   if (!stage || !moduleItem || moduleItem.stage_id !== stage.id) notFound();
 
-  const isAdmin = user.username.toLowerCase() === 'admin';
+  if (!(await isModuleUnlocked(user.id, moduleItem.id))) redirect(`/stage/${stage.slug}`);
+  const isAdmin = isAdministrator(user);
 
   const [done, { exerciseBests }] = await Promise.all([
     getCompletedSteps(user.id, moduleItem.id),
@@ -44,7 +48,7 @@ export default async function ModuleJourneyPage({
     (a, b) => a.order_index - b.order_index
   );
 
-  const times = Object.values(exerciseBests).map((b) => b.duration_ms);
+  const times = initialSteps.flatMap((s) => s.exerciseId && exerciseBests[s.exerciseId] ? [exerciseBests[s.exerciseId].duration_ms] : []);
   const bestTime = times.length > 0 ? formatTime(Math.min(...times)) : '—';
 
   return (

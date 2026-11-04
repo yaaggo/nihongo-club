@@ -1,7 +1,8 @@
+import { isAdministrator } from '@/lib/auth/admin';
 import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 
-import { STAGES, STAGE_CHALLENGES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { Navbar } from '@/components/ui/Navbar';
 import { isChallengeUnlocked, CHALLENGE_UNLOCKS } from '@/lib/journey/service';
 import { ChallengeRunner } from '@/components/challenge/ChallengeRunner';
@@ -12,6 +13,7 @@ export default async function ChallengePage({
   params: Promise<{ stageSlug: string; challengeId: string }>;
 }) {
   const user = await getCurrentUser();
+  const { STAGES, STAGE_CHALLENGES } = await getContent();
   if (!user) {
     redirect('/login');
   }
@@ -24,7 +26,7 @@ export default async function ChallengePage({
     notFound();
   }
 
-  const isAdmin = user.username.toLowerCase() === 'admin';
+  const isAdmin = isAdministrator(user);
 
   const targetModuleId = CHALLENGE_UNLOCKS[challenge.id]?.moduleId ?? 'hiragana-vogais';
   const journeyHref = `/stage/${stage.slug}/module/${targetModuleId}`;

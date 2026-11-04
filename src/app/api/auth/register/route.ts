@@ -19,6 +19,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: usernameVal.error }, { status: 400 });
     }
 
+    const name = username.trim().toLowerCase();
+    if (name === 'admin' || name === 'adm') {
+      return NextResponse.json({ error: 'Nome de usuário reservado.' }, { status: 400 });
+    }
+
     const passwordVal = validatePassword(password, confirmPassword);
     if (!passwordVal.valid) {
       return NextResponse.json({ error: passwordVal.error }, { status: 400 });
@@ -61,7 +66,7 @@ export async function POST(request: Request) {
     });
 
     return response;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Register error:', error);
     return NextResponse.json(
       { error: 'Ocorreu um erro interno durante o cadastro.' },

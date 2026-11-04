@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight, Zap } from 'lucide-react';
+import { ChevronLeft, Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight } from 'lucide-react';
 import { Character } from '@/types';
 import type { WritingDrawing, WritingPhase } from '@/lib/db';
 import { Point, strokeToPath } from '@/lib/writing/brush';
@@ -14,6 +14,7 @@ import { AdminPenButton } from '../admin/AdminPenButton';
 
 interface WritingPracticeProps {
   moduleId: string;
+  userId: string;
   stageSlug: string;
   characters: Character[];
   initial: WritingDrawing[];
@@ -80,10 +81,10 @@ async function readError(res: Response, fallback: string) {
   return data?.error ?? fallback;
 }
 
-export function WritingPractice({ moduleId, stageSlug, characters, initial, isAdmin = false }: WritingPracticeProps) {
+export function WritingPractice({ userId, moduleId, stageSlug, characters, initial, isAdmin = false }: WritingPracticeProps) {
   const router = useRouter();
   const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
-  const storageKey = (charId: string, phase: WritingPhase) => `writing:${moduleId}:${charId}:${phase}`;
+  const storageKey = (charId: string, phase: WritingPhase) => `writing:${userId}:${moduleId}:${charId}:${phase}`;
 
   const [saved, setSaved] = useState<SavedPaths>(() => {
     const map: SavedPaths = {};
@@ -113,6 +114,7 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial, isAd
 
   const svgRef = useRef<SVGSVGElement>(null);
   const drawing = useRef(false);
+  const livePoints = useRef<Point[]>([]);
   const strokeSeq = useRef(0);
 
   const phaseView = view.kind === 'phase' ? view : null;
@@ -127,7 +129,7 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial, isAd
     setHistories((prev) => {
       if (prev[activeKey]) return prev;
       const savedPaths = saved[activeChar.id]?.[phaseView.phase];
-      const h = savedPaths && savedPaths.length > 0 ? historyFromPaths(savedPaths) : readDraft(storageKey(activeChar.id, phaseView.phase)) ?? createHistory();
+      const h = readDraft(storageKey(activeChar.id, phaseView.phase)) ?? (savedPaths && savedPaths.length > 0 ? historyFromPaths(savedPaths) : createHistory());
       return { ...prev, [activeKey]: h };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -190,21 +192,22 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial, isAd
     setError(null);
     const p = toPoint(e);
     if (tool === 'eraser') eraseAt(p);
-    else setLive([p]);
+    else { livePoints.current = [p]; setLive([p]); }
   }
 
   function onPointerMove(e: React.PointerEvent) {
     if (!drawing.current) return;
     const p = toPoint(e);
     if (tool === 'eraser') eraseAt(p);
-    else setLive((prev) => [...prev, p]);
+    else { livePoints.current = [...livePoints.current, p]; setLive(livePoints.current); }
   }
 
   function finishStroke() {
     if (!drawing.current) return;
     drawing.current = false;
     if (tool === 'brush') {
-      const pts = live;
+      const pts = livePoints.current;
+      livePoints.current = [];
       setLive([]);
       if (strokeToPath(pts)) {
         strokeSeq.current += 1;
@@ -228,6 +231,7 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial, isAd
       });
       if (!res.ok) throw new Error(await readError(res, 'Não foi possível salvar o desenho.'));
 
+      writeDraft(storageKey(activeChar.id, phaseView.phase), []);
       setSaved((prev) => ({ ...prev, [activeChar.id]: { ...prev[activeChar.id], [phaseView.phase]: paths } }));
 
       const idx = PHASES.indexOf(phaseView.phase);
@@ -302,7 +306,7 @@ export function WritingPractice({ moduleId, stageSlug, characters, initial, isAd
                     await fetch('/api/admin/god-mode', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ action: 'complete-single-step', moduleId, stepId: 'writing' }),
+                      body: JSON.stringify({ action: 'complete-single-step', moduleId, stepKey: 'writing' }),
                     });
                     router.push(journeyHref);
                     router.refresh();

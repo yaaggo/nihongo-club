@@ -10,6 +10,7 @@ import { breakdownWord, type GuidedItem } from '@/lib/words/tutorial';
 import { playJapaneseText } from '@/lib/audio/speech';
 
 interface WordsTutorialProps {
+  moduleId?: string;
   words: Word[];
   characters: Character[];
   items: GuidedItem[];
@@ -19,7 +20,7 @@ interface WordsTutorialProps {
 
 type Stage = 'present' | 'practice' | 'done';
 
-export function WordsTutorial({ words, characters, items, exerciseHref, journeyHref }: WordsTutorialProps) {
+export function WordsTutorial({ moduleId, words, characters, items, exerciseHref, journeyHref }: WordsTutorialProps) {
   const [stage, setStage] = useState<Stage>('present');
   const [wordIndex, setWordIndex] = useState(0);
   const [itemIndex, setItemIndex] = useState(0);
@@ -28,6 +29,13 @@ export function WordsTutorial({ words, characters, items, exerciseHref, journeyH
   const advancing = useRef(false);
 
   const total = items.length;
+
+  useEffect(() => {
+    if (stage === 'done' && moduleId) {
+      fetch(`/api/modules/${moduleId}/steps/words/complete`, { method: 'POST' }).catch(() => {});
+      fetch(`/api/modules/${moduleId}/steps/words_tutorial/complete`, { method: 'POST' }).catch(() => {});
+    }
+  }, [stage, moduleId]);
 
   function restart() {
     setStage('present');

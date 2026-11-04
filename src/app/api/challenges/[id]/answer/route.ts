@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { updateChallengeAttempt, getStageChallengeLeaderboard, getUserChallengeBest } from '@/lib/db';
+import { getStageChallengeLeaderboard, getUserChallengeBest } from '@/lib/db';
 import {
   generateSingleChallengeQuestion,
   generateTimeModeQuestion,
@@ -9,7 +9,7 @@ import {
   getCumulativeWords,
 } from '@/lib/exercises/generator';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
-import { STAGE_CHALLENGES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
 import { CHALLENGE_UNLOCKS } from '@/lib/journey/service';
 
@@ -19,6 +19,8 @@ export async function POST(
 ) {
   try {
     const user = await getCurrentUser();
+  const content = await getContent();
+  const { STAGE_CHALLENGES } = content;
     if (!user) {
       return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
     }
@@ -27,7 +29,7 @@ export async function POST(
     const body = await request.json();
     const { attemptId, questionId, selectedOption } = body;
 
-    const session = activeChallenges.get(attemptId);
+    const session = await activeChallenges.get(attemptId);
     if (!session || session.userId !== user.id || session.challengeId !== challengeId) {
       return NextResponse.json(
         { error: 'Tentativa não encontrada ou já encerrada.' },
@@ -64,15 +66,8 @@ export async function POST(
     const isFinished = timedOut || session.incorrectAnswers >= maxErrors;
 
     if (isFinished) {
-      const completedAttempt = await updateChallengeAttempt(
-        attemptId,
-        user.id,
-        session.correctAnswers,
-        session.incorrectAnswers,
-        true
-      );
-
-      activeChallenges.delete(attemptId);
+      const completedAttempt = await activeChallenges.commitChallenge(session, questionId, true);
+      if (!completedAttempt) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
 
       const personalBest = await getUserChallengeBest(user.id, challengeId);
       const leaderboard = await getStageChallengeLeaderboard(challengeId);
@@ -95,23 +90,16 @@ export async function POST(
       });
     }
 
-    // Still alive (< 3 errors): update in progress and generate next question
-    await updateChallengeAttempt(
-      attemptId,
-      user.id,
-      session.correctAnswers,
-      session.incorrectAnswers,
-      false
-    );
-
     const targetModuleId = session.moduleId ?? CHALLENGE_UNLOCKS[challengeId]?.moduleId;
-    const chars = targetModuleId ? getCumulativeCharacters(targetModuleId) : undefined;
-    const words = targetModuleId ? getCumulativeWords(targetModuleId) : undefined;
+    const chars = targetModuleId ? getCumulativeCharacters(targetModuleId, content) : undefined;
+    const words = targetModuleId ? getCumulativeWords(targetModuleId, content) : undefined;
 
     const nextQuestion = timeLimit
       ? generateTimeModeQuestion(session.currentQuestion.id, chars, words)
       : generateSingleChallengeQuestion(session.currentQuestion.id, chars);
     session.currentQuestion = nextQuestion;
+    const updated = await activeChallenges.commitChallenge(session, questionId, false);
+    if (!updated) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
 
     const clientNext = toClientQuestion(nextQuestion);
 
@@ -124,7 +112,7 @@ export async function POST(
       correctCount: session.correctAnswers,
       incorrectCount: session.incorrectAnswers,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Answer challenge error:', error);
     return NextResponse.json({ error: 'Erro ao processar resposta do desafio.' }, { status: 500 });
   }

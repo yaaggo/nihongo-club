@@ -28,6 +28,7 @@ const MODULE_K = 'hiragana-linha-k';
 
 async function newUser(name: string) {
   const profile = await createUser(name, 'hash', name);
+  await finishExercise(profile.id, 'ex-hiragana-vowels-mixed');
   return profile.id;
 }
 

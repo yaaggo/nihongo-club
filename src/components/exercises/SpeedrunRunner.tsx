@@ -3,9 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
-import { useRouter } from 'next/navigation';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, Clock, Zap, RotateCcw, Trophy, Check, X, Volume2, Lightbulb } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Zap, RotateCcw, Trophy, Check, X, Volume2 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
@@ -35,7 +34,6 @@ interface PersonalBest {
 }
 
 export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref, isAdmin = false }: SpeedrunRunnerProps) {
-  const router = useRouter();
   const exitHref = backHref ?? `/stage/${stageSlug}`;
 
   const [loading, setLoading] = useState(true);
@@ -106,8 +104,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   }, [exerciseId]);
 
   useEffect(() => {
-    startSession();
+    const kickoff = setTimeout(() => void startSession(), 0);
     return () => {
+      clearTimeout(kickoff);
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [startSession]);
@@ -202,7 +201,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       const res = await fetch(`/api/exercises/${exerciseId}/admin-solution?attemptId=${attemptId}`);
       if (!res.ok) throw new Error();
       const json = await res.json();
-      const sol = json.answers.find((a: any) => a.questionId === questions[currentIndex].id);
+      const sol = json.answers.find((a: { questionId: string; selectedOption: string }) => a.questionId === questions[currentIndex].id);
       if (sol) {
         handleSelectOption(sol.selectedOption);
       }

@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { EXERCISES, STAGE_CHALLENGES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { getExerciseLeaderboard, getStageChallengeLeaderboard } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
 import { LeaderboardTable, LeaderboardRow } from '@/components/leaderboard/LeaderboardTable';
@@ -14,6 +14,7 @@ export default async function LeaderboardPage({
   searchParams: Promise<{ exercise?: string; challenge?: string }>;
 }) {
   const user = await getCurrentUser();
+  const { EXERCISES, STAGE_CHALLENGES } = await getContent();
   if (!user) {
     redirect('/login');
   }

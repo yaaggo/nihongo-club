@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { STAGE_CHALLENGES } from '@/lib/content/data';
+import { getContent } from '@/lib/content/repository';
 import { startChallengeAttempt } from '@/lib/db';
 import {
   generateSingleChallengeQuestion,
@@ -18,6 +18,8 @@ export async function POST(
 ) {
   try {
     const user = await getCurrentUser();
+  const content = await getContent();
+  const { STAGE_CHALLENGES } = content;
     if (!user) {
       return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
     }
@@ -36,20 +38,20 @@ export async function POST(
     const attempt = await startChallengeAttempt(user.id, challenge.id);
 
     const targetModuleId = CHALLENGE_UNLOCKS[challenge.id]?.moduleId;
-    const chars = targetModuleId ? getCumulativeCharacters(targetModuleId) : undefined;
-    const words = targetModuleId ? getCumulativeWords(targetModuleId) : undefined;
+    const chars = targetModuleId ? getCumulativeCharacters(targetModuleId, content) : undefined;
+    const words = targetModuleId ? getCumulativeWords(targetModuleId, content) : undefined;
 
     // Generate first question
     const firstQuestion = challenge.time_limit_ms
       ? generateTimeModeQuestion(undefined, chars, words)
       : generateSingleChallengeQuestion(undefined, chars);
 
-    activeChallenges.set(attempt.id, {
+    await activeChallenges.set(attempt.id, {
       attemptId: attempt.id,
       userId: user.id,
       challengeId: challenge.id,
       moduleId: targetModuleId,
-      startedAt: Date.now(),
+      startedAt: Date.parse(attempt.started_at),
       currentQuestion: firstQuestion,
       correctAnswers: 0,
       incorrectAnswers: 0,
@@ -67,7 +69,7 @@ export async function POST(
       correctCount: 0,
       incorrectCount: 0,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Start challenge error:', error);
     return NextResponse.json({ error: 'Erro ao iniciar o desafio.' }, { status: 500 });
   }

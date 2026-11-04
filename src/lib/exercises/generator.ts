@@ -249,7 +249,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
     }
     case 'sequence-type-romaji':
     case 'audio-type-sequence': {
-      const sequence = [item as Character, secondChar ?? item as Character, thirdChar ?? item as Character];
+      const sequence = [item as Character, secondChar ?? item as Character, thirdChar ?? secondChar ?? item as Character];
       const kana = sequence.map((c) => c.japanese_character).join('');
       const answer = sequence.map((c) => c.romaji).join('');
       return { id, kind, format: 'typed', type: 'char_to_romaji', prompt: kana,
@@ -260,7 +260,8 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
     case 'word-choice-meaning':
     case 'audio-choice-meaning': {
       const word = item as Word;
-      const others = [...new Set(source.words.filter((w) => w.meaning !== word.meaning).map((w) => w.meaning))];
+      const wordPool = source.words.length >= 4 ? source.words : WORDS;
+      const others = [...new Set(wordPool.filter((w) => w.meaning !== word.meaning).map((w) => w.meaning))];
       return { id, kind, format: 'choice', type: 'char_to_romaji', prompt: word.kana,
         promptSubtext: kind === 'audio-choice-meaning' ? 'Ouça a palavra e escolha o significado' : 'O que esta palavra significa?',
         audioPrompt: kind === 'audio-choice-meaning' ? word.kana : undefined,
@@ -280,7 +281,8 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
     }
     case 'word-choice-romaji': {
       const word = item as Word;
-      const distractors = shuffleArray(source.words.filter((w) => w.id !== word.id).map((w) => w.romaji)).slice(0, 4);
+      const wordPool = source.words.length >= 4 ? source.words : WORDS;
+      const distractors = shuffleArray(wordPool.filter((w) => w.id !== word.id).map((w) => w.romaji)).slice(0, 4);
       return {
         id, kind, format: 'choice', type: 'char_to_romaji', prompt: word.kana,
         promptSubtext: 'Como se lê esta palavra?',
@@ -340,12 +342,42 @@ export function generateExerciseQuestions(
   count = 5,
   availableCharacters: Character[] = CHARACTERS,
   availableWords: Word[] = WORDS,
-  options: { profile?: DifficultyProfile } = {}
+  options: { profile?: DifficultyProfile; currentModuleId?: string } = {}
 ): GeneratedQuestion[] {
-  const source: Source = { characters: availableCharacters, words: availableWords };
   if (count <= 0) return [];
   if (!availableCharacters.length) throw new Error('O exercício precisa de caracteres disponíveis.');
-  const kinds = (KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS).filter((kind) => !isWordKind(kind) || availableWords.length > 0);
+
+  // Determina o módulo ativo da rodada
+  const allModuleIds = [...new Set(availableCharacters.map((c) => c.module_id))];
+  const targetModuleId =
+    options.currentModuleId ??
+    (allModuleIds.length === 1
+      ? allModuleIds[0]
+      : MODULES.filter((m) => allModuleIds.includes(m.id)).sort((a, b) => b.order_index - a.order_index)[0]?.id ??
+        allModuleIds[0]);
+
+  const focusChars = availableCharacters.filter((c) => c.module_id === targetModuleId);
+  const activeFocusChars = focusChars.length > 0 ? focusChars : availableCharacters;
+  const previousChars = availableCharacters.filter((c) => c.module_id !== targetModuleId);
+
+  const focusKanaSet = new Set(activeFocusChars.map((c) => c.japanese_character));
+  const previousKanaSet = new Set(previousChars.map((c) => c.japanese_character));
+
+  // As palavras testadas DEVEM conter obrigatoriamente a sílaba/caractere do módulo ativo
+  const candidateWords = availableWords.filter((w) =>
+    [...w.kana].some((k) => focusKanaSet.has(k))
+  );
+  const validWords = candidateWords.length > 0 ? candidateWords : availableWords;
+
+  // Palavras puras (apenas caracteres do módulo ativo) e misturadas (módulo ativo + módulos anteriores)
+  const pureWords = validWords.filter((w) =>
+    [...w.kana].every((k) => focusKanaSet.has(k))
+  );
+  const mixedWords = validWords.filter((w) =>
+    [...w.kana].some((k) => previousKanaSet.has(k))
+  );
+
+  const kinds = (KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS).filter((kind) => !isWordKind(kind) || validWords.length > 0);
 
   const sequence: QuestionKind[] = [];
   if (options.profile === 'progressive') {
@@ -371,45 +403,111 @@ export function generateExerciseQuestions(
       sequence[index] = kinds.find((kind) => format(kind) === missing)!;
     }
   }
-  const nextChar = makeDrawer(availableCharacters);
-  const nextWord = makeDrawer(availableWords);
+
+  // Drawers
+  const nextFocusChar = makeDrawer(activeFocusChars);
+  const nextAllChar = makeDrawer(availableCharacters);
+
+  const nextPureWord = pureWords.length > 0 ? makeDrawer(pureWords) : makeDrawer(validWords);
+  const nextMixedWord = mixedWords.length > 0 ? makeDrawer(mixedWords) : makeDrawer(validWords);
+
+  // ~65% inicial focado exclusivamente no módulo ativo; ~35% final misturando com módulos anteriores
+  const earlyCutoff = previousChars.length > 0 ? Math.floor(count * 0.65) : count;
+
   return sequence.map((kind, index) => {
-    const item = isWordKind(kind) ? nextWord() : nextChar();
-    const chain = kind === 'romaji-tiles-chars' || kind === 'sequence-type-romaji' || kind === 'audio-type-sequence';
-    const second = chain ? nextChar() : undefined;
-    const third = chain && (options.profile === 'progressive' || kind !== 'romaji-tiles-chars') ? nextChar() : undefined;
-    return build(kind, `q_${index}_${kind}_${item.id}`, source, item, second, third);
+    const isEarly = index < earlyCutoff;
+    const isWord = isWordKind(kind);
+
+    let item: Character | Word;
+    let second: Character | undefined;
+    let third: Character | undefined;
+
+    if (isWord) {
+      item = isEarly ? nextPureWord() : nextMixedWord();
+    } else {
+      // Pergunta de caractere SEMPRE testa uma sílaba do módulo ativo (obrigatório)
+      item = nextFocusChar();
+      const chain = kind === 'romaji-tiles-chars' || kind === 'sequence-type-romaji' || kind === 'audio-type-sequence';
+      if (chain) {
+        if (isEarly) {
+          second = nextFocusChar();
+          third = (options.profile === 'progressive' || kind !== 'romaji-tiles-chars') ? nextFocusChar() : undefined;
+        } else {
+          second = nextAllChar();
+          third = (options.profile === 'progressive' || kind !== 'romaji-tiles-chars') ? nextAllChar() : undefined;
+        }
+      }
+    }
+
+    const questionSource: Source = isEarly
+      ? { characters: activeFocusChars, words: pureWords.length > 0 ? pureWords : validWords }
+      : { characters: availableCharacters, words: validWords };
+
+    return build(kind, `q_${index}_${kind}_${item.id}`, questionSource, item, second, third);
   });
 }
 
-/** Desafio por sobrevivência (3 erros): só múltipla escolha com caracteres, como sempre foi. */
+/** Desafio por sobrevivência (3 erros): só múltipla escolha com caracteres, priorizando o módulo ativo */
 export function generateSingleChallengeQuestion(
   lastCharacterId?: string,
-  availableCharacters: Character[] = CHARACTERS
+  availableCharacters: Character[] = CHARACTERS,
+  options: { currentModuleId?: string } = {}
 ): GeneratedQuestion {
+  const allModuleIds = [...new Set(availableCharacters.map((c) => c.module_id))];
+  const targetModuleId =
+    options.currentModuleId ??
+    (allModuleIds.length === 1
+      ? allModuleIds[0]
+      : MODULES.filter((m) => allModuleIds.includes(m.id)).sort((a, b) => b.order_index - a.order_index)[0]?.id ??
+        allModuleIds[0]);
+
+  const focusChars = availableCharacters.filter((c) => c.module_id === targetModuleId);
+  const activeFocusChars = focusChars.length > 0 ? focusChars : availableCharacters;
+
   const pool =
-    availableCharacters.length > 1 && lastCharacterId
-      ? availableCharacters.filter((c) => c.id !== lastCharacterId)
-      : availableCharacters;
+    activeFocusChars.length > 1 && lastCharacterId
+      ? activeFocusChars.filter((c) => c.id !== lastCharacterId)
+      : activeFocusChars;
 
   const char = pickOne(pool);
   const kind: QuestionKind = Math.random() > 0.5 ? 'romaji-choice-char' : 'char-choice-romaji';
   return build(kind, `${char.id}_${Date.now()}`, { characters: availableCharacters, words: WORDS }, char);
 }
 
-/** Modo Tempo: perguntas ilimitadas, sorteando entre todos os formatos. */
+/** Modo Tempo: perguntas ilimitadas, sorteando entre todos os formatos com foco no módulo ativo */
 export function generateTimeModeQuestion(
   lastId?: string,
   availableCharacters: Character[] = CHARACTERS,
-  availableWords: Word[] = WORDS
+  availableWords: Word[] = WORDS,
+  options: { currentModuleId?: string } = {}
 ): GeneratedQuestion {
-  const source: Source = { characters: availableCharacters, words: availableWords };
-  for (let attempt = 0; attempt < 5; attempt++) {
+  const allModuleIds = [...new Set(availableCharacters.map((c) => c.module_id))];
+  const targetModuleId =
+    options.currentModuleId ??
+    (allModuleIds.length === 1
+      ? allModuleIds[0]
+      : MODULES.filter((m) => allModuleIds.includes(m.id)).sort((a, b) => b.order_index - a.order_index)[0]?.id ??
+        allModuleIds[0]);
+
+  const focusChars = availableCharacters.filter((c) => c.module_id === targetModuleId);
+  const activeFocusChars = focusChars.length > 0 ? focusChars : availableCharacters;
+  const focusKanaSet = new Set(activeFocusChars.map((c) => c.japanese_character));
+
+  const moduleWords = availableWords.filter((w) =>
+    [...w.kana].some((k) => focusKanaSet.has(k))
+  );
+  const validWords = moduleWords.length > 0 ? moduleWords : availableWords;
+
+  const source: Source = { characters: availableCharacters, words: validWords };
+  for (let attempt = 0; attempt < 10; attempt++) {
     const kind = pickOne(ALL_KINDS);
-    const item = isWordKind(kind) ? pickOne(availableWords) : pickOne(availableCharacters);
+    if (isWordKind(kind) && validWords.length === 0) continue;
+
+    const item = isWordKind(kind) ? pickOne(validWords) : pickOne(activeFocusChars);
     const second = ['romaji-tiles-chars', 'sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
+    const third = ['sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
     const id = `t_${Date.now()}_${Math.floor(Math.random() * 1e6)}_${kind}_${item.id}`;
-    if (id !== lastId) return build(kind, id, source, item, second);
+    if (id !== lastId) return build(kind, id, source, item, second, third);
   }
-  return build('char-choice-romaji', `t_${Date.now()}_fallback`, source, availableCharacters[0]);
+  return build('char-choice-romaji', `t_${Date.now()}_fallback`, source, activeFocusChars[0]);
 }

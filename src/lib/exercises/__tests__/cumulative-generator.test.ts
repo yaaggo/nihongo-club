@@ -45,11 +45,11 @@ describe('Cumulative Learning Rule in Exercise Generator', () => {
       });
     });
 
-    it('returns exactly 18 words for hiragana-linha-k (8 vogais + 10 linha-k)', () => {
+    it('returns exactly 22 words for hiragana-linha-k (8 vogais + 14 linha-k)', () => {
       const words = getCumulativeWords('hiragana-linha-k');
-      expect(words).toHaveLength(18);
+      expect(words).toHaveLength(22);
       expect(words.filter((w) => w.module_id === 'hiragana-vogais')).toHaveLength(8);
-      expect(words.filter((w) => w.module_id === 'hiragana-linha-k')).toHaveLength(10);
+      expect(words.filter((w) => w.module_id === 'hiragana-linha-k')).toHaveLength(14);
     });
 
     it('returns no content when moduleId is unknown', () => {
@@ -133,6 +133,72 @@ describe('Cumulative Learning Rule in Exercise Generator', () => {
       }
     });
   });
+
+
+    it('enforces that every question in Linha K exercises contains a Linha K syllable', () => {
+      const cumulativeChars = getCumulativeCharacters('hiragana-linha-k');
+      const cumulativeWords = getCumulativeWords('hiragana-linha-k');
+      const kKana = new Set(['か', 'き', 'く', 'け', 'こ']);
+      const kRomaji = new Set(['ka', 'ki', 'ku', 'ke', 'ko']);
+
+      const questions = generateExerciseQuestions(
+        'mixed',
+        20,
+        cumulativeChars,
+        cumulativeWords,
+        { currentModuleId: 'hiragana-linha-k' }
+      );
+
+      expect(questions).toHaveLength(20);
+      for (const q of questions) {
+        // Every question must feature at least one Linha K character in prompt, correctAnswer or accepted
+        const inPrompt = [...q.prompt].some((ch) => kKana.has(ch) || kRomaji.has(ch)) || kRomaji.has(q.prompt);
+        const inCorrect = [...q.correctAnswer].some((ch) => kKana.has(ch) || kRomaji.has(ch)) || kRomaji.has(q.correctAnswer);
+        const inAccepted = q.accepted.some((ans) => [...ans].some((ch) => kKana.has(ch) || kRomaji.has(ch)));
+        expect(inPrompt || inCorrect || inAccepted).toBe(true);
+      }
+    });
+
+    it('early questions (~65%) use pure Linha K syllables, late questions (~35%) mix vowels with Linha K', () => {
+      const cumulativeChars = getCumulativeCharacters('hiragana-linha-k');
+      const cumulativeWords = getCumulativeWords('hiragana-linha-k');
+      const kKana = new Set(['か', 'き', 'く', 'け', 'こ']);
+      const vowelKana = new Set(['あ', 'い', 'う', 'え', 'お']);
+
+      const questions = generateExerciseQuestions(
+        'word',
+        14,
+        cumulativeChars,
+        cumulativeWords,
+        { currentModuleId: 'hiragana-linha-k' }
+      );
+
+      const earlyCount = Math.floor(14 * 0.65); // 9 questions
+      const early = questions.slice(0, earlyCount);
+      const late = questions.slice(earlyCount);
+
+      // In early word questions, only pure Linha K words should appear
+      for (const q of early) {
+        const kana = q.type === 'char_to_romaji' ? q.prompt : q.correctAnswer;
+        if (typeof kana === 'string' && /^[あいうえおかきくけこ]+$/.test(kana)) {
+          // Pure word: every kana must be Linha K
+          for (const ch of kana) {
+            expect(kKana.has(ch)).toBe(true);
+            expect(vowelKana.has(ch)).toBe(false);
+          }
+        }
+      }
+
+      // In late questions, mixed words (Linha K + vowels) appear
+      let sawMixedWord = false;
+      for (const q of late) {
+        const kana = q.type === 'char_to_romaji' ? q.prompt : q.correctAnswer;
+        if (typeof kana === 'string' && [...kana].some((ch) => vowelKana.has(ch))) {
+          sawMixedWord = true;
+        }
+      }
+      expect(sawMixedWord).toBe(true);
+    });
 
   describe('generateTimeModeQuestion with scoped characters and words', () => {
     it('restricts questions to vogais only when passed vogais cumulative pool', () => {

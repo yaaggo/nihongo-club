@@ -43,8 +43,8 @@ export async function POST(
 
     // Generate first question
     const firstQuestion = challenge.time_limit_ms
-      ? generateTimeModeQuestion(undefined, chars, words)
-      : generateSingleChallengeQuestion(undefined, chars);
+      ? generateTimeModeQuestion(undefined, chars, words, { currentModuleId: targetModuleId })
+      : generateSingleChallengeQuestion(undefined, chars, { currentModuleId: targetModuleId });
 
     await activeChallenges.set(attempt.id, {
       attemptId: attempt.id,

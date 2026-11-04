@@ -95,8 +95,8 @@ export async function POST(
     const words = targetModuleId ? getCumulativeWords(targetModuleId, content) : undefined;
 
     const nextQuestion = timeLimit
-      ? generateTimeModeQuestion(session.currentQuestion.id, chars, words)
-      : generateSingleChallengeQuestion(session.currentQuestion.id, chars);
+      ? generateTimeModeQuestion(session.currentQuestion.id, chars, words, { currentModuleId: targetModuleId })
+      : generateSingleChallengeQuestion(session.currentQuestion.id, chars, { currentModuleId: targetModuleId });
     session.currentQuestion = nextQuestion;
     const updated = await activeChallenges.commitChallenge(session, questionId, false);
     if (!updated) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });

@@ -76,9 +76,15 @@ describe('Módulo 2 (Linha K) - Conteúdo no Banco de Dados', () => {
     });
   });
 
-  it('cadastra 10 palavras cumulativas para a Linha K usando apenas {あ,い,う,え,お,か,き,く,け,こ}', () => {
+  it('cadastra 14 palavras cumulativas para a Linha K usando apenas {あ,い,う,え,お,か,き,く,け,こ}', () => {
     const kWords = WORDS.filter((w) => w.module_id === 'hiragana-linha-k');
-    expect(kWords).toHaveLength(10);
+    expect(kWords).toHaveLength(14);
+
+    const pureKRanges = /^[かきくけこ]+$/;
+    const pureKWords = kWords.filter((w) => pureKRanges.test(w.kana));
+    const mixedKWords = kWords.filter((w) => !pureKRanges.test(w.kana));
+    expect(pureKWords.length).toBeGreaterThanOrEqual(4);
+    expect(mixedKWords.length).toBeGreaterThanOrEqual(10);
 
     const allowedKana = new Set(['あ', 'い', 'う', 'え', 'お', 'か', 'き', 'く', 'け', 'こ']);
     const allowedRegex = /^[あいうえおかきくけこ]+$/;
@@ -108,6 +114,10 @@ describe('Módulo 2 (Linha K) - Conteúdo no Banco de Dados', () => {
     expect(ookii?.meaning).toBe('grande');
 
     const expectedIds = [
+      'word-k-kiku',
+      'word-k-koko',
+      'word-k-kaku',
+      'word-k-koke',
       'word-k-kao',
       'word-k-eki',
       'word-k-aki',

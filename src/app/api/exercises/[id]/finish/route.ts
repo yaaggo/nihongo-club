@@ -85,8 +85,12 @@ export async function POST(
       );
     }
 
-    // Persiste o progresso da etapa caso tenha acertado perguntas
-    if (finishedAttempt.is_completed && finishedAttempt.correct_answers > 0) {
+    // Fetch personal best and leaderboard (apenas tentativas com 0 erros entram)
+    const qualifiesForLeaderboard = finishedAttempt.incorrect_answers === 0;
+    let stepCompleted = false;
+
+    // Persiste o progresso da etapa e avança na jornada APENAS se não houver erros
+    if (finishedAttempt.is_completed && qualifiesForLeaderboard && finishedAttempt.correct_answers > 0) {
       try {
         const { EXERCISES } = await getContent();
         const currentEx = EXERCISES.find((e) => e.id === exerciseId);
@@ -95,15 +99,13 @@ export async function POST(
           const matchedStep = steps.find((s) => s.exerciseId === exerciseId);
           if (matchedStep) {
             await storeStep(user.id, currentEx.module_id, matchedStep.key);
+            stepCompleted = true;
           }
         }
       } catch (err) {
         console.warn('Erro ao salvar progresso da etapa:', err);
       }
     }
-
-    // Fetch personal best and leaderboard (apenas tentativas com 0 erros entram)
-    const qualifiesForLeaderboard = finishedAttempt.incorrect_answers === 0;
     const personalBest = await getUserExerciseBest(user.id, exerciseId);
     const leaderboard = await getExerciseLeaderboard(exerciseId);
     const userRank = qualifiesForLeaderboard
@@ -118,6 +120,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       qualifiesForLeaderboard,
+      stepCompleted,
       attempt: {
         id: finishedAttempt.id,
         duration_ms: finishedAttempt.duration_ms,

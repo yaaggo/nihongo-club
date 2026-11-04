@@ -1,7 +1,7 @@
 import { CHARACTERS, WORDS, MODULES } from '@/lib/content/data';
 import type { LearningContent } from '@/lib/content/repository';
 import { ExerciseType, Character, Word } from '@/types';
-import { QuestionFormat } from './answers';
+import { QuestionFormat, hashAnswer } from './answers';
 import { QUESTION_DIFFICULTY, difficultyAt, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
 export type { QuestionKind } from './difficulty';
 
@@ -63,6 +63,7 @@ export interface ClientQuestion {
   type: 'char_to_romaji' | 'romaji_to_char';
   audioPrompt?: string;
   options: string[];
+  acceptedHashes?: string[];
 }
 
 export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
@@ -76,6 +77,7 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
     type: q.type,
     audioPrompt: q.audioPrompt,
     options: q.options,
+    acceptedHashes: q.accepted?.map((ans) => hashAnswer(ans, q.format)),
   };
 }
 

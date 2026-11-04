@@ -17,7 +17,11 @@ export async function getCompletedSteps(userId: string, moduleId: string): Promi
     Promise.all(exerciseSteps.map((s) => getUserExerciseBest(userId, s.exerciseId!))),
   ]);
 
-  const done = new Set<StepKey>(stored);
+  const nonExerciseStepKeys = new Set(steps.filter((s) => !s.exerciseId).map((s) => s.key));
+  const done = new Set<StepKey>();
+  stored.forEach((key) => {
+    if (nonExerciseStepKeys.has(key)) done.add(key);
+  });
   exerciseSteps.forEach((step, i) => {
     if (bests[i]) done.add(step.key);
   });

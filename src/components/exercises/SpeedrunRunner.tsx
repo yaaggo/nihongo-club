@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
+import { isClientAnswerCorrect } from '@/lib/exercises/answers';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
@@ -62,8 +63,10 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const [isNewPersonalBest, setIsNewPersonalBest] = useState(false);
   const [rankPosition, setRankPosition] = useState<number | null>(null);
 
-  // Immediate selection feedback
-  const [selectedFeedback, setSelectedFeedback] = useState<string | null>(null);
+  // Immediate selection feedback & minimalist error alerts
+  const [selectedFeedback, setSelectedFeedback] = useState<{ value: string; isCorrect: boolean } | null>(null);
+  const [showErrorNotice, setShowErrorNotice] = useState(false);
+  const [errorCount, setErrorCount] = useState(0);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
   function handlePlayPromptAudio(text: string) {
@@ -82,6 +85,8 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     setElapsedMs(0);
     setIsRunning(false);
     setSelectedFeedback(null);
+    setShowErrorNotice(false);
+    setErrorCount(0);
 
     try {
       const res = await fetch(`/api/exercises/${exerciseId}/start`, {
@@ -168,19 +173,32 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   function handleSelectOption(option: string) {
     if (selectedFeedback || submitting || !isRunning) return;
 
-    setSelectedFeedback(option);
     const currentQ = questions[currentIndex];
+    const check = isClientAnswerCorrect(currentQ.format, option, currentQ.acceptedHashes);
+    const isCorrect = check ?? true;
+
+    setSelectedFeedback({ value: option, isCorrect });
     const newAnswers = [...answers, { questionId: currentQ.id, selectedOption: option }];
     setAnswers(newAnswers);
 
+    if (!isCorrect) {
+      setErrorCount((prev) => prev + 1);
+      setShowErrorNotice(true);
+    }
+
+    // Se acertar: transição ágil (180ms) sem travar a velocidade.
+    // Se errar: pausa de 650ms para aviso minimalista e percepção clara do erro.
+    const delay = isCorrect ? 180 : 650;
+
     setTimeout(() => {
       setSelectedFeedback(null);
+      setShowErrorNotice(false);
       if (currentIndex < questions.length - 1) {
         setCurrentIndex((prev) => prev + 1);
       } else {
         finishExercise(newAnswers);
       }
-    }, 180);
+    }, delay);
   }
 
   // Super Admin God Mode Actions
@@ -210,7 +228,6 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       }
     } catch {}
   }
-
 
   function formatDuration(ms: number) {
     const totalSec = ms / 1000;
@@ -256,18 +273,23 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
           isNewPersonalBest ? (
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#ff8a8e] text-xs font-medium mb-6 shadow-[0_0_16px_rgba(239,68,68,0.3)]">
               <Zap className="w-3.5 h-3.5" />
-              Novo Recorde Pessoal! (100% de Precisão)
+              Novo Recorde Pessoal! (100% de Precisão — Próxima etapa liberada)
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#6F9B80]/15 border border-[#6F9B80]/30 text-[#6F9B80] text-xs font-medium mb-6 shadow-[0_0_16px_rgba(111,155,128,0.25)]">
               <Check className="w-3.5 h-3.5" />
-              100% de Precisão — Tempo Válido para a Leaderboard
+              100% de Precisão — Próxima etapa liberada na jornada!
             </div>
           )
         ) : (
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#ff8a8e] text-xs font-medium mb-6">
-            <X className="w-3.5 h-3.5" />
-            Tentativa com {result.incorrect_answers} {result.incorrect_answers === 1 ? 'erro' : 'erros'} (apenas tentativas sem erros entram na tabela)
+          <div className="flex flex-col items-center gap-1.5 p-4 rounded-2xl bg-[rgba(26,10,12,0.45)] border border-[#EF4444]/35 text-center mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#ff8a8e] text-xs font-semibold">
+              <X className="w-3.5 h-3.5" />
+              Tentativa com {result.incorrect_answers} {result.incorrect_answers === 1 ? 'erro' : 'erros'}
+            </div>
+            <p className="text-xs text-[#d4cfcd] leading-relaxed max-w-sm mt-1">
+              Para <strong>liberar a próxima etapa da jornada</strong> (e qualificar para a leaderboard), é necessário completar o exercício com <strong>100% de acertos (0 erros)</strong>.
+            </p>
           </div>
         )}
 
@@ -318,8 +340,8 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
               </div>
             ) : result.incorrect_answers > 0 ? (
               <div className="text-xs text-[#ff8a8e] flex items-center justify-between">
-                <span>Status no ranking:</span>
-                <span className="font-medium">Não qualificado (houve erro)</span>
+                <span>Status na jornada / ranking:</span>
+                <span className="font-medium">Necessário 0 erros para avançar</span>
               </div>
             ) : null}
 
@@ -370,6 +392,20 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
 
   return (
     <div className="w-full max-w-[660px] mx-auto px-4 py-3 sm:py-5 flex flex-col items-center">
+      {/* Aviso minimalista flutuante de resposta incorreta */}
+      {showErrorNotice && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[rgba(26,10,12,0.95)] backdrop-blur-xl border border-[#EF4444]/60 shadow-[0_8px_30px_rgba(239,68,68,0.4)] flex items-center gap-2.5 text-[#ff8a8e] text-xs sm:text-sm font-medium animate-in fade-in zoom-in-95 pointer-events-none"
+        >
+          <div className="w-5 h-5 rounded-full bg-[#EF4444]/25 border border-[#EF4444]/70 flex items-center justify-center shrink-0">
+            <X className="w-3.5 h-3.5 text-[#ff8a8e]" />
+          </div>
+          <span>Resposta incorreta</span>
+        </div>
+      )}
+
       {/* 0. Barra Admin Superpower (God Mode) */}
       {isAdmin && (
         <div className="flex items-center gap-2">
@@ -405,7 +441,25 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         </div>
       )}
 
-      <ActivityHeader backHref={exitHref} backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'} value={currentIndex + 1} max={questions.length} progressLabel="Progresso das questões" status={<span className="inline-flex items-center gap-1.5 font-mono text-white"><Clock size={14} className="text-[#bd3941]"/>{formatDuration(elapsedMs)}</span>}/>
+      <ActivityHeader
+        backHref={exitHref}
+        backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'}
+        value={currentIndex + 1}
+        max={questions.length}
+        progressLabel="Progresso das questões"
+        status={
+          <div className="flex items-center gap-2">
+            {errorCount > 0 && (
+              <span className="inline-flex items-center gap-1 font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#EF4444]/20 border border-[#EF4444]/40 text-[#ff8a8e] animate-in fade-in">
+                <X size={12} /> {errorCount} {errorCount === 1 ? 'erro' : 'erros'}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 font-mono text-white">
+              <Clock size={14} className="text-[#bd3941]"/>{formatDuration(elapsedMs)}
+            </span>
+          </div>
+        }
+      />
 
       <div className="mb-2"><DifficultyBadge level={currentQ?.difficulty}/></div>
       {/* 2. Cabeçalho da Questão */}
@@ -419,7 +473,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       </div>
 
       {/* 3. Card Central em Vidro Fosco Translúcido */}
-      <div className="w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5">
+      <div className={`w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border ${
+        showErrorNotice ? 'border-[#EF4444]/70 shadow-[0_0_35px_rgba(239,68,68,0.35)] ring-1 ring-[#EF4444]/50' : 'border-white/[0.09]'
+      } shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5 transition-all duration-200`}>
         {/* Pétalas decorativas de cerejeira sutis no fundo do card */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
           <svg
@@ -511,7 +567,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
             question={currentQ}
             onAnswer={handleSelectOption}
             disabled={!!selectedFeedback || submitting}
-            highlight={selectedFeedback ? { value: selectedFeedback } : null}
+            highlight={selectedFeedback}
           />
         )}
       </div>

@@ -4,21 +4,21 @@ import React, { useRef, useState } from 'react';
 import { CornerDownLeft, Delete, Eraser } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 
-interface QuestionAnswerProps {
+export interface QuestionAnswerProps {
   question: ClientQuestion;
   onAnswer: (value: string) => void;
   disabled?: boolean;
-  /** Resposta já enviada, para colorir (a cor de acerto/erro só existe quando o servidor já respondeu). */
+  /** Resposta selecionada/enviada para feedback visual imediato (verde para acerto, vermelho para erro). */
   highlight?: { value: string; isCorrect?: boolean } | null;
 }
 
 /** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar como teclado virtual. */
 export function QuestionAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswerProps) {
   if (question.format === 'typed') {
-    return <TypedAnswer question={question} onAnswer={onAnswer} disabled={disabled} />;
+    return <TypedAnswer question={question} onAnswer={onAnswer} disabled={disabled} highlight={highlight} />;
   }
   if (question.format === 'tiles') {
-    return <TilesAnswer question={question} onAnswer={onAnswer} disabled={disabled} />;
+    return <TilesAnswer question={question} onAnswer={onAnswer} disabled={disabled} highlight={highlight} />;
   }
 
   // Detecta se as alternativas são palavras/frases (ex: significados em português ou palavras em romaji)
@@ -52,11 +52,11 @@ export function QuestionAnswer({ question, onAnswer, disabled, highlight }: Ques
           'bg-[rgba(18,18,24,0.32)] hover:bg-[rgba(255,255,255,0.08)] backdrop-blur-md border border-white/[0.09] hover:border-white/[0.22] text-white shadow-[0_8px_20px_rgba(0,0,0,0.35)]';
         if (isSelected) {
           style =
-            highlight?.isCorrect === undefined
-              ? 'bg-[#EF4444] text-white border-[#EF4444] scale-95 shadow-[0_0_18px_rgba(239,68,68,0.6)]'
-              : highlight.isCorrect
-                ? 'bg-[#6F9B80] border-[#6F9B80] text-white shadow-[0_0_18px_rgba(111,155,128,0.6)] scale-95'
-                : 'bg-[#EF4444] border-[#EF4444] text-white shadow-[0_0_18px_rgba(239,68,68,0.6)] scale-95';
+            highlight?.isCorrect === false
+              ? 'bg-[#C23439] border-[#EF4444] text-white shadow-[0_0_24px_rgba(239,68,68,0.7)] scale-95 ring-2 ring-[#EF4444]/60'
+              : highlight?.isCorrect === true
+                ? 'bg-[#2E7D32] border-[#4CAF50] text-white shadow-[0_0_24px_rgba(76,175,80,0.7)] scale-95 ring-2 ring-[#4CAF50]/60'
+                : 'bg-[#EF4444] text-white border-[#EF4444] scale-95 shadow-[0_0_18px_rgba(239,68,68,0.6)]';
         }
         return (
           <button
@@ -73,7 +73,7 @@ export function QuestionAnswer({ question, onAnswer, disabled, highlight }: Ques
   );
 }
 
-function TypedAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps, 'highlight'>) {
+function TypedAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswerProps) {
   const [value, setValue] = useState('');
   const sent = useRef(false);
 
@@ -102,7 +102,13 @@ function TypedAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
         spellCheck={false}
         placeholder="Digite sua resposta..."
         aria-label="Sua resposta"
-        className="flex-1 min-w-0 h-14 px-5 rounded-[16px] bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.12] focus:border-[#EF4444]/80 outline-none text-xl font-mono text-white placeholder:text-[#6B7280] shadow-inner transition-colors"
+        className={`flex-1 min-w-0 h-14 px-5 rounded-[16px] bg-[rgba(18,18,24,0.35)] backdrop-blur-md border outline-none text-xl font-mono text-white placeholder:text-[#6B7280] shadow-inner transition-all ${
+          highlight?.isCorrect === false
+            ? 'border-[#EF4444] bg-[#EF4444]/15 ring-2 ring-[#EF4444]/60'
+            : highlight?.isCorrect === true
+              ? 'border-[#4CAF50] bg-[#2E7D32]/20 ring-2 ring-[#4CAF50]/60'
+              : 'border-white/[0.12] focus:border-[#EF4444]/80'
+        }`}
       />
       <button
         type="submit"
@@ -117,7 +123,7 @@ function TypedAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
 }
 
 /** Teclado Virtual: as teclas não desaparecem nem ficam opacas, apenas têm animação de toque */
-function TilesAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps, 'highlight'>) {
+function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswerProps) {
   const [picked, setPicked] = useState<string[]>([]);
   const sent = useRef(false);
 
@@ -148,9 +154,15 @@ function TilesAnswer({ question, onAnswer, disabled }: Omit<QuestionAnswerProps,
 
   return (
     <div className="w-full flex flex-col items-center">
-      {/* Área superior: Display da palavra digitada */}
+      {/* Área superior: Display da palavra digitada com feedback verde/vermelho sutil */}
       <div
-        className="w-full min-h-[68px] mb-4 rounded-[18px] border border-white/[0.1] bg-[rgba(18,18,24,0.3)] backdrop-blur-md px-4 sm:px-5 py-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-3xl sm:text-4xl md:text-5xl font-sans-jp font-bold text-white tracking-widest shadow-inner select-none"
+        className={`w-full min-h-[68px] mb-4 rounded-[18px] border bg-[rgba(18,18,24,0.3)] backdrop-blur-md px-4 sm:px-5 py-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-3xl sm:text-4xl md:text-5xl font-sans-jp font-bold text-white tracking-widest shadow-inner select-none transition-all ${
+          highlight?.isCorrect === false
+            ? 'border-[#EF4444] bg-[#EF4444]/20 shadow-[0_0_20px_rgba(239,68,68,0.5)]'
+            : highlight?.isCorrect === true
+              ? 'border-[#4CAF50] bg-[#2E7D32]/20 shadow-[0_0_20px_rgba(76,175,80,0.5)]'
+              : 'border-white/[0.1]'
+        }`}
         aria-live="polite"
         aria-label="Palavra montada"
       >

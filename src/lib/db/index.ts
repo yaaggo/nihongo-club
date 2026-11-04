@@ -492,12 +492,12 @@ export async function getUserExerciseCompletion(userId: string, exerciseId: stri
   if (supabase) {
     const { data, error } = await supabase.from('exercise_attempts').select('*')
       .eq('user_id', userId).eq('exercise_id', exerciseId).eq('status', 'completed')
-      .eq('is_completed', true).gt('correct_answers', 0)
+      .eq('is_completed', true).eq('incorrect_answers', 0).gt('correct_answers', 0)
       .order('duration_ms').order('completed_at').limit(1).maybeSingle();
     if (error) throw new Error(error.message);
     return data as ExerciseAttempt | null;
   }
-  return [...localDb.exerciseAttempts.values()].filter((a) => a.user_id === userId && a.exercise_id === exerciseId && a.is_completed && a.status === 'completed' && a.correct_answers > 0)
+  return [...localDb.exerciseAttempts.values()].filter((a) => a.user_id === userId && a.exercise_id === exerciseId && a.is_completed && a.status === 'completed' && a.incorrect_answers === 0 && a.correct_answers > 0)
     .sort((a,b) => (a.duration_ms ?? Infinity) - (b.duration_ms ?? Infinity) || (a.completed_at ?? '').localeCompare(b.completed_at ?? ''))[0] ?? null;
 }
 

@@ -4,7 +4,7 @@ export type QuestionFormat = 'choice' | 'typed' | 'tiles';
 export function normalizeAnswer(input: string): string {
   return input
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[.,!?;:'"()]/g, '')
     .replace(/\s+/g, ' ')
@@ -20,4 +20,27 @@ export function isAnswerCorrect(format: QuestionFormat, submitted: string, accep
     return accepted.some((a) => normalizeAnswer(a) === given);
   }
   return accepted.includes(submitted);
+}
+
+/** Hash determinístico para conferência imediata de resposta no client sem expor texto puro */
+export function hashAnswer(text: string, format?: QuestionFormat): string {
+  const str = format === 'typed' ? normalizeAnswer(text) : text;
+  let hash = 5381;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) + hash) + str.charCodeAt(i);
+    hash = hash & hash;
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/** Valida no cliente se a opção escolhida ou digitada é correta através dos hashes das respostas aceitas */
+export function isClientAnswerCorrect(
+  format: QuestionFormat,
+  submitted: string,
+  acceptedHashes?: string[]
+): boolean | undefined {
+  if (!acceptedHashes || acceptedHashes.length === 0) return undefined;
+  if (typeof submitted !== 'string' || submitted.trim() === '') return false;
+  const hash = hashAnswer(submitted, format);
+  return acceptedHashes.includes(hash);
 }

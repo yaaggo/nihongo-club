@@ -195,6 +195,7 @@ export default async function StagePage({
 
                 {/* Bloco de Informações da Etapa */}
                 <div className="flex-1 min-w-0">
+                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#f09093] mb-1">Sua jornada</p>
                   <span className="inline-block px-2 py-0.5 rounded bg-[#6b1d21] text-red-200 text-xs font-medium tracking-wide animate-up">
                     Etapa {stage.order_index}
                   </span>

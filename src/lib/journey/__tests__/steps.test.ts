@@ -4,10 +4,24 @@ import {
   computeStepStates,
   canComplete,
   exerciseIdForStep,
+  getJourneySteps,
+  normalizeJourneyTitles,
   StepKey,
 } from '../steps';
 
 describe('journey steps', () => {
+  it('uses short titles in each default journey and preserves custom saved titles', () => {
+    for (const moduleId of ['hiragana-vogais', 'hiragana-linha-k', 'hiragana-linha-s']) {
+      expect(getJourneySteps(moduleId).map((step) => step.title)).toEqual([
+        'Introdução', 'Quiz', 'Caligrafia', 'Romaji', 'Palavras', 'Quiz', 'Desafio final',
+      ]);
+    }
+    const saved = [
+      { ...JOURNEY_STEPS[0], title: 'Aprender Linha K' },
+      { ...JOURNEY_STEPS[1], title: 'Meu exercício personalizado' },
+    ];
+    expect(normalizeJourneyTitles(saved).map((step) => step.title)).toEqual(['Introdução', 'Meu exercício personalizado']);
+  });
   it('lists the seven steps in order', () => {
     expect(JOURNEY_STEPS.map((s) => s.key)).toEqual([
       'learn', 'questions', 'writing', 'romaji', 'words', 'words_speedrun', 'summit',

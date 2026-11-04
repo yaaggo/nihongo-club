@@ -52,13 +52,13 @@ describe('Jornada Módulo 2 - Linha K', () => {
         'summit',
       ]);
 
-      expect(steps[0].title).toBe('Aprender Linha K');
-      expect(steps[1].title).toBe('Perguntas e respostas');
+      expect(steps[0].title).toBe('Introdução');
+      expect(steps[1].title).toBe('Quiz');
       expect(steps[1].exerciseId).toBe('ex-hiragana-k-char-romaji');
-      expect(steps[2].title).toBe('Caligrafia Linha K');
-      expect(steps[3].title).toBe('Romaji para caractere');
+      expect(steps[2].title).toBe('Caligrafia');
+      expect(steps[3].title).toBe('Romaji');
       expect(steps[3].exerciseId).toBe('ex-hiragana-k-romaji-char');
-      expect(steps[4].title).toBe('Palavras Linha K e Vogais');
+      expect(steps[4].title).toBe('Palavras');
       expect(steps[4].exerciseId).toBeUndefined();
       expect(steps[5].exerciseId).toBe('ex-hiragana-k-words-speedrun');
       expect(steps[6].title).toBe('Desafio final');

@@ -7,7 +7,23 @@ import { supabase } from '@/lib/db/client';
 import { moduleRankingHref, moduleTimedChallenge } from '@/lib/leaderboard/module';
 import { Navbar } from '@/components/ui/Navbar';
 import type { LeaderboardRow } from '@/components/leaderboard/LeaderboardTable';
-import { ModuleRanking } from '@/components/leaderboard/ModuleRanking';
+import { ModuleRanking, type ModuleRankingKind } from '@/components/leaderboard/ModuleRanking';
+
+function rankingExerciseTitle(exercise: { exercise_type?: string; title: string }): string {
+  if (exercise.exercise_type === 'char_to_romaji') return 'Romaji';
+  if (exercise.exercise_type === 'romaji_to_char') return 'Reconhecimento';
+  if (exercise.exercise_type === 'word') return 'Palavras';
+  if (exercise.exercise_type === 'mixed') return 'Desafio final';
+  return learningTitle(exercise.title);
+}
+
+function exerciseRankingKind(exercise_type?: string): ModuleRankingKind {
+  if (exercise_type === 'char_to_romaji') return 'romaji';
+  if (exercise_type === 'romaji_to_char') return 'recognition';
+  if (exercise_type === 'word') return 'word';
+  if (exercise_type === 'mixed') return 'final';
+  return 'recognition';
+}
 
 export default async function ModuleRankingPage({ params, searchParams }: {
   params: Promise<{ stageSlug: string; moduleId: string }>;
@@ -52,11 +68,18 @@ export default async function ModuleRankingPage({ params, searchParams }: {
     <Navbar user={user}/>
     <ModuleRanking
       moduleTitle={moduleItem.title} stageTitle={stage.title} journeyHref={`/stage/${stage.slug}/module/${moduleItem.id}`}
-      title={exercise ? learningTitle(exercise.title) : 'Modo Tempo'}
+      title={exercise ? rankingExerciseTitle(exercise) : 'Modo Tempo'}
       playHref={exercise ? `/stage/${stage.slug}/exercise/${exercise.id}` : challenge ? `/stage/${stage.slug}/challenge/${challenge.id}` : undefined}
       options={[
-        ...(challenge ? [{id:challenge.id,title:'Modo Tempo · 60s',href:baseHref,timed:true,selected:!exercise}] : []),
-        ...exercises.map((item) => ({id:item.id,title:learningTitle(item.title),href:moduleRankingHref(stage.slug,moduleItem.id,item.id),timed:false,selected:exercise?.id===item.id})),
+        ...(challenge ? [{ id: challenge.id, title: 'Modo Tempo', href: baseHref, timed: true, selected: !exercise, kind: 'timed' as const }] : []),
+        ...exercises.map((item) => ({
+          id: item.id,
+          title: rankingExerciseTitle(item),
+          href: moduleRankingHref(stage.slug, moduleItem.id, item.id),
+          timed: false,
+          selected: exercise?.id === item.id,
+          kind: exerciseRankingKind(item.exercise_type),
+        })),
       ]}
       rows={rows} currentUserId={user.id} timed={!exercise} page={page}
       pageHref={moduleRankingHref(stage.slug,moduleItem.id,exercise?.id)} reward={reward} rewardsEnabled={rewardsEnabled}

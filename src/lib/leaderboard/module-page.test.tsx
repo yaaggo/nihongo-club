@@ -26,14 +26,14 @@ describe('module ranking boundaries', () => {
     const links = [...document.querySelectorAll('nav[aria-label="Rankings do módulo"] a')];
     expect(links).toHaveLength(5);
     expect(links.every((link) => link.getAttribute('href')?.includes('/hiragana-linha-k/ranking'))).toBe(true);
-    expect(screen.getByText(/Mais acertos em até 60 segundos/)).toBeDefined();
+    expect(screen.getByText(/Mais acertos em 60 segundos/)).toBeDefined();
   });
 
   it('loads only the requested activity and retains its play link', async () => {
     render(await ModuleRankingPage({ params, searchParams: Promise.resolve({ exercise: 'ex-hiragana-k-char-romaji' }) }));
     expect(getExerciseLeaderboard).toHaveBeenCalledWith('ex-hiragana-k-char-romaji');
     expect(getStageChallengeLeaderboard).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: 'Fazer atividade' }).getAttribute('href')).toBe('/stage/hiragana/exercise/ex-hiragana-k-char-romaji');
+    expect(screen.getByRole('link', { name: /Registrar resultado/i }).getAttribute('href')).toBe('/stage/hiragana/exercise/ex-hiragana-k-char-romaji');
   });
 
   it('rejects an activity belonging to a different module before querying rankings', async () => {

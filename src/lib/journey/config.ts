@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { supabase } from '@/lib/db/client';
 import { getContent } from '@/lib/content/repository';
-import { getJourneySteps, getBonusCoords, type JourneyStep } from './steps';
+import { getJourneySteps, getBonusCoords, normalizeJourneyTitles, type JourneyStep } from './steps';
 export type { JourneyStep } from './steps';
 
 export interface PersistedJourneyConfig {
@@ -15,7 +15,7 @@ export const getPersistedJourneyConfig = cache(async (moduleId: string): Promise
   if (!supabase) return structuredClone(local.get(moduleId) ?? { steps: getJourneySteps(moduleId), bonusCoords: getBonusCoords(moduleId), moduleUpdates: {} });
   const { data, error } = await supabase.from('module_journey_configs').select('*').eq('module_id', moduleId).maybeSingle();
   if (error) throw new Error(`Não foi possível carregar a jornada: ${error.message}`);
-  return data ? { steps: data.steps, bonusCoords: data.bonus_coords, moduleUpdates: data.module_updates ?? {} }
+  return data ? { steps: normalizeJourneyTitles(data.steps), bonusCoords: data.bonus_coords, moduleUpdates: data.module_updates ?? {} }
     : { steps: getJourneySteps(moduleId), bonusCoords: getBonusCoords(moduleId), moduleUpdates: {} };
 });
 

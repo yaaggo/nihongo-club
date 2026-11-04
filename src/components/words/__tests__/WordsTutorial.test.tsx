@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import React from 'react';
 import { WordsTutorial } from '../WordsTutorial';
 import * as speech from '@/lib/audio/speech';
@@ -98,6 +98,37 @@ describe('WordsTutorial Component', () => {
     expect(playSpy).not.toHaveBeenCalled();
   });
 
+  it('hides the written answer during listening and waits for progress to save before opening timed words', async () => {
+    vi.useFakeTimers();
+    let save!: (response: Response) => void;
+    const request = vi.fn(() => new Promise<Response>((resolve) => { save = resolve; }));
+    vi.stubGlobal('fetch', request);
+    const play = vi.spyOn(speech, 'playJapaneseText').mockReturnValue(true);
+    try {
+      render(<WordsTutorial moduleId="hiragana-vogais" words={mockWords} characters={mockCharacters}
+        items={[{ kind: 'exercise', word: mockWords[0], options: [], answer: 'ai', accepted: ['ai'],
+          question: { id: 'audio-test', kind: 'audio-type-word', difficulty: 4, format: 'typed', type: 'char_to_romaji',
+            prompt: 'あい', audioPrompt: 'あい', promptSubtext: 'Ouça e escreva a leitura', options: [] } }]}
+        exerciseHref="/timed" journeyHref="/module"/>);
+      fireEvent.click(screen.getByRole('button', { name: /Praticar/i }));
+      expect(screen.queryByText('あい')).toBeNull();
+      expect(screen.queryByText('amor')).toBeNull();
+      expect(play).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Ouvir palavra' }));
+      expect(play).toHaveBeenCalledWith('あい');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Sua resposta' }), { target: { value: 'ai' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Responder' }));
+      await act(() => vi.advanceTimersByTimeAsync(700));
+      expect(request).toHaveBeenCalledWith('/api/modules/hiragana-vogais/steps/words/complete', expect.objectContaining({ method: 'POST' }));
+      expect(screen.queryByRole('link', { name: /Palavras contra o tempo/i })).toBeNull();
+      await act(async () => { save({ ok: true } as Response); });
+      expect(screen.getByRole('link', { name: /Palavras contra o tempo/i }).getAttribute('href')).toBe('/timed');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('plays full word when clicking the full word audio button', () => {
     const playSpy = vi.spyOn(speech, 'playJapaneseText').mockReturnValue(true);
 
@@ -149,7 +180,7 @@ describe('WordsTutorial Component', () => {
         words={[mock4KanaWord]}
         characters={mockCumulativeCharacters}
         items={buildGuidedItems([mock4KanaWord], mockCumulativeCharacters)}
-        exerciseHref="/stage/hiragana/exercise/ex-hiragana-k-words"
+        exerciseHref="/stage/hiragana/exercise/ex-hiragana-k-words-speedrun"
         journeyHref="/stage/hiragana/module/hiragana-linha-k"
       />
     );

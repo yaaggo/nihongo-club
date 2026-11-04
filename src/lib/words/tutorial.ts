@@ -1,4 +1,5 @@
 import { Character, Word } from '@/types';
+import { generateExerciseQuestions, toClientQuestion, type ClientQuestion } from '@/lib/exercises/generator';
 
 export interface WordPart {
   kana: string;
@@ -12,12 +13,14 @@ export function breakdownWord(word: Word, characters: Character[]): WordPart[] {
 }
 
 export interface GuidedItem {
-  kind: 'build' | 'meaning';
+  kind: 'build' | 'meaning' | 'exercise';
   word: Word;
   /** Peças (build) ou alternativas (meaning), embaralhadas. */
   options: string[];
   /** Resposta certa: a palavra em hiragana (build) ou o significado (meaning). */
   answer: string;
+  question?: ClientQuestion;
+  accepted?: string[];
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -31,7 +34,7 @@ function shuffle<T>(items: T[]): T[] {
 
 /**
  * Prática guiada depois de apresentar as palavras: primeiro monta cada palavra com o modelo
- * à vista, depois escolhe o significado de cada uma sem ajuda.
+ * à vista, depois avança pelos quatro níveis com os mesmos formatos do treino cronometrado.
  */
 export function buildGuidedItems(words: Word[], characters: Character[]): GuidedItem[] {
   const allKana = characters.map((c) => c.japanese_character);
@@ -42,10 +45,11 @@ export function buildGuidedItems(words: Word[], characters: Character[]): Guided
     return { kind: 'build', word, options: shuffle([...word.kana, ...extras]), answer: word.kana };
   });
 
-  const meanings: GuidedItem[] = words.map((word) => {
-    const others = shuffle(words.filter((w) => w.id !== word.id).map((w) => w.meaning)).slice(0, 3);
-    return { kind: 'meaning', word, options: shuffle([word.meaning, ...others]), answer: word.meaning };
-  });
-
-  return [...builds, ...shuffle(meanings)];
+  if (!words.length) return [];
+  const practice: GuidedItem[] = generateExerciseQuestions('word', Math.max(12, words.length), characters, words, { profile: 'progressive' }).map((question) => ({
+    kind: 'exercise', word: words.find((word) => question.id.endsWith(`_${word.id}`))!,
+    options: question.options, answer: question.correctAnswer, accepted: question.accepted,
+    question: toClientQuestion(question),
+  }));
+  return [...builds, ...practice];
 }

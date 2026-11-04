@@ -2,9 +2,12 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
+import { isAudioQuestion } from '@/lib/exercises/difficulty';
+import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, ArrowRight, Clock, Zap, RotateCcw, Trophy, Check, X, Volume2 } from 'lucide-react';
+import { Clock, Zap, RotateCcw, Trophy, Check, X, Volume2 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
@@ -309,13 +312,13 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
             {result.incorrect_answers === 0 && rankPosition ? (
               <div className="flex items-center justify-between text-xs">
                 <span className="text-[#9CA3AF] flex items-center gap-1.5">
-                  <Trophy className="w-3.5 h-3.5 text-[#EF4444]" /> Posição na Leaderboard:
+                  <Trophy className="w-3.5 h-3.5 text-[#EF4444]" /> Posição nesta atividade:
                 </span>
                 <span className="font-semibold text-white">#{rankPosition}</span>
               </div>
             ) : result.incorrect_answers > 0 ? (
               <div className="text-xs text-[#ff8a8e] flex items-center justify-between">
-                <span>Status na Leaderboard:</span>
+                <span>Status no ranking:</span>
                 <span className="font-medium">Não qualificado (houve erro)</span>
               </div>
             ) : null}
@@ -340,11 +343,12 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
               Jogar Novamente
             </button>
 
+            <Link href={`/leaderboard?exercise=${encodeURIComponent(exerciseId)}`} className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl border border-white/10 text-xs text-white hover:bg-white/10"><Trophy size={16}/>Ranking</Link>
             <Link
               href={exitHref}
               className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs text-white transition-colors cursor-pointer"
             >
-              Voltar à Etapa
+              {backHref ? 'Voltar à jornada' : 'Voltar à etapa'}
             </Link>
           </div>
         </div>
@@ -353,8 +357,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   }
 
   const currentQ = questions[currentIndex];
-  const progressPercent = Math.round(((currentIndex + 1) / questions.length) * 100);
-  const isAudioOnly = currentQ && (currentQ.kind === 'audio-choice-char' || currentQ.kind === 'audio-choice-romaji');
+  const isAudioOnly = isAudioQuestion(currentQ?.kind);
   const promptLength = currentQ?.prompt?.length ?? 1;
   const promptSizeClass =
     promptLength >= 4
@@ -402,40 +405,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         </div>
       )}
 
-      {/* 1. Sub-Header de Navegação & Cronômetro */}
-      <div className="w-full flex items-center justify-between gap-4 mb-3 sm:mb-4">
-        {/* Left: Voltar / Desistir */}
-        <Link
-          href={exitHref}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#9CA3AF] hover:text-white transition-colors shrink-0 group select-none"
-        >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-          <span>Voltar à etapa</span>
-        </Link>
+      <ActivityHeader backHref={exitHref} backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'} value={currentIndex + 1} max={questions.length} progressLabel="Progresso das questões" status={<span className="inline-flex items-center gap-1.5 font-mono text-white"><Clock size={14} className="text-[#bd3941]"/>{formatDuration(elapsedMs)}</span>}/>
 
-        {/* Center: Barra de progresso fina em carmesim com brilho */}
-        <div className="flex-1 max-w-[280px] sm:max-w-[340px] h-[6px] rounded-full bg-white/10 overflow-hidden">
-          <div
-            className="h-full bg-[#EF4444] rounded-full transition-all duration-300 ease-out shadow-[0_0_8px_rgba(239,68,68,0.5)]"
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
-
-        {/* Right: Cronômetro em pílula + Contador de questões */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] shadow-sm select-none">
-            <Clock className="w-3.5 h-3.5 text-[#EF4444] animate-pulse" />
-            <span className="font-mono text-xs sm:text-sm font-semibold text-white tracking-wider">
-              {formatDuration(elapsedMs)}
-            </span>
-          </div>
-
-          <span className="font-mono text-xs sm:text-sm text-[#9CA3AF] select-none font-medium min-w-[36px] text-right">
-            {currentIndex + 1} / {questions.length}
-          </span>
-        </div>
-      </div>
-
+      <div className="mb-2"><DifficultyBadge level={currentQ?.difficulty}/></div>
       {/* 2. Cabeçalho da Questão */}
       <div className="flex flex-col items-center justify-center text-center mb-3">
         <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">

@@ -7,7 +7,7 @@ describe('administrative content', () => {
     const createdModule = await createModule({ stage_id: 'hiragana', slug: 'test-draft', title: 'Teste', description: 'Teste', order_index: 20, is_available: true });
     expect(createdModule.is_available).toBe(false);
     const config = await getPersistedJourneyConfig(createdModule.id);
-    expect(config.steps).toHaveLength(6);
+    expect(config.steps).toHaveLength(7);
     const content = await getContent();
     expect(content.EXERCISES.filter((e) => e.module_id === createdModule.id)).toHaveLength(4);
     expect(config.steps.filter((s) => s.exerciseId).every((s) => content.EXERCISES.some((e) => e.id === s.exerciseId && e.module_id === createdModule.id))).toBe(true);

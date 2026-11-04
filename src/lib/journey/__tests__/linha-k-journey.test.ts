@@ -28,7 +28,7 @@ const MODULE_K = 'hiragana-linha-k';
 
 async function newUser(name: string) {
   const profile = await createUser(name, 'hash', name);
-  await finishExercise(profile.id, 'ex-hiragana-vowels-mixed');
+  await finishExercise(profile.id, 'ex-hiragana-vowels-final');
   return profile.id;
 }
 
@@ -39,15 +39,16 @@ async function finishExercise(userId: string, exerciseId: string, wrong = 0) {
 
 describe('Jornada Módulo 2 - Linha K', () => {
   describe('getJourneySteps e exerciseIdForStep', () => {
-    it('retorna os 6 passos da Linha K com títulos e IDs de exercícios corretos', () => {
+    it('retorna os 7 passos da Linha K com títulos e IDs de exercícios corretos', () => {
       const steps = getJourneySteps(MODULE_K);
-      expect(steps).toHaveLength(6);
+      expect(steps).toHaveLength(7);
       expect(steps.map((s) => s.key)).toEqual([
         'learn',
         'questions',
         'writing',
         'romaji',
         'words',
+        'words_speedrun',
         'summit',
       ]);
 
@@ -58,24 +59,25 @@ describe('Jornada Módulo 2 - Linha K', () => {
       expect(steps[3].title).toBe('Romaji para caractere');
       expect(steps[3].exerciseId).toBe('ex-hiragana-k-romaji-char');
       expect(steps[4].title).toBe('Palavras Linha K e Vogais');
-      expect(steps[4].exerciseId).toBe('ex-hiragana-k-words');
-      expect(steps[5].title).toBe('Desafio final ⛩️');
-      expect(steps[5].exerciseId).toBe('ex-hiragana-k-mixed');
+      expect(steps[4].exerciseId).toBeUndefined();
+      expect(steps[5].exerciseId).toBe('ex-hiragana-k-words-speedrun');
+      expect(steps[6].title).toBe('Desafio final ⛩️');
+      expect(steps[6].exerciseId).toBe('ex-hiragana-k-final');
     });
 
     it('resolve exerciseIdForStep com moduleId da Linha K', () => {
       expect(exerciseIdForStep('questions', MODULE_K)).toBe('ex-hiragana-k-char-romaji');
       expect(exerciseIdForStep('romaji', MODULE_K)).toBe('ex-hiragana-k-romaji-char');
-      expect(exerciseIdForStep('words', MODULE_K)).toBe('ex-hiragana-k-words');
-      expect(exerciseIdForStep('summit', MODULE_K)).toBe('ex-hiragana-k-mixed');
+      expect(exerciseIdForStep('words_speedrun', MODULE_K)).toBe('ex-hiragana-k-words-speedrun');
+      expect(exerciseIdForStep('summit', MODULE_K)).toBe('ex-hiragana-k-final');
       expect(exerciseIdForStep('learn', MODULE_K)).toBeUndefined();
       expect(exerciseIdForStep('writing', MODULE_K)).toBeUndefined();
     });
 
     it('mantém compatibilidade retroativa quando moduleId não é informado ou é array', () => {
       expect(exerciseIdForStep('questions')).toBe('ex-hiragana-vowels-char-to-romaji');
-      expect(exerciseIdForStep('words')).toBe('ex-hiragana-vowels-words');
-      expect(exerciseIdForStep('summit')).toBe('ex-hiragana-vowels-mixed');
+      expect(exerciseIdForStep('words_speedrun')).toBe('ex-hiragana-vowels-words-speedrun');
+      expect(exerciseIdForStep('summit')).toBe('ex-hiragana-vowels-final');
       expect(exerciseIdForStep('questions', JOURNEY_STEPS)).toBe('ex-hiragana-vowels-char-to-romaji');
     });
 
@@ -105,7 +107,7 @@ describe('Jornada Módulo 2 - Linha K', () => {
       expect(step1).toBeDefined();
       expect(step1?.key).toBe('questions');
 
-      const stepSummit = stepsK.find((s) => s.exerciseId === 'ex-hiragana-k-mixed');
+      const stepSummit = stepsK.find((s) => s.exerciseId === 'ex-hiragana-k-final');
       expect(stepSummit).toBeDefined();
       expect(stepSummit?.key).toBe('summit');
     });
@@ -180,14 +182,16 @@ describe('Jornada Módulo 2 - Linha K', () => {
       expect(states.summit).toBe('locked');
 
       // 5. Concluir words
-      await finishExercise(id, 'ex-hiragana-k-words', 0);
+      expect(await completeStep(id, MODULE_K, 'words')).toEqual({ ok: true });
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-k-final')).toBe(false);
+      await finishExercise(id, 'ex-hiragana-k-words-speedrun', 0);
       done = await getCompletedSteps(id, MODULE_K);
       states = computeStepStates(done, false, steps);
       expect(states.words).toBe('completed');
       expect(states.summit).toBe('current');
 
       // 6. Concluir summit
-      await finishExercise(id, 'ex-hiragana-k-mixed', 0);
+      await finishExercise(id, 'ex-hiragana-k-final', 0);
       done = await getCompletedSteps(id, MODULE_K);
       states = computeStepStates(done, false, steps);
       expect(states.summit).toBe('completed');
@@ -201,17 +205,17 @@ describe('Jornada Módulo 2 - Linha K', () => {
       const id = await newUser('k_ex_locked');
 
       expect(await isExerciseUnlocked(id, 'ex-hiragana-k-char-romaji')).toBe(false);
-      expect(await isExerciseUnlocked(id, 'ex-hiragana-k-mixed')).toBe(false);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-k-final')).toBe(false);
 
       await completeStep(id, MODULE_K, 'learn');
       expect(await isExerciseUnlocked(id, 'ex-hiragana-k-char-romaji')).toBe(true);
-      expect(await isExerciseUnlocked(id, 'ex-hiragana-k-mixed')).toBe(false);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-k-final')).toBe(false);
     });
 
     it('libera todos os exercícios para o usuário admin', async () => {
       const adminId = await newUser('admin');
       expect(await isExerciseUnlocked(adminId, 'ex-hiragana-k-char-romaji')).toBe(true);
-      expect(await isExerciseUnlocked(adminId, 'ex-hiragana-k-mixed')).toBe(true);
+      expect(await isExerciseUnlocked(adminId, 'ex-hiragana-k-final')).toBe(true);
     });
   });
 
@@ -245,8 +249,10 @@ describe('Jornada Módulo 2 - Linha K', () => {
       }
       await completeStep(id, MODULE_K, 'writing');
       await finishExercise(id, 'ex-hiragana-k-romaji-char', 0);
-      await finishExercise(id, 'ex-hiragana-k-words', 0);
-      await finishExercise(id, 'ex-hiragana-k-mixed', 0);
+      expect(await completeStep(id, MODULE_K, 'words')).toEqual({ ok: true });
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-k-final')).toBe(false);
+      await finishExercise(id, 'ex-hiragana-k-words-speedrun', 0);
+      await finishExercise(id, 'ex-hiragana-k-final', 0);
 
       expect(await isChallengeUnlocked(id, 'challenge-linha-k-tempo')).toBe(true);
     });

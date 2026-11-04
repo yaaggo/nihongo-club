@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight } from 'lucide-react';
+import { Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight } from 'lucide-react';
 import { Character } from '@/types';
 import type { WritingDrawing, WritingPhase } from '@/lib/db';
 import { Point, strokeToPath } from '@/lib/writing/brush';
@@ -291,6 +291,7 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
   }
 
   const doneCount = characters.filter((c) => isDone(c, saved)).length;
+  const savedPhases = characters.reduce((count, character) => count + PHASES.filter((phase) => (saved[character.id]?.[phase]?.length ?? 0) >= need(character)).length, 0);
 
   return (
     <div className="max-w-[860px] mx-auto px-4 py-4">
@@ -331,12 +332,9 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
           />
         </div>
       )}
-      <div className="flex items-center justify-between mb-4">
-        <Link href={journeyHref} className="inline-flex items-center gap-1.5 text-[13px] text-[#c4bfbd] hover:text-white transition-colors">
-          <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
-          Voltar à jornada
-        </Link>
-        <div className="flex items-center gap-2" aria-label={`${doneCount} de ${characters.length} caracteres concluídos`}>
+      <ActivityHeader backHref={journeyHref} value={savedPhases} max={characters.length * PHASES.length} progressLabel="Fases de escrita concluídas" counter={`${savedPhases} / ${characters.length * PHASES.length} fases`}/>
+      <div className="flex items-center justify-center mb-4">
+        <div className="flex flex-wrap items-center justify-center gap-2" aria-label={`${doneCount} de ${characters.length} caracteres concluídos`}>
           {characters.map((c, i) => {
             const current = (view.kind !== 'final' && view.char === i);
             return (

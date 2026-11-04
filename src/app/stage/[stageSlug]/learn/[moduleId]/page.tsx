@@ -1,5 +1,5 @@
 import { isAdministrator } from '@/lib/auth/admin';
-import { isModuleUnlocked, isStepUnlocked } from '@/lib/journey/service';
+import { isModuleUnlocked } from '@/lib/journey/service';
 import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 
@@ -41,10 +41,10 @@ export default async function LearnPage({
   );
 
   return (
-    <div className="relative min-h-screen text-[#E8E8E8]">
+    <div className="learn-screen relative text-[#E8E8E8]">
       <Petals />
       <Navbar user={user} />
-      <main className="relative z-10 pt-1 pb-6 sm:pt-2 sm:pb-8">
+      <main className="learn-main relative z-10">
         <LearnFlashcards
           characters={characters}
           moduleTitle={moduleItem.title}

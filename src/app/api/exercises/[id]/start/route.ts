@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
 import { startExerciseAttempt } from '@/lib/db';
+import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { isExerciseUnlocked } from '@/lib/journey/service';
 import {
   generateExerciseQuestions,
@@ -39,11 +40,14 @@ export async function POST(
     // Generate questions with server-side secrets
     const availableCharacters = getCumulativeCharacters(exercise.module_id, content);
     const availableWords = getCumulativeWords(exercise.module_id, content);
+    const { steps } = await getPersistedJourneyConfig(exercise.module_id);
+    const progressive = steps.some((s) => s.exerciseId === exercise.id && ['summit', 'words_speedrun'].includes(s.key));
     const questions = generateExerciseQuestions(
       exercise.exercise_type,
       exercise.question_count,
       availableCharacters,
-      availableWords
+      availableWords,
+      { profile: progressive ? 'progressive' : 'balanced' }
     );
 
     // Save in active server session store

@@ -70,6 +70,16 @@ describe('LearnFlashcards Component', () => {
     expect(textarea.value).toBe('Minha nova mnemônica');
   });
 
+  it('navigates with independent arrows while preserving each character’s mnemonic', () => {
+    render(<LearnFlashcards characters={mockCharacters} moduleTitle="Vogais" stageSlug="hiragana" moduleId="hiragana-vogais" initialMnemonics={{'hiragana-a': 'Minha associação'}}/>);
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo caractere' }));
+    expect(screen.getByRole('heading', { name: /い\s*-\s*i/ })).toBeDefined();
+    expect((screen.getByLabelText('Com o que se parece para você?') as HTMLInputElement).value).toBe('');
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByRole('heading', { name: /あ\s*-\s*a/ })).toBeDefined();
+    expect((screen.getByLabelText('Com o que se parece para você?') as HTMLInputElement).value).toBe('Minha associação');
+  });
+
   it('allows viewing and adopting classic suggestion', () => {
     render(
       <LearnFlashcards

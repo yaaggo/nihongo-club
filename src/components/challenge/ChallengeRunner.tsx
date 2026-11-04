@@ -2,9 +2,12 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
+import { isAudioQuestion } from '@/lib/exercises/difficulty';
+import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { ArrowLeft, ArrowRight, Flame, Heart, RotateCcw, Trophy, XCircle, Clock, Volume2 } from 'lucide-react';
+import { Flame, Heart, RotateCcw, Trophy, XCircle, Volume2 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
@@ -104,7 +107,6 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
       }
     }, 100);
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLimitMs, attemptId, finishedResult]);
 
   async function handleAnswer(selectedOption: string) {
@@ -233,7 +235,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
           {finishedResult.rankPosition && (
             <div className="flex items-center justify-between text-xs">
               <span className="text-[#777980] flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5 text-[#B83C45]" /> Posição no Ranking da Etapa:
+                <Trophy className="w-3.5 h-3.5 text-[#B83C45]" /> Posição nesta atividade:
               </span>
               <span className="font-semibold text-[#E8E8E8]">#{finishedResult.rankPosition}</span>
             </div>
@@ -259,6 +261,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
             Tentar Novamente
           </button>
 
+          <Link href={`/leaderboard?challenge=${encodeURIComponent(challengeId)}`} className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#292B30] text-sm text-[#E8E8E8] hover:bg-white/5"><Trophy size={16}/>Ranking</Link>
           <Link
             href={exitHref}
             className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#151619] hover:bg-[#1D1F23] border border-[#292B30] text-sm text-[#E8E8E8] transition-colors"
@@ -272,9 +275,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
 
   // 3 Strikes representation
   const strikesLeft = Math.max(0, maxErrors - incorrectCount);
-  const isAudioOnly =
-    currentQuestion &&
-    (currentQuestion.kind === 'audio-choice-char' || currentQuestion.kind === 'audio-choice-romaji');
+  const isAudioOnly = isAudioQuestion(currentQuestion?.kind);
 
   return (
     <div className="w-full max-w-[660px] mx-auto px-4 py-4 sm:py-6 flex flex-col items-center">
@@ -302,35 +303,13 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
           />
         </div>
       )}
-      {/* Top Bar: Back, Score & Strikes Display */}
+      <ActivityHeader backHref={exitHref} backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'} value={timeLimitMs ? (remainingMs ?? timeLimitMs) : strikesLeft} max={timeLimitMs ?? maxErrors} progressLabel={timeLimitMs ? 'Tempo restante' : 'Vidas restantes'} counter={timeLimitMs ? `${Math.max(0, Math.ceil((remainingMs ?? timeLimitMs) / 1000))}s` : `${strikesLeft} / ${maxErrors} vidas`}/>
       <div className="w-full flex items-center justify-between gap-3 mb-5">
-        <Link
-          href={exitHref}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#9CA3AF] hover:text-white transition-colors group select-none shrink-0"
-        >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-          <span>Desistir</span>
-        </Link>
-
         {/* Score Counter */}
         <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] text-xs font-semibold text-white shadow-sm select-none">
           <Flame className="w-3.5 h-3.5 text-[#EF4444]" />
           <span>{correctCount} acertos</span>
         </div>
-
-        {remainingMs !== null && (
-          <div
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-mono font-semibold ${
-              remainingMs < 10000
-                ? 'bg-[#EF4444]/20 border-[#EF4444]/50 text-[#ff8a8e]'
-                : 'bg-[rgba(18,18,24,0.35)] border-white/[0.08] text-white'
-            }`}
-            aria-label="Tempo restante"
-          >
-            <Clock className="w-3.5 h-3.5 text-[#EF4444]" />
-            {Math.ceil(remainingMs / 1000)}s
-          </div>
-        )}
 
         {/* 3 Lives / Strikes */}
         <div className="flex items-center gap-1 shrink-0">
@@ -352,6 +331,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
         </div>
       </div>
 
+      <div className="mb-2"><DifficultyBadge level={currentQuestion?.difficulty}/></div>
       {/* Question Header */}
       <div className="flex flex-col items-center justify-center text-center mb-3">
         <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">

@@ -14,11 +14,11 @@ describe('module access boundaries', () => {
   });
   it('requires a successful final vowel attempt, not just any completed attempt', async () => {
     const user = await createUser('final_vowel_guard', 'hash', 'Aluno');
-    let attempt = await startExerciseAttempt(user.id, 'ex-hiragana-vowels-mixed');
+    let attempt = await startExerciseAttempt(user.id, 'ex-hiragana-vowels-final');
     expect(await isModuleUnlocked(user.id, 'hiragana-linha-k')).toBe(false);
     await finishExerciseAttempt(attempt.id, user.id, 11, 1);
     expect(await isModuleUnlocked(user.id, 'hiragana-linha-k')).toBe(false);
-    attempt = await startExerciseAttempt(user.id, 'ex-hiragana-vowels-mixed');
+    attempt = await startExerciseAttempt(user.id, 'ex-hiragana-vowels-final');
     await finishExerciseAttempt(attempt.id, user.id, 12, 0);
     expect(await isModuleUnlocked(user.id, 'hiragana-linha-k')).toBe(true);
     expect(await isStepUnlocked(user.id, 'hiragana-linha-k', 'learn')).toBe(true);

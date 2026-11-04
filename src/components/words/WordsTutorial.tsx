@@ -2,6 +2,10 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
+import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
+import { isAudioQuestion } from '@/lib/exercises/difficulty';
+import { isAnswerCorrect } from '@/lib/exercises/answers';
+import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { ArrowLeft, ArrowRight, Check, RotateCcw, Volume2 } from 'lucide-react';
 import type { Character, Word } from '@/types';
 import type { ClientQuestion } from '@/lib/exercises/generator';
@@ -27,18 +31,23 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
   const [attempt, setAttempt] = useState(0);
   const [feedback, setFeedback] = useState<'right' | 'wrong' | null>(null);
   const advancing = useRef(false);
+  const [completion, setCompletion] = useState<'pending' | 'saved' | 'error'>('pending');
+  const [completionRetry, setCompletionRetry] = useState(0);
 
   const total = items.length;
 
   useEffect(() => {
-    if (stage === 'done' && moduleId) {
-      fetch(`/api/modules/${moduleId}/steps/words/complete`, { method: 'POST' }).catch(() => {});
-      fetch(`/api/modules/${moduleId}/steps/words_tutorial/complete`, { method: 'POST' }).catch(() => {});
-    }
-  }, [stage, moduleId]);
+    if (stage !== 'done' || !moduleId) return;
+    const controller = new AbortController();
+    fetch(`/api/modules/${moduleId}/steps/words/complete`, { method: 'POST', signal: controller.signal })
+      .then((res) => { if (!res.ok) throw new Error('Não foi possível salvar o progresso.'); setCompletion('saved'); })
+      .catch(() => { if (!controller.signal.aborted) setCompletion('error'); });
+    return () => controller.abort();
+  }, [stage, moduleId, completionRetry]);
 
   function restart() {
     setStage('present');
+    setCompletion('pending');
     setWordIndex(0);
     setItemIndex(0);
     setAttempt(0);
@@ -47,7 +56,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
 
   function handleAnswer(item: GuidedItem, value: string) {
     if (advancing.current) return;
-    if (value === item.answer) {
+    if (isAnswerCorrect(item.question?.format ?? (item.kind === 'build' ? 'tiles' : 'choice'), value, item.accepted ?? [item.answer])) {
       advancing.current = true;
       setFeedback('right');
       setTimeout(() => {
@@ -65,15 +74,8 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
 
   return (
     <div className="w-full max-w-[560px] mx-auto px-4 py-4">
-      <div className="flex items-center justify-between mb-4">
-        <Link href={journeyHref} className="inline-flex items-center gap-1.5 text-xs text-[#c4bfbd] hover:text-white transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          Voltar à jornada
-        </Link>
-        <span className="text-[11px] tracking-[.2em] text-[#e5484d]">
-          {stage === 'present' ? '一 · CONHEÇA' : stage === 'practice' ? '二 · PRATIQUE COM AJUDA' : '三 · PRONTO'}
-        </span>
-      </div>
+      <ActivityHeader backHref={journeyHref} max={stage === 'present' ? words.length : stage === 'practice' ? items.length : 1} value={stage === 'present' ? wordIndex + 1 : stage === 'practice' ? itemIndex + 1 : 1} progressLabel={stage === 'present' ? 'Palavras apresentadas' : stage === 'practice' ? 'Questões de prática' : 'Estudo concluído'} counter={stage === 'present' ? `${wordIndex + 1} / ${words.length} palavras` : stage === 'practice' ? `${itemIndex + 1} / ${items.length} questões` : 'Concluído'}/>
+      <p className="text-center text-[11px] tracking-[.2em] text-[#e5484d] mb-4">{stage === 'present' ? '一 · CONHEÇA' : stage === 'practice' ? '二 · PRATIQUE COM AJUDA' : '三 · PRONTO'}</p>
 
       {stage === 'present' && (
         <PresentCard
@@ -104,16 +106,13 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
             完
           </div>
           <h2 className="text-xl font-bold mb-1">Você já conhece as {words.length} palavras</h2>
-          <p className="text-sm text-[#c4bfbd] mb-6">Agora o exercício vale tempo e não tem ajuda: monte, escreva e escolha sozinho.</p>
+          <p className="text-sm text-[#c4bfbd] mb-6">Treino sem cronômetro concluído. O próximo nó é Palavras contra o tempo: leitura, montagem, significado e audição valendo tempo.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button onClick={restart} className="h-11 px-5 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-sm inline-flex items-center justify-center gap-2 transition-colors">
               <RotateCcw className="w-4 h-4" />
               Rever as palavras
             </button>
-            <Link href={exerciseHref} className="h-11 px-6 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white inline-flex items-center justify-center gap-2">
-              Fazer o exercício
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            {!moduleId || completion === 'saved' ? <Link href={exerciseHref} className="h-11 px-6 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white inline-flex items-center justify-center gap-2">Palavras contra o tempo<ArrowRight className="w-4 h-4"/></Link> : completion === 'error' ? <button onClick={() => { setCompletion('pending'); setCompletionRetry((value) => value + 1); }} className="admin-button">Tentar salvar o progresso novamente</button> : <p role="status" className="text-sm text-[#a09b9b]">Salvando seu progresso...</p>}
           </div>
         </div>
       )}
@@ -243,9 +242,6 @@ function PresentCard({
         <span>Palavra {index + 1} de {count}</span>
         <span>{word.kana.length} caracteres</span>
       </div>
-      <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden mb-5">
-        <div className="bg-[#e5484d] h-full transition-all duration-300" style={{ width: `${((index + 1) / count) * 100}%` }} />
-      </div>
 
       <div className="my-3 flex flex-col items-center">
         <button
@@ -325,7 +321,7 @@ function PracticeCard({
     setTimeout(() => setPlayingKana(null), 600);
   }
 
-  const question: ClientQuestion =
+  const question: ClientQuestion = item.question ? { ...item.question, id: `${item.question.id}-${attempt}` } :
     item.kind === 'build'
       ? { id: `b-${index}-${attempt}`, format: 'tiles', type: 'romaji_to_char', prompt: item.word.meaning, promptSubtext: 'Monte a palavra copiando o modelo', options: item.options }
       : { id: `m-${index}-${attempt}`, format: 'choice', type: 'char_to_romaji', prompt: item.word.kana, promptSubtext: 'O que esta palavra significa?', options: item.options };
@@ -333,11 +329,8 @@ function PracticeCard({
   return (
     <div>
       <div className="flex items-center justify-between text-xs text-[#8e898a] mb-1">
-        <span>{item.kind === 'build' ? 'Com o modelo à vista' : 'Sem ajuda'}</span>
+        <span>{item.kind === 'build' ? 'Com o modelo à vista' : 'Pratique sem cronômetro'}</span>
         <span>{index + 1}/{total}</span>
-      </div>
-      <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden mb-4">
-        <div className="bg-[#e5484d] h-full transition-all duration-300" style={{ width: `${((index + 1) / total) * 100}%` }} />
       </div>
 
       {item.kind === 'build' && (
@@ -365,42 +358,10 @@ function PracticeCard({
       )}
 
       <div className="bg-[#151619] border border-[#292B30] rounded-3xl p-6 text-center shadow-lg mb-4">
-        <p className="text-xs text-[#777980] mb-2">{question.promptSubtext}</p>
-        {item.kind === 'meaning' ? (
-          <div className="flex flex-col items-center">
-            <button
-              type="button"
-              onClick={() => playJapaneseText(item.word.kana)}
-              title="Ouvir palavra completa"
-              className="group inline-flex items-center justify-center gap-2.5 my-2 focus:outline-none"
-            >
-              <span
-                className={`${
-                  item.word.kana.length >= 4
-                    ? 'text-4xl sm:text-5xl md:text-6xl'
-                    : item.word.kana.length === 3
-                    ? 'text-5xl sm:text-6xl md:text-7xl'
-                    : 'text-6xl sm:text-7xl'
-                } font-serif-jp text-[#E8E8E8] select-none group-hover:text-white transition-colors`}
-              >
-                {question.prompt}
-              </span>
-              <Volume2 className="w-5 h-5 text-[#B83C45] opacity-75 group-hover:opacity-100 transition-opacity" />
-            </button>
-            <div className="mt-2 text-center">
-              <span className="text-[11px] text-[#8e898a] block mb-1">Ouvir cada hiragana:</span>
-              <Parts
-                word={item.word}
-                characters={characters}
-                size="sm"
-                playingKana={playingKana}
-                onPlayKana={handlePlayKana}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="text-4xl font-semibold text-[#E8E8E8] my-2 select-none">{question.prompt}</div>
-        )}
+        <DifficultyBadge level={question.difficulty ?? 1}/>
+        <p className="text-xs text-[#a09b9b] mt-3 mb-3">{question.promptSubtext}</p>
+        {isAudioQuestion(question.kind) ? <button type="button" onClick={() => playJapaneseText(question.audioPrompt!)} className="inline-flex items-center gap-3 rounded-2xl bg-[#b8323c]/20 border border-[#b8323c]/40 px-5 py-4 text-white"><Volume2 size={24}/>Ouvir palavra</button> :
+          <div className="text-3xl sm:text-4xl font-semibold text-[#E8E8E8] my-2 select-none break-words">{question.prompt}</div>}
       </div>
 
       <div role="status" className="h-6 mb-2 text-center text-sm">

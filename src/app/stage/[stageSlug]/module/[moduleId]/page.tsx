@@ -1,5 +1,5 @@
 import { isAdministrator } from '@/lib/auth/admin';
-import { isModuleUnlocked, isStepUnlocked } from '@/lib/journey/service';
+import { isModuleUnlocked } from '@/lib/journey/service';
 import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
@@ -9,6 +9,7 @@ import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
 import { InteractiveModuleJourney } from '@/components/journey/InteractiveModuleJourney';
+import { moduleTimedChallenge } from '@/lib/leaderboard/module';
 
 function formatTime(ms: number) {
   const totalSec = ms / 1000;
@@ -22,7 +23,7 @@ export default async function ModuleJourneyPage({
   params: Promise<{ stageSlug: string; moduleId: string }>;
 }) {
   const user = await getCurrentUser();
-  const { STAGES, MODULES, CHARACTERS } = await getContent();
+  const { STAGES, MODULES, CHARACTERS, STAGE_CHALLENGES } = await getContent();
   if (!user) redirect('/login');
 
   const { stageSlug, moduleId } = await params;
@@ -48,8 +49,9 @@ export default async function ModuleJourneyPage({
     (a, b) => a.order_index - b.order_index
   );
 
-  const times = initialSteps.flatMap((s) => s.exerciseId && exerciseBests[s.exerciseId] ? [exerciseBests[s.exerciseId].duration_ms] : []);
-  const bestTime = times.length > 0 ? formatTime(Math.min(...times)) : '—';
+  const finalExercise = initialSteps.find((s) => s.key === 'summit')?.exerciseId;
+  const best = finalExercise ? exerciseBests[finalExercise] : undefined;
+  const bestTime = best ? formatTime(best.duration_ms) : 'Ainda sem recorde';
 
   return (
     <div className="relative h-screen w-screen overflow-hidden text-[#f2f0ee] font-sans flex flex-col">
@@ -67,6 +69,7 @@ export default async function ModuleJourneyPage({
         initialModuleUpdates={moduleUpdates}
         doneStepKeys={[...done]}
         bestTime={bestTime}
+        timedChallengeId={moduleTimedChallenge(moduleItem, STAGE_CHALLENGES)?.id}
       />
     </div>
   );

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, Lock, Trash2, Edit2, Plus, Timer } from 'lucide-react';
+import { Check, Lock, Trash2, Edit2, Plus, Timer, Play } from 'lucide-react';
 import { JourneyStep, StepState, DEFAULT_ANCHORS } from '@/lib/journey/steps';
+import { FUJI_SUMMIT, JOURNEY_CANVAS_HEIGHT, JOURNEY_CANVAS_WIDTH } from '@/lib/journey/geometry';
 
 export interface JourneyNode extends JourneyStep {
   state: StepState;
@@ -18,18 +19,19 @@ const ICONS: Record<string, string> = {
   romaji: 'M7 7h11l-3-3M17 17H6l3 3M4 12h16',
   audio_pure: 'M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07',
   audio_romaji: 'M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07',
+  words_speedrun: 'M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
   words: 'M5 21V4M5 4h13l-2 4 2 4H5',
   summit: 'M3 8l4.5 4L12 4l4.5 8L21 8l-2 11H5z',
 };
 
 // Coordenadas base do design (canvas 1672x941): o caminho sobe de baixo-esquerda até o topo do Fuji.
-const CANVAS_W = 1672;
-const CANVAS_H = 941;
+const CANVAS_W = JOURNEY_CANVAS_WIDTH;
+const CANVAS_H = JOURNEY_CANVAS_HEIGHT;
 const ANCHORS = DEFAULT_ANCHORS;
 
 export function computePoints(count: number): Array<[number, number]> {
   if (count <= 1) return [ANCHORS[0]];
-  if (count === 6) return ANCHORS;
+  if (count === ANCHORS.length) return ANCHORS;
 
   const points: Array<[number, number]> = [];
   for (let i = 0; i < count; i++) {
@@ -64,6 +66,13 @@ export function computeSegments(points: Array<[number, number]>): string[] {
 }
 
 const R = 34;
+const TIMED_R = 26;
+const TIMER_ICON = 'M10 2h4M12 6v2M19 7l1-1M12 11v4l2 1M20 15a8 8 0 1 1-16 0 8 8 0 0 1 16 0';
+
+// Exercise-backed stops use the duration stopwatch; the final keeps its landmark.
+function isTimedStep(node: JourneyNode) {
+  return !['learn', 'writing', 'words', 'summit'].includes(node.key) && Boolean(node.exerciseId);
+}
 
 function nodeStyle(state: StepState, summit: boolean) {
   if (state === 'current') {
@@ -112,12 +121,45 @@ export function JourneyMap({
   const hasMovedRef = useRef<boolean>(false);
 
   // Popover Contextual Minimalista no clique do mouse
-  const [summitMenu, setSummitMenu] = useState<{ x: number; y: number } | null>(null);
+  const [nodeMenu, setNodeMenu] = useState<JourneyNode | null>(null);
+  const [menuAnchor, setMenuAnchor] = useState({ x: 12, y: 12 });
+  const [menuPosition, setMenuPosition] = useState({ left: 12, top: 12 });
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!nodeMenu || !menuRef.current) return;
+    const position = () => {
+      const rect = menuRef.current!.getBoundingClientRect();
+      const left = menuAnchor.x + 8 + rect.width > window.innerWidth - 12 ? menuAnchor.x - rect.width - 8 : menuAnchor.x + 8;
+      const top = menuAnchor.y + 10 + rect.height > window.innerHeight - 12 ? menuAnchor.y - rect.height - 10 : menuAnchor.y + 10;
+      setMenuPosition({ left: Math.max(12, Math.min(left, window.innerWidth - rect.width - 12)), top: Math.max(12, Math.min(top, window.innerHeight - rect.height - 12)) });
+    };
+    position();
+    window.addEventListener('resize', position);
+    return () => window.removeEventListener('resize', position);
+  }, [nodeMenu, menuAnchor]);
+  useEffect(() => {
+    if (!nodeMenu) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    (menuRef.current?.querySelector<HTMLElement>('a[href], button') ?? menuRef.current)?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNodeMenu(null);
+      if (event.key === 'Tab') {
+        const items = menuRef.current?.querySelectorAll<HTMLElement>('button, a[href]');
+        if (!items?.length) { event.preventDefault(); return; }
+        const first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => { document.removeEventListener('keydown', onKeyDown); previousFocus?.focus(); };
+  }, [nodeMenu]);
   const [isToriiHovered, setIsToriiHovered] = useState(false);
 
   // Calcula os pontos base ou usa as coordenadas personalizadas arrastadas pelo admin
   const defaultAnchors = computePoints(nodes.length);
-  const points = nodes.map((n, i) => n.coords || defaultAnchors[i] || [470, 770]);
+  // The final gate belongs to the landscape, regardless of old saved positions.
+  const points = nodes.map((n, i) => i === nodes.length - 1 ? FUJI_SUMMIT : n.coords || defaultAnchors[i] || [470, 770]);
   const segments = computeSegments(points);
 
   const summitNode = nodes[nodes.length - 1];
@@ -137,17 +179,18 @@ export function JourneyMap({
   // Movimento livre de nó com atualização em tempo real
   function handlePointerMove(e: React.PointerEvent) {
     if (draggingTarget === null || !svgRef.current) return;
+    if (draggingTarget === nodes.length - 1) return;
     const dxTotal = Math.abs(e.clientX - (dragStartPos.current?.x ?? e.clientX));
     const dyTotal = Math.abs(e.clientY - (dragStartPos.current?.y ?? e.clientY));
     if (dxTotal > 3 || dyTotal > 3) {
       hasMovedRef.current = true;
     }
 
-    const rect = svgRef.current.getBoundingClientRect();
-    const scaleX = CANVAS_W / rect.width;
-    const scaleY = CANVAS_H / rect.height;
-    const x = Math.max(80, Math.min(CANVAS_W - 80, Math.round((e.clientX - rect.left) * scaleX)));
-    const y = Math.max(80, Math.min(CANVAS_H - 80, Math.round((e.clientY - rect.top) * scaleY)));
+    const matrix = svgRef.current.getScreenCTM();
+    if (!matrix) return;
+    const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+    const x = Math.max(80, Math.min(CANVAS_W - 80, Math.round(point.x)));
+    const y = Math.max(80, Math.min(CANVAS_H - 80, Math.round(point.y)));
 
     onNodeMove?.(draggingTarget, [x, y]);
   }
@@ -166,33 +209,13 @@ export function JourneyMap({
     }
   }
 
-  // Abertura do seletor minimalista posicionado exatamente no clique do mouse
   function handleToriiClick(e: React.MouseEvent) {
-    if (isEditMode) return;
+    if (isEditMode || !summitNode) return;
     e.preventDefault();
     e.stopPropagation();
-
-    const clientX = e.clientX;
-    const clientY = e.clientY;
-
-    const MENU_WIDTH = 250;
-    const MENU_HEIGHT = 96;
-    const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1200;
-    const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
-
-    let posX = clientX - 20;
-    if (posX + MENU_WIDTH > viewportW - 16) {
-      posX = viewportW - MENU_WIDTH - 16;
-    }
-    if (posX < 16) posX = 16;
-
-    let posY = clientY + 10;
-    if (posY + MENU_HEIGHT > viewportH - 16) {
-      posY = clientY - MENU_HEIGHT - 10;
-    }
-    if (posY < 16) posY = 16;
-
-    setSummitMenu({ x: posX, y: posY });
+    const rect = e.currentTarget.getBoundingClientRect();
+    setMenuAnchor(e.detail ? { x: e.clientX, y: e.clientY } : { x: rect.right, y: rect.bottom });
+    setNodeMenu(summitNode);
   }
 
   return (
@@ -202,7 +225,7 @@ export function JourneyMap({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
-        preserveAspectRatio="xMidYMid meet"
+        preserveAspectRatio="xMidYMid slice"
         className="journey-map-svg fixed inset-0 w-full h-full z-[8] pointer-events-none select-none"
         fill="none"
         strokeLinecap="round"
@@ -317,7 +340,7 @@ export function JourneyMap({
               const TORII_W = 180;
               const TORII_H = 120;
               const toriiX = cx - TORII_W / 2;
-              const toriiY = cy - TORII_H + 20;
+              const toriiY = cy - TORII_H;
 
               // Filtros e iluminação de acordo com o estado do Desafio (com reação leve no hover)
               let toriiFilter = 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))';
@@ -354,7 +377,7 @@ export function JourneyMap({
                     transform: isDraggingThis
                       ? 'scale(1.12)'
                       : isToriiHovered && !isEditMode
-                        ? 'scale(1.04) translateY(-3px)'
+                        ? 'scale(1.04)'
                         : 'scale(1)',
                     transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease',
                   }}
@@ -362,7 +385,7 @@ export function JourneyMap({
                   {/* Sombra de Contato Suave na Base de Pedras com Reação ao Hover */}
                   <ellipse
                     cx={cx}
-                    cy={cy + 16}
+                    cy={cy + 2}
                     rx={TORII_W * (isToriiHovered && !isEditMode ? 0.46 : 0.44)}
                     ry={isToriiHovered && !isEditMode ? '16' : '15'}
                     fill="url(#toriiBaseShadow)"
@@ -373,7 +396,7 @@ export function JourneyMap({
                   {node.state === 'current' && !isEditMode && (
                     <ellipse
                       cx={cx}
-                      cy={cy + 14}
+                      cy={cy + 1}
                       rx={TORII_W * 0.4}
                       ry="12"
                       fill="none"
@@ -403,7 +426,6 @@ export function JourneyMap({
                   )}
 
                   {/* Imagem do Portão Torii Sagrado (Vão limpo e majestoso sem caixa preta ou cadeado visual feio) */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <image
                     href="/images/torii-summit.png"
                     x={toriiX}
@@ -518,6 +540,7 @@ export function JourneyMap({
                   className="cursor-pointer group focus:outline-none"
                   role="button"
                   tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); setMenuAnchor({ x: rect.right, y: rect.bottom }); setNodeMenu(node); } }}
                   aria-label="Abrir opções do cume (Portão Torii)"
                 >
                   {toriiBody}
@@ -528,12 +551,14 @@ export function JourneyMap({
             // ==============================================================================
             // NODOS CIRCULARES PADRÃO (Etapas 1 a N-1)
             // ==============================================================================
-            const r = R;
+            const timed = isTimedStep(node);
+            const r = timed ? TIMED_R : R;
             const st = nodeStyle(node.state, false);
-            const iconPath = ICONS[node.key] || ICONS.questions;
+            const iconPath = timed ? TIMER_ICON : ICONS[node.key] || ICONS.questions;
 
             const nodeBody = (
               <g
+                data-journey-kind={timed ? 'timed' : 'content'}
                 onPointerDown={isEditMode ? (e) => handlePointerDown(i, e) : undefined}
                 onPointerUp={isEditMode ? (e) => handlePointerUp(i, e) : undefined}
                 className="transition-transform duration-75 select-none"
@@ -582,6 +607,7 @@ export function JourneyMap({
                     filter: isDraggingThis ? 'drop-shadow(0 0 20px #EF4444)' : st.glow,
                   }}
                 >
+                  <circle cx={cx} cy={cy} r={R} fill="transparent" />
                   <circle
                     cx={cx}
                     cy={cy}
@@ -592,7 +618,9 @@ export function JourneyMap({
                   />
 
                   {/* Ícone interno ou número da etapa */}
-                  {node.state === 'completed' && !isEditMode ? (
+                  {node.key === 'words' ? (
+                    <text x={cx} y={cy} dy=".35em" textAnchor="middle" fontSize="29" className="font-serif-jp" fill={isEditMode ? '#fff' : st.icon}>語</text>
+                  ) : !timed && node.state === 'completed' && !isEditMode ? (
                     <path
                       d="M-7 0l4 4 10-10"
                       transform={`translate(${cx} ${cy})`}
@@ -602,7 +630,7 @@ export function JourneyMap({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                  ) : node.state === 'locked' && !isEditMode ? (
+                  ) : !timed && node.state === 'locked' && !isEditMode ? (
                     <g transform={`translate(${cx - 9} ${cy - 9})`}>
                       <rect x="2" y="7" width="14" height="10" rx="2" fill="none" stroke={st.icon} strokeWidth="1.8" />
                       <path d="M5 7V4.5a4 4 0 0 1 8 0V7" fill="none" stroke={st.icon} strokeWidth="1.8" />
@@ -733,10 +761,12 @@ export function JourneyMap({
       <ol className="journey-list space-y-3">
         {nodes.map((node, i) => {
           const isSummit = i === nodes.length - 1;
+          const timed = !isSummit && isTimedStep(node);
 
           const row = (
             <div
-              className={`flex items-center justify-between rounded-[16px] px-4 py-3.5 border backdrop-blur-[12px] transition-all duration-200 group ${
+              data-journey-kind={timed ? 'timed' : isSummit ? 'summit' : 'content'}
+              className={`flex items-center justify-between rounded-[16px] px-4 ${timed ? 'w-[90%] mx-auto py-2.5' : 'py-3.5'} border backdrop-blur-[12px] transition-all duration-200 group ${
                 isSummit
                   ? 'border-[#EF4444]/40 bg-gradient-to-r from-[rgba(40,16,20,0.85)] via-[rgba(22,20,24,0.9)] to-[rgba(40,16,20,0.85)] shadow-[0_4px_20px_rgba(239,68,68,0.25)] hover:border-[#EF4444]/80 hover:shadow-[0_6px_25px_rgba(239,68,68,0.4)] hover:scale-[1.015] hover:-translate-y-0.5'
                   : 'hover:border-white/20 hover:bg-white/[0.04]'
@@ -762,10 +792,10 @@ export function JourneyMap({
                   </div>
                 ) : (
                   <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold border shrink-0"
+                    className={`${timed ? 'w-8 h-8' : 'w-10 h-10'} rounded-full flex items-center justify-center text-sm font-semibold border shrink-0`}
                     style={{ borderColor: nodeStyle(node.state, false).stroke, color: nodeStyle(node.state, false).icon }}
                   >
-                    {node.state === 'completed' && !isEditMode ? <Check className="w-5 h-5" /> : node.state === 'locked' && !isEditMode ? <Lock className="w-4 h-4" /> : node.number}
+                    {timed ? <Timer className="w-5 h-5" aria-label="Exercício com cronômetro"/> : node.key === 'words' ? <span className="font-serif-jp text-2xl" aria-hidden="true">語</span> : node.state === 'completed' && !isEditMode ? <Check className="w-5 h-5" /> : node.state === 'locked' && !isEditMode ? <Lock className="w-4 h-4" /> : node.number}
                   </div>
                 )}
                 <div>
@@ -839,115 +869,16 @@ export function JourneyMap({
         })}
       </ol>
 
-      {/* ============================================================================== */}
-      {/* SELETOR FLUTUANTE MINIMALISTA DE DESAFIOS (EXATAMENTE NO CLIQUE DO MOUSE)     */}
-      {/* ============================================================================== */}
-      {summitMenu && summitNode && (
-        <div className="fixed inset-0 z-50 pointer-events-auto">
-          {/* Backdrop invisível para fechar ao clicar fora */}
-          <div
-            className="fixed inset-0 z-10"
-            onClick={() => setSummitMenu(null)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setSummitMenu(null);
-            }}
-          />
-
-          {/* Menu Flutuante Compacto */}
-          <div
-            style={{
-              left: `${summitMenu.x}px`,
-              top: `${summitMenu.y}px`,
-            }}
-            className="fixed z-20 w-[240px] bg-[#141217]/95 border border-white/[0.14] rounded-xl shadow-[0_16px_36px_rgba(0,0,0,0.9),0_0_20px_rgba(239,68,68,0.2)] backdrop-blur-md p-1.5 animate-in fade-in zoom-in-95 duration-150 select-none text-left"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex flex-col gap-1">
-              {/* OPÇÃO 1: DESAFIO FINAL */}
-              {summitNode.state === 'locked' ? (
-                <div
-                  className="group/tip relative flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#706a6c] bg-white/[0.02] cursor-not-allowed transition-colors"
-                  title="Complete as etapas anteriores da trilha para desbloquear o Desafio Final."
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-base shrink-0 opacity-60">⛩️</span>
-                    <span className="truncate font-medium text-xs sm:text-sm">Desafio final</span>
-                  </div>
-                  <Lock className="w-3.5 h-3.5 text-[#8e898a] shrink-0 ml-2" />
-
-                  {/* Tooltip flutuante no hover */}
-                  <div
-                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 hidden group-hover/tip:block z-30 w-56 p-2 rounded-lg bg-[#0a0a0d] text-[11px] leading-tight text-[#e5e0dc] border border-white/20 shadow-2xl backdrop-blur-md text-center ${
-                      summitMenu.y >= 120 ? 'bottom-full mb-2' : 'top-full mt-2'
-                    }`}
-                  >
-                    Complete as etapas anteriores da trilha para desbloquear o Desafio Final.
-                    <div
-                      className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${
-                        summitMenu.y >= 120 ? 'top-full border-t-[#0a0a0d]' : 'bottom-full border-b-[#0a0a0d]'
-                      }`}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <Link
-                  href={summitNode.href}
-                  onClick={() => setSummitMenu(null)}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-white hover:bg-white/[0.08] hover:text-[#ff8a8e] transition-colors group"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-base shrink-0 group-hover:scale-110 transition-transform">⛩️</span>
-                    <span className="truncate text-xs sm:text-sm">Desafio final</span>
-                  </div>
-                  {summitNode.state === 'completed' && (
-                    <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 ml-2" />
-                  )}
-                </Link>
-              )}
-
-              {/* OPÇÃO 2: MODO TEMPO */}
-              {summitNode.state !== 'completed' ? (
-                <div
-                  className="group/tip relative flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#706a6c] bg-white/[0.02] cursor-not-allowed transition-colors"
-                  title="Disponível após concluir o Desafio Final deste módulo."
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Timer className="w-4 h-4 text-[#706a6c] shrink-0" />
-                    <span className="truncate font-medium text-xs sm:text-sm">Modo tempo</span>
-                  </div>
-                  <Lock className="w-3.5 h-3.5 text-[#8e898a] shrink-0 ml-2" />
-
-                  {/* Tooltip flutuante no hover */}
-                  <div
-                    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 hidden group-hover/tip:block z-30 w-56 p-2 rounded-lg bg-[#0a0a0d] text-[11px] leading-tight text-[#e5e0dc] border border-white/20 shadow-2xl backdrop-blur-md text-center ${
-                      summitMenu.y >= 120 ? 'bottom-full mb-2' : 'top-full mt-2'
-                    }`}
-                  >
-                    Disponível após concluir o Desafio Final deste módulo.
-                    <div
-                      className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${
-                        summitMenu.y >= 120 ? 'top-full border-t-[#0a0a0d]' : 'bottom-full border-b-[#0a0a0d]'
-                      }`}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <Link
-                  href={bonus?.href || '#'}
-                  onClick={() => setSummitMenu(null)}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-white hover:bg-amber-500/10 hover:text-amber-300 transition-colors group"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Timer className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
-                    <span className="truncate text-xs sm:text-sm">Modo tempo</span>
-                  </div>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30 shrink-0 ml-2">
-                    60s
-                  </span>
-                </Link>
-              )}
-            </div>
+      {nodeMenu && (
+        <div className="fixed inset-0 z-[100] pointer-events-auto">
+          <button type="button" tabIndex={-1} aria-label="Fechar opções" className="absolute inset-0 cursor-default" onClick={() => setNodeMenu(null)}/>
+          <div ref={menuRef} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="activity-menu-title" style={menuPosition} className="fixed w-[272px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-xl border border-white/10 bg-[#151619]/95 backdrop-blur-md p-2 shadow-2xl outline-none">
+            <h2 id="activity-menu-title" className="sr-only">{nodeMenu.title}</h2>
+            {nodeMenu.state !== 'locked' ? <Link href={nodeMenu.href} onClick={() => setNodeMenu(null)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white hover:bg-white/5"><Play size={16} className="text-[#e5484d]"/>Exercício final</Link> : <div aria-disabled="true" title="Conclua as atividades anteriores para jogar." className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/40"><Lock size={16}/>Exercício final</div>}
+            {bonus && <>
+              <div className="h-px bg-white/5 my-1"/>
+              {bonus.unlocked ? <Link href={bonus.href} onClick={() => setNodeMenu(null)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white hover:bg-amber-400/5"><Timer size={16} className="text-amber-400"/>Modo Tempo<span className="ml-auto text-xs text-amber-400">60s</span></Link> : <div aria-disabled="true" title="Conclua o desafio final para jogar o Modo Tempo." className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/40"><Lock size={16}/>Modo Tempo<span className="ml-auto text-xs">60s</span></div>}
+            </>}
           </div>
         </div>
       )}

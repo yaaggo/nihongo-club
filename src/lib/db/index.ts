@@ -11,6 +11,8 @@ import {
 } from '@/types';
 import { getInternalEmail } from '@/lib/auth/session';
 import crypto from 'crypto';
+import { seedDemoLeaderboards } from './demo';
+import { EXERCISES, STAGE_CHALLENGES } from '@/lib/content/data';
 
 // ==============================================================================
 // IN-MEMORY / PERSISTENT LOCAL FALLBACK STORE (For tests & offline dev)
@@ -153,31 +155,10 @@ function seedAdminLocal() {
         });
       }
     }
-
-    const attempts = [
-      { exId: 'ex-hiragana-vowels-char-to-romaji', dur: 4500, q: 8 },
-      { exId: 'ex-hiragana-vowels-romaji-to-char', dur: 4200, q: 8 },
-      { exId: 'ex-hiragana-vowels-words', dur: 6100, q: 10 },
-      { exId: 'ex-hiragana-vowels-mixed', dur: 7800, q: 12 },
-    ];
-    for (const a of attempts) {
-      const attId = `admin-att-${a.exId}`;
-      localDb.exerciseAttempts.set(attId, {
-        id: attId,
-        user_id: ADMIN_ID,
-        exercise_id: a.exId,
-        started_at: now,
-        completed_at: now,
-        duration_ms: a.dur,
-        correct_answers: a.q,
-        incorrect_answers: 0,
-        is_completed: true,
-        status: 'completed',
-      });
-    }
   }
 }
 if (!supabase && process.env.NODE_ENV !== 'production') seedAdminLocal();
+if (!supabase && process.env.NODE_ENV === 'development') seedDemoLeaderboards(localDb, EXERCISES, STAGE_CHALLENGES);
 
 export async function getUserByUsername(username: string): Promise<User | null> {
   const normalized = username.trim().toLowerCase();
@@ -436,7 +417,8 @@ async function fetchExerciseLeaderboard(
       .order('rank_position', { ascending: true })
       .limit(50);
 
-    if (!error && data) return data as ExerciseLeaderboardEntry[];
+    if (error) throw new Error(`Não foi possível carregar o ranking: ${error.message}`);
+    return (data ?? []) as ExerciseLeaderboardEntry[];
   }
 
   // Local fallback calculation (per-user best by lowest duration_ms, APENAS tentativas com 0 erros)
@@ -447,6 +429,8 @@ async function fetchExerciseLeaderboard(
     if (
       att.exercise_id !== exerciseId ||
       !att.is_completed ||
+      att.status !== 'completed' ||
+      att.correct_answers <= 0 ||
       att.duration_ms == null ||
       att.incorrect_answers > 0
     ) {
@@ -658,7 +642,8 @@ async function fetchStageChallengeLeaderboard(
       .order('rank_position', { ascending: true })
       .limit(50);
 
-    if (!error && data) return data as ChallengeLeaderboardEntry[];
+    if (error) throw new Error(`Não foi possível carregar o ranking: ${error.message}`);
+    return (data ?? []) as ChallengeLeaderboardEntry[];
   }
 
   // Local fallback calculation (per-user best by highest correct_answers)
@@ -808,9 +793,10 @@ export async function getStoredSteps(userId: string, moduleId: string): Promise<
     return data.map((row) => row.step as ManualStep);
   }
 
-  return (['learn', 'writing'] as ManualStep[]).filter((step) =>
-    localDb.stepProgress.has(`${userId}|${moduleId}|${step}`)
-  );
+  const prefix = `${userId}|${moduleId}|`;
+  return [...localDb.stepProgress]
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => key.slice(prefix.length));
 }
 
 export async function storeStep(userId: string, moduleId: string, step: ManualStep): Promise<void> {

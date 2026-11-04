@@ -6,7 +6,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { SessionUser } from '@/types';
-import { Avatar } from './Avatar';
 import {
   House,
   BookOpen,
@@ -14,7 +13,6 @@ import {
   User,
   ChevronDown,
   LogOut,
-  ExternalLink,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -59,7 +57,7 @@ export function Navbar({ user }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-gradient-to-b from-[rgba(4,4,6,.92)] via-[rgba(4,4,6,.55)] to-transparent">
-      <div className="mx-auto px-6 lg:px-16 h-[88px] lg:h-[112px] flex items-center justify-between">
+      <div className="mx-auto px-4 sm:px-6 lg:px-8 xl:px-16 h-[72px] sm:h-[88px] lg:h-[112px] flex items-center justify-between gap-4">
         {/* Lado Esquerdo: Logo oficial Nihongo Club */}
         <Link href="/dashboard" className="flex items-center gap-3 group transition-transform hover:scale-[1.01]">
           <Image
@@ -70,13 +68,13 @@ export function Navbar({ user }: NavbarProps) {
             className="h-[44px] lg:h-[52px] w-auto object-contain select-none transition-transform group-hover:scale-105"
             priority
           />
-          <span className="tracking-tight text-lg sm:text-[23px] font-normal text-white flex items-center gap-1.5">
+          <span className="tracking-tight text-lg sm:text-[23px] font-normal text-white hidden sm:flex items-center gap-1.5">
             Nihongo <span className="text-[#D9383A] font-semibold">Club</span>
           </span>
         </Link>
 
         {/* Centro: Navegação com 4 Itens (Início, Aprender, Rankings, Perfil) */}
-        <nav className="flex items-center gap-6 lg:gap-[62px] h-full">
+        <nav className="flex items-center gap-3 sm:gap-5 xl:gap-10 2xl:gap-[62px] h-full" aria-label="Navegação principal">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -88,6 +86,7 @@ export function Navbar({ user }: NavbarProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.label}
                 className={`relative flex items-center gap-3 h-full text-[15px] lg:text-[17px] font-normal transition-all duration-200 ${
                   isActive
                     ? 'text-[#D9383A]'
@@ -100,7 +99,7 @@ export function Navbar({ user }: NavbarProps) {
                   } ${item.isHome && isActive ? 'fill-current' : ''}`}
                   strokeWidth={isActive ? 2 : 1.75}
                 />
-                <span>{item.label}</span>
+                <span className="hidden xl:inline">{item.label}</span>
 
                 {/* Estado Ativo: Barra inferior de 2px com glow e animação suave */}
                 {isActive && (

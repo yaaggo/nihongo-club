@@ -5,8 +5,9 @@ import { SessionUser } from '@/types';
 import { getProfileById } from '@/lib/db';
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
+  // Keep Next.js request-time rendering signals outside the authentication fallback.
+  const cookieStore = await cookies();
   try {
-    const cookieStore = await cookies();
     const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!sessionCookie) return null;
 

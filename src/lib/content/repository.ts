@@ -3,6 +3,8 @@ import crypto from 'crypto';
 import { supabase } from '@/lib/db/client';
 import * as defaults from './data';
 import type { Module, Character, Word, Exercise } from '@/types';
+import { learningTitle } from './presentation';
+import { finalQuestionCount } from '@/lib/exercises/difficulty';
 
 export type LearningContent = Pick<typeof defaults, 'STAGES' | 'MODULES' | 'CHARACTERS' | 'WORDS' | 'EXERCISES' | 'STAGE_CHALLENGES'>;
 const local = structuredClone({ STAGES: defaults.STAGES, MODULES: defaults.MODULES, CHARACTERS: defaults.CHARACTERS,
@@ -10,10 +12,18 @@ const local = structuredClone({ STAGES: defaults.STAGES, MODULES: defaults.MODUL
 
 // One database snapshot, deduplicated within a server render, never a mutable global cache.
 export const getContent = cache(async (): Promise<LearningContent> => {
-  if (!supabase) return structuredClone(local);
-  const { data, error } = await supabase.rpc('get_learning_content');
-  if (error) throw new Error(`Falha ao carregar conteúdo: ${error.message}`);
-  return data as LearningContent;
+  let content: LearningContent;
+  if (!supabase) content = structuredClone(local);
+  else {
+    const { data, error } = await supabase.rpc('get_learning_content');
+    if (error) throw new Error(`Falha ao carregar conteúdo: ${error.message}`);
+    content = data as LearningContent;
+  }
+  return {
+    ...content,
+    STAGES: content.STAGES.map((s) => ({ ...s, title: learningTitle(s.title) })),
+    MODULES: content.MODULES.map((m) => ({ ...m, title: learningTitle(m.title) })),
+  };
 });
 
 type Entities = { modules: Module; characters: Character; words: Word; exercises: Exercise };
@@ -99,8 +109,8 @@ export async function createModule(data: Omit<Module, 'id'>) {
   }));
   const exercises = steps.filter((s) => s.exerciseId).map((s, i): Exercise => ({
     id: s.exerciseId!, module_id: id, slug: s.key, title: s.title, description: s.description,
-    exercise_type: s.key === 'words' ? 'word' : s.key === 'summit' ? 'mixed' : s.key === 'romaji' ? 'romaji_to_char' : 'char_to_romaji',
-    question_count: s.key === 'summit' ? 12 : 8, order_index: i + 1, is_available: true,
+    exercise_type: s.key === 'words_speedrun' ? 'word' : s.key === 'summit' ? 'mixed' : s.key === 'romaji' ? 'romaji_to_char' : 'char_to_romaji',
+    question_count: s.key === 'summit' ? finalQuestionCount(data.order_index) : s.key === 'words_speedrun' ? 16 : 8, order_index: i + 1, is_available: true,
   }));
   if (supabase) {
     const { error } = await supabase.rpc('create_learning_module', { p_module: moduleItem, p_exercises: exercises, p_steps: steps });

@@ -57,9 +57,9 @@ describe('Exercise question generators', () => {
     expect(new Set(questions.map((q) => q.format)).size).toBe(2);
   });
 
-  it('word covers all five word formats in five questions', () => {
-    const questions = generateExerciseQuestions('word', 5);
-    expect(new Set(questions.map((q) => q.kind)).size).toBe(5);
+  it('word covers reading, translation, construction and listening formats', () => {
+    const questions = generateExerciseQuestions('word', 9);
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(9);
     questions.forEach(expectValidShape);
 
     const typedMeaning = questions.find((q) => q.kind === 'word-type-meaning');
@@ -113,7 +113,7 @@ describe('Exercise question generators', () => {
   });
 
   it('registers the words exercise as available', () => {
-    const ex = EXERCISES.find((e) => e.id === 'ex-hiragana-vowels-words');
+    const ex = EXERCISES.find((e) => e.id === 'ex-hiragana-vowels-words-speedrun');
     expect(ex?.exercise_type).toBe('word');
     expect(ex?.is_available).toBe(true);
     expect(CHARACTERS.length).toBeGreaterThan(0);

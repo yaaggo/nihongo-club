@@ -1,0 +1,17 @@
+.activity-header { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(48px, 2.5fr) auto; gap: clamp(12px, 1.6vw, 28px); align-items: center; width: 100%; max-width: 1576px; margin: 0 auto 18px; min-height: 28px; }
+.activity-header-back { display: flex; align-items: center; gap: 10px; }
+.activity-header-back > a:first-child { display: inline-flex; align-items: center; gap: 10px; color: #aaa6a8; font-size: 14px; white-space: nowrap; transition: color .2s; }
+.activity-header-back > a:hover { color: white; }
+.activity-header-back > a > svg { flex-shrink: 0; }
+.activity-header-progress { height: 6px; border-radius: 10px; overflow: hidden; background: #ffffff13; min-width: 0; }
+.activity-header-progress > div { height: 100%; border-radius: inherit; background: #bd3941; transition: width .25s ease; }
+.activity-header-status { display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: #aba6aa; font-size: 14px; }
+.activity-header-counter { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.activity-header a:focus-visible { outline: 2px solid #e17680; outline-offset: 4px; border-radius: 4px; }
+@media (max-width: 899px) {
+  .activity-header { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .activity-header-back > a:first-child, .activity-header-status { font-size: 13px; }
+  .activity-header-progress { grid-row: 2; grid-column: 1 / -1; height: 5px; }
+  .activity-header-status { grid-row: 1; grid-column: 2; flex-wrap: wrap; gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { .activity-header-progress > div { transition: none; } }

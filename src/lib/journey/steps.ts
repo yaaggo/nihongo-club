@@ -1,3 +1,5 @@
+import { FUJI_SUMMIT } from './geometry';
+
 export type StepKey = 'learn' | 'questions' | 'writing' | 'romaji' | 'words' | 'summit' | string;
 export type StepState = 'completed' | 'current' | 'locked';
 
@@ -17,8 +19,9 @@ export const JOURNEY_STEPS: JourneyStep[] = [
   { key: 'questions', number: 2, title: 'Perguntas e respostas', description: 'Teste o que aprendeu com os caracteres.', exerciseId: 'ex-hiragana-vowels-char-to-romaji' },
   { key: 'writing', number: 3, title: 'Escrita dos caracteres', description: 'Pratique o traçado de cada caractere.' },
   { key: 'romaji', number: 4, title: 'Romaji para caractere', description: 'Exercício inverso: leia o romaji e escolha o caractere.', exerciseId: 'ex-hiragana-vowels-romaji-to-char' },
-  { key: 'words', number: 5, title: 'Palavras com vogais', description: 'Aplique tudo em palavras formadas só com vogais.', exerciseId: 'ex-hiragana-vowels-words' },
-  { key: 'summit', number: 6, title: 'Desafio final', description: 'Teste final do módulo.', exerciseId: 'ex-hiragana-vowels-mixed' },
+  { key: 'words', number: 5, title: 'Palavras com vogais', description: 'Aprenda e pratique palavras sem cronômetro, com dificuldade crescente.' },
+  { key: 'words_speedrun', number: 6, title: 'Palavras contra o tempo', description: 'Leitura, significado, montagem e audição de palavras valendo tempo.', exerciseId: 'ex-hiragana-vowels-words-speedrun' },
+  { key: 'summit', number: 7, title: 'Desafio final', description: '32 questões de dificuldade crescente: todos os formatos e conteúdos aprendidos.', exerciseId: 'ex-hiragana-vowels-final' },
 ];
 
 export const LINHA_K_JOURNEY_STEPS: JourneyStep[] = [
@@ -26,11 +29,12 @@ export const LINHA_K_JOURNEY_STEPS: JourneyStep[] = [
   { key: 'questions', number: 2, title: 'Perguntas e respostas', description: 'Teste sua leitura e audição dos caracteres da Linha K.', exerciseId: 'ex-hiragana-k-char-romaji' },
   { key: 'writing', number: 3, title: 'Caligrafia Linha K', description: 'Pratique a ordem e precisão dos traços de cada caractere.' },
   { key: 'romaji', number: 4, title: 'Romaji para caractere', description: 'Exercício reverso com teclado virtual contendo Vogais e Linha K.', exerciseId: 'ex-hiragana-k-romaji-char' },
-  { key: 'words', number: 5, title: 'Palavras Linha K e Vogais', description: 'Aprenda e monte palavras com 2, 3 e 4 hiraganas acumulados.', exerciseId: 'ex-hiragana-k-words' },
-  { key: 'summit', number: 6, title: 'Desafio final ⛩️', description: 'Desafio definitivo no Portão Torii do Monte Fuji.', exerciseId: 'ex-hiragana-k-mixed' },
+  { key: 'words', number: 5, title: 'Palavras Linha K e Vogais', description: 'Pratique palavras da Linha K e das vogais, sem cronômetro.' },
+  { key: 'words_speedrun', number: 6, title: 'Palavras contra o tempo', description: 'Teste o vocabulário acumulado com cronômetro e sem ajuda.', exerciseId: 'ex-hiragana-k-words-speedrun' },
+  { key: 'summit', number: 7, title: 'Desafio final ⛩️', description: '40 questões progressivas com palavras, Linha K e vogais acumuladas.', exerciseId: 'ex-hiragana-k-final' },
 ];
 
-export const DEFAULT_ANCHORS: [number, number][] = [[491,745], [704,738], [880,685], [1048,619], [1208,533], [1385,384]];
+export const DEFAULT_ANCHORS: [number, number][] = [[491,745], [704,738], [880,685], [1048,619], [1208,533], [1310,455], [...FUJI_SUMMIT]];
 export function getJourneySteps(moduleId = 'hiragana-vogais'): JourneyStep[] {
   const steps = moduleId === 'hiragana-vogais' ? JOURNEY_STEPS : moduleId === 'hiragana-linha-k' ? LINHA_K_JOURNEY_STEPS : [];
   return steps.map((step, i) => ({ ...step, coords: [...DEFAULT_ANCHORS[i]] as [number, number] }));

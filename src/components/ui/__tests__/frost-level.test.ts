@@ -16,7 +16,7 @@ describe('frostLevelFor', () => {
   });
 
   it('uses heavy for focus activities', () => {
-    expect(frostLevelFor('/stage/hiragana/exercise/ex-hiragana-vowels-mixed')).toBe('heavy');
+    expect(frostLevelFor('/stage/hiragana/exercise/ex-hiragana-vowels-final')).toBe('heavy');
     expect(frostLevelFor('/stage/hiragana/challenge/challenge-hiragana')).toBe('heavy');
     expect(frostLevelFor('/stage/hiragana/module/hiragana-vogais/write')).toBe('heavy');
   });

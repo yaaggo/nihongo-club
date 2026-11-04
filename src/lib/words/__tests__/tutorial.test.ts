@@ -26,11 +26,13 @@ describe('breakdownWord', () => {
 describe('buildGuidedItems', () => {
   const items = buildGuidedItems(WORDS, CHARACTERS);
 
-  it('practices every word twice: building it with the model visible, then picking its meaning', () => {
-    expect(items).toHaveLength(WORDS.length * 2);
-    for (const w of WORDS) {
-      expect(items.filter((i) => i.word.id === w.id).map((i) => i.kind).sort()).toEqual(['build', 'meaning']);
-    }
+  it('introduces every word with a model before progressively mixing all word exercise formats', () => {
+    expect(items).toHaveLength(WORDS.length + Math.max(12, WORDS.length));
+    expect(items.slice(0, WORDS.length).every((item) => item.kind === 'build')).toBe(true);
+    const practice = items.slice(WORDS.length);
+    expect(new Set(practice.map((item) => item.question?.kind)).size).toBe(9);
+    const levels = practice.map((item) => item.question!.difficulty!);
+    expect(levels).toEqual([...levels].sort());
   });
 
   it('lets every build item be completed with its tiles', () => {
@@ -45,18 +47,11 @@ describe('buildGuidedItems', () => {
     }
   });
 
-  it('gives meaning items unique options that include the right one', () => {
-    for (const item of items.filter((i) => i.kind === 'meaning')) {
-      expect(item.options).toContain(item.word.meaning);
-      expect(new Set(item.options).size).toBe(item.options.length);
-      expect(item.answer).toBe(item.word.meaning);
-    }
-  });
-
-  it('introduces each word with its build item before its meaning item', () => {
-    for (const w of WORDS) {
-      const idx = (k: string) => items.findIndex((i) => i.word.id === w.id && i.kind === k);
-      expect(idx('build')).toBeLessThan(idx('meaning'));
+  it('keeps every generated answer valid and introduces its word before independent practice', () => {
+    for (const item of items.filter((item) => item.kind === 'exercise')) {
+      expect(item.accepted).toContain(item.answer);
+      expect(items.findIndex((first) => first.kind === 'build' && first.word.id === item.word.id)).toBeLessThan(items.indexOf(item));
+      if (item.question?.format === 'choice') expect(item.options).toContain(item.answer);
     }
   });
 });

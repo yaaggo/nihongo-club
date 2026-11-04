@@ -4,7 +4,6 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 
 import { getContent } from '@/lib/content/repository';
 import { isExerciseUnlocked } from '@/lib/journey/service';
-import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { Navbar } from '@/components/ui/Navbar';
 import { SpeedrunRunner } from '@/components/exercises/SpeedrunRunner';
 
@@ -30,8 +29,6 @@ export default async function ExercisePage({
   const isAdmin = isAdministrator(user);
 
   // Exercícios da jornada só abrem quando o nível correspondente está liberado.
-  const { steps: moduleSteps } = await getPersistedJourneyConfig(exercise.module_id);
-  const journeyStep = moduleSteps.find((s) => s.exerciseId === exercise.id);
   const journeyHref = `/stage/${stage.slug}/module/${exercise.module_id}`;
   if (!(await isExerciseUnlocked(user.id, exercise.id))) redirect(journeyHref);
 
@@ -43,7 +40,7 @@ export default async function ExercisePage({
           exerciseId={exercise.id}
           stageSlug={stage.slug}
           exerciseTitle={exercise.title}
-          backHref={journeyStep ? journeyHref : undefined}
+          backHref={journeyHref}
           isAdmin={isAdmin}
         />
       </main>

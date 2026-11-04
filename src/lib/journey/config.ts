@@ -27,7 +27,7 @@ export async function savePersistedJourneyConfig(moduleId: string, config: Persi
   if (!Array.isArray(steps) || steps.length < 2 || steps.length > 12 || steps[0].key !== 'learn' || steps.at(-1)?.key !== 'summit' || new Set(steps.map((s) => s.key)).size !== steps.length || !coordsValid(bonusCoords)) throw new Error('Jornada inválida: comece em Aprender e termine no Desafio final.');
   for (const step of steps) {
     if (typeof step.key !== 'string' || !/^[a-z_]+$/.test(step.key) || typeof step.title !== 'string' || !step.title.trim() || step.title.length > 120 || typeof step.description !== 'string' || step.description.length > 1000 || (step.coords && !coordsValid(step.coords))) throw new Error('Nível ou posição inválida.');
-    if (!['learn', 'writing'].includes(step.key) && !step.exerciseId) throw new Error('Cada nível de treino precisa de um exercício.');
+    if (!['learn', 'writing', 'words'].includes(step.key) && !step.exerciseId) throw new Error('Cada nível de treino precisa de um exercício.');
     if (step.exerciseId && !EXERCISES.some((e) => e.id === step.exerciseId && e.module_id === moduleId)) throw new Error('O exercício deve pertencer ao módulo.');
   }
   if ((moduleUpdates.title !== undefined && (typeof moduleUpdates.title !== 'string' || !moduleUpdates.title.trim() || moduleUpdates.title.length > 150)) ||

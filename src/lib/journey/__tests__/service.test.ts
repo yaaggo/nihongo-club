@@ -125,19 +125,19 @@ describe('journey service', () => {
   describe('exercise unlock guard', () => {
     it('keeps journey exercises locked until the previous steps are done', async () => {
       const id = await newUser('guarda_ex');
-      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-mixed')).toBe(false);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-final')).toBe(false);
       expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-char-to-romaji')).toBe(false);
       await completeStep(id, MODULE, 'learn');
       expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-char-to-romaji')).toBe(true);
-      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-mixed')).toBe(false);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-final')).toBe(false);
     });
 
     it('does not show the summit as done for a user who only did it long ago', async () => {
       const id = await newUser('guarda_legado');
-      await finishExercise(id, 'ex-hiragana-vowels-mixed', 0);
+      await finishExercise(id, 'ex-hiragana-vowels-final', 0);
       const done = await getCompletedSteps(id, MODULE);
       expect(done.has('summit')).toBe(true);
-      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-mixed')).toBe(false);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-final')).toBe(false);
     });
 
     it('rejects unknown exercises', async () => {
@@ -165,7 +165,11 @@ describe('journey service', () => {
         }
       }
       expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: true });
-      for (const ex of ['ex-hiragana-vowels-romaji-to-char', 'ex-hiragana-vowels-words', 'ex-hiragana-vowels-mixed']) {
+      await finishExercise(id, 'ex-hiragana-vowels-romaji-to-char', 0);
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-words-speedrun')).toBe(false);
+      expect(await completeStep(id, MODULE, 'words')).toEqual({ ok: true });
+      expect(await isExerciseUnlocked(id, 'ex-hiragana-vowels-words-speedrun')).toBe(true);
+      for (const ex of ['ex-hiragana-vowels-words-speedrun', 'ex-hiragana-vowels-final']) {
         await finishExercise(id, ex, 0);
       }
       expect(await isChallengeUnlocked(id, 'challenge-vogais-tempo')).toBe(true);

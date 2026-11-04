@@ -39,10 +39,11 @@ export default async function WordsPage({
       <Navbar user={user} />
       <main className="relative z-10 pb-10">
         <WordsTutorial
+          moduleId={moduleItem.id}
           words={words}
           characters={characters}
           items={buildGuidedItems(words, characters)}
-          exerciseHref={`/stage/${stage.slug}/exercise/${exerciseIdForStep('words', steps)}`}
+          exerciseHref={`/stage/${stage.slug}/exercise/${exerciseIdForStep('words_speedrun', steps)}`}
           journeyHref={journeyHref}
         />
       </main>

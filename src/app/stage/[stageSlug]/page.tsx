@@ -2,23 +2,18 @@ import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
-import {
-  getStageChallengeLeaderboard,
-  getAllUserStats,
-} from '@/lib/db';
+import { getAllUserStats } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
 import { isModuleUnlocked } from '@/lib/journey/service';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { getUserExerciseBest } from '@/lib/db';
+import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
 import {
   Lock,
   ChevronRight,
   Play,
-  Timer,
-  ChartNoAxesColumnIncreasing,
-  Trophy,
 } from 'lucide-react';
 
 interface HiraganaModuleItem {
@@ -48,27 +43,7 @@ export default async function StagePage({
     notFound();
   }
 
-  // Estatísticas e dados reais do usuário
-  const [{ exerciseBests, completedExerciseIds, challengeBest }, challengeLeaderboard] = await Promise.all([
-    getAllUserStats(user.id),
-    getStageChallengeLeaderboard('challenge-hiragana'),
-  ]);
-
-  function formatTime(ms: number) {
-    const totalSec = ms / 1000;
-    if (totalSec < 60) {
-      return `${totalSec.toFixed(1)}s`;
-    }
-    const min = Math.floor(totalSec / 60);
-    const sec = Math.floor(totalSec % 60);
-    return `${min}m ${sec}s`;
-  }
-
-  const recordedTimes = Object.values(exerciseBests).map((b) => b.duration_ms);
-  const bestSpeedrunMs = recordedTimes.length > 0 ? Math.min(...recordedTimes) : null;
-
-  const myRankEntry = challengeLeaderboard.find((entry) => entry.user_id === user.id);
-  const userRank = myRankEntry ? `#${myRankEntry.rank_position}` : '—';
+  const { exerciseBests, completedExerciseIds } = await getAllUserStats(user.id);
 
   // Progresso em Hiragana
   const availableExercises = EXERCISES.filter((e) => e.is_available && MODULES.some((m) => m.id === e.module_id && m.stage_id === stage.id && m.is_available));
@@ -199,11 +174,11 @@ export default async function StagePage({
                 {/* Bloco de Informações da Etapa */}
                 <div className="flex-1 min-w-0">
                   <span className="inline-block px-2 py-0.5 rounded bg-[#6b1d21] text-red-200 text-xs font-medium tracking-wide animate-up">
-                    Etapa 1
+                    Etapa {stage.order_index}
                   </span>
 
                   <h1 className="text-3xl sm:text-[40px] font-bold text-white tracking-tight mt-0.5 leading-tight animate-up">
-                    Hiragana
+                    {stage.title}
                   </h1>
 
                   <p className="text-sm sm:text-[16px] text-[#d0cbc9] mt-0.5 leading-snug animate-up">
@@ -243,7 +218,7 @@ export default async function StagePage({
                     return (
                       <Link
                         key={mod.id}
-                        href={`/stage/hiragana/module/${mod.id}`}
+                        href={`/stage/${stage.slug}/module/${mod.id}`}
                         className="module-fade-item min-h-[88px] sm:h-[96px] rounded-[14px] bg-gradient-to-r from-[rgba(60,22,26,.55)] to-[rgba(22,20,22,.82)] backdrop-blur-[10px] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.05)] px-4 sm:px-5 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e5484d]/50 group cursor-pointer"
                       >
                         {/* Faixa Vermelha Luminosa na Borda Esquerda */}
@@ -366,59 +341,7 @@ export default async function StagePage({
             {/* Divisor Horizontal */}
             <div className="h-[1px] bg-white/[0.07] my-4" />
 
-            {/* Bloco Inferior: Seus Recordes */}
-            <div>
-              <h3 className="text-[15px] font-semibold text-white mb-3 tracking-tight">
-                Seus Recordes
-              </h3>
-
-              {/* 3 Linhas de Estatísticas com Ícones e Valores */}
-              <div className="space-y-3.5">
-                {/* Linha 1: Melhor tempo */}
-                <div className="flex items-center justify-between gap-3 text-[13px] text-[#c4bfbd] leading-[18px]">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Timer className="w-[24px] h-[24px] text-[#e5484d] shrink-0 stroke-[1.7]" />
-                    <div>
-                      <span className="block text-white/90">Melhor tempo</span>
-                      <span className="block text-[11px] text-[#8e898a]">(exercícios)</span>
-                    </div>
-                  </div>
-                  <span className="text-[14px] font-bold text-white font-mono self-start shrink-0">
-                    {bestSpeedrunMs ? formatTime(bestSpeedrunMs) : '12.4s'}
-                  </span>
-                </div>
-
-                {/* Linha 2: Melhor resultado */}
-                <div className="flex items-center justify-between gap-3 text-[13px] text-[#c4bfbd] leading-[18px]">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <ChartNoAxesColumnIncreasing
-                      className="w-[24px] h-[24px] text-[#e5484d] shrink-0 stroke-[1.7]"
-                    />
-                    <div>
-                      <span className="block text-white/90">Melhor resultado</span>
-                      <span className="block text-[11px] text-[#8e898a]">(desafio geral)</span>
-                    </div>
-                  </div>
-                  <span className="text-[14px] font-bold text-white font-mono shrink-0">
-                    {challengeBest ? `${challengeBest.correct_answers} acertos` : '18 acertos'}
-                  </span>
-                </div>
-
-                {/* Linha 3: Sua posição */}
-                <div className="flex items-center justify-between gap-3 text-[13px] text-[#c4bfbd] leading-[18px]">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Trophy className="w-[24px] h-[24px] text-[#cfcac8] shrink-0 stroke-[1.6]" />
-                    <div>
-                      <span className="block text-white/90">Sua posição</span>
-                      <span className="block text-[11px] text-[#8e898a]">(no geral)</span>
-                    </div>
-                  </div>
-                  <span className="text-[14px] font-bold text-white font-mono self-start shrink-0">
-                    {userRank}
-                  </span>
-                </div>
-              </div>
-            </div>
+            <PersonalRecords modules={stageModules} exercises={EXERCISES} bests={exerciseBests} stageSlug={stage.slug} />
           </aside>
         </div>
       </main>

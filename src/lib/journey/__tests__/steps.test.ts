@@ -8,9 +8,9 @@ import {
 } from '../steps';
 
 describe('journey steps', () => {
-  it('lists the six steps in order', () => {
+  it('lists the seven steps in order', () => {
     expect(JOURNEY_STEPS.map((s) => s.key)).toEqual([
-      'learn', 'questions', 'writing', 'romaji', 'words', 'summit',
+      'learn', 'questions', 'writing', 'romaji', 'words', 'words_speedrun', 'summit',
     ]);
   });
 
@@ -28,8 +28,8 @@ describe('journey steps', () => {
     expect(states.writing).toBe('locked');
   });
 
-  it('makes the summit current only after the five steps', () => {
-    const done = new Set<StepKey>(['learn', 'questions', 'writing', 'romaji', 'words']);
+  it('makes the summit current only after the six prerequisites', () => {
+    const done = new Set<StepKey>(['learn', 'questions', 'writing', 'romaji', 'words', 'words_speedrun']);
     expect(computeStepStates(done).summit).toBe('current');
   });
 
@@ -47,8 +47,9 @@ describe('journey steps', () => {
   it('maps exercise steps to exercise ids', () => {
     expect(exerciseIdForStep('questions')).toBe('ex-hiragana-vowels-char-to-romaji');
     expect(exerciseIdForStep('romaji')).toBe('ex-hiragana-vowels-romaji-to-char');
-    expect(exerciseIdForStep('words')).toBe('ex-hiragana-vowels-words');
-    expect(exerciseIdForStep('summit')).toBe('ex-hiragana-vowels-mixed');
+    expect(exerciseIdForStep('words_speedrun')).toBe('ex-hiragana-vowels-words-speedrun');
+    expect(exerciseIdForStep('summit')).toBe('ex-hiragana-vowels-final');
+    expect(exerciseIdForStep('words')).toBeUndefined();
     expect(exerciseIdForStep('learn')).toBeUndefined();
   });
 

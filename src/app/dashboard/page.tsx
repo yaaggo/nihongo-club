@@ -4,7 +4,8 @@ import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { getAllUserStats, getStageChallengeLeaderboard } from '@/lib/db';
+import { getAllUserStats } from '@/lib/db';
+import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Navbar } from '@/components/ui/Navbar';
 import {
   BookOpen,
@@ -21,35 +22,11 @@ export default async function DashboardPage() {
     redirect('/login');
   }
 
-  // Estatísticas reais do usuário autenticado
-  const [{ exerciseBests, challengeBest }, challengeLeaderboard] = await Promise.all([
-    getAllUserStats(user.id),
-    getStageChallengeLeaderboard('challenge-hiragana'),
-  ]);
-
-  // Nome dinâmico: display_name real com fallback para username
+  const { exerciseBests } = await getAllUserStats(user.id);
   const displayName = user.display_name?.trim() || user.username;
+  const userRank = 'Em breve';
 
-  // Formatação de melhor tempo (ex: 12.4s)
-  function formatTime(ms: number) {
-    const totalSec = ms / 1000;
-    if (totalSec < 60) {
-      return `${totalSec.toFixed(1)}s`;
-    }
-    const min = Math.floor(totalSec / 60);
-    const sec = Math.floor(totalSec % 60);
-    return `${min}m ${sec}s`;
-  }
-
-  // Menor tempo entre os exercícios individuais concluídos
-  const recordedTimes = Object.values(exerciseBests).map((b) => b.duration_ms);
-  const bestSpeedrunMs = recordedTimes.length > 0 ? Math.min(...recordedTimes) : null;
-
-  // Posição real do usuário no ranking geral
-  const myRankEntry = challengeLeaderboard.find((entry) => entry.user_id === user.id);
-  const userRank = myRankEntry ? `#${myRankEntry.rank_position}` : 'Sem classificação';
-
-  const { MODULES } = await getContent();
+  const { MODULES, EXERCISES } = await getContent();
   const available = MODULES.filter((m) => m.is_available).sort((a,b) => a.order_index - b.order_index);
   let currentModule = available[0];
   for (const item of available) {
@@ -144,13 +121,13 @@ export default async function DashboardPage() {
               <Timer className="w-6 h-6 sm:w-6 sm:h-6 text-[#D9383A] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
                 <span className="text-[12px] sm:text-[12px] text-[#92949B] font-medium leading-tight block">
-                  Melhor tempo
+                  Recordes pessoais
                 </span>
                 <span className="text-[10px] sm:text-[11px] text-[#71717A] leading-tight block mt-0.5">
-                  (exercícios)
+                  atividades sem erros
                 </span>
                 <span className="text-[17px] sm:text-[18px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2">
-                  {bestSpeedrunMs ? formatTime(bestSpeedrunMs) : '--'}
+                  {Object.keys(exerciseBests).length}
                 </span>
               </div>
             </div>
@@ -160,13 +137,13 @@ export default async function DashboardPage() {
               <ChartNoAxesColumnIncreasing className="w-6 h-6 sm:w-6 sm:h-6 text-[#D9383A] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
                 <span className="text-[12px] sm:text-[12px] text-[#92949B] font-medium leading-tight block">
-                  Melhor resultado
+                  Módulo atual
                 </span>
                 <span className="text-[10px] sm:text-[11px] text-[#71717A] leading-tight block mt-0.5">
-                  (desafio geral)
+                  Em andamento
                 </span>
                 <span className="text-[17px] sm:text-[18px] font-bold text-[#E8E8E8] font-mono leading-none block mt-2">
-                  {challengeBest ? `${challengeBest.correct_answers} acertos` : '--'}
+                  {currentModule?.title ?? '—'}
                 </span>
               </div>
             </div>
@@ -176,23 +153,20 @@ export default async function DashboardPage() {
               <Trophy className="w-6 h-6 sm:w-6 sm:h-6 text-[#A1A1AA] shrink-0" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
                 <span className="text-[12px] sm:text-[12px] text-[#92949B] font-medium leading-tight block">
-                  Sua posição
+                  Ranking global
                 </span>
                 <span className="text-[10px] sm:text-[11px] text-[#71717A] leading-tight block mt-0.5">
-                  (no geral)
+                  Classificação geral
                 </span>
                 <span
-                  className={`leading-tight block mt-2 text-[#E8E8E8] ${
-                    userRank === 'Sem classificação'
-                      ? 'text-[12px] sm:text-[13px] font-medium tracking-tight'
-                      : 'text-[17px] sm:text-[18px] font-bold font-mono'
-                  }`}
+                  className="leading-tight block mt-2 text-[#E8E8E8] text-sm font-medium"
                 >
                   {userRank}
                 </span>
               </div>
             </div>
           </div>
+          <div className="w-full rounded-2xl border border-white/10 bg-black/20 p-5 mt-4"><PersonalRecords modules={MODULES.filter((m) => m.stage_id === (currentModule?.stage_id ?? 'hiragana'))} exercises={EXERCISES} bests={exerciseBests} stageSlug={currentModule?.stage_id ?? 'hiragana'}/></div>
         </div>
       </main>
     </div>

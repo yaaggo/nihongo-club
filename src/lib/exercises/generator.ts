@@ -2,6 +2,8 @@ import { CHARACTERS, WORDS, MODULES } from '@/lib/content/data';
 import type { LearningContent } from '@/lib/content/repository';
 import { ExerciseType, Character, Word } from '@/types';
 import { QuestionFormat } from './answers';
+import { QUESTION_DIFFICULTY, difficultyAt, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
+export type { QuestionKind } from './difficulty';
 
 export function getCumulativeCharacters(moduleId: string, content = { MODULES, CHARACTERS } as Pick<LearningContent, 'MODULES' | 'CHARACTERS'>): Character[] {
   const { MODULES, CHARACTERS } = content;
@@ -33,22 +35,10 @@ export function getCumulativeWords(moduleId: string, content = { MODULES, WORDS 
   return WORDS.filter((w) => allowedModuleIds.has(w.module_id));
 }
 
-export type QuestionKind =
-  | 'char-choice-romaji'
-  | 'char-type-romaji'
-  | 'audio-choice-romaji'
-  | 'romaji-choice-char'
-  | 'romaji-tiles-chars'
-  | 'audio-choice-char'
-  | 'word-choice-romaji'
-  | 'word-type-romaji'
-  | 'word-type-meaning'
-  | 'meaning-tiles-word'
-  | 'romaji-tiles-word';
-
 export interface GeneratedQuestion {
   id: string;
   kind: QuestionKind;
+  difficulty?: DifficultyLevel;
   format: QuestionFormat;
   prompt: string;
   promptSubtext?: string;
@@ -66,6 +56,7 @@ export interface GeneratedQuestion {
 export interface ClientQuestion {
   id: string;
   kind?: QuestionKind;
+  difficulty?: DifficultyLevel;
   format: QuestionFormat;
   prompt: string;
   promptSubtext?: string;
@@ -78,6 +69,7 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
   return {
     id: q.id,
     kind: q.kind,
+    difficulty: q.difficulty,
     format: q.format,
     prompt: q.prompt,
     promptSubtext: q.promptSubtext,
@@ -112,13 +104,17 @@ const REVERSE_KINDS: QuestionKind[] = [
 
 const WORD_KINDS: QuestionKind[] = [
   'word-choice-romaji',
+  'word-choice-meaning',
   'word-type-romaji',
   'word-type-meaning',
   'meaning-tiles-word',
   'romaji-tiles-word',
+  'audio-choice-meaning',
+  'audio-type-word',
+  'audio-tiles-word',
 ];
 
-const ALL_KINDS: QuestionKind[] = [...CHAR_KINDS, ...REVERSE_KINDS, ...WORD_KINDS];
+const ALL_KINDS: QuestionKind[] = [...CHAR_KINDS, ...REVERSE_KINDS, ...WORD_KINDS, 'sequence-type-romaji', 'audio-type-sequence'];
 
 const KINDS_BY_EXERCISE: Record<ExerciseType, QuestionKind[]> = {
   char_to_romaji: CHAR_KINDS,
@@ -153,7 +149,7 @@ interface Source {
   words: Word[];
 }
 
-function build(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character): GeneratedQuestion {
+function buildBase(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character, thirdChar?: Character): GeneratedQuestion {
   const allKana = source.characters.map((c) => c.japanese_character);
   const allRomaji = source.characters.map((c) => c.romaji);
 
@@ -236,18 +232,49 @@ function build(kind: QuestionKind, id: string, source: Source, item: Character |
     case 'romaji-tiles-chars': {
       const first = item as Character;
       const second = secondChar ?? first;
-      const answer = first.japanese_character + second.japanese_character;
+      const answer = [first, second, ...(thirdChar ? [thirdChar] : [])].map((c) => c.japanese_character).join('');
       return {
         id,
         kind,
         format: 'tiles',
         type: 'romaji_to_char',
-        prompt: first.romaji + second.romaji,
+        prompt: [first, second, ...(thirdChar ? [thirdChar] : [])].map((c) => c.romaji).join(''),
         promptSubtext: 'Toque nos hiraganas na ordem certa',
         options: tilesFor(answer, allKana),
         accepted: [answer],
         correctAnswer: answer,
       };
+    }
+    case 'sequence-type-romaji':
+    case 'audio-type-sequence': {
+      const sequence = [item as Character, secondChar ?? item as Character, thirdChar ?? item as Character];
+      const kana = sequence.map((c) => c.japanese_character).join('');
+      const answer = sequence.map((c) => c.romaji).join('');
+      return { id, kind, format: 'typed', type: 'char_to_romaji', prompt: kana,
+        promptSubtext: kind === 'audio-type-sequence' ? 'Ouça a sequência e digite o romaji, na ordem certa' : 'Digite a leitura completa desta sequência',
+        audioPrompt: kind === 'audio-type-sequence' ? kana : undefined,
+        options: [], accepted: [answer], correctAnswer: answer };
+    }
+    case 'word-choice-meaning':
+    case 'audio-choice-meaning': {
+      const word = item as Word;
+      const others = [...new Set(source.words.filter((w) => w.meaning !== word.meaning).map((w) => w.meaning))];
+      return { id, kind, format: 'choice', type: 'char_to_romaji', prompt: word.kana,
+        promptSubtext: kind === 'audio-choice-meaning' ? 'Ouça a palavra e escolha o significado' : 'O que esta palavra significa?',
+        audioPrompt: kind === 'audio-choice-meaning' ? word.kana : undefined,
+        options: shuffleArray([word.meaning, ...shuffleArray(others).slice(0, 4)]), accepted: [word.meaning], correctAnswer: word.meaning };
+    }
+    case 'audio-type-word': {
+      const word = item as Word;
+      return { id, kind, format: 'typed', type: 'char_to_romaji', prompt: word.kana,
+        promptSubtext: 'Ouça a palavra e digite a leitura em romaji', audioPrompt: word.kana,
+        options: [], accepted: [word.romaji], correctAnswer: word.romaji };
+    }
+    case 'audio-tiles-word': {
+      const word = item as Word;
+      return { id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.kana,
+        promptSubtext: 'Ouça a palavra e monte os hiraganas na ordem certa', audioPrompt: word.kana,
+        options: tilesFor(word.kana, allKana), accepted: [word.kana], correctAnswer: word.kana };
     }
     case 'word-choice-romaji': {
       const word = item as Word;
@@ -293,6 +320,10 @@ function build(kind: QuestionKind, id: string, source: Source, item: Character |
   }
 }
 
+function build(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character, thirdChar?: Character): GeneratedQuestion {
+  return { ...buildBase(kind, id, source, item, secondChar, thirdChar), difficulty: QUESTION_DIFFICULTY[kind] };
+}
+
 /** Sorteia itens sem repetir enquanto houver alternativa, reabastecendo quando acabar. */
 function makeDrawer<T>(items: T[]) {
   let pool: T[] = [];
@@ -306,23 +337,46 @@ export function generateExerciseQuestions(
   exerciseType: ExerciseType,
   count = 5,
   availableCharacters: Character[] = CHARACTERS,
-  availableWords: Word[] = WORDS
+  availableWords: Word[] = WORDS,
+  options: { profile?: DifficultyProfile } = {}
 ): GeneratedQuestion[] {
   const source: Source = { characters: availableCharacters, words: availableWords };
-  const kinds = KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS;
+  if (count <= 0) return [];
+  if (!availableCharacters.length) throw new Error('O exercício precisa de caracteres disponíveis.');
+  const kinds = (KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS).filter((kind) => !isWordKind(kind) || availableWords.length > 0);
 
-  // Cada rodada usa todos os formatos uma vez, em ordem aleatória, para cobrir a variedade.
   const sequence: QuestionKind[] = [];
-  while (sequence.length < count) sequence.push(...shuffleArray(kinds));
-  sequence.length = count;
-
+  if (options.profile === 'progressive') {
+    const drawers = new Map<DifficultyLevel, () => QuestionKind>();
+    for (const level of [1, 2, 3, 4] as DifficultyLevel[]) {
+      const pool = kinds.filter((kind) => QUESTION_DIFFICULTY[kind] === level);
+      if (pool.length) drawers.set(level, makeDrawer(pool));
+    }
+    for (let i = 0; i < count; i++) {
+      const target = difficultyAt(i, count);
+      const level = [...drawers.keys()].filter((level) => level <= target).at(-1) ?? [...drawers.keys()][0];
+      sequence.push(drawers.get(level)!());
+    }
+  } else {
+    while (sequence.length < count) sequence.push(...shuffleArray(kinds));
+    sequence.length = count;
+    // Even short mixed rounds cover every available response format.
+    const format = (kind: QuestionKind) => kind.includes('tiles') ? 'tiles' : kind.includes('type') ? 'typed' : 'choice';
+    const formats = [...new Set(kinds.map(format))];
+    if (count >= formats.length) for (const missing of formats) {
+      if (sequence.some((kind) => format(kind) === missing)) continue;
+      const index = sequence.findIndex((kind) => sequence.filter((other) => format(other) === format(kind)).length > 1);
+      sequence[index] = kinds.find((kind) => format(kind) === missing)!;
+    }
+  }
   const nextChar = makeDrawer(availableCharacters);
   const nextWord = makeDrawer(availableWords);
-
   return sequence.map((kind, index) => {
     const item = isWordKind(kind) ? nextWord() : nextChar();
-    const second = kind === 'romaji-tiles-chars' ? nextChar() : undefined;
-    return build(kind, `q_${index}_${kind}_${item.id}`, source, item, second);
+    const chain = kind === 'romaji-tiles-chars' || kind === 'sequence-type-romaji' || kind === 'audio-type-sequence';
+    const second = chain ? nextChar() : undefined;
+    const third = chain && (options.profile === 'progressive' || kind !== 'romaji-tiles-chars') ? nextChar() : undefined;
+    return build(kind, `q_${index}_${kind}_${item.id}`, source, item, second, third);
   });
 }
 
@@ -351,7 +405,7 @@ export function generateTimeModeQuestion(
   for (let attempt = 0; attempt < 5; attempt++) {
     const kind = pickOne(ALL_KINDS);
     const item = isWordKind(kind) ? pickOne(availableWords) : pickOne(availableCharacters);
-    const second = kind === 'romaji-tiles-chars' ? pickOne(availableCharacters) : undefined;
+    const second = ['romaji-tiles-chars', 'sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
     const id = `t_${Date.now()}_${Math.floor(Math.random() * 1e6)}_${kind}_${item.id}`;
     if (id !== lastId) return build(kind, id, source, item, second);
   }

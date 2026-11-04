@@ -1,0 +1,32 @@
+export const DIFFICULTY_LEVELS = {
+  1: { title: 'Reconhecimento', description: 'Identificar a leitura ou o significado com alternativas.' },
+  2: { title: 'Memória', description: 'Recordar leituras e significados sem alternativas.' },
+  3: { title: 'Aplicação', description: 'Combinar caracteres, montar palavras e interpretar o áudio.' },
+  4: { title: 'Domínio', description: 'Transcrever ou montar palavras e sequências ouvindo, sem modelo visual.' },
+} as const;
+
+export type DifficultyLevel = keyof typeof DIFFICULTY_LEVELS;
+export type DifficultyProfile = 'balanced' | 'progressive';
+export const QUESTION_DIFFICULTY = {
+  'char-choice-romaji': 1, 'romaji-choice-char': 1,
+  'word-choice-romaji': 1, 'word-choice-meaning': 1,
+  'char-type-romaji': 2, 'word-type-romaji': 2, 'word-type-meaning': 2,
+  'audio-choice-romaji': 2, 'audio-choice-char': 2,
+  'romaji-tiles-chars': 3, 'sequence-type-romaji': 3,
+  'meaning-tiles-word': 3, 'romaji-tiles-word': 3, 'audio-choice-meaning': 3,
+  'audio-type-word': 4, 'audio-tiles-word': 4, 'audio-type-sequence': 4,
+} as const satisfies Record<string, DifficultyLevel>;
+export type QuestionKind = keyof typeof QUESTION_DIFFICULTY;
+
+export function difficultyAt(index: number, total: number): DifficultyLevel {
+  return Math.min(4, 1 + Math.floor(index * 4 / Math.max(1, total))) as DifficultyLevel;
+}
+
+/** A bounded progression for future modules: 32, 40, 48, 56, then 60 questions. */
+export function finalQuestionCount(moduleOrder: number) {
+  return Math.min(60, 24 + Math.max(1, moduleOrder) * 8);
+}
+
+export function isAudioQuestion(kind?: QuestionKind) {
+  return kind?.startsWith('audio-') ?? false;
+}

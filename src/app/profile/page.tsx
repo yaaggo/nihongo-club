@@ -1,21 +1,24 @@
+import Link from 'next/link';
+import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
+import { moduleRankingHref, moduleTimedChallenge } from '@/lib/leaderboard/module';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 
-import { getProfileById, getAllUserStats } from '@/lib/db';
+import { getProfileById, getAllUserStats, getUserChallengeBest } from '@/lib/db';
 import { getContent } from '@/lib/content/repository';
 import { Navbar } from '@/components/ui/Navbar';
 import { ProfileEditor } from '@/components/profile/ProfileEditor';
-import { Clock, Flame, Trophy } from 'lucide-react';
+import { Timer, Trophy } from 'lucide-react';
 
 export default async function ProfilePage() {
   const user = await getCurrentUser();
-  const { EXERCISES, STAGE_CHALLENGES } = await getContent();
   if (!user) {
     redirect('/login');
   }
+  const { EXERCISES, STAGE_CHALLENGES, MODULES, STAGES } = await getContent();
 
   const profile = await getProfileById(user.id);
-  const { exerciseBests, challengeBest } = await getAllUserStats(user.id);
+  const { exerciseBests } = await getAllUserStats(user.id);
 
   const createdAt = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString('pt-BR', {
@@ -24,9 +27,11 @@ export default async function ProfilePage() {
       })
     : 'Recentemente';
 
-  function formatTime(ms: number) {
-    return `${(ms / 1000).toFixed(2)}s`;
-  }
+  const timedRecords = await Promise.all(MODULES.filter((m) => m.is_available).flatMap((moduleItem) => {
+    const challenge = moduleTimedChallenge(moduleItem, STAGE_CHALLENGES);
+    const stage = STAGES.find((s) => s.id === moduleItem.stage_id);
+    return challenge && stage ? [(async () => ({ moduleItem, stage, best: await getUserChallengeBest(user.id, challenge.id) }))()] : [];
+  }));
 
   return (
     <div className="min-h-screen text-[#E8E8E8]">
@@ -54,48 +59,13 @@ export default async function ProfilePage() {
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Speedrun Exercises */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-5">{STAGES.filter((stage) => stage.is_available).map((stage) => <PersonalRecords key={stage.id} modules={MODULES.filter((m) => m.stage_id === stage.id)} exercises={EXERCISES} bests={exerciseBests} stageSlug={stage.slug}/>)}</div>
             <div className="space-y-3">
-              <span className="text-xs font-semibold text-[#777980] uppercase tracking-wider flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#B83C45]" /> Speedruns Individuais
-              </span>
-
-              {EXERCISES.map((ex) => {
-                const best = exerciseBests[ex.id];
-                return (
-                  <div
-                    key={ex.id}
-                    className="p-3.5 rounded-xl bg-[#101114] border border-[#292B30] flex items-center justify-between text-xs"
-                  >
-                    <span className="text-[#E8E8E8] font-medium">{ex.title}</span>
-                    <span className={`font-mono font-semibold ${best ? 'text-[#B83C45]' : 'text-[#666A73]'}`}>
-                      {best ? formatTime(best.duration_ms) : 'Não concluído'}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Stage Challenge */}
-            <div className="space-y-3">
-              <span className="text-xs font-semibold text-[#777980] uppercase tracking-wider flex items-center gap-1.5">
-                <Flame className="w-3.5 h-3.5 text-[#B83C45]" /> Desafio de Sobrevivência
-              </span>
-
-              {STAGE_CHALLENGES.map((ch) => (
-                <div
-                  key={ch.id}
-                  className="p-3.5 rounded-xl bg-[#101114] border border-[#292B30] flex items-center justify-between text-xs"
-                >
-                  <span className="text-[#E8E8E8] font-medium">{ch.title}</span>
-                  <span className={`font-mono font-semibold ${challengeBest ? 'text-[#B83C45]' : 'text-[#666A73]'}`}>
-                    {challengeBest
-                      ? `${challengeBest.correct_answers} acertos`
-                      : 'Não concluído'}
-                  </span>
-                </div>
-              ))}
+              <h3 className="text-sm font-semibold flex items-center gap-2"><Timer size={16} className="text-[#e5484d]"/>Modo Tempo · 60s</h3>
+              {timedRecords.map(({ moduleItem, stage, best }) => <Link key={moduleItem.id} href={moduleRankingHref(stage.slug, moduleItem.id)} className="p-3.5 rounded-xl bg-[#101114] border border-[#292B30] flex items-center justify-between gap-3 text-xs hover:border-white/20">
+                <span>{moduleItem.title}</span><span className={best ? 'text-[#e5484d] font-semibold' : 'text-[#92949B]'}>{best ? `${best.correct_answers} acertos` : 'Ainda sem recorde'}</span>
+              </Link>)}
             </div>
           </div>
         </div>

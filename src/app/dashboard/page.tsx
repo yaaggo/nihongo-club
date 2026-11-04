@@ -166,7 +166,7 @@ export default async function DashboardPage() {
               </div>
             </div>
           </div>
-          <div className="w-full rounded-2xl border border-white/10 bg-black/20 p-5 mt-4"><PersonalRecords modules={MODULES.filter((m) => m.stage_id === (currentModule?.stage_id ?? 'hiragana'))} exercises={EXERCISES} bests={exerciseBests} stageSlug={currentModule?.stage_id ?? 'hiragana'}/></div>
+          <div className="w-full rounded-2xl border border-white/10 bg-black/20 p-5 mt-4"><PersonalRecords modules={MODULES.filter((m) => m.stage_id === (currentModule?.stage_id ?? 'hiragana'))} exercises={EXERCISES} bests={exerciseBests} stageSlug={currentModule?.stage_id ?? 'hiragana'} top1Only={false} /></div>
         </div>
       </main>
     </div>

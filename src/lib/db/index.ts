@@ -738,26 +738,59 @@ export async function getUserChallengeBest(
   };
 }
 
+export async function getUserTop1ExerciseIds(userId: string): Promise<Set<string>> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('view_exercise_leaderboard')
+      .select('exercise_id')
+      .eq('user_id', userId)
+      .eq('rank_position', 1);
+
+    if (error) {
+      console.error('Falha ao buscar top 1 do usuário:', error.message);
+      return new Set();
+    }
+    return new Set((data ?? []).map((row) => row.exercise_id));
+  }
+
+  // Local fallback store
+  const top1Set = new Set<string>();
+  const { getContent } = await import('@/lib/content/repository');
+  const { EXERCISES } = await getContent();
+  for (const ex of EXERCISES) {
+    const leaderboard = await fetchExerciseLeaderboard(ex.id);
+    const topEntry = leaderboard.find((entry) => entry.rank_position === 1);
+    if (topEntry && topEntry.user_id === userId) {
+      top1Set.add(ex.id);
+    }
+  }
+  return top1Set;
+}
+
 export async function getAllUserStats(userId: string) {
-  const exerciseBests: Record<string, { duration_ms: number; correct_answers: number; completed_at: string }> = {};
+  const exerciseBests: Record<string, { duration_ms: number; correct_answers: number; completed_at: string; is_top_1?: boolean; rank_position?: number }> = {};
 
   const { getContent } = await import('@/lib/content/repository');
   const { EXERCISES } = await getContent();
   const exIds = EXERCISES.filter((e) => e.is_available).map((e) => e.id);
 
-  const [bests, completions, challengeBest] = await Promise.all([
+  const [bests, completions, challengeBest, top1Set] = await Promise.all([
     Promise.all(exIds.map((exId) => getUserExerciseBest(userId, exId))),
     Promise.all(exIds.map((exId) => getUserExerciseCompletion(userId, exId))),
     getUserChallengeBest(userId, 'challenge-hiragana'),
+    getUserTop1ExerciseIds(userId),
   ]);
 
   exIds.forEach((exId, i) => {
     const best = bests[i];
     if (best && best.duration_ms != null) {
+      const isTop1 = top1Set.has(exId);
       exerciseBests[exId] = {
         duration_ms: best.duration_ms,
         correct_answers: best.correct_answers,
         completed_at: best.completed_at || '',
+        is_top_1: isTop1,
+        rank_position: isTop1 ? 1 : undefined,
       };
     }
   });
@@ -766,6 +799,7 @@ export async function getAllUserStats(userId: string) {
   return {
     exerciseBests,
     completedExerciseIds,
+    top1ExerciseIds: [...top1Set],
     challengeBest: challengeBest
       ? {
           correct_answers: challengeBest.correct_answers,

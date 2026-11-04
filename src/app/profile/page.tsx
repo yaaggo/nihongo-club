@@ -60,7 +60,7 @@ export default async function ProfilePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-5">{STAGES.filter((stage) => stage.is_available).map((stage) => <PersonalRecords key={stage.id} modules={MODULES.filter((m) => m.stage_id === stage.id)} exercises={EXERCISES} bests={exerciseBests} stageSlug={stage.slug}/>)}</div>
+            <div className="space-y-5">{STAGES.filter((stage) => stage.is_available).map((stage) => <PersonalRecords key={stage.id} modules={MODULES.filter((m) => m.stage_id === stage.id)} exercises={EXERCISES} bests={exerciseBests} stageSlug={stage.slug} top1Only={false} />)}</div>
             <div className="space-y-3">
               <h3 className="text-sm font-semibold flex items-center gap-2"><Timer size={16} className="text-[#e5484d]"/>Modo Tempo · 60s</h3>
               {timedRecords.map(({ moduleItem, stage, best }) => <Link key={moduleItem.id} href={moduleRankingHref(stage.slug, moduleItem.id)} className="p-3.5 rounded-xl bg-[#101114] border border-[#292B30] flex items-center justify-between gap-3 text-xs hover:border-white/20">

@@ -1,0 +1,23 @@
+.records-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(229, 72, 77, 0.45) transparent;
+}
+
+.records-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.records-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.records-scroll::-webkit-scrollbar-thumb {
+  background: rgba(229, 72, 77, 0.4);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.records-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(229, 72, 77, 0.8);
+}

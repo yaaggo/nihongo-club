@@ -68,3 +68,8 @@ Os módulos restantes de Hiragana foram implementados localmente com 15 palavras
 - Linhas N, H, M, Y, R, W/N, Dakuten/Handakuten e Combinações implementadas localmente, cada uma com sete atividades e 15 palavras. As migrações aditivas `20261105044842_hiragana_linha_n.sql` a `20261105050554_hiragana_combinacoes.sql` foram preparadas, mas não aplicadas remotamente.
 - W/N distingue a grafia を (wo) de sua pronúncia o; testes sonoros não oferecem grafias homófonas simultaneamente. ぢ/じ e づ/ず recebem o mesmo cuidado. As combinações usam segmentação em unidades como きょ, inclusive nos cards e teclados.
 - Os exercícios limitam alternativas e peças em alfabetos grandes, preservando as unidades da resposta e suas repetições. A caligrafia dos grupos especiais tem três fases por unidade.
+
+## Dakuten e Handakuten — introdução por famílias
+- Na lista de módulos, o cartão de Dakuten e Handakuten expande uma explicação de ゛ e ゜ e cinco famílias: G, Z, D, B e P. A rolagem da lista e a jornada principal permanecem as mesmas.
+- Cada família tem cinco cards com exemplos e uma prática de transformação. O servidor confere as respostas e grava uma chave `daku_learn_*` em `module_step_progress`; a introdução e seus 5 RP só são concluídos após os cinco grupos. Quem já tinha `learn` concluído mantém acesso e progresso.
+- A caligrafia fica dividida por família após o quiz principal; os desenhos continuam salvos individualmente e a etapa e seus 20 RP só são concluídos após todas as famílias. Os demais exercícios e Combinações mantêm o funcionamento existente.

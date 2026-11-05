@@ -2,15 +2,18 @@ import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
-import { getAllUserStats, getStoredSteps } from '@/lib/db';
+import { getAllUserStats, getStoredSteps, getWritingDrawings, WRITING_PHASES } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
-import { isModuleUnlocked } from '@/lib/journey/service';
+import { isModuleUnlocked, isStepUnlocked } from '@/lib/journey/service';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { getUserExerciseBest } from '@/lib/db';
 import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
 import { SilabarioModalTrigger } from '@/components/stage/SilabarioModalTrigger';
+import { DakutenModule } from '@/components/stage/DakutenModule';
+import { isAdministrator } from '@/lib/auth/admin';
+import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID } from '@/lib/journey/dakuten';
 import {
   Lock,
   ChevronRight,
@@ -29,8 +32,10 @@ interface HiraganaModuleItem {
 
 export default async function StagePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ stageSlug: string }>;
+  searchParams?: Promise<{ dakuten?: string }>;
 }) {
   const user = await getCurrentUser();
   const { STAGES, MODULES, CHARACTERS, WORDS, EXERCISES } = await getContent();
@@ -39,6 +44,7 @@ export default async function StagePage({
   }
 
   const { stageSlug } = await params;
+  const query = await searchParams;
   const stage = STAGES.find((s) => s.slug === stageSlug);
   if (!stage || !stage.is_available) {
     notFound();
@@ -82,6 +88,12 @@ export default async function StagePage({
     charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
     isUnlocked: mod.is_available && await isModuleUnlocked(user.id, mod.id),
   })));
+  const dakutenWritingUnlocked = modules.some(mod => mod.id === DAKUTEN_MODULE_ID && mod.isUnlocked) && await isStepUnlocked(user.id, DAKUTEN_MODULE_ID, 'writing');
+  const dakutenDrawings = dakutenWritingUnlocked ? await getWritingDrawings(user.id, DAKUTEN_MODULE_ID) : [];
+  const dakutenWritten = DAKUTEN_GROUPS.filter(group => {
+    const chars = CHARACTERS.filter(c => c.module_id === DAKUTEN_MODULE_ID && group.kana.split(' ').includes(c.japanese_character));
+    return chars.length === 5 && chars.every(c => WRITING_PHASES.every(phase => dakutenDrawings.some(d => d.character_id === c.id && d.phase === phase && d.stroke_count >= (c.stroke_count ?? 1))));
+  }).map(group => group.id);
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans flex flex-col">
@@ -237,6 +249,9 @@ export default async function StagePage({
               {/* Container de Rolagem dos Módulos (Scroll apenas neste componente) */}
               <div className="module-fade-list flex-1 min-h-0 max-h-[min(500px,calc(100vh-250px))] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-2 sm:py-4">
                 {modules.map((mod) => {
+                  if (mod.id === 'hiragana-dakuten' && mod.isUnlocked) {
+                    return <DakutenModule key={mod.id} stageSlug={stage.slug} stored={referenceProgress.find(item => item.id === mod.id)?.steps ?? []} isAdmin={isAdministrator(user)} initialOpen={query?.dakuten === '1'} writingUnlocked={dakutenWritingUnlocked} writtenGroups={dakutenWritten}/>;
+                  }
                   if (mod.isUnlocked) {
                     return (
                       <Link

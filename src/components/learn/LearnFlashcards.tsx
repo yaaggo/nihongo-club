@@ -20,6 +20,8 @@ import './LearnFlashcards.css';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import type { ActivityCompletion } from '@/lib/journey/completion';
+import { DAKUTEN_GROUPS, dakutenGroup, type DakutenGroupId } from '@/lib/journey/dakuten';
+import { DakutenPractice } from './DakutenPractice';
 
 interface LearnFlashcardsProps {
   characters: Character[];
@@ -28,6 +30,7 @@ interface LearnFlashcardsProps {
   moduleId: string;
   initialMnemonics?: Record<string, string>;
   isAdmin?: boolean;
+  dakutenGroupId?: DakutenGroupId;
 }
 
 export function LearnFlashcards({
@@ -37,11 +40,16 @@ export function LearnFlashcards({
   moduleId,
   initialMnemonics = {},
   isAdmin = false,
+  dakutenGroupId,
 }: LearnFlashcardsProps) {
   const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
+  const group = dakutenGroupId ? dakutenGroup(dakutenGroupId) : undefined;
+  const groupListHref = `/stage/${stageSlug}?dakuten=1#dakuten-modulo`;
   const reported = useRef(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
+  const [practicing, setPracticing] = useState(false);
+  const [allGroupsDone, setAllGroupsDone] = useState(false);
   const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
@@ -55,7 +63,7 @@ export function LearnFlashcards({
   const current = characters[currentIndex];
   const examples = current ? getCharacterExamples(current) : [];
   const currentCustomMnemonic = current ? mnemonics[current.id] ?? '' : '';
-  const activeMeaning = current ? `Representa o som "${current.romaji}".` : '';
+  const activeMeaning = current ? group ? current.pronunciation : `Representa o som "${current.romaji}".` : '';
   const customPrompt = 'Como você acha que se parece?';
 
   // Toca o áudio sob demanda (estritamente sem autoplay)
@@ -66,26 +74,33 @@ export function LearnFlashcards({
     setTimeout(() => setIsPlayingAudio(false), 900);
   }
 
+  const saveCompletion = useCallback(async (answers?: string[]) => {
+    if (reported.current) return;
+    reported.current = true;
+    try {
+        const res = await fetch(group ? `/api/modules/${moduleId}/dakuten-group` : `/api/modules/${moduleId}/steps/learn/complete`, group
+          ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ group: group.id, answers }) }
+          : { method: 'POST' });
+        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'Não foi possível salvar seu progresso.');
+        const data = await res.json?.();
+        setCompletionReceipt(data?.completion ?? null);
+        setAllGroupsDone(data?.allDone === true);
+        setCompleted(true);
+    } finally { reported.current = false; }
+  }, [moduleId, group]);
+
   const handleNext = useCallback(async () => {
     setShowSuggestion(false);
     setSaveStatus('idle');
     if (currentIndex < characters.length - 1) {
       setCurrentIndex((prev) => prev + 1);
+    } else if (group) {
+      setPracticing(true);
     } else {
-      if (reported.current) return;
-      reported.current = true;
-      try {
-        const res = await fetch(`/api/modules/${moduleId}/steps/learn/complete`, { method: 'POST' });
-        if (!res.ok) throw new Error('Não foi possível salvar seu progresso. Tente concluir novamente.');
-        const data = await res.json?.();
-        setCompletionReceipt(data?.completion ?? null);
-        setCompleted(true);
-      } catch {
-        setContentToast('Não foi possível salvar seu progresso. Tente concluir novamente.');
-      } finally { reported.current = false; }
-
+      try { await saveCompletion(); }
+      catch (error) { setContentToast(error instanceof Error ? error.message : 'Não foi possível salvar seu progresso.'); }
     }
-  }, [currentIndex, characters.length, moduleId, setShowSuggestion, setSaveStatus]);
+  }, [currentIndex, characters.length, group, saveCompletion]);
 
   const handlePrev = useCallback(() => {
     setShowSuggestion(false);
@@ -98,7 +113,7 @@ export function LearnFlashcards({
   // Suporte a navegação por teclado (Seta esquerda / Seta direita)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (completed) return;
+      if (completed || practicing) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
@@ -110,7 +125,7 @@ export function LearnFlashcards({
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleNext, handlePrev, completed]);
+  }, [handleNext, handlePrev, completed, practicing]);
 
   async function persistMnemonic(charId: string, text: string) {
     setSaveStatus('saving');
@@ -149,19 +164,30 @@ export function LearnFlashcards({
   }
 
   if (completed) {
+    if (group && !allGroupsDone) {
+      const next = DAKUTEN_GROUPS[DAKUTEN_GROUPS.findIndex(item => item.id === group.id) + 1];
+      return <section className="dakuten-group-completed" aria-labelledby="dakuten-group-completed-title">
+        <span className="dakuten-group-completed-icon"><Check size={28}/></span>
+        <p lang="ja">学習完了</p><h1 id="dakuten-group-completed-title">{group.title} estudada!</h1>
+        <p>Seu progresso neste subtópico foi salvo. Continue com a próxima família de sons.</p>
+        <div><Link href={groupListHref}>Ver subtópicos</Link>{next && <Link href={`/stage/${stageSlug}/learn/${moduleId}?grupo=${next.id}`}>Próximo: {next.title}<ChevronRight size={17}/></Link>}</div>
+      </section>;
+    }
     return <ActivityCelebration completion={completionReceipt} activityTitle={`Estudo de ${moduleTitle}`} title="Estudo concluído!"
       character={characters[0]?.japanese_character} journeyHref={journeyHref}/>;
   }
+
+  if (practicing && group) return <DakutenPractice groupId={group.id} backHref={groupListHref} onComplete={saveCompletion}/>;
 
   if (!current) return <p className="text-center p-10">Este módulo ainda não tem caracteres.</p>;
   const categoryName = stageSlug.toLowerCase() === 'katakana' ? 'Katakana' : 'Hiragana';
 
   return (
     <div className="learn-page">
-      <ActivityHeader backHref={journeyHref} value={currentIndex + 1} max={characters.length} progressLabel="Progresso dos caracteres" actions={isAdmin ? <Link href={`/admin?module=${moduleId}`} className="learn-edit" aria-label="Editar conteúdo no painel" title="Editar conteúdo no painel"><Pencil size={16}/></Link> : undefined}/>
+      <ActivityHeader backHref={group ? groupListHref : journeyHref} backLabel={group ? 'Voltar aos subtópicos' : undefined} value={currentIndex + 1} max={characters.length} progressLabel="Progresso dos caracteres" actions={isAdmin ? <Link href={`/admin?module=${moduleId}`} className="learn-edit" aria-label="Editar conteúdo no painel" title="Editar conteúdo no painel"><Pencil size={16}/></Link> : undefined}/>
       {contentToast && <p role="status" className="learn-toast">{contentToast}</p>}
       <header className="learn-heading">
-        <p>{categoryName}</p>
+        <p>{group ? `${group.title} · ${categoryName}` : categoryName}</p>
         <h1><span lang="ja">{current.japanese_character}</span><span> - {current.romaji}</span></h1>
       </header>
       <div className="learn-canvas">
@@ -187,16 +213,16 @@ export function LearnFlashcards({
             </section>
             <section className={`learn-glass learn-examples`}>
               <h2><Lightbulb/>Exemplos</h2>
-              <div className="learn-exampleGrid">{examples.map((example) => <button type="button" key={example.kana} onClick={() => playJapaneseText(example.kana)} title={`Ouvir exemplo "${example.kana}"`}>
+              <div className="learn-exampleGrid">{examples.length ? examples.map((example) => <button type="button" key={`${example.kana}-${example.romaji}`} onClick={() => playJapaneseText(example.kana)} title={`Ouvir exemplo "${example.kana}"`}>
                 <span lang="ja">{example.kana}</span><span>({example.romaji})</span><span>{example.meaning}</span>
-              </button>)}</div>
+              </button>) : <p className="learn-example-empty">Exemplos de palavras ainda não disponíveis.</p>}</div>
             </section>
           </div>
-          <button type="button" onClick={handleNext} aria-label={currentIndex === characters.length - 1 ? 'Concluir estudo' : 'Próximo caractere'} title="Próximo caractere (Seta direita)" className={`learn-sideArrow learn-next`}><ChevronRight/></button>
+          <button type="button" onClick={handleNext} aria-label={currentIndex === characters.length - 1 ? group ? 'Ir para a prática' : 'Concluir estudo' : 'Próximo caractere'} title="Próximo caractere (Seta direita)" className={`learn-sideArrow learn-next`}><ChevronRight/></button>
         </div>
         <div className="learn-mobileNav">
           <button type="button" onClick={handlePrev} disabled={currentIndex === 0}><ChevronLeft size={18}/>Anterior</button>
-          <button type="button" onClick={handleNext}>{currentIndex === characters.length - 1 ? 'Concluir' : 'Próximo'}<ChevronRight size={18}/></button>
+          <button type="button" onClick={handleNext}>{currentIndex === characters.length - 1 ? group ? 'Praticar' : 'Concluir' : 'Próximo'}<ChevronRight size={18}/></button>
         </div>
         <section className={`learn-glass learn-mnemonic`}>
           <div className="learn-mnemonicHeading">

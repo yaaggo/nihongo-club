@@ -58,4 +58,16 @@ describe('Dakuten publication on PostgreSQL', () => {
     expect((await db.query('select interval_hours from rp_module_reviews where user_id=$1 and module_id=$2',[userId,moduleId])).rows).toEqual([{interval_hours:24}]);
     expect((await db.query('select * from exercise_attempts where user_id=$1',[userId])).rows).toHaveLength(4);
   });
+  it('stores family progress without creating extra RP awards', async () => {
+    const id = (await db.query<{id:string}>("insert into users(username,password_hash,internal_email) values('daku_family_test','hash','daku-family@nihongo.local') returning id")).rows[0].id;
+    await db.query("insert into profiles(id,username,display_name) values($1,'daku_family_test','Aluno')", [id]);
+    for (const key of ['daku_learn_g','daku_learn_z','daku_learn_d','daku_learn_b','daku_learn_p']) {
+      await db.query('insert into module_step_progress(user_id,module_id,step) values($1,$2,$3)', [id,moduleId,key]);
+    }
+    const before = await db.query<{fixed_earned:number}>('select fixed_earned from rp_accounts where user_id=$1', [id]);
+    expect(before.rows[0]?.fixed_earned ?? 0).toBe(0);
+    await db.query("insert into module_step_progress(user_id,module_id,step) values($1,$2,'learn')", [id,moduleId]);
+    expect((await db.query('select fixed_earned from rp_accounts where user_id=$1',[id])).rows[0]).toEqual({fixed_earned:5});
+    expect((await db.query("select * from rp_events where user_id=$1 and source_key='activity:hiragana-dakuten:learn'",[id])).rows).toHaveLength(1);
+  });
 });

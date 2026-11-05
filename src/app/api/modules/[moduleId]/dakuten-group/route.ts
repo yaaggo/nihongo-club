@@ -7,6 +7,9 @@ import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID, dakutenGroup, dakutenGroupAvailable 
 import { captureCompletion, buildCompletion } from '@/lib/journey/completion-service';
 
 export async function POST(request: Request, { params }: { params: Promise<{ moduleId: string }> }) {
+  const origin = request.headers.get('origin');
+  if ((origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site') return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
+  if (!request.headers.get('content-type')?.startsWith('application/json')) return NextResponse.json({ error: 'Formato inválido.' }, { status: 415 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
   const { moduleId } = await params;
@@ -14,6 +17,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ mod
   const body = await request.json().catch(() => null);
   const group = typeof body?.group === 'string' ? dakutenGroup(body.group) : undefined;
   if (!group) return NextResponse.json({ error: 'Subtópico inválido.' }, { status: 400 });
+  const expected = group.kana.split(' ');
+  if (!Array.isArray(body?.answers) || body.answers.length !== expected.length || expected.some((answer, index) => body.answers[index] !== answer)) {
+    return NextResponse.json({ error: 'Conclua a prática desta família antes de avançar.' }, { status: 400 });
+  }
   if (!(await isStepUnlocked(user.id, moduleId, 'learn'))) return NextResponse.json({ error: 'Introdução bloqueada.' }, { status: 403 });
   const stored = await getStoredSteps(user.id, moduleId);
   if (!dakutenGroupAvailable(group.id, stored, isAdministrator(user))) return NextResponse.json({ error: 'Conclua os subtópicos anteriores.' }, { status: 409 });

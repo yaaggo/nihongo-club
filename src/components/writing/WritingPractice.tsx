@@ -5,6 +5,8 @@ import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { DAKUTEN_GROUPS, dakutenGroup, type DakutenGroupId } from '@/lib/journey/dakuten';
 import { Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight } from 'lucide-react';
 import { Character } from '@/types';
 import type { WritingDrawing, WritingPhase } from '@/lib/db';
@@ -21,6 +23,7 @@ interface WritingPracticeProps {
   characters: Character[];
   initial: WritingDrawing[];
   isAdmin?: boolean;
+  dakutenGroupId?: DakutenGroupId;
 }
 
 type Tool = 'brush' | 'eraser';
@@ -83,11 +86,14 @@ async function readError(res: Response, fallback: string) {
   return data?.error ?? fallback;
 }
 
-export function WritingPractice({ userId, moduleId, stageSlug, characters, initial, isAdmin = false }: WritingPracticeProps) {
+export function WritingPractice({ userId, moduleId, stageSlug, characters, initial, isAdmin = false, dakutenGroupId }: WritingPracticeProps) {
   const router = useRouter();
   const [completed, setCompleted] = useState(false);
+  const [allGroupsDone, setAllGroupsDone] = useState(false);
   const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
   const journeyHref = `/stage/${stageSlug}/module/${moduleId}`;
+  const group = dakutenGroupId ? dakutenGroup(dakutenGroupId) : undefined;
+  const groupListHref = `/stage/${stageSlug}?dakuten=1#dakuten-modulo`;
   const storageKey = (charId: string, phase: WritingPhase) => `writing:${userId}:${moduleId}:${charId}:${phase}`;
 
   const [saved, setSaved] = useState<SavedPaths>(() => {
@@ -284,10 +290,13 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/modules/${moduleId}/steps/writing/complete`, { method: 'POST' });
+      const res = await fetch(group ? `/api/modules/${moduleId}/dakuten-writing` : `/api/modules/${moduleId}/steps/writing/complete`, group
+        ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({group:group.id}) }
+        : { method: 'POST' });
       if (!res.ok) throw new Error(await readError(res, 'Não foi possível concluir a escrita.'));
       const data = await res.json();
       setCompletionReceipt(data.completion ?? null);
+      setAllGroupsDone(data.allDone === true);
       setCompleted(true);
       setBusy(false);
     } catch (err) {
@@ -300,6 +309,14 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
   const savedPhases = characters.reduce((count, character) => count + PHASES.filter((phase) => (saved[character.id]?.[phase]?.length ?? 0) >= need(character)).length, 0);
 
   if (completed) {
+    if (group && !allGroupsDone) {
+      const next = DAKUTEN_GROUPS[DAKUTEN_GROUPS.findIndex(item => item.id === group.id) + 1];
+      return <section className="max-w-[500px] mx-auto mt-10 rounded-[20px] border border-[#a83e4a66] bg-[#100d10ef] p-7 text-center text-[#eee9e9]">
+        <p className="text-xs tracking-widest text-[#d8878c]">CALIGRAFIA</p><h1 className="mt-2 text-2xl font-bold">{group.title} concluída!</h1>
+        <p className="mt-3 text-sm leading-relaxed text-[#bdb2b5]">Seus desenhos foram salvos. Conclua as cinco famílias para finalizar a caligrafia do módulo.</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3"><Link href={groupListHref} className="rounded-xl border border-[#a5475066] px-5 py-3 text-sm">Ver subtópicos</Link>{next && <Link href={`/stage/${stageSlug}/module/${moduleId}/write?grupo=${next.id}`} className="rounded-xl bg-[#b43640] px-5 py-3 text-sm">Próxima: {next.title}</Link>}</div>
+      </section>;
+    }
     return <ActivityCelebration completion={completionReceipt} title="Escrita concluída!" activityTitle="Escrita dos caracteres"
       character={characters[0]?.japanese_character} journeyHref={journeyHref}/>;
   }
@@ -343,7 +360,7 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
           />
         </div>
       )}
-      <ActivityHeader backHref={journeyHref} value={savedPhases} max={characters.length * PHASES.length} progressLabel="Fases de escrita concluídas" counter={`${savedPhases} / ${characters.length * PHASES.length} fases`}/>
+      <ActivityHeader backHref={group ? groupListHref : journeyHref} backLabel={group ? 'Voltar aos subtópicos' : undefined} value={savedPhases} max={characters.length * PHASES.length} progressLabel="Fases de escrita concluídas" counter={`${savedPhases} / ${characters.length * PHASES.length} fases`}/>
       <div className="flex items-center justify-center mb-4">
         <div className="flex flex-wrap items-center justify-center gap-2" aria-label={`${doneCount} de ${characters.length} caracteres concluídos`}>
           {characters.map((c, i) => {
@@ -645,7 +662,7 @@ function FinalScreen({
       </div>
       <div className="text-[11px] tracking-[.2em] text-[#e5484d]">TODOS OS CARACTERES</div>
       <h2 className="text-[26px] font-bold mt-1">Sua escrita</h2>
-      <p className="text-[14px] text-[#c4bfbd] mt-1 mb-4 max-w-[520px]">Veja tudo o que você escreveu. Se alguma vogal não ficou boa, refaça só ela.</p>
+      <p className="text-[14px] text-[#c4bfbd] mt-1 mb-4 max-w-[520px]">Veja tudo o que você escreveu. Se algum caractere não ficou bom, refaça só ele.</p>
 
       <div className="space-y-3">
         {characters.map((c, i) => (

@@ -1,18 +1,22 @@
 import { isAdministrator } from '@/lib/auth/admin';
-import { isModuleUnlocked } from '@/lib/journey/service';
+import { isModuleUnlocked, isStepUnlocked } from '@/lib/journey/service';
 import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 
 import { getContent } from '@/lib/content/repository';
-import { getUserCharacterMnemonics } from '@/lib/db';
+import { getStoredSteps, getUserCharacterMnemonics } from '@/lib/db';
+import { DAKUTEN_MODULE_ID, dakutenGroup, dakutenGroupAvailable } from '@/lib/journey/dakuten';
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
 import { LearnFlashcards } from '@/components/learn/LearnFlashcards';
+import { ModuleIntroduction } from '@/components/learn/ModuleIntroduction';
 
 export default async function LearnPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ stageSlug: string; moduleId: string }>;
+  searchParams?: Promise<{ grupo?: string }>;
 }) {
   const user = await getCurrentUser();
   const { STAGES, MODULES, CHARACTERS } = await getContent();
@@ -30,10 +34,18 @@ export default async function LearnPage({
 
   if (!(await isModuleUnlocked(user.id, moduleItem.id))) redirect(`/stage/${stage.slug}`);
   const isAdmin = isAdministrator(user);
+  const query = await searchParams;
+  const group = moduleItem.id === DAKUTEN_MODULE_ID && query?.grupo ? dakutenGroup(query.grupo) : undefined;
+  if (moduleItem.id === DAKUTEN_MODULE_ID) {
+    if (!group) redirect(`/stage/${stage.slug}?dakuten=1#dakuten-modulo`);
+    const stored = await getStoredSteps(user.id, moduleItem.id);
+    if (!(await isStepUnlocked(user.id, moduleItem.id, 'learn')) || !dakutenGroupAvailable(group.id, stored, isAdmin)) redirect(`/stage/${stage.slug}?dakuten=1#dakuten-modulo`);
+  }
 
-  const characters = CHARACTERS.filter((c) => c.module_id === moduleItem.id).sort(
+  const characters = CHARACTERS.filter((c) => c.module_id === moduleItem.id && (!group || group.kana.split(' ').includes(c.japanese_character))).sort(
     (a, b) => a.order_index - b.order_index
   );
+  if (group && characters.length !== 5) notFound();
 
   const initialMnemonics = await getUserCharacterMnemonics(
     user.id,
@@ -45,6 +57,7 @@ export default async function LearnPage({
       <Petals />
       <Navbar user={user} />
       <main className="learn-main relative z-10">
+        <ModuleIntroduction title={moduleItem.title} description={moduleItem.description} stageSlug={stage.slug} moduleId={moduleItem.id} characters={characters.map(character => character.japanese_character)} groupId={group?.id}>
         <LearnFlashcards
           characters={characters}
           moduleTitle={moduleItem.title}
@@ -52,7 +65,9 @@ export default async function LearnPage({
           moduleId={moduleItem.id}
           initialMnemonics={initialMnemonics}
           isAdmin={isAdmin}
+          dakutenGroupId={group?.id}
         />
+        </ModuleIntroduction>
       </main>
     </div>
   );

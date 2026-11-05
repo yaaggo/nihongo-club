@@ -7,11 +7,14 @@ import { getWritingDrawings } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
 import { WritingPractice } from '@/components/writing/WritingPractice';
+import { DAKUTEN_MODULE_ID, dakutenGroup } from '@/lib/journey/dakuten';
 
 export default async function WritePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ stageSlug: string; moduleId: string }>;
+  searchParams?: Promise<{ grupo?: string }>;
 }) {
   const user = await getCurrentUser();
   const { STAGES, MODULES, CHARACTERS } = await getContent();
@@ -28,7 +31,11 @@ export default async function WritePage({
     redirect(`/stage/${stage.slug}/module/${moduleItem.id}`);
   }
 
-  const characters = CHARACTERS.filter((c) => c.module_id === moduleItem.id).sort((a, b) => a.order_index - b.order_index);
+  const query = await searchParams;
+  const group = moduleItem.id === DAKUTEN_MODULE_ID && query?.grupo ? dakutenGroup(query.grupo) : undefined;
+  if (moduleItem.id === DAKUTEN_MODULE_ID && !group) redirect(`/stage/${stage.slug}?dakuten=1#dakuten-modulo`);
+  const characters = CHARACTERS.filter((c) => c.module_id === moduleItem.id && (!group || group.kana.split(' ').includes(c.japanese_character))).sort((a, b) => a.order_index - b.order_index);
+  if (group && characters.length !== 5) notFound();
   const drawings = await getWritingDrawings(user.id, moduleItem.id);
 
   return (
@@ -43,6 +50,7 @@ export default async function WritePage({
           characters={characters}
           initial={drawings}
           isAdmin={isAdmin}
+          dakutenGroupId={group?.id}
         />
       </main>
     </div>

@@ -117,12 +117,38 @@ export const CHARACTER_EXAMPLES: Record<string, [CharacterExample, CharacterExam
   ],
 };
 
-export function getCharacterExamples(character: { japanese_character: string; romaji: string }): [CharacterExample, CharacterExample] {
+const DAKUTEN_EXAMPLES: Record<string, CharacterExample> = {
+  'が': { kana:'がくせい', romaji:'gakusei', meaning:'estudante' },
+  'ぎ': { kana:'ぎんこう', romaji:'ginkou', meaning:'banco' },
+  'ぐ': { kana:'でぐち', romaji:'deguchi', meaning:'saída' },
+  'げ': { kana:'げんき', romaji:'genki', meaning:'bem, com energia' },
+  'ご': { kana:'りんご', romaji:'ringo', meaning:'maçã' },
+  'ざ': { kana:'かざり', romaji:'kazari', meaning:'enfeite' },
+  'じ': { kana:'じかん', romaji:'jikan', meaning:'tempo' },
+  'ず': { kana:'みず', romaji:'mizu', meaning:'água' },
+  'ぜ': { kana:'かぜ', romaji:'kaze', meaning:'vento' },
+  'ぞ': { kana:'ぞう', romaji:'zou', meaning:'elefante' },
+  'だ': { kana:'くだもの', romaji:'kudamono', meaning:'fruta' },
+  'ぢ': { kana:'はなぢ', romaji:'hanaji', meaning:'sangramento nasal' },
+  'づ': { kana:'つづく', romaji:'tsuzuku', meaning:'continuar' },
+  'で': { kana:'でんわ', romaji:'denwa', meaning:'telefone' },
+  'ど': { kana:'どこ', romaji:'doko', meaning:'onde' },
+  'ば': { kana:'かばん', romaji:'kaban', meaning:'bolsa' },
+  'び': { kana:'たび', romaji:'tabi', meaning:'viagem' },
+  'ぶ': { kana:'ぶた', romaji:'buta', meaning:'porco' },
+  'べ': { kana:'たべる', romaji:'taberu', meaning:'comer' },
+  'ぼ': { kana:'ぼうし', romaji:'boushi', meaning:'chapéu' },
+  'ぱ': { kana:'ぱん', romaji:'pan', meaning:'pão' },
+  'ぴ': { kana:'えんぴつ', romaji:'enpitsu', meaning:'lápis' },
+  'ぷ': { kana:'ぷりん', romaji:'purin', meaning:'pudim' },
+  'ぺ': { kana:'ぺん', romaji:'pen', meaning:'caneta' },
+  'ぽ': { kana:'さんぽ', romaji:'sanpo', meaning:'passeio' },
+};
+
+export function getCharacterExamples(character: { japanese_character: string; romaji: string }): CharacterExample[] {
   if (CHARACTER_EXAMPLES[character.japanese_character]) {
     return CHARACTER_EXAMPLES[character.japanese_character];
   }
-  return [
-    { kana: character.japanese_character, romaji: character.romaji, meaning: `som ${character.romaji}` },
-    { kana: character.japanese_character, romaji: character.romaji, meaning: `som ${character.romaji}` },
-  ];
+  const example = DAKUTEN_EXAMPLES[character.japanese_character];
+  return example ? [example] : [];
 }

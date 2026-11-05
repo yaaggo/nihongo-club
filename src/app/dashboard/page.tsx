@@ -107,8 +107,7 @@ export default async function DashboardPage() {
             </Link>
           </div>
 
-          <div className="flex items-center justify-between px-1 mb-6">
-            <span className="text-xs text-[#8e898a]">Módulos Disponíveis: {available.map((module) => module.title).join(' · ')}</span>
+          <div className="flex items-center justify-end px-1 mb-6">
             <Link
               href="/stage/hiragana"
               className="text-xs text-[#e5484d] hover:text-[#ff8a8e] transition-colors flex items-center gap-1 font-medium group"

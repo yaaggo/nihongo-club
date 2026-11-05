@@ -24,8 +24,14 @@ export async function GET(
     return NextResponse.json({ error: 'Sessão ou pergunta não encontrada' }, { status: 404 });
   }
 
+  const questionId = searchParams.get('questionId');
+  const question = questionId
+    ? [session.currentQuestion, ...(session.upcomingQuestions ?? [])].find((item) => item.id === questionId)
+    : session.currentQuestion;
+  if (!question) return NextResponse.json({ error: 'Pergunta não encontrada nesta tentativa.' }, { status: 409 });
+
   return NextResponse.json({
     success: true,
-    correctAnswer: session.currentQuestion.correctAnswer,
+    correctAnswer: question.correctAnswer,
   });
 }

@@ -3,17 +3,24 @@
 import React, { useRef, useState } from 'react';
 import { CornerDownLeft, Delete, Eraser } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
+import { ConnectionsAnswer } from './ConnectionsAnswer';
 
 export interface QuestionAnswerProps {
   question: ClientQuestion;
   onAnswer: (value: string) => void;
+  /** Reports the first failed board while the student repairs its connections. */
+  onIncorrectAttempt?: (value: string) => void;
   disabled?: boolean;
+  fitViewport?: boolean;
   /** Resposta selecionada/enviada para feedback visual imediato (verde para acerto, vermelho para erro). */
   highlight?: { value: string; isCorrect?: boolean } | null;
 }
 
 /** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar como teclado virtual. */
-export function QuestionAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswerProps) {
+export function QuestionAnswer({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport }: QuestionAnswerProps) {
+  if (question.format === 'connections' && question.connections) {
+    return <ConnectionsAnswer key={question.id} question={question} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt} disabled={disabled} fitViewport={fitViewport} />;
+  }
   if (question.format === 'typed') {
     return <TypedAnswer question={question} onAnswer={onAnswer} disabled={disabled} highlight={highlight} />;
   }

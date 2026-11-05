@@ -17,6 +17,7 @@ interface ActiveChallengeSession {
   moduleId?: string;
   startedAt: number;
   currentQuestion: GeneratedQuestion;
+  upcomingQuestions?: GeneratedQuestion[];
   correctAnswers: number;
   incorrectAnswers: number;
   lastCharacterId?: string;

@@ -1,117 +1,76 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getStageChallengeLeaderboard, getUserChallengeBest } from '@/lib/db';
-import {
-  generateSingleChallengeQuestion,
-  generateTimeModeQuestion,
-  toClientQuestion,
-  getCumulativeCharacters,
-  getCumulativeWords,
-} from '@/lib/exercises/generator';
+import { generateSingleChallengeQuestion, generateTimeModeQuestion, toClientQuestion, getCumulativeCharacters, getCumulativeWords } from '@/lib/exercises/generator';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { getContent } from '@/lib/content/repository';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
+import { fillTimeQuestionBuffer } from '@/lib/exercises/challenge-buffer';
 import { CHALLENGE_UNLOCKS } from '@/lib/journey/service';
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+type Answer = { questionId: string; selectedOption: string };
+
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await getCurrentUser();
-  const content = await getContent();
-  const { STAGE_CHALLENGES } = content;
-    if (!user) {
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
-    }
-
-    const { id: challengeId } = await params;
     const body = await request.json();
-    const { attemptId, questionId, selectedOption } = body;
-
-    const session = await activeChallenges.get(attemptId);
+    // Start after receiving the body, before authentication/database latency.
+    const receivedAt = Date.now();
+    const { id: challengeId } = await params;
+    const { attemptId } = body;
+    const answers: Answer[] = Array.isArray(body.answers) ? body.answers : [{ questionId: body.questionId, selectedOption: body.selectedOption }];
+    if (typeof attemptId !== 'string' || answers.length > 32 || answers.some(a => !a || typeof a.questionId !== 'string' || typeof a.selectedOption !== 'string' || a.selectedOption.length > 4096) || new Set(answers.map(a => a.questionId)).size !== answers.length) {
+      return NextResponse.json({ error: 'Respostas da tentativa inválidas.' }, { status: 400 });
+    }
+    const [user, content, session] = await Promise.all([getCurrentUser(), getContent(), activeChallenges.get(attemptId)]);
+    if (!user) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
     if (!session || session.userId !== user.id || session.challengeId !== challengeId) {
-      return NextResponse.json(
-        { error: 'Tentativa não encontrada ou já encerrada.' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Tentativa não encontrada ou já encerrada.' }, { status: 400 });
     }
-
-    if (session.currentQuestion.id !== questionId) {
-      return NextResponse.json(
-        { error: 'A pergunta enviada não corresponde à pergunta ativa.' },
-        { status: 400 }
-      );
-    }
-
-    const challenge = STAGE_CHALLENGES.find((c) => c.id === challengeId);
-    const maxErrors = challenge?.max_errors ?? 3;
-    const timeLimit = challenge?.time_limit_ms;
-
-    // Modo Tempo: o relógio é do servidor. Resposta depois do fim do tempo não conta.
-    const timedOut = timeLimit != null && Date.now() - session.startedAt > timeLimit;
-
-    const correctOption = session.currentQuestion.correctAnswer;
-    const isCorrect =
-      !timedOut && isAnswerCorrect(session.currentQuestion.format, String(selectedOption ?? ''), session.currentQuestion.accepted);
-
-    if (!timedOut) {
-      if (isCorrect) {
-        session.correctAnswers++;
-      } else {
-        session.incorrectAnswers++;
-      }
-    }
-
-    const isFinished = timedOut || session.incorrectAnswers >= maxErrors;
-
-    if (isFinished) {
-      const completedAttempt = await activeChallenges.commitChallenge(session, questionId, true);
-      if (!completedAttempt) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
-
-      const personalBest = await getUserChallengeBest(user.id, challengeId);
-      const leaderboard = await getStageChallengeLeaderboard(challengeId);
-      const userRank = leaderboard.find((e) => e.user_id === user.id)?.rank_position || null;
-
-      return NextResponse.json({
-        success: true,
-        isCorrect,
-        correctOption,
-        timedOut,
-        isFinished: true,
-        correctCount: session.correctAnswers,
-        incorrectCount: session.incorrectAnswers,
-        duration_ms: completedAttempt?.duration_ms || 0,
-        personalBest: personalBest ? {
-          correct_answers: personalBest.correct_answers,
-          duration_ms: personalBest.duration_ms,
-        } : null,
-        rankPosition: userRank,
-      });
-    }
-
+    const challenge = content.STAGE_CHALLENGES.find(c => c.id === challengeId);
+    if (!challenge) return NextResponse.json({ error: 'Desafio não encontrado.' }, { status: 404 });
+    const timeLimit = challenge.time_limit_ms;
+    if (!timeLimit && answers.length !== 1) return NextResponse.json({ error: 'Responda uma questão por vez neste desafio.' }, { status: 400 });
+    const timedOut = timeLimit != null && receivedAt - session.startedAt >= timeLimit;
+    const previousQuestionId = session.currentQuestion.id;
     const targetModuleId = session.moduleId ?? CHALLENGE_UNLOCKS[challengeId]?.moduleId;
     const chars = targetModuleId ? getCumulativeCharacters(targetModuleId, content) : undefined;
     const words = targetModuleId ? getCumulativeWords(targetModuleId, content) : undefined;
-
-    const nextQuestion = timeLimit
-      ? generateTimeModeQuestion(session.currentQuestion.id, chars, words, { currentModuleId: targetModuleId })
-      : generateSingleChallengeQuestion(session.currentQuestion.id, chars, { currentModuleId: targetModuleId });
-    session.currentQuestion = nextQuestion;
-    const updated = await activeChallenges.commitChallenge(session, questionId, false);
-    if (!updated) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
-
-    const clientNext = toClientQuestion(nextQuestion);
-
-    return NextResponse.json({
-      success: true,
-      isCorrect,
-      correctOption,
-      isFinished: false,
-      nextQuestion: clientNext,
-      correctCount: session.correctAnswers,
-      incorrectCount: session.incorrectAnswers,
-    });
+    let correctOption = session.currentQuestion.correctAnswer;
+    let isCorrect = false;
+    if (!timedOut) {
+      for (const answer of answers) {
+        if (answer.questionId !== session.currentQuestion.id) {
+          return NextResponse.json({ error: 'A pergunta enviada não corresponde à pergunta ativa.' }, { status: 400 });
+        }
+        correctOption = session.currentQuestion.correctAnswer;
+        isCorrect = isAnswerCorrect(session.currentQuestion.format, answer.selectedOption, session.currentQuestion.accepted);
+        if (isCorrect) session.correctAnswers++; else session.incorrectAnswers++;
+        if (session.incorrectAnswers >= challenge.max_errors) break;
+        session.currentQuestion = timeLimit
+          ? session.upcomingQuestions?.shift() ?? generateTimeModeQuestion(session.currentQuestion.id, chars, words, { currentModuleId: targetModuleId })
+          : generateSingleChallengeQuestion(session.currentQuestion.id, chars, { currentModuleId: targetModuleId });
+      }
+    }
+    const isFinished = timedOut || session.incorrectAnswers >= challenge.max_errors;
+    if (isFinished) {
+      const completed = await activeChallenges.commitChallenge(session, previousQuestionId, true);
+      if (!completed) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
+      const [personalBest, leaderboard] = await Promise.all([getUserChallengeBest(user.id, challengeId), getStageChallengeLeaderboard(challengeId)]);
+      return NextResponse.json({ success: true, isCorrect, correctOption, timedOut, isFinished: true,
+        correctCount: session.correctAnswers, incorrectCount: session.incorrectAnswers, duration_ms: completed.duration_ms || 0,
+        personalBest: personalBest ? { correct_answers: personalBest.correct_answers, duration_ms: personalBest.duration_ms } : null,
+        rankPosition: leaderboard.find(e => e.user_id === user.id)?.rank_position || null });
+    }
+    if (timeLimit && answers.length) session.upcomingQuestions = fillTimeQuestionBuffer(session.upcomingQuestions ?? [], chars, words, targetModuleId);
+    // Empty batches only synchronize the clock if the client expired a little early.
+    if (answers.length) {
+      const updated = await activeChallenges.commitChallenge(session, previousQuestionId, false);
+      if (!updated) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
+    }
+    return NextResponse.json({ success: true, isCorrect, correctOption, isFinished: false,
+      nextQuestion: toClientQuestion(session.currentQuestion), upcomingQuestions: session.upcomingQuestions?.map(toClientQuestion),
+      remainingTimeMs: timeLimit ? Math.max(0, session.startedAt + timeLimit - Date.now()) : null,
+      correctCount: session.correctAnswers, incorrectCount: session.incorrectAnswers });
   } catch (error: unknown) {
     console.error('Answer challenge error:', error);
     return NextResponse.json({ error: 'Erro ao processar resposta do desafio.' }, { status: 500 });

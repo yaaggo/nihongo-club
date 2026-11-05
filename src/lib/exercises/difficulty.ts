@@ -12,8 +12,10 @@ export const QUESTION_DIFFICULTY = {
   'word-choice-romaji': 1, 'word-choice-meaning': 1,
   'char-type-romaji': 2, 'word-type-romaji': 2, 'word-type-meaning': 2,
   'audio-choice-romaji': 2, 'audio-choice-char': 2,
+  'char-connections': 3,
   'romaji-tiles-chars': 3, 'sequence-type-romaji': 3,
   'meaning-tiles-word': 3, 'romaji-tiles-word': 3, 'audio-choice-meaning': 3,
+  'word-connections': 3,
   'audio-type-word': 4, 'audio-tiles-word': 4, 'audio-type-sequence': 4,
 } as const satisfies Record<string, DifficultyLevel>;
 export type QuestionKind = keyof typeof QUESTION_DIFFICULTY;

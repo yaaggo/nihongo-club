@@ -22,6 +22,9 @@ function expectValidShape(q: GeneratedQuestion) {
     expect(new Set(q.options).size).toBe(q.options.length);
   } else if (q.format === 'typed') {
     expect(q.options).toEqual([]);
+  } else if (q.format === 'connections') {
+    expect(q.connections!.tiles).toHaveLength(16);
+    expect(q.connections!.requiredPairs).toBe(4);
   } else {
     // tiles: a resposta precisa ser formável com as peças (contando repetições)
     const pool = [...q.options];
@@ -40,26 +43,28 @@ describe('Exercise question generators', () => {
     expect(questions).toHaveLength(6);
     questions.forEach((q) => {
       expectValidShape(q);
-      expect(['choice', 'typed']).toContain(q.format);
-      expect(KANA).toContain(q.prompt);
-      expect(['a', 'i', 'u', 'e', 'o']).toContain(q.correctAnswer);
+      expect(['choice', 'typed', 'connections']).toContain(q.format);
+      if (q.format !== 'connections') {
+        expect(KANA).toContain(q.prompt);
+        expect(['a', 'i', 'u', 'e', 'o']).toContain(q.correctAnswer);
+      }
     });
-    expect(new Set(questions.map((q) => q.format)).size).toBe(2);
+    expect(new Set(questions.map((q) => q.format)).size).toBe(3);
   });
 
   it('romaji_to_char mixes clicking and building with hiragana tiles', () => {
     const questions = generateExerciseQuestions('romaji_to_char', 6);
     questions.forEach((q) => {
       expectValidShape(q);
-      expect(['choice', 'tiles']).toContain(q.format);
-      expect(q.type).toBe('romaji_to_char');
+      expect(['choice', 'tiles', 'connections']).toContain(q.format);
+      if(q.format !== 'connections') expect(q.type).toBe('romaji_to_char');
     });
-    expect(new Set(questions.map((q) => q.format)).size).toBe(2);
+    expect(new Set(questions.map((q) => q.format)).size).toBe(3);
   });
 
   it('word covers reading, translation, construction and listening formats', () => {
-    const questions = generateExerciseQuestions('word', 9);
-    expect(new Set(questions.map((q) => q.kind)).size).toBe(9);
+    const questions = generateExerciseQuestions('word', 10);
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(10);
     questions.forEach(expectValidShape);
 
     const typedMeaning = questions.find((q) => q.kind === 'word-type-meaning');
@@ -72,7 +77,7 @@ describe('Exercise question generators', () => {
     const questions = generateExerciseQuestions('mixed', 10);
     expect(questions).toHaveLength(10);
     questions.forEach(expectValidShape);
-    expect(new Set(questions.map((q) => q.format))).toEqual(new Set(['choice', 'typed', 'tiles']));
+    expect(new Set(questions.map((q) => q.format))).toEqual(new Set(['choice', 'typed', 'tiles', 'connections']));
   });
 
   it('gives each question a unique id', () => {
@@ -109,7 +114,7 @@ describe('Exercise question generators', () => {
       formats.add(q.format);
       last = q.id;
     }
-    expect(formats).toEqual(new Set(['choice', 'typed', 'tiles']));
+    expect(formats).toEqual(new Set(['choice', 'typed', 'tiles', 'connections']));
   });
 
   it('registers the words exercise as available', () => {

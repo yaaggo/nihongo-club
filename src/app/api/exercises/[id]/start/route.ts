@@ -47,7 +47,8 @@ export async function POST(
       exercise.question_count,
       availableCharacters,
       availableWords,
-      { profile: progressive ? 'progressive' : 'balanced', currentModuleId: exercise.module_id, modules: content.MODULES }
+      { profile: progressive ? 'progressive' : 'balanced', currentModuleId: exercise.module_id, modules: content.MODULES,
+        connections: { requiredPairs: 4, tileCount: 16 } }
     );
 
     // Save in active server session store

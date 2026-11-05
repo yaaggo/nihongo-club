@@ -37,7 +37,7 @@ export default async function ChallengePage({
   return (
     <div className="min-h-screen text-[#E8E8E8]">
       <Navbar user={user} />
-      <main className="py-6">
+      <main className="activity-game-main py-6">
         <ChallengeRunner
           challengeId={challenge.id}
           stageSlug={stage.slug}

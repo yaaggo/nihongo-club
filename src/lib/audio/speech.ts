@@ -16,7 +16,7 @@ const ROMAJI_TO_KANA: Record<string, string> = {
   // Vogais isoladas
   a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お',
   // Palavras de vogais comuns
-  ai: 'あい', au: 'あう', ao: 'あお', ie: 'いえ', ue: 'うえ', oi: 'おい', ii: 'いい', uo: 'ウオ',
+  ai: 'あい', au: 'あう', ao: 'あお', ie: 'いえ', ue: 'うえ', oi: 'おい', ii: 'いい', ooi: 'おおい',
   // Linha K
   ka: 'か', ki: 'き', ku: 'く', ke: 'け', ko: 'こ',
   kya: 'きゃ', kyu: 'きゅ', kyo: 'きょ',
@@ -43,38 +43,17 @@ const ROMAJI_TO_KANA: Record<string, string> = {
   wa: 'わ', wo: 'を',
 };
 
-// Overrides fonéticos específicos para contornar ambiguidades semânticas em sintetizadores de fala.
-// Por exemplo: 'うお' (peixe) em hiragana puro faz com que sintetizadores no Edge
-// normalizem a leitura para 'さかな' (sakana/kana). O uso de katakana 'ウオ' força a pronúncia
-// fonética autêntica e estrita de moras (/ɯ.o/), eliminando desvios.
-const PHONETIC_OVERRIDES: Record<string, string> = {
-  'うお': 'ウオ',
-  'uo': 'ウオ',
-};
-
 /**
- * Converte romaji básico para hiragana e aplica overrides fonéticos necessários para
- * garantir que o sintetizador vocal japonês pronuncie a fonética correta (ex: 'uo' / 'うお' -> 'ウオ').
+ * Converte romaji básico para hiragana, preservando textos já escritos em kana.
  */
 export function sanitizeToJapaneseKana(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) return '';
 
-  // 1. Verifica override prioritário de desambiguação fonética
-  if (PHONETIC_OVERRIDES[trimmed]) {
-    return PHONETIC_OVERRIDES[trimmed];
-  }
-
   const lower = trimmed.toLowerCase();
-  if (PHONETIC_OVERRIDES[lower]) {
-    return PHONETIC_OVERRIDES[lower];
-  }
 
-  // 2. Se já contém hiragana ou katakana, mantém como está, aplicando overrides embutidos se houver
+  // Preserva palavras que já contêm kana.
   if (/[\u3040-\u309F\u30A0-\u30FF]/.test(trimmed)) {
-    if (trimmed.includes('うお')) {
-      return trimmed.replaceAll('うお', 'ウオ');
-    }
     return trimmed;
   }
 
@@ -115,7 +94,7 @@ let cachedVoice: SpeechSynthesisVoice | null = null;
  * Verifica se a Web Speech API está disponível no ambiente atual.
  */
 export function isSpeechSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+  return typeof window !== 'undefined' && !!window.speechSynthesis;
 }
 
 /**
@@ -217,9 +196,7 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
   const phoneticText = sanitizeToJapaneseKana(trimmed);
 
   try {
-    // Interrompe imediatamente qualquer pronúncia anterior
     window.speechSynthesis.cancel();
-
     // Em JSDOM ou testes sem construtor completo
     const UtteranceConstructor =
       typeof window.SpeechSynthesisUtterance !== 'undefined'
@@ -236,18 +213,14 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
             }
           };
 
+    const voice = getBestJapaneseVoice();
     const utterance = new UtteranceConstructor(phoneticText);
     utterance.lang = 'ja-JP';
     utterance.rate = options.rate ?? 0.85;
     utterance.pitch = options.pitch ?? 1.0;
     utterance.volume = options.volume ?? 1.0;
+    if (voice) utterance.voice = voice;
 
-    const voice = getBestJapaneseVoice();
-    if (voice) {
-      utterance.voice = voice;
-    }
-
-    // Dispara a fala
     window.speechSynthesis.speak(utterance as unknown as SpeechSynthesisUtterance);
     return true;
   } catch (err) {

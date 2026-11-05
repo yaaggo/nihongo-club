@@ -4,6 +4,8 @@ import type { LearningContent } from '@/lib/content/repository';
 import { ExerciseType, Character, Word, Module } from '@/types';
 import { QuestionFormat, hashAnswer } from './answers';
 import { QUESTION_DIFFICULTY, difficultyAt, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
+import { createConnectionBoard, connectionEntries, shortConnectionWords } from './connection-generator';
+import type { ConnectionBoard, ConnectionSettings } from './connections';
 export type { QuestionKind } from './difficulty';
 
 export function getCumulativeCharacters(moduleId: string, content = { MODULES, CHARACTERS } as Pick<LearningContent, 'MODULES' | 'CHARACTERS'>): Character[] {
@@ -52,6 +54,7 @@ export interface GeneratedQuestion {
   accepted: string[];
   /** Resposta principal, mostrada como gabarito depois de responder. */
   correctAnswer: string;
+  connections?: ConnectionBoard;
 }
 
 export interface ClientQuestion {
@@ -65,6 +68,7 @@ export interface ClientQuestion {
   audioPrompt?: string;
   options: string[];
   acceptedHashes?: string[];
+  connections?: ConnectionBoard;
 }
 
 export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
@@ -78,7 +82,8 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
     type: q.type,
     audioPrompt: q.audioPrompt,
     options: q.options,
-    acceptedHashes: q.accepted?.map((ans) => hashAnswer(ans, q.format)),
+    acceptedHashes: q.format === 'connections' ? undefined : q.accepted?.map((ans) => hashAnswer(ans, q.format)),
+    connections: q.connections,
   };
 }
 
@@ -97,12 +102,14 @@ const CHAR_KINDS: QuestionKind[] = [
   'char-choice-romaji',
   'char-type-romaji',
   'audio-choice-romaji',
+  'char-connections',
 ];
 
 const REVERSE_KINDS: QuestionKind[] = [
   'romaji-choice-char',
   'romaji-tiles-chars',
   'audio-choice-char',
+  'char-connections',
 ];
 
 const WORD_KINDS: QuestionKind[] = [
@@ -115,9 +122,10 @@ const WORD_KINDS: QuestionKind[] = [
   'audio-choice-meaning',
   'audio-type-word',
   'audio-tiles-word',
+  'word-connections',
 ];
 
-const ALL_KINDS: QuestionKind[] = [...CHAR_KINDS, ...REVERSE_KINDS, ...WORD_KINDS, 'sequence-type-romaji', 'audio-type-sequence'];
+const ALL_KINDS: QuestionKind[] = [...new Set([...CHAR_KINDS, ...REVERSE_KINDS, ...WORD_KINDS, 'sequence-type-romaji' as const, 'audio-type-sequence' as const])];
 
 const KINDS_BY_EXERCISE: Record<ExerciseType, QuestionKind[]> = {
   char_to_romaji: CHAR_KINDS,
@@ -150,6 +158,7 @@ export function tilesFor(answer: string, allKana: string[]): string[] {
 interface Source {
   characters: Character[];
   words: Word[];
+  connectionSettings?: ConnectionSettings;
 }
 
 function buildBase(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character, thirdChar?: Character): GeneratedQuestion {
@@ -157,6 +166,14 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
   const allRomaji = source.characters.map((c) => c.romaji);
 
   switch (kind) {
+    case 'char-connections':
+    case 'word-connections': {
+      const entries = kind === 'word-connections' ? shortConnectionWords(source.words) : source.characters.filter((char) => /^[\u3041-\u3096]+$/.test(char.japanese_character)).map((char) => ({kana:char.japanese_character,romaji:char.romaji}));
+      const priority = 'kana' in item ? item : {kana:item.japanese_character,romaji:item.romaji};
+      return {id,kind,format:'connections',type:'char_to_romaji',prompt:'Conexões',
+        promptSubtext:kind === 'word-connections' ? 'Encontre as palavras e suas leituras em romaji.' : 'Encontre os hiraganas e suas leituras em romaji.',options:[],
+        ...createConnectionBoard(entries,source.connectionSettings,priority)};
+    }
     case 'char-choice-romaji': {
       const char = item as Character;
       return {
@@ -343,7 +360,7 @@ export function generateExerciseQuestions(
   count = 5,
   availableCharacters: Character[] = CHARACTERS,
   availableWords: Word[] = WORDS,
-  options: { profile?: DifficultyProfile; currentModuleId?: string; modules?: Module[] } = {}
+  options: { profile?: DifficultyProfile; currentModuleId?: string; modules?: Module[]; connections?: false | ConnectionSettings } = {}
 ): GeneratedQuestion[] {
   if (count <= 0) return [];
   if (!availableCharacters.length) throw new Error('O exercício precisa de caracteres disponíveis.');
@@ -382,7 +399,15 @@ export function generateExerciseQuestions(
     [...w.kana].some((k) => previousKanaSet.has(k))
   );
 
-  const kinds = (KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS).filter((kind) => !isWordKind(kind) || validWords.length > 0);
+  const connectionSettings = options.connections || undefined;
+  const requiredPairs = Math.max(2, Math.min(8, Math.floor(connectionSettings?.requiredPairs ?? 4)));
+  const shortWords = shortConnectionWords(validWords);
+  const connectionChars = availableCharacters.filter((char) => /^[\u3041-\u3096]+$/.test(char.japanese_character)).map((char) => ({kana:char.japanese_character,romaji:char.romaji}));
+  const kinds = (KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS).filter((kind) => {
+    if (kind === 'char-connections') return options.connections !== false && connectionEntries(connectionChars).length >= requiredPairs;
+    if (kind === 'word-connections') return options.connections !== false && connectionEntries(shortWords).length >= requiredPairs;
+    return !isWordKind(kind) || validWords.length > 0;
+  });
 
   const sequence: QuestionKind[] = [];
   if (options.profile === 'progressive') {
@@ -400,12 +425,39 @@ export function generateExerciseQuestions(
     while (sequence.length < count) sequence.push(...shuffleArray(kinds));
     sequence.length = count;
     // Even short mixed rounds cover every available response format.
-    const format = (kind: QuestionKind) => kind.includes('tiles') ? 'tiles' : kind.includes('type') ? 'typed' : 'choice';
+    const format = (kind: QuestionKind) => kind.includes('connections') ? 'connections' : kind.includes('tiles') ? 'tiles' : kind.includes('type') ? 'typed' : 'choice';
     const formats = [...new Set(kinds.map(format))];
     if (count >= formats.length) for (const missing of formats) {
       if (sequence.some((kind) => format(kind) === missing)) continue;
       const index = sequence.findIndex((kind) => sequence.filter((other) => format(other) === format(kind)).length > 1);
       sequence[index] = kinds.find((kind) => format(kind) === missing)!;
+    }
+  }
+
+  // Word boards are occasional; character boards appear at most once per ten questions.
+  const seenConnections = { 'char-connections':0, 'word-connections':0 };
+  for (let i=0;i<sequence.length;i++) {
+    const kind=sequence[i];
+    if (kind !== 'char-connections' && kind !== 'word-connections') continue;
+    const limit=kind === 'word-connections' ? 1 : Math.max(1,Math.ceil(count/10));
+    if (++seenConnections[kind] > limit) {
+      const alternatives=kinds.filter((other) => !other.includes('connections') && QUESTION_DIFFICULTY[other]===QUESTION_DIFFICULTY[kind]);
+      sequence[i]=pickOne(alternatives.length ? alternatives : kinds.filter((other) => !other.includes('connections')));
+    }
+  }
+
+  // Balanced runs also save connection hunting for later, without changing their
+  // question count, format coverage, or the progressive difficulty ordering.
+  if (options.profile !== 'progressive') {
+    const lateStart = Math.floor(count * 0.6);
+    const laterSlots = shuffleArray(sequence.map((kind,index) => ({kind,index}))
+      .filter(({kind,index}) => index >= lateStart && !kind.includes('connections'))
+      .map(({index}) => index));
+    for (let i=0;i<lateStart;i++) {
+      if (!sequence[i].includes('connections')) continue;
+      const later = laterSlots.pop();
+      if (later === undefined) break;
+      [sequence[i],sequence[later]] = [sequence[later],sequence[i]];
     }
   }
 
@@ -415,6 +467,7 @@ export function generateExerciseQuestions(
 
   const nextPureWord = pureWords.length > 0 ? makeDrawer(pureWords) : makeDrawer(validWords);
   const nextMixedWord = mixedWords.length > 0 ? makeDrawer(mixedWords) : makeDrawer(validWords);
+  const nextShortWord = makeDrawer(shortWords);
 
   const wordCount = sequence.filter(isWordKind).length;
   const charCount = sequence.length-wordCount;
@@ -434,7 +487,9 @@ export function generateExerciseQuestions(
     let second: Character | undefined;
     let third: Character | undefined;
 
-    if (isWord) {
+    if (kind === 'word-connections') {
+      item = nextShortWord();
+    } else if (isWord) {
       item = recentFinal ? nextRecentWord!() : usefulWords ? nextUsefulWord!() : isEarly ? nextPureWord() : nextMixedWord();
     } else {
       // Os treinos focam no módulo; os futuros finais distribuem o conteúdo pela janela de revisão.
@@ -454,9 +509,11 @@ export function generateExerciseQuestions(
       }
     }
 
-    const questionSource: Source = isEarly && !recentFinal && !usefulWords
+    let questionSource: Source = isEarly && !recentFinal && !usefulWords
       ? { characters: activeFocusChars, words: pureWords.length > 0 ? pureWords : validWords }
       : { characters: availableCharacters, words: validWords };
+
+    if (kind.includes('connections')) questionSource = {characters:availableCharacters,words:validWords,connectionSettings};
 
     return build(kind, `q_${index}_${kind}_${item.id}`, questionSource, item, second, third);
   });
@@ -516,9 +573,11 @@ export function generateTimeModeQuestion(
   const source: Source = { characters: availableCharacters, words: validWords };
   for (let attempt = 0; attempt < 10; attempt++) {
     const kind = pickOne(ALL_KINDS);
+    if (kind === 'word-connections' && (Math.random() > 0.25 || connectionEntries(shortConnectionWords(validWords)).length < 4)) continue;
+    if (kind === 'char-connections' && connectionEntries(availableCharacters.filter((c) => /^[\u3041-\u3096]+$/.test(c.japanese_character)).map((c) => ({kana:c.japanese_character,romaji:c.romaji}))).length < 4) continue;
     if (isWordKind(kind) && validWords.length === 0) continue;
 
-    const item = isWordKind(kind) ? pickOne(validWords) : pickOne(activeFocusChars);
+    const item = kind === 'word-connections' ? pickOne(shortConnectionWords(validWords)) : isWordKind(kind) ? pickOne(validWords) : pickOne(activeFocusChars);
     const second = ['romaji-tiles-chars', 'sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
     const third = ['sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
     const id = `t_${Date.now()}_${Math.floor(Math.random() * 1e6)}_${kind}_${item.id}`;

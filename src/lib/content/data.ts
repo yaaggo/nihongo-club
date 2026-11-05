@@ -260,7 +260,7 @@ const INITIAL_WORDS: Word[] = [
   { id: 'word-oi', module_id: 'hiragana-vogais', kana: 'おい', romaji: 'oi', meaning: 'sobrinho', aliases: ['o sobrinho'] },
   { id: 'word-ii', module_id: 'hiragana-vogais', kana: 'いい', romaji: 'ii', meaning: 'bom', aliases: ['boa', 'bem', 'legal'] },
   { id: 'word-au', module_id: 'hiragana-vogais', kana: 'あう', romaji: 'au', meaning: 'encontrar', aliases: ['encontro', 'se encontrar', 'conhecer', 'ver'] },
-  { id: 'word-uo', module_id: 'hiragana-vogais', kana: 'うお', romaji: 'uo', meaning: 'peixe', aliases: ['o peixe'] },
+  { id: 'word-ooi', module_id: 'hiragana-vogais', kana: 'おおい', romaji: 'ooi', meaning: 'muitos', aliases: ['muitas', 'muito', 'numerosos', 'numerosas'] },
   { id: 'word-k-kiku', module_id: 'hiragana-linha-k', kana: 'きく', romaji: 'kiku', meaning: 'ouvir', aliases: ['escutar', 'ouvir/escutar'] },
   { id: 'word-k-koko', module_id: 'hiragana-linha-k', kana: 'ここ', romaji: 'koko', meaning: 'aqui', aliases: ['este lugar', 'aqui mesmo'] },
   { id: 'word-k-kaku', module_id: 'hiragana-linha-k', kana: 'かく', romaji: 'kaku', meaning: 'escrever', aliases: ['desenhar', 'redigir'] },

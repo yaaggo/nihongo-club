@@ -7,6 +7,9 @@ Este documento descreve os exercícios e atividades implementados no código at�
 - **Múltipla escolha:** selecionar uma alternativa entre as apresentadas.
 - **Digitação:** escrever a resposta e confirmá-la. A correção ignora diferenças de maiúsculas, acentos, certos sinais de pontuação e espaços excedentes. Para significados, também são aceitos os sinônimos cadastrados para a palavra.
 - **Montagem:** tocar nos caracteres do teclado virtual na ordem correta e confirmar. É possível apagar, limpar e repetir caracteres. A sequência deve corresponder exatamente à resposta esperada.
+- **Conexões:** encontrar quatro pares de hiragana e romaji em um tabuleiro 4×4 com peças extras. Pode haver mais de quatro pares válidos; qualquer conjunto de quatro conexões corretas é aceito. A posição das peças permanece fixa. Clicar novamente numa peça selecionada desmarca; tocar num par ou em uma de suas peças desfaz a conexão e libera sua cor. Limpar seleção fica no canto inferior esquerdo.
+
+O tabuleiro só é conferido ao completar a meta. Conexões erradas são destacadas e liberadas após 1,8 segundo; as corretas permanecem. O primeiro tabuleiro errado registra um erro na questão, mesmo que o aluno a refaça corretamente: refazer é uma oportunidade de aprendizagem, sem apagar a penalidade da avaliação. No modo tempo, esse erro segue a regra já existente de encerrar a partida. O exercício não adiciona cronômetro nem botão de embaralhar.
 
 ## Questões com caracteres
 
@@ -19,6 +22,7 @@ Este documento descreve os exercícios e atividades implementados no código at�
 | Sequência em romaji → caracteres | Lê uma sequência em romaji e monta os hiraganas na ordem correta. | `aoi` → あおい |
 | Sequência de caracteres → romaji | Vê uma sequência de hiraganas e digita a leitura completa. | あおい → `aoi` |
 | Áudio de sequência → romaji | Ouve uma sequência e digita sua leitura completa. | Som de あおい → `aoi` |
+| Conexões de caracteres | Encontra quatro pares de hiragana e romaji entre as peças do tabuleiro. | か ↔ `ka` |
 
 ## Questões com palavras
 
@@ -31,6 +35,7 @@ Este documento descreve os exercícios e atividades implementados no código at�
 | Áudio → significado | Ouve a palavra e escolhe seu significado. |
 | Áudio → leitura | Ouve a palavra e digita sua leitura em romaji. |
 | Áudio → palavra | Ouve a palavra e monta sua escrita em hiragana. |
+| Conexões de palavras curtas | Encontra quatro pares de palavras de dois ou três hiraganas e suas leituras em romaji, limitadas a seis letras. |
 
 Nas questões específicas de áudio, a interface apresenta o botão de áudio em vez do enunciado visual com a resposta. Algumas questões visuais de caracteres também oferecem áudio como apoio.
 
@@ -48,9 +53,13 @@ A jornada padrão dos módulos de vogais, linha K e linha S contém as seguintes
 
 ## Dificuldade e seleção do conteúdo
 
+Os níveis de dificuldade orientam a geração e a ordenação das questões e aparecem no catálogo administrativo. Não são exibidos nas telas dos alunos, incluindo treinos, desafios, revisões e prática guiada.
+
 As questões são classificadas em quatro níveis: **reconhecimento** (alternativas), **memória** (recordar ou digitar, além de algumas questões de áudio), **aplicação** (montagem, sequências e interpretação de áudio) e **domínio** (transcrição ou montagem a partir de áudio). Nos exercícios com perfil progressivo, a dificuldade avança ao longo da rodada, conforme os tipos disponíveis.
 
 O conteúdo pode ser cumulativo: o gerador considera caracteres e palavras do módulo atual e dos módulos anteriores da mesma etapa. Nos treinos, prioriza o módulo atual; a disponibilidade de palavras e as regras específicas da rodada influenciam o sorteio. As questões são embaralhadas e podem variar a cada tentativa.
+
+As duas versões de Conexões são classificadas como difíceis (nível 3). Nos perfis progressivos entram a partir da segunda metade; nas rodadas equilibradas são reservadas para os 40% finais. A versão de palavras curtas aparece no máximo uma vez por rodada. A versão com caracteres aparece no máximo uma vez a cada dez questões (arredondando para cima). A geração exige pelo menos quatro leituras distintas disponíveis e garante a solução antes de adicionar peças extras; em alfabetos pequenos, símbolos podem se repetir e cada peça só pode ser usada uma vez. A meta e a quantidade de peças são parametrizáveis por `connections.requiredPairs` (2–8) e `connections.tileCount` (até 24) nas opções do gerador. A prática guiada inicial de palavras e a sobrevivência mantêm seus formatos anteriores.
 
 ## Desafios e revisões
 

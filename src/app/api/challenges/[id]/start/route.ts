@@ -11,14 +11,14 @@ import {
 } from '@/lib/exercises/generator';
 import { isChallengeUnlocked, CHALLENGE_UNLOCKS } from '@/lib/journey/service';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
+import { fillTimeQuestionBuffer } from '@/lib/exercises/challenge-buffer';
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getCurrentUser();
-  const content = await getContent();
+    const [user, content] = await Promise.all([getCurrentUser(), getContent()]);
   const { STAGE_CHALLENGES } = content;
     if (!user) {
       return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
@@ -46,13 +46,16 @@ export async function POST(
       ? generateTimeModeQuestion(undefined, chars, words, { currentModuleId: targetModuleId })
       : generateSingleChallengeQuestion(undefined, chars, { currentModuleId: targetModuleId });
 
+    const upcomingQuestions = challenge.time_limit_ms ? fillTimeQuestionBuffer([], chars, words, targetModuleId) : undefined;
+    const startedAt = Date.parse(attempt.started_at);
     await activeChallenges.set(attempt.id, {
       attemptId: attempt.id,
       userId: user.id,
       challengeId: challenge.id,
       moduleId: targetModuleId,
-      startedAt: Date.parse(attempt.started_at),
+      startedAt,
       currentQuestion: firstQuestion,
+      upcomingQuestions,
       correctAnswers: 0,
       incorrectAnswers: 0,
     });
@@ -65,7 +68,9 @@ export async function POST(
       challengeTitle: challenge.title,
       maxErrors: challenge.max_errors,
       timeLimitMs: challenge.time_limit_ms ?? null,
+      remainingTimeMs: challenge.time_limit_ms ? Math.max(0, startedAt + challenge.time_limit_ms - Date.now()) : null,
       firstQuestion: clientQuestion,
+      upcomingQuestions: upcomingQuestions?.map(toClientQuestion),
       correctCount: 0,
       incorrectCount: 0,
     });

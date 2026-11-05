@@ -4,33 +4,45 @@ import { playJapaneseText } from '@/lib/audio/speech';
 import React, { useState, useMemo } from 'react';
 import type { QuestionKind, ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
+import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
+import { QUESTION_DIFFICULTY } from '@/lib/exercises/difficulty';
+import { hashAnswer, isAnswerCorrect, type QuestionFormat } from '@/lib/exercises/answers';
+import { CONNECTION_RULES_PREFIX, connectionPairKey, encodeConnections, type ConnectionBoard, type ConnectionPair } from '@/lib/exercises/connections';
 import {
   Volume2,
   Sparkles,
-  Keyboard,
-  ListFilter,
   CheckCircle2,
   XCircle,
   RotateCcw,
   Code,
   Info,
-  Layers,
   ArrowRight,
-  Headphones,
 } from 'lucide-react';
 
 interface QuestionModelMeta {
   kind: QuestionKind;
   name: string;
-  category: 'audio' | 'choice' | 'typed' | 'tiles';
+  category: 'audio' | 'choice' | 'typed' | 'tiles' | 'connections';
   categoryLabel: string;
-  format: 'choice' | 'typed' | 'tiles';
+  format: QuestionFormat;
   description: string;
   pedagogicalValue: string;
   sampleQuestion: ClientQuestion & { accepted: string[]; correctAnswer: string };
 }
 
+function connectionSample(words: boolean): QuestionModelMeta['sampleQuestion'] {
+  const entries = words ? [['あい','ai'],['いえ','ie'],['うえ','ue'],['あお','ao'],['いい','ii'],['あう','au'],['かお','kao'],['えき','eki'],['いけ','ike'],['こえ','koe']] : [['あ','a'],['い','i'],['う','u'],['え','e'],['お','o'],['か','ka'],['き','ki'],['く','ku'],['け','ke'],['こ','ko']];
+  const tiles = entries.flatMap(([kana,romaji],i) => i<6 ? [{id:`k${i}`,text:kana,script:'kana' as const},{id:`r${i}`,text:romaji,script:'romaji' as const}] : [{id:`${i%2?'r':'k'}${i}`,text:i%2?romaji:kana,script:i%2?'romaji' as const:'kana' as const}]);
+  const pairs:ConnectionPair[]=Array.from({length:6},(_,i)=>[`k${i}`,`r${i}`]);
+  const order=[0,9,4,3,12,5,10,15,6,11,8,1,14,7,2,13];
+  const connections:ConnectionBoard={tiles:order.map(i=>tiles[i]),requiredPairs:4,pairHashes:pairs.map(pair=>hashAnswer(connectionPairKey(pair)))};
+  const correctAnswer=encodeConnections(pairs.slice(0,4));
+  return {id:`demo-${words?'word':'char'}-connections`,kind:words?'word-connections':'char-connections',difficulty:3,format:'connections',type:'char_to_romaji',prompt:'Conexões',options:[],connections,correctAnswer,accepted:[correctAnswer,CONNECTION_RULES_PREFIX+JSON.stringify(connections)]};
+}
+
 const QUESTION_CATALOG: QuestionModelMeta[] = [
+  {kind:'char-connections',name:'Conexões de caracteres',category:'connections',categoryLabel:'Caça combinações',format:'connections',description:'Encontre quatro pares de hiragana e romaji em um grid 4×4 com peças extras.',pedagogicalValue:'Reconhecimento simultâneo de leituras, com correção dos pares errados e preservação dos corretos.',sampleQuestion:connectionSample(false)},
+  {kind:'word-connections',name:'Conexões de palavras curtas',category:'connections',categoryLabel:'Caça combinações',format:'connections',description:'Versão ocasional com palavras curtas em hiragana e suas leituras.',pedagogicalValue:'Associação direta entre escrita e leitura de palavras de dois ou três hiraganas.',sampleQuestion:connectionSample(true)},
   // 1. Áudio Puro ➔ Hiragana
   {
     kind: 'audio-choice-char',
@@ -282,7 +294,7 @@ const QUESTION_CATALOG: QuestionModelMeta[] = [
 ];
 
 export function QuestionSandboxView() {
-  const [activeCategory, setActiveCategory] = useState<'all' | 'audio' | 'choice' | 'typed' | 'tiles'>('all');
+  const [activeCategory, setActiveCategory] = useState<'all' | QuestionModelMeta['category']>('all');
   const [selectedKind, setSelectedKind] = useState<QuestionKind>('audio-choice-char');
 
   // Interactive test state
@@ -301,7 +313,7 @@ export function QuestionSandboxView() {
   function playAudio(text: string) { playJapaneseText(text); }
 
   function handleTestAnswer(value: string) {
-    const isCorrect = activeModel.sampleQuestion.accepted.includes(value.trim().toLowerCase());
+    const isCorrect = isAnswerCorrect(activeModel.sampleQuestion.format, value, activeModel.sampleQuestion.accepted);
     setAnswerHighlight({ value, isCorrect });
   }
 
@@ -323,7 +335,7 @@ export function QuestionSandboxView() {
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-bold text-white">Catálogo & Sandbox de Exercícios</h3>
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#EF4444]/15 text-[#EF4444] font-semibold border border-[#EF4444]/30">
-                  11 Modelos Ativos
+                  {QUESTION_CATALOG.length} Modelos Ativos
                 </span>
               </div>
               <p className="text-xs text-[#9CA3AF]">
@@ -342,7 +354,7 @@ export function QuestionSandboxView() {
                   : 'text-[#9CA3AF] hover:text-white'
               }`}
             >
-              Todos (11)
+              Todos ({QUESTION_CATALOG.length})
             </button>
             <button
               onClick={() => setActiveCategory('audio')}
@@ -384,6 +396,7 @@ export function QuestionSandboxView() {
             >
               Teclado Virtual (3)
             </button>
+            <button onClick={() => setActiveCategory('connections')} className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${activeCategory === 'connections' ? 'bg-[#EF4444] text-white shadow-md' : 'text-[#9CA3AF] hover:text-white'}`}>Conexões (2)</button>
           </div>
         </div>
       </div>
@@ -443,6 +456,7 @@ export function QuestionSandboxView() {
                   Simulador Interativo
                 </span>
                 <h3 className="text-lg font-bold text-white mt-1">{activeModel.name}</h3>
+                <div className="mt-2"><DifficultyBadge level={QUESTION_DIFFICULTY[activeModel.kind]} kind={activeModel.kind}/></div>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">{activeModel.description}</p>
               </div>
 
@@ -457,6 +471,7 @@ export function QuestionSandboxView() {
             </div>
 
             {/* Banner de Prompt da Questão */}
+            {activeModel.format !== 'connections' && (
             <div className="mt-6 p-6 rounded-2xl bg-black/40 border border-white/[0.06] text-center relative overflow-hidden">
               <div className="text-xs font-medium text-[#9CA3AF] mb-1">
                 {activeModel.sampleQuestion.promptSubtext}
@@ -486,6 +501,7 @@ export function QuestionSandboxView() {
                 {activeModel.sampleQuestion.prompt}
               </div>
             </div>
+            )}
 
             {/* Área de Resposta Interativa */}
             <div className="mt-6" key={`${activeModel.kind}-${interactiveResetSeed}`}>

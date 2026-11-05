@@ -46,7 +46,7 @@ export function buildGuidedItems(words: Word[], characters: Character[]): Guided
   });
 
   if (!words.length) return [];
-  const practice: GuidedItem[] = generateExerciseQuestions('word', Math.max(12, words.length), characters, words, { profile: 'progressive' }).map((question) => ({
+  const practice: GuidedItem[] = generateExerciseQuestions('word', Math.max(12, words.length), characters, words, { profile: 'progressive', connections: false }).map((question) => ({
     kind: 'exercise', word: words.find((word) => question.id.endsWith(`_${word.id}`))!,
     options: question.options, answer: question.correctAnswer, accepted: question.accepted,
     question: toClientQuestion(question),

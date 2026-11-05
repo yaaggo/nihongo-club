@@ -1,9 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana } from '../speech';
 
 describe('Web Speech API Audio Utility', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('detects if speech synthesis is supported', () => {
@@ -17,11 +21,18 @@ describe('Web Speech API Audio Utility', () => {
     expect(sanitizeToJapaneseKana('あう')).toBe('あう');
   });
 
-  it('disambiguates "uo" and "うお" to katakana "ウオ" to avoid "kana"/"sakana" bug in Edge TTS', () => {
-    expect(sanitizeToJapaneseKana('uo')).toBe('ウオ');
-    expect(sanitizeToJapaneseKana('UO')).toBe('ウオ');
-    expect(sanitizeToJapaneseKana('うお')).toBe('ウオ');
-    expect(sanitizeToJapaneseKana('  うお  ')).toBe('ウオ');
+  it('speaks ooi as a single word using the normal TTS settings', () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => [] });
+    expect(sanitizeToJapaneseKana('ooi')).toBe('おおい');
+    expect(playJapaneseText('おおい')).toBe(true);
+    expect(speak).toHaveBeenCalledOnce();
+    expect(speak.mock.calls[0][0]).toMatchObject({ text: 'おおい', lang: 'ja-JP', rate: 0.85 });
+  });
+
+  it('returns false when speech synthesis is unavailable', () => {
+    vi.stubGlobal('speechSynthesis', undefined);
+    expect(playJapaneseText('おおい')).toBe(false);
   });
 
   it('cancels pending speech and speaks Japanese text with ja-JP lang', () => {

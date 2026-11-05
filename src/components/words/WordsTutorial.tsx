@@ -2,7 +2,6 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
-import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
@@ -372,7 +371,6 @@ function PracticeCard({
       )}
 
       <div className="bg-[#151619] border border-[#292B30] rounded-3xl p-6 text-center shadow-lg mb-4">
-        <DifficultyBadge level={question.difficulty ?? 1}/>
         <p className="text-xs text-[#a09b9b] mt-3 mb-3">{question.promptSubtext}</p>
         {isAudioQuestion(question.kind) ? <button type="button" onClick={() => playJapaneseText(question.audioPrompt!)} className="inline-flex items-center gap-3 rounded-2xl bg-[#b8323c]/20 border border-[#b8323c]/40 px-5 py-4 text-white"><Volume2 size={24}/>Ouvir palavra</button> :
           <div className="text-3xl sm:text-4xl font-semibold text-[#E8E8E8] my-2 select-none break-words">{question.prompt}</div>}

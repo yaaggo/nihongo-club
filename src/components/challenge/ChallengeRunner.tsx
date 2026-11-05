@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
-import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { ChallengeActivityHeader } from './ChallengeActivityHeader';
+import { useChallengeRun } from './useChallengeRun';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
-import { ClientQuestion } from '@/lib/exercises/generator';
 import { Flame, Heart, RotateCcw, Trophy, XCircle, Volume2 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { AdminPenButton } from '../admin/AdminPenButton';
@@ -19,160 +18,23 @@ interface ChallengeRunnerProps {
   isAdmin?: boolean;
 }
 
-interface ChallengeFinishedResult {
-  timedOut?: boolean;
-  correctCount: number;
-  incorrectCount: number;
-  duration_ms: number;
-  personalBest: {
-    correct_answers: number;
-    duration_ms: number;
-  } | null;
-  rankPosition: number | null;
-}
-
 export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHref, isAdmin = false }: ChallengeRunnerProps) {
   const exitHref = backHref ?? `/stage/${stageSlug}`;
-  const [loading, setLoading] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
   const [simulateStudentView, setSimulateStudentView] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const [attemptId, setAttemptId] = useState<string | null>(null);
-  const [currentQuestion, setCurrentQuestion] = useState<ClientQuestion | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [incorrectCount, setIncorrectCount] = useState(0);
-  const [maxErrors, setMaxErrors] = useState(3);
-  const [timeLimitMs, setTimeLimitMs] = useState<number | null>(null);
-  const [remainingMs, setRemainingMs] = useState<number | null>(null);
-  const deadlineRef = useRef<number | null>(null);
-  const handleAnswerRef = useRef<(value: string) => void>(() => {});
-
-  // Immediate tactile feedback
-  const [feedback, setFeedback] = useState<{ selected: string; isCorrect: boolean } | null>(null);
-
-  // Result
-  const [finishedResult, setFinishedResult] = useState<ChallengeFinishedResult | null>(null);
-  const isAnsweringRef = useRef(false);
-
-  const startChallenge = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setFinishedResult(null);
-    setFeedback(null);
-    setCorrectCount(0);
-    setIncorrectCount(0);
-    deadlineRef.current = null;
-    setRemainingMs(null);
-    isAnsweringRef.current = false;
-
-    try {
-      const res = await fetch(`/api/challenges/${challengeId}/start`, {
-        method: 'POST',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Erro ao iniciar o desafio.');
-        setLoading(false);
-        return;
-      }
-
-      setAttemptId(data.attemptId);
-      setMaxErrors(data.maxErrors ?? 3);
-      setTimeLimitMs(data.timeLimitMs ?? null);
-      deadlineRef.current = data.timeLimitMs ? Date.now() + data.timeLimitMs : null;
-      setRemainingMs(data.timeLimitMs ?? null);
-      setCurrentQuestion(data.firstQuestion);
-      setLoading(false);
-    } catch {
-      setError('Falha de conexão com o servidor.');
-      setLoading(false);
-    }
-  }, [challengeId]);
-
-  useEffect(() => {
-    const kickoff = setTimeout(() => void startChallenge(), 0);
-    return () => clearTimeout(kickoff);
-  }, [startChallenge]);
-
-  // Modo Tempo: contagem regressiva; no zero avisa o servidor, que confere o relógio dele.
-  useEffect(() => {
-    if (!timeLimitMs || finishedResult || !attemptId) return;
-    const timer = setInterval(() => {
-      const left = (deadlineRef.current ?? 0) - Date.now();
-      setRemainingMs(Math.max(0, left));
-      if (left <= -400) {
-        clearInterval(timer);
-        handleAnswerRef.current('');
-      }
-    }, 100);
-    return () => clearInterval(timer);
-  }, [timeLimitMs, attemptId, finishedResult]);
-
-  async function handleAnswer(selectedOption: string) {
-    if (isAnsweringRef.current || !attemptId || !currentQuestion) return;
-    isAnsweringRef.current = true;
-
-    try {
-      const res = await fetch(`/api/challenges/${challengeId}/answer`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          attemptId,
-          questionId: currentQuestion.id,
-          selectedOption,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Erro ao enviar resposta.');
-        isAnsweringRef.current = false;
-        return;
-      }
-
-      setFeedback({
-        selected: selectedOption,
-        isCorrect: data.isCorrect,
-      });
-
-      setTimeout(() => {
-        setFeedback(null);
-        setCorrectCount(data.correctCount);
-        setIncorrectCount(data.incorrectCount);
-
-        if (data.isFinished) {
-          setFinishedResult({
-            correctCount: data.correctCount,
-            incorrectCount: data.incorrectCount,
-            duration_ms: data.duration_ms,
-            personalBest: data.personalBest,
-            rankPosition: data.rankPosition,
-            timedOut: data.timedOut,
-          });
-        } else {
-          setCurrentQuestion(data.nextQuestion);
-        }
-        isAnsweringRef.current = false;
-      }, 250);
-    } catch {
-      setError('Erro de conexão.');
-      isAnsweringRef.current = false;
-    }
-  }
-
-  useEffect(() => {
-    handleAnswerRef.current = handleAnswer;
-  });
+  const { loading, error, attemptId, currentQuestion, correctCount, incorrectCount,
+    maxErrors, timeLimitMs, deadline, feedback, finishedResult, submitting,
+    startChallenge, handleAnswer, expire } = useChallengeRun(challengeId);
 
   async function handleAdminAutoAnswer() {
     if (!attemptId || !currentQuestion) return;
+    const questionId = currentQuestion.id;
     try {
-      const res = await fetch(`/api/challenges/${challengeId}/admin-solution?attemptId=${attemptId}`);
+      const res = await fetch(`/api/challenges/${challengeId}/admin-solution?attemptId=${attemptId}&questionId=${encodeURIComponent(questionId)}`);
       if (!res.ok) throw new Error();
       const json = await res.json();
       if (json.correctAnswer) {
-        handleAnswer(json.correctAnswer);
+        handleAnswer(json.correctAnswer, questionId);
       }
     } catch {}
   }
@@ -188,7 +50,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
     return (
       <div className="max-w-md mx-auto text-center py-20">
         <div className="w-8 h-8 border-2 border-[#B83C45] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-xs text-[#777980]">Preparando o desafio de sobrevivência...</p>
+        <p className="text-xs text-[#777980]">Preparando a partida...</p>
       </div>
     );
   }
@@ -278,7 +140,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
   const isAudioOnly = isAudioQuestion(currentQuestion?.kind);
 
   return (
-    <div className="w-full max-w-[660px] mx-auto px-4 py-4 sm:py-6 flex flex-col items-center">
+    <div className={`w-full ${currentQuestion?.format === 'connections' ? 'connections-runner max-w-[940px]' : 'max-w-[660px]'} mx-auto px-4 py-4 sm:py-6 flex flex-col items-center`}>
       {isAdmin && (
         <div className="flex items-center gap-2">
           {isEditMode && (
@@ -303,8 +165,8 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
           />
         </div>
       )}
-      <ActivityHeader backHref={exitHref} backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'} value={timeLimitMs ? (remainingMs ?? timeLimitMs) : strikesLeft} max={timeLimitMs ?? maxErrors} progressLabel={timeLimitMs ? 'Tempo restante' : 'Vidas restantes'} counter={timeLimitMs ? `${Math.max(0, Math.ceil((remainingMs ?? timeLimitMs) / 1000))}s` : `${strikesLeft} / ${maxErrors} vidas`}/>
-      <div className="w-full flex items-center justify-between gap-3 mb-5">
+      <ChallengeActivityHeader backHref={exitHref} backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'} strikesLeft={strikesLeft} maxErrors={maxErrors} timeLimitMs={timeLimitMs} deadline={deadline} active={!finishedResult && feedback?.isCorrect !== false} onExpire={expire}/>
+      <div className="challenge-score w-full flex items-center justify-between gap-3 mb-5">
         {/* Score Counter */}
         <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] text-xs font-semibold text-white shadow-sm select-none">
           <Flame className="w-3.5 h-3.5 text-[#EF4444]" />
@@ -331,18 +193,18 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
         </div>
       </div>
 
-      <div className="mb-2"><DifficultyBadge level={currentQuestion?.difficulty}/></div>
       {/* Question Header */}
-      <div className="flex flex-col items-center justify-center text-center mb-3">
+      <div className="connection-context flex flex-col items-center justify-center text-center mb-3">
         <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">
           {challengeTitle}
         </span>
-        <h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">
+        {currentQuestion?.format !== 'connections' && <h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">
           {currentQuestion?.promptSubtext}
-        </h2>
+        </h2>}
       </div>
 
       {/* Question Card em Vidro Fosco Translúcido */}
+      {currentQuestion?.format !== 'connections' && (
       <div className="w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5">
         {/* Pétalas de fundo */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
@@ -391,15 +253,19 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
           </div>
         )}
       </div>
+      )}
 
+      {submitting && !feedback && <p role="status" className="text-xs text-[#9CA3AF] mb-2">Sincronizando a partida…</p>}
       {/* Resposta: clicar, escrever ou montar */}
       <div className="w-full">
         {currentQuestion && (
           <QuestionAnswer
             key={currentQuestion.id}
             question={currentQuestion}
-            onAnswer={handleAnswer}
-            disabled={!!feedback}
+            fitViewport
+            onAnswer={(value) => handleAnswer(value, currentQuestion.id)}
+            onIncorrectAttempt={(value) => handleAnswer(value, currentQuestion.id)}
+            disabled={submitting || !!feedback}
             highlight={feedback ? { value: feedback.selected, isCorrect: feedback.isCorrect } : null}
           />
         )}

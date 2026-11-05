@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { DifficultyBadge } from '@/components/exercises/DifficultyBadge';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { isClientAnswerCorrect } from '@/lib/exercises/answers';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
@@ -180,14 +179,14 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     if (selectedFeedback || submitting || !isRunning) return;
 
     const currentQ = questions[currentIndex];
-    const check = isClientAnswerCorrect(currentQ.format, option, currentQ.acceptedHashes);
+    const check = isClientAnswerCorrect(currentQ.format, option, currentQ.acceptedHashes, currentQ.connections);
     const isCorrect = check ?? true;
 
     setSelectedFeedback({ value: option, isCorrect });
     const newAnswers = [...answers, { questionId: currentQ.id, selectedOption: option }];
     setAnswers(newAnswers);
 
-    if (!isCorrect) {
+    if (!isCorrect && currentQ.format !== 'connections') {
       setErrorCount((prev) => prev + 1);
       setShowErrorNotice(true);
     }
@@ -409,7 +408,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       : 'text-[92px] sm:text-[116px]';
 
   return (
-    <div className="w-full max-w-[660px] mx-auto px-4 py-3 sm:py-5 flex flex-col items-center">
+    <div className={`w-full ${currentQ?.format === 'connections' ? 'connections-runner max-w-[940px]' : 'max-w-[660px]'} mx-auto px-4 py-3 sm:py-5 flex flex-col items-center`}>
       {/* Aviso minimalista flutuante de resposta incorreta */}
       {showErrorNotice && (
         <div
@@ -479,18 +478,18 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         }
       />
 
-      <div className="mb-2"><DifficultyBadge level={currentQ?.difficulty}/></div>
       {/* 2. Cabeçalho da Questão */}
-      <div className="flex flex-col items-center justify-center text-center mb-3">
+      <div className="connection-context flex flex-col items-center justify-center text-center mb-3">
         <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">
           {exerciseTitle}
         </span>
-        <h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">
+        {currentQ?.format !== 'connections' && <h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">
           {currentQ?.promptSubtext}
-        </h2>
+        </h2>}
       </div>
 
       {/* 3. Card Central em Vidro Fosco Translúcido */}
+      {currentQ?.format !== 'connections' && (
       <div className={`w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border ${
         showErrorNotice ? 'border-[#EF4444]/70 shadow-[0_0_35px_rgba(239,68,68,0.35)] ring-1 ring-[#EF4444]/50' : 'border-white/[0.09]'
       } shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5 transition-all duration-200`}>
@@ -576,6 +575,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
           </div>
         )}
       </div>
+      )}
 
       {/* 4. Área de Resposta: Escolha (com todas as opções do módulo em teclado), digitação ou montagem */}
       <div className="w-full">
@@ -583,7 +583,13 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
           <QuestionAnswer
             key={currentQ.id}
             question={currentQ}
+            fitViewport
             onAnswer={handleSelectOption}
+            onIncorrectAttempt={() => {
+              setErrorCount((count) => count + 1);
+              setShowErrorNotice(true);
+              setTimeout(() => setShowErrorNotice(false), 650);
+            }}
             disabled={!!selectedFeedback || submitting}
             highlight={selectedFeedback}
           />

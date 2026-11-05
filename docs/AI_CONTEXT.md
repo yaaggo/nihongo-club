@@ -69,7 +69,13 @@ Os módulos restantes de Hiragana foram implementados localmente com 15 palavras
 - W/N distingue a grafia を (wo) de sua pronúncia o; testes sonoros não oferecem grafias homófonas simultaneamente. ぢ/じ e づ/ず recebem o mesmo cuidado. As combinações usam segmentação em unidades como きょ, inclusive nos cards e teclados.
 - Os exercícios limitam alternativas e peças em alfabetos grandes, preservando as unidades da resposta e suas repetições. A caligrafia dos grupos especiais tem três fases por unidade.
 
-## Dakuten e Handakuten — introdução por famílias
+## Dakuten e Handakuten — submódulos por família (substitui o módulo único)
+- Cinco submódulos independentes (`hiragana-dakuten-g/z/d/b/p`, ordem 11–15), cada um com mapa completo de 7 etapas, 5 caracteres, 7 palavras, exercícios 8/8/16/30 e Modo Tempo próprio (`challenge-dakuten-<g|z|d|b|p>-tempo`). Combinações passou para a ordem 16; o módulo único `hiragana-dakuten` fica oculto (ordem 99, indisponível) preservando histórico e RP. Quem já tinha progresso nele recomeça pelos submódulos e mantém o RP ganho.
+- RP: 300 no total, 60 por submódulo (etapas 2/6/8/8/6/8/14 + 8 de conclusão), via `rp_modules.module_budget` (override do orçamento da trilha); trilha Hiragana passa a 16 módulos planejados (`DAKUTEN_FAMILY_*` em `src/lib/ranking/config.ts`).
+- Conteúdo em `src/lib/content/dakuten-family.ts` e `dakuten-family-words.ts` (regra: cada família só usa dakuten da própria linha e das anteriores). Só o submódulo G abre com a introdução conceitual (estilo Vogais); os demais, só a explicação da família. A lista de módulos mostra um rótulo "Dakuten e Handakuten" e cinco cartões iguais aos demais módulos. Migração: `20261105190000_dakuten_family_submodules.sql` (preparada; NÃO aplicada no remoto, deve ir depois das migrações anteriores pendentes e antes do deploy do código).
+- Seção abaixo é histórica (módulo único antigo).
+
+## Dakuten e Handakuten — introdução por famílias (histórico)
 - Na lista de módulos, o cartão de Dakuten e Handakuten expande uma explicação de ゛ e ゜ e cinco famílias: G, Z, D, B e P. A rolagem da lista e a jornada principal permanecem as mesmas.
 - Cada família tem cinco cards com exemplos e uma prática de transformação. O servidor confere as respostas e grava uma chave `daku_learn_*` em `module_step_progress`; a introdução e seus 5 RP só são concluídos após os cinco grupos. Quem já tinha `learn` concluído mantém acesso e progresso.
 - A caligrafia fica dividida por família após o quiz principal; os desenhos continuam salvos individualmente e a etapa e seus 20 RP só são concluídos após todas as famílias. Os demais exercícios e Combinações mantêm o funcionamento existente.

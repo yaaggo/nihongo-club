@@ -1,3 +1,5 @@
+import { dakutenFamilyGroup } from './dakuten';
+import { dakutenFamilyJourney } from '@/lib/content/dakuten-family';
 import { FUJI_SUMMIT } from './geometry';
 
 export type StepKey = 'learn' | 'questions' | 'writing' | 'romaji' | 'words' | 'summit' | string;
@@ -110,6 +112,8 @@ export const COMBINACOES_JOURNEY_STEPS: JourneyStep[] = DAKUTEN_JOURNEY_STEPS.ma
 
 export const DEFAULT_ANCHORS: [number, number][] = [[491,745], [704,738], [880,685], [1048,619], [1208,533], [1310,455], [...FUJI_SUMMIT]];
 export function getJourneySteps(moduleId = 'hiragana-vogais'): JourneyStep[] {
+  const family = dakutenFamilyGroup(moduleId);
+  if (family) return dakutenFamilyJourney(family.id).map((step, i) => ({ ...step, coords: [...DEFAULT_ANCHORS[i]] as [number, number] }));
   const steps = moduleId === 'hiragana-vogais' ? JOURNEY_STEPS : moduleId === 'hiragana-linha-k' ? LINHA_K_JOURNEY_STEPS : moduleId === 'hiragana-linha-s' ? LINHA_S_JOURNEY_STEPS : moduleId === 'hiragana-linha-t' ? LINHA_T_JOURNEY_STEPS : moduleId === 'hiragana-linha-n' ? LINHA_N_JOURNEY_STEPS : moduleId === 'hiragana-linha-h' ? LINHA_H_JOURNEY_STEPS : moduleId === 'hiragana-linha-m' ? LINHA_M_JOURNEY_STEPS : moduleId === 'hiragana-linha-y' ? LINHA_Y_JOURNEY_STEPS : moduleId === 'hiragana-linha-r' ? LINHA_R_JOURNEY_STEPS : moduleId === 'hiragana-linha-w-n' ? LINHA_WN_JOURNEY_STEPS : moduleId === 'hiragana-dakuten' ? DAKUTEN_JOURNEY_STEPS : moduleId === 'hiragana-combinacoes' ? COMBINACOES_JOURNEY_STEPS : [];
   const laterModules = ['hiragana-linha-n', 'hiragana-linha-h', 'hiragana-linha-m', 'hiragana-linha-y', 'hiragana-linha-r', 'hiragana-linha-w-n', 'hiragana-dakuten', 'hiragana-combinacoes'];
   const descriptions: Record<string, string> = {

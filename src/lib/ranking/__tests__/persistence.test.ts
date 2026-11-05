@@ -83,7 +83,8 @@ describe('ranking migration on PostgreSQL', () => {
     await step(id, 'learn', 'hiragana-linha-s');
     expect((await account(id)).fixed_earned).toBe(0);
     const tracks = (await db.query<{ id: string; planned_modules: number; module_budget: number }>('select * from rp_tracks')).rows;
-    for (const track of TRACKS) expect(tracks.find((t) => t.id === track.id)).toMatchObject({ planned_modules: track.modules, module_budget: track.budget });
+    // A migração de submódulos de Dakuten eleva Hiragana para 16 (ver dakuten-family-persistence.test.ts).
+    for (const track of TRACKS) expect(tracks.find((t) => t.id === track.id)).toMatchObject({ planned_modules: track.id === 'hiragana' ? 12 : track.modules, module_budget: track.budget });
     const activities = (await db.query<{ step: string; amount: number }>("select * from rp_activities where module_id='hiragana-vogais'")).rows;
     expect(Object.fromEntries(activities.map((a) => [a.step,a.amount]))).toEqual(KANA_REWARDS);
   });

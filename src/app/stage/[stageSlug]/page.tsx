@@ -1,19 +1,18 @@
+import { Fragment } from 'react';
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
-import { getAllUserStats, getStoredSteps, getWritingDrawings, WRITING_PHASES } from '@/lib/db';
+import { getAllUserStats, getStoredSteps } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
-import { isModuleUnlocked, isStepUnlocked } from '@/lib/journey/service';
+import { isModuleUnlocked } from '@/lib/journey/service';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { getUserExerciseBest } from '@/lib/db';
 import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
 import { SilabarioModalTrigger } from '@/components/stage/SilabarioModalTrigger';
-import { DakutenModule } from '@/components/stage/DakutenModule';
-import { isAdministrator } from '@/lib/auth/admin';
-import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID } from '@/lib/journey/dakuten';
+import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID, dakutenFamilyGroup } from '@/lib/journey/dakuten';
 import {
   Lock,
   ChevronRight,
@@ -32,10 +31,8 @@ interface HiraganaModuleItem {
 
 export default async function StagePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ stageSlug: string }>;
-  searchParams?: Promise<{ dakuten?: string }>;
 }) {
   const user = await getCurrentUser();
   const { STAGES, MODULES, CHARACTERS, WORDS, EXERCISES } = await getContent();
@@ -44,7 +41,6 @@ export default async function StagePage({
   }
 
   const { stageSlug } = await params;
-  const query = await searchParams;
   const stage = STAGES.find((s) => s.slug === stageSlug);
   if (!stage || !stage.is_available) {
     notFound();
@@ -58,7 +54,8 @@ export default async function StagePage({
   const completedCount = availableExercises.filter((e) => completedSet.has(e.id)).length;
   const progressPercent = Math.min(100, Math.max(0, Math.round((completedCount / Math.max(1, availableExercises.length)) * 100)));
 
-  const stageModules = MODULES.filter((m) => m.stage_id === stage.id).sort((a,b) => a.order_index - b.order_index);
+  // O módulo único de Dakuten ficou oculto: suas famílias agora são os submódulos de Dakuten e Handakuten.
+  const stageModules = MODULES.filter((m) => m.stage_id === stage.id && m.id !== DAKUTEN_MODULE_ID).sort((a,b) => a.order_index - b.order_index);
   const completedModulesList = await Promise.all(
     stageModules.map(async (mod) => {
       const { steps } = await getPersistedJourneyConfig(mod.id);
@@ -83,17 +80,12 @@ export default async function StagePage({
   const seenCharacters = [...new Set(CHARACTERS.filter((character) => learnedCharacterModules.has(character.module_id))
     .map((character) => character.japanese_character))];
   const modules: HiraganaModuleItem[] = await Promise.all(stageModules.map(async (mod) => ({
-    id: mod.id, slug: mod.slug, title: mod.title, desc: mod.description,
+    id: mod.id, slug: mod.slug, title: mod.title,
+    desc: dakutenFamilyGroup(mod.id) ? `Submódulo ${DAKUTEN_GROUPS.findIndex(group => group.id === dakutenFamilyGroup(mod.id)?.id) + 1} de ${DAKUTEN_GROUPS.length} · ${mod.description}` : mod.description,
     kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
     charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
     isUnlocked: mod.is_available && await isModuleUnlocked(user.id, mod.id),
   })));
-  const dakutenWritingUnlocked = modules.some(mod => mod.id === DAKUTEN_MODULE_ID && mod.isUnlocked) && await isStepUnlocked(user.id, DAKUTEN_MODULE_ID, 'writing');
-  const dakutenDrawings = dakutenWritingUnlocked ? await getWritingDrawings(user.id, DAKUTEN_MODULE_ID) : [];
-  const dakutenWritten = DAKUTEN_GROUPS.filter(group => {
-    const chars = CHARACTERS.filter(c => c.module_id === DAKUTEN_MODULE_ID && group.kana.split(' ').includes(c.japanese_character));
-    return chars.length === 5 && chars.every(c => WRITING_PHASES.every(phase => dakutenDrawings.some(d => d.character_id === c.id && d.phase === phase && d.stroke_count >= (c.stroke_count ?? 1))));
-  }).map(group => group.id);
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans flex flex-col">
@@ -249,9 +241,7 @@ export default async function StagePage({
               {/* Container de Rolagem dos Módulos (Scroll apenas neste componente) */}
               <div className="module-fade-list flex-1 min-h-0 max-h-[min(500px,calc(100vh-250px))] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-2 sm:py-4">
                 {modules.map((mod) => {
-                  if (mod.id === 'hiragana-dakuten' && mod.isUnlocked) {
-                    return <DakutenModule key={mod.id} stageSlug={stage.slug} stored={referenceProgress.find(item => item.id === mod.id)?.steps ?? []} isAdmin={isAdministrator(user)} initialOpen={query?.dakuten === '1'} writingUnlocked={dakutenWritingUnlocked} writtenGroups={dakutenWritten}/>;
-                  }
+                  const card = (() => {
                   if (mod.isUnlocked) {
                     return (
                       <Link
@@ -316,6 +306,18 @@ export default async function StagePage({
                         <span>Bloqueado</span>
                       </div>
                     </div>
+                  );
+                  })();
+                  if (dakutenFamilyGroup(mod.id)?.id !== 'g') return card;
+                  return (
+                    <Fragment key={mod.id}>
+                      <div className="module-fade-item dakuten-section-label px-1 pt-2 pb-0.5 flex items-baseline gap-2 text-[#d9d4d2]">
+                        <span lang="ja" className="text-lg font-serif-jp text-[#e5484d]">゛゜</span>
+                        <span className="text-[13px] font-semibold tracking-wide uppercase">Dakuten e Handakuten</span>
+                        <span className="text-[12px] text-[#a09b9b]">· {DAKUTEN_GROUPS.length} submódulos, um por família de sons · 300 RP no total</span>
+                      </div>
+                      {card}
+                    </Fragment>
                   );
                 })}
               </div>

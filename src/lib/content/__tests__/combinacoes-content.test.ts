@@ -10,7 +10,7 @@ const id='hiragana-combinacoes';
 describe('Combinações',()=>{
  it('provides 33 combinations, fifteen complete cards and the standard journey',()=>{
   const chars=CHARACTERS.filter(c=>c.module_id===id),words=WORDS.filter(w=>w.module_id===id);
-  expect(MODULES.find(m=>m.id===id)).toMatchObject({is_available:true,order_index:12,title:'Combinações'});
+  expect(MODULES.find(m=>m.id===id)).toMatchObject({is_available:true,order_index:16,title:'Combinações'});
   expect(chars).toHaveLength(33);expect(words).toHaveLength(15);
   for(const w of words){expect(chars.some(c=>w.kana.includes(c.japanese_character))).toBe(true);expect(w.example?.japanese).toContain(w.kana);expect(w.example?.vocabulary.map(v=>v.text).join('')).toBe(w.example?.japanese.replace(/[\s。、]/g,''));expect(breakdownWord(w,CHARACTERS).map(p=>p.romaji).join('')).toBe(w.romaji);}
   expect(EXERCISES.filter(e=>e.module_id===id).map(e=>e.question_count)).toEqual([12,12,24,56]);expect(getJourneySteps(id)).toHaveLength(7);
@@ -36,7 +36,7 @@ describe('Combinações',()=>{
   const user=await createUser('combo_test','hash','Aluno');
   const finish=async(ex:string)=>{const e=EXERCISES.find(x=>x.id===ex)!;const a=await startExerciseAttempt(user.id,ex);await finishExerciseAttempt(a.id,user.id,e.question_count,0);};
   expect(await isModuleUnlocked(user.id,id)).toBe(false);
-  for(const ex of ['ex-hiragana-vowels-final','ex-hiragana-k-final','ex-hiragana-s-final','ex-hiragana-t-final','ex-hiragana-n-final','ex-hiragana-h-final','ex-hiragana-m-final','ex-hiragana-y-final','ex-hiragana-r-final','ex-hiragana-wn-final','ex-hiragana-daku-final'])await finish(ex);
+  for(const ex of ['ex-hiragana-vowels-final','ex-hiragana-k-final','ex-hiragana-s-final','ex-hiragana-t-final','ex-hiragana-n-final','ex-hiragana-h-final','ex-hiragana-m-final','ex-hiragana-y-final','ex-hiragana-r-final','ex-hiragana-wn-final','hiragana-dakuten-g-final','hiragana-dakuten-z-final','hiragana-dakuten-d-final','hiragana-dakuten-b-final','hiragana-dakuten-p-final'])await finish(ex);
   expect(await isModuleUnlocked(user.id,id)).toBe(true);expect(await isChallengeUnlocked(user.id,'challenge-combinacoes-tempo')).toBe(false);
   for(const step of getJourneySteps(id)){if(step.exerciseId)await finish(step.exerciseId);else await storeStep(user.id,id,step.key);}
   expect(await isChallengeUnlocked(user.id,'challenge-combinacoes-tempo')).toBe(true);

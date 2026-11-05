@@ -19,7 +19,7 @@ export function ModuleIntroduction({ title, description, stageSlug, moduleId, ch
     explanation: 'O hiragana (ひらがな) é um dos sistemas de escrita do japonês. Seus caracteres representam sons e são usados em palavras japonesas, partículas e terminações de palavras.',
     why: 'Aprender hiragana é um passo essencial para começar a ler e escrever em japonês.',
     topics: ['Conhecer os sons e caracteres do hiragana', 'Aprender a ler e escrever cada linha', 'Descobrir palavras e praticar exercícios'],
-  } : moduleId === 'hiragana-dakuten' && groupId === 'g' ? {
+  } : moduleId === 'hiragana-dakuten-g' ? {
     title: 'Dakuten e Handakuten', symbol: '゛', heading: 'O que são essas marcas?',
     explanation: 'O dakuten (゛), com dois traços, e o handakuten (゜), com um pequeno círculo, são marcas acrescentadas a certos hiraganas para mudar seus sons. Por exemplo: か (ka) vira が (ga); は (ha) pode virar ば (ba) ou ぱ (pa).',
     why: 'Essas marcas mudam a leitura e o significado das palavras. Nesta etapa, você vai aprender as famílias de sons uma de cada vez.',
@@ -36,9 +36,9 @@ export function ModuleIntroduction({ title, description, stageSlug, moduleId, ch
     ? `${group.id === 'p' ? 'O handakuten (゜), um pequeno círculo' : 'O dakuten (゛), formado por dois pequenos traços'} muda o som de caracteres que você já conhece. ${group.description}`
     : description || `Neste módulo, você vai conhecer os caracteres de ${name} e praticar sua leitura e escrita.`;
   return <div className="module-intro">
-    {concept && showModule ? <button type="button" className="module-intro-back module-intro-back-button" onClick={() => setShowModule(false)}><ChevronLeft size={17}/> Voltar à explicação</button> : <Link className="module-intro-back" href={group ? `/stage/${stageSlug}?dakuten=1#dakuten-modulo` : `/stage/${stageSlug}/module/${moduleId}`}><ChevronLeft size={17}/> Voltar para a jornada</Link>}
+    {concept && showModule ? <button type="button" className="module-intro-back module-intro-back-button" onClick={() => setShowModule(false)}><ChevronLeft size={17}/> Voltar à explicação</button> : <Link className="module-intro-back" href={moduleId === 'hiragana-dakuten' ? `/stage/${stageSlug}?dakuten=1#dakuten-modulo` : `/stage/${stageSlug}/module/${moduleId}`}><ChevronLeft size={17}/> Voltar para a jornada</Link>}
     <header className="module-intro-heading">
-      <span><BookOpen size={17}/> Módulo — Introdução</span>
+      <span><BookOpen size={17}/> {group ? 'Submódulo' : 'Módulo'} — Introdução</span>
       <h1>{showingConcept ? concept.title : name} <em>— Introdução</em></h1>
       <p>{showingConcept ? 'Conheça esta etapa antes de começar.' : 'Conheça o conteúdo antes de começar a praticar.'}</p>
     </header>

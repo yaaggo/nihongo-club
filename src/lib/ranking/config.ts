@@ -1,6 +1,6 @@
 /** Versioned curriculum: unavailable content never earns rewards. */
 export const TRACKS = [
-  { id: 'hiragana', title: 'Hiragana', modules: 12, budget: 150 },
+  { id: 'hiragana', title: 'Hiragana', modules: 16, budget: 150 },
   { id: 'katakana', title: 'Katakana', modules: 12, budget: 150 },
   { id: 'vocabulario', title: 'Vocabulário', modules: 30, budget: 200 },
   { id: 'gramatica', title: 'Gramática', modules: 25, budget: 250 },
@@ -60,3 +60,8 @@ export function classify(total: number, education: Education = {}, ranks = RANKS
   const progress = next ? Math.min(100, Math.max(0, (points - current.minimum) / (next.minimum - current.minimum) * 100)) : 100;
   return { current, next, remaining, progress, pending: next ? pendingRequirements(next, education) : [] };
 }
+
+// Dakuten e Handakuten vale 300 RP, divididos igualmente entre as cinco famílias: 52 + 8 de conclusão = 60 cada.
+export const DAKUTEN_FAMILY_REWARDS: Record<string, number> = { learn: 2, questions: 6, writing: 8, romaji: 8, words: 6, words_speedrun: 8, summit: 14 };
+export const DAKUTEN_FAMILY_COMPLETION_RP = 8;
+export const DAKUTEN_FAMILY_BUDGET = 60;

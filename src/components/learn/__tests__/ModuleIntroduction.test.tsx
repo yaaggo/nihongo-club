@@ -17,13 +17,14 @@ describe('ModuleIntroduction', () => {
     expect(screen.getByText('Card individual')).toBeDefined();
   });
   it('explains the correct mark for a dakuten or handakuten group', () => {
-    const { rerender } = render(<ModuleIntroduction title="Dakuten" stageSlug="hiragana" moduleId="hiragana-dakuten" characters={['が']} groupId="g"><div>Card</div></ModuleIntroduction>);
+    const { rerender } = render(<ModuleIntroduction title="Dakuten" stageSlug="hiragana" moduleId="hiragana-dakuten-g" characters={['が']} groupId="g"><div>Card</div></ModuleIntroduction>);
     expect(screen.getByText('O que são essas marcas?')).toBeDefined();
     expect(screen.getByText(/O dakuten \(゛\), com dois traços/)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText(/O dakuten \(゛\), formado/)).toBeDefined();
-    rerender(<ModuleIntroduction title="Dakuten" stageSlug="hiragana" moduleId="hiragana-dakuten" characters={['ぱ']} groupId="p"><div>Card</div></ModuleIntroduction>);
+    rerender(<ModuleIntroduction title="Dakuten" stageSlug="hiragana" moduleId="hiragana-dakuten-p" characters={['ぱ']} groupId="p"><div>Card</div></ModuleIntroduction>);
     expect(screen.getByText(/O handakuten/)).toBeDefined();
+    expect(screen.queryByText("O que são essas marcas?")).toBeNull();
   });
   it('shows only the module introduction for a familiar line', () => {
     render(<ModuleIntroduction title="Linha K" stageSlug="hiragana" moduleId="hiragana-k" characters={['か']}><div>Card</div></ModuleIntroduction>);

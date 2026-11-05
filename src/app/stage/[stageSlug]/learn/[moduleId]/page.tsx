@@ -5,7 +5,7 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 
 import { getContent } from '@/lib/content/repository';
 import { getStoredSteps, getUserCharacterMnemonics } from '@/lib/db';
-import { DAKUTEN_MODULE_ID, dakutenGroup, dakutenGroupAvailable } from '@/lib/journey/dakuten';
+import { DAKUTEN_MODULE_ID, dakutenFamilyGroup, dakutenGroup, dakutenGroupAvailable } from '@/lib/journey/dakuten';
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
 import { LearnFlashcards } from '@/components/learn/LearnFlashcards';
@@ -36,6 +36,7 @@ export default async function LearnPage({
   const isAdmin = isAdministrator(user);
   const query = await searchParams;
   const group = moduleItem.id === DAKUTEN_MODULE_ID && query?.grupo ? dakutenGroup(query.grupo) : undefined;
+  const familyGroup = dakutenFamilyGroup(moduleItem.id);
   if (moduleItem.id === DAKUTEN_MODULE_ID) {
     if (!group) redirect(`/stage/${stage.slug}?dakuten=1#dakuten-modulo`);
     const stored = await getStoredSteps(user.id, moduleItem.id);
@@ -57,7 +58,7 @@ export default async function LearnPage({
       <Petals />
       <Navbar user={user} />
       <main className="learn-main relative z-10">
-        <ModuleIntroduction title={moduleItem.title} description={moduleItem.description} stageSlug={stage.slug} moduleId={moduleItem.id} characters={characters.map(character => character.japanese_character)} groupId={group?.id}>
+        <ModuleIntroduction title={moduleItem.title} description={moduleItem.description} stageSlug={stage.slug} moduleId={moduleItem.id} characters={characters.map(character => character.japanese_character)} groupId={group?.id ?? familyGroup?.id}>
         <LearnFlashcards
           characters={characters}
           moduleTitle={moduleItem.title}

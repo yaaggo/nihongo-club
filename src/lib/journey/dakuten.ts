@@ -12,3 +12,12 @@ export function dakutenGroupAvailable(id: string, stored: readonly string[], adm
   const index = DAKUTEN_GROUPS.findIndex(group => group.id === id);
   return index >= 0 && (admin || stored.includes('learn') || DAKUTEN_GROUPS.slice(0,index).every(group => stored.includes(group.key)));
 }
+
+/** Cada família é um submódulo independente: hiragana-dakuten-g, -z, -d, -b e -p. */
+export const DAKUTEN_FAMILY_PREFIX = 'hiragana-dakuten-';
+export function dakutenFamilyModuleId(group: DakutenGroupId): string { return `${DAKUTEN_FAMILY_PREFIX}${group}`; }
+export function dakutenFamilyGroup(moduleId: string) {
+  return moduleId.startsWith(DAKUTEN_FAMILY_PREFIX) ? dakutenGroup(moduleId.slice(DAKUTEN_FAMILY_PREFIX.length)) : undefined;
+}
+/** Antes dos submódulos, as cinco famílias viviam em um módulo único, hoje oculto. */
+export const LEGACY_DAKUTEN_ORDER_INDEX = 99;

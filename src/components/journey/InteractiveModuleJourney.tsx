@@ -29,7 +29,7 @@ export function InteractiveModuleJourney({ isAdmin, stage, moduleItem, character
       <Link href={`/stage/${stage.slug}`} className="flex items-center gap-1 text-sm text-[#c4bfbd] hover:text-white"><ChevronLeft size={16}/>Voltar aos módulos</Link>
       <p className="mt-6 text-xs text-[#b5b0ae]">Etapa {stage.order_index} · {stage.title}</p>
       <div className="mt-5 flex items-center gap-4">
-        <span className="w-[76px] h-[76px] shrink-0 rounded-2xl bg-gradient-to-br from-[#4a2226] to-[#242126] grid place-items-center text-[44px] font-serif-jp">{initialModuleUpdates?.icon || characters[0]?.japanese_character || '学'}</span>
+        {(() => { const icon = initialModuleUpdates?.icon || characters[0]?.japanese_character || '学'; return <span className={`w-[76px] h-[76px] shrink-0 rounded-2xl bg-gradient-to-br from-[#4a2226] to-[#242126] grid place-items-center font-serif-jp whitespace-nowrap ${[...icon].length > 1 ? 'text-[30px] tracking-tight' : 'text-[44px]'}`}>{icon}</span>; })()}
         <div className="flex-1"><h1 className="text-2xl font-semibold">{moduleItem.title}</h1></div>
         {challengeId && <Link href={rankingHref} aria-label={`Ranking Modo Tempo de ${moduleItem.title}`} title="Ranking do Modo Tempo" className="rounded-xl border border-amber-400/20 p-3 text-amber-400 hover:bg-amber-400/10 transition-colors"><Trophy size={22}/></Link>}
       </div>

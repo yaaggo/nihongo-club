@@ -11,8 +11,9 @@ import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
 import { SilabarioModalTrigger } from '@/components/stage/SilabarioModalTrigger';
-import { DakutenModule, type DakutenSubmodule } from '@/components/stage/DakutenModule';
+import { SubmoduleGroup, type SubmoduleItem } from '@/components/stage/SubmoduleGroup';
 import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID, dakutenFamilyGroup, dakutenFamilyModuleId } from '@/lib/journey/dakuten';
+import { COMBO_GROUPS, COMBO_LEGACY_MODULE_ID, comboSubGroup, comboSubModuleId } from '@/lib/journey/combinacoes';
 import {
   Lock,
   ChevronRight,
@@ -55,7 +56,7 @@ export default async function StagePage({
   const progressPercent = Math.min(100, Math.max(0, Math.round((completedCount / Math.max(1, availableExercises.length)) * 100)));
 
   // O módulo único de Dakuten ficou oculto: suas famílias agora são os submódulos de Dakuten e Handakuten.
-  const stageModules = MODULES.filter((m) => m.stage_id === stage.id && m.id !== DAKUTEN_MODULE_ID).sort((a,b) => a.order_index - b.order_index);
+  const stageModules = MODULES.filter((m) => m.stage_id === stage.id && m.id !== DAKUTEN_MODULE_ID && m.id !== COMBO_LEGACY_MODULE_ID).sort((a,b) => a.order_index - b.order_index);
   const completedModulesList = await Promise.all(
     stageModules.map(async (mod) => {
       const { steps } = await getPersistedJourneyConfig(mod.id);
@@ -86,12 +87,14 @@ export default async function StagePage({
     charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
     isUnlocked: mod.is_available && await isModuleUnlocked(user.id, mod.id),
   })));
-  const dakutenSubmodules: DakutenSubmodule[] = DAKUTEN_GROUPS.flatMap((group) => {
-    const item = modules.find((mod) => mod.id === dakutenFamilyModuleId(group.id));
+  const submoduleItems = (groups: readonly { id: string; kana: string }[], moduleIdOf: (id: never) => string, symbolOf: (kana: string) => string): SubmoduleItem[] => groups.flatMap((group) => {
+    const item = modules.find((mod) => mod.id === moduleIdOf(group.id as never));
     if (!item) return [];
-    return [{ id: item.id, title: item.title, kana: group.kana.split(' ')[0], description: group.kana, unlocked: item.isUnlocked,
+    return [{ id: item.id, title: item.title, kana: symbolOf(group.kana), description: group.kana, unlocked: item.isUnlocked,
       done: completedModulesList[stageModules.findIndex((mod) => mod.id === item.id)] === true }];
   });
+  const dakutenSubmodules = submoduleItems(DAKUTEN_GROUPS, dakutenFamilyModuleId, (kana) => kana.split(' ')[0]);
+  const comboSubmodules = submoduleItems(COMBO_GROUPS, comboSubModuleId, (kana) => kana.split(' ')[0]);
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans flex flex-col">
@@ -248,9 +251,11 @@ export default async function StagePage({
               <div className="module-fade-list flex-1 min-h-0 max-h-[min(500px,calc(100vh-250px))] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-2 sm:py-4">
                 {modules.map((mod) => {
                   const family = dakutenFamilyGroup(mod.id);
-                  // Dakuten e Handakuten aparece como um módulo único; o botão vermelho abre os submódulos.
-                  if (family?.id === 'g') return <DakutenModule key="hiragana-dakuten-submodules" stageSlug={stage.slug} submodules={dakutenSubmodules} />;
-                  if (family) return null;
+                  const combo = comboSubGroup(mod.id);
+                  // Dakuten e Combinações aparecem como módulos únicos; o botão vermelho abre os submódulos.
+                  if (family?.id === 'g') return <SubmoduleGroup key="hiragana-dakuten-submodules" id="dakuten-modulo" symbol="が" title="Dakuten e Handakuten" subtitle={`Descubra como as marcas transformam os sons. ${DAKUTEN_GROUPS.length} submódulos · 300 RP.`} stageSlug={stage.slug} submodules={dakutenSubmodules} />;
+                  if (combo?.id === 'ky') return <SubmoduleGroup key="hiragana-combinacoes-submodules" id="combinacoes-modulo" symbol="きゃ" title="Combinações" subtitle={`Sons contraídos com ゃ, ゅ e ょ pequenos. ${COMBO_GROUPS.length} submódulos · 400 RP.`} stageSlug={stage.slug} submodules={comboSubmodules} />;
+                  if (family || combo) return null;
                   if (mod.isUnlocked) {
                     return (
                       <Link

@@ -1,6 +1,6 @@
 /** Versioned curriculum: unavailable content never earns rewards. */
 export const TRACKS = [
-  { id: 'hiragana', title: 'Hiragana', modules: 16, budget: 150 },
+  { id: 'hiragana', title: 'Hiragana', modules: 26, budget: 150 },
   { id: 'katakana', title: 'Katakana', modules: 12, budget: 150 },
   { id: 'vocabulario', title: 'Vocabulário', modules: 30, budget: 200 },
   { id: 'gramatica', title: 'Gramática', modules: 25, budget: 250 },
@@ -65,3 +65,10 @@ export function classify(total: number, education: Education = {}, ranks = RANKS
 export const DAKUTEN_FAMILY_REWARDS: Record<string, number> = { learn: 2, questions: 6, writing: 8, romaji: 8, words: 6, words_speedrun: 8, summit: 14 };
 export const DAKUTEN_FAMILY_COMPLETION_RP = 8;
 export const DAKUTEN_FAMILY_BUDGET = 60;
+
+// Combinações vale 400 RP em 11 submódulos: 36 cada (32 pelas etapas + 4 de conclusão); o último soma 40.
+export const COMBO_SUB_REWARDS: Record<string, number> = { learn: 1, questions: 4, writing: 5, romaji: 5, words: 4, words_speedrun: 5, summit: 8 };
+export const COMBO_SUB_COMPLETION_RP = 4;
+export const COMBO_SUB_LAST_COMPLETION_RP = 8;
+export const COMBO_SUB_BUDGET = 36;
+export const COMBO_SUB_LAST_BUDGET = 40;

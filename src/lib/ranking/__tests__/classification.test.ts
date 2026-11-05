@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classify, RANKS, TRACKS, DAKUTEN_FAMILY_BUDGET } from '../config';
+import { classify, RANKS, TRACKS, DAKUTEN_FAMILY_BUDGET, COMBO_SUB_BUDGET, COMBO_SUB_LAST_BUDGET } from '../config';
 import { comparePlayers, rankingPage } from '../service';
 import { existsSync } from 'node:fs';
 
@@ -8,8 +8,8 @@ describe('rank configuration and educational gates', () => {
   it('defines exactly 21 ordered ranks with all image assets', () => {
     expect(RANKS).toHaveLength(21);
     RANKS.forEach((r, i) => { expect(r.index).toBe(i); expect(existsSync(`public${r.image}`)).toBe(true); });
-    // Hiragana: 11 módulos de 150 RP + 5 submódulos de Dakuten de 60 RP (300 no total) = 1.950, 150 a mais que antes.
-    expect(TRACKS.reduce((sum,t) => sum + t.budget * t.modules,0) - 5 * (150 - DAKUTEN_FAMILY_BUDGET)).toBe(27050);
+    // Hiragana: 10 módulos de 150 RP + Dakuten (5 × 60 = 300) + Combinações (10 × 36 + 40 = 400) = 2.200, 400 a mais que antes.
+    expect(TRACKS.reduce((sum,t) => sum + t.budget * t.modules,0) - 5 * (150 - DAKUTEN_FAMILY_BUDGET) - 10 * (150 - COMBO_SUB_BUDGET) - (150 - COMBO_SUB_LAST_BUDGET)).toBe(27300);
   });
   it.each(RANKS.map((r) => [r.minimum,r.id]))('promotes at %i RP to %s with educational requirements met', (points,id) => {
     expect(classify(Number(points),complete).current.id).toBe(id);
@@ -18,10 +18,10 @@ describe('rank configuration and educational gates', () => {
     const result = classify(5600, { hiragana: 2 });
     expect(result.current.id).toBe('platina-3');
     expect(result.remaining).toBe(0);
-    expect(result.pending).toEqual([{ track: 'Hiragana', completed: 2, required: 16 }, { track: 'Katakana', completed: 0, required: 12 }]);
+    expect(result.pending).toEqual([{ track: 'Hiragana', completed: 2, required: 26 }, { track: 'Katakana', completed: 0, required: 12 }]);
   });
   it('caps classification, retains excess points, promotes after requirements and demotes after bonus loss', () => {
-    expect(classify(5600, { hiragana:16,katakana:12 }).current.id).toBe('diamante-1');
+    expect(classify(5600, { hiragana:26,katakana:12 }).current.id).toBe('diamante-1');
     expect(classify(5600, complete).current.id).toBe('diamante-2');
     expect(classify(200).current.id).toBe('bronze-2');
     expect(classify(199).current.id).toBe('bronze-1');

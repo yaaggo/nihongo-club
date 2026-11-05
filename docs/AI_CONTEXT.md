@@ -69,6 +69,12 @@ Os módulos restantes de Hiragana foram implementados localmente com 15 palavras
 - W/N distingue a grafia を (wo) de sua pronúncia o; testes sonoros não oferecem grafias homófonas simultaneamente. ぢ/じ e づ/ず recebem o mesmo cuidado. As combinações usam segmentação em unidades como きょ, inclusive nos cards e teclados.
 - Os exercícios limitam alternativas e peças em alfabetos grandes, preservando as unidades da resposta e suas repetições. A caligrafia dos grupos especiais tem três fases por unidade.
 
+## Combinações — 11 submódulos de três sons (substitui o módulo único)
+- `hiragana-combinacoes-ky/sh/ch/ny/hy/my/ry/gy/j/by/py` (ordem 16–26), cada um com mapa de 7 etapas, 3 caracteres, 3 palavras (uma por som), exercícios 6/6/9/20 e Modo Tempo próprio (`challenge-combinacoes-<id>-tempo`). O módulo único `hiragana-combinacoes` fica oculto (ordem 100, indisponível) com histórico e RP preservados; quem tinha progresso recomeça pelos submódulos.
+- RP: 400 no total, 36 por submódulo (etapas 1/4/5/5/4/5/8 + 4 de conclusão) e 40 no último (conclusão 8). Trilha Hiragana passa a 26 módulos planejados (`COMBO_SUB_*` em `src/lib/ranking/config.ts`).
+- Conteúdo em `src/lib/content/combinacoes-sub.ts` e `combinacoes-sub-words.ts`; grupos em `src/lib/journey/combinacoes.ts`. Regra: cada grupo só usa combinações do próprio grupo e dos anteriores. Sons raros (みゅ, びゅ, ぴゃ, ぴゅ) só têm onomatopeias. Só o submódulo KY abre com a introdução conceitual.
+- Tela de Hiragana: `components/stage/SubmoduleGroup.tsx` (acordeão genérico) renderiza "Dakuten e Handakuten" e "Combinações" como módulos únicos; o botão vermelho abre os submódulos. Migração `20261105200000_combinacoes_submodules.sql` (preparada; NÃO aplicada; depende da migração de Dakuten `20261105190000`).
+
 ## Dakuten e Handakuten — submódulos por família (substitui o módulo único)
 - Cinco submódulos independentes (`hiragana-dakuten-g/z/d/b/p`, ordem 11–15), cada um com mapa completo de 7 etapas, 5 caracteres, 7 palavras, exercícios 8/8/16/30 e Modo Tempo próprio (`challenge-dakuten-<g|z|d|b|p>-tempo`). Combinações passou para a ordem 16; o módulo único `hiragana-dakuten` fica oculto (ordem 99, indisponível) preservando histórico e RP. Quem já tinha progresso nele recomeça pelos submódulos e mantém o RP ganho.
 - RP: 300 no total, 60 por submódulo (etapas 2/6/8/8/6/8/14 + 8 de conclusão), via `rp_modules.module_budget` (override do orçamento da trilha); trilha Hiragana passa a 16 módulos planejados (`DAKUTEN_FAMILY_*` em `src/lib/ranking/config.ts`).

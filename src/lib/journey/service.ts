@@ -1,5 +1,6 @@
 import { isAdministrator } from '@/lib/auth/admin';
 import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID } from './dakuten';
+import { COMBO_GROUPS, comboSubModuleId } from './combinacoes';
 import { getStoredSteps, storeStep, getUserExerciseBest, getUserExerciseCompletion, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
 import { getContent } from '@/lib/content/repository';
 import { getPersistedJourneyConfig } from './config';
@@ -83,6 +84,7 @@ export async function isExerciseUnlocked(userId: string, exerciseId: string): Pr
 export const CHALLENGE_UNLOCKS: Record<string, { moduleId: string; step: StepKey }> = {
   'challenge-vogais-tempo': { moduleId: 'hiragana-vogais', step: 'summit' },
   'challenge-combinacoes-tempo': { moduleId: 'hiragana-combinacoes', step: 'summit' },
+  ...Object.fromEntries(COMBO_GROUPS.map(group => [`challenge-combinacoes-${group.id}-tempo`, { moduleId: comboSubModuleId(group.id), step: 'summit' as StepKey }])),
   'challenge-dakuten-tempo': { moduleId: 'hiragana-dakuten', step: 'summit' },
   'challenge-dakuten-g-tempo': { moduleId: 'hiragana-dakuten-g', step: 'summit' },
   'challenge-dakuten-z-tempo': { moduleId: 'hiragana-dakuten-z', step: 'summit' },

@@ -1,4 +1,7 @@
-import { COMBINACOES_MODULE, COMBINACOES_CHARACTERS, COMBINACOES_WORDS, COMBINACOES_EXERCISES, COMBINACOES_CHALLENGE } from './combinacoes';
+import { COMBINACOES_MODULE, COMBINACOES_EXERCISES, COMBINACOES_CHALLENGE } from './combinacoes';
+import { COMBO_SUB_MODULES, COMBO_SUB_CHARACTERS, COMBO_SUB_EXERCISES, COMBO_SUB_CHALLENGES } from './combinacoes-sub';
+import { COMBO_SUB_ALL_WORDS } from './combinacoes-sub-words';
+import { COMBO_LEGACY_ORDER_INDEX } from '@/lib/journey/combinacoes';
 import { DAKUTEN_FAMILY_MODULES, DAKUTEN_FAMILY_CHARACTERS, DAKUTEN_FAMILY_EXERCISES, DAKUTEN_FAMILY_CHALLENGES, DAKUTEN_FAMILY_FIRST_ORDER } from './dakuten-family';
 import { DAKUTEN_FAMILY_ALL_WORDS } from './dakuten-family-words';
 import { LEGACY_DAKUTEN_ORDER_INDEX } from '@/lib/journey/dakuten';
@@ -87,7 +90,9 @@ const INITIAL_MODULES: Module[] = [
   // Dakuten virou cinco submodulos (ordem 11 a 15); o modulo unico fica oculto e Combinacoes vem depois.
   { ...DAKUTEN_MODULE, order_index: LEGACY_DAKUTEN_ORDER_INDEX, is_available: false },
   ...DAKUTEN_FAMILY_MODULES,
-  { ...COMBINACOES_MODULE, order_index: DAKUTEN_FAMILY_FIRST_ORDER + DAKUTEN_FAMILY_MODULES.length },
+  // Combinacoes tambem virou submodulos (ordem 16 a 26); o modulo unico fica oculto.
+  { ...COMBINACOES_MODULE, order_index: COMBO_LEGACY_ORDER_INDEX, is_available: false },
+  ...COMBO_SUB_MODULES,
 ];
 
 const INITIAL_CHARACTERS: Character[] = [
@@ -201,7 +206,7 @@ const INITIAL_CHARACTERS: Character[] = [
   ...LINHA_R_CHARACTERS,
   ...LINHA_WN_CHARACTERS,
   ...DAKUTEN_FAMILY_CHARACTERS,
-  ...COMBINACOES_CHARACTERS,
+  ...COMBO_SUB_CHARACTERS,
 ];
 
 const INITIAL_WORDS: Word[] = [
@@ -237,7 +242,7 @@ const INITIAL_WORDS: Word[] = [
   ...LINHA_R_WORDS,
   ...LINHA_WN_WORDS,
   ...DAKUTEN_FAMILY_ALL_WORDS,
-  ...COMBINACOES_WORDS,
+  ...COMBO_SUB_ALL_WORDS,
 ];
 
 const INITIAL_EXERCISES: Exercise[] = [
@@ -340,7 +345,8 @@ const INITIAL_EXERCISES: Exercise[] = [
   ...LINHA_WN_EXERCISES,
   ...DAKUTEN_EXERCISES.map(exercise => ({ ...exercise, is_available: false })),
   ...DAKUTEN_FAMILY_EXERCISES,
-  ...COMBINACOES_EXERCISES,
+  ...COMBINACOES_EXERCISES.map(exercise => ({ ...exercise, is_available: false })),
+  ...COMBO_SUB_EXERCISES,
 ];
 
 const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
@@ -384,7 +390,8 @@ const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
   LINHA_WN_CHALLENGE,
   { ...DAKUTEN_CHALLENGE, is_available: false },
   ...DAKUTEN_FAMILY_CHALLENGES,
-  COMBINACOES_CHALLENGE,
+  { ...COMBINACOES_CHALLENGE, is_available: false },
+  ...COMBO_SUB_CHALLENGES,
 ];
 
 

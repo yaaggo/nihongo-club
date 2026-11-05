@@ -9,7 +9,8 @@ import { DAKUTEN_MODULE_ID, dakutenFamilyGroup, dakutenGroup, dakutenGroupAvaila
 import { Navbar } from '@/components/ui/Navbar';
 import { Petals } from '@/components/ui/Petals';
 import { LearnFlashcards } from '@/components/learn/LearnFlashcards';
-import { ModuleIntroduction } from '@/components/learn/ModuleIntroduction';
+import { ModuleIntroduction, type SubmoduleIntro } from '@/components/learn/ModuleIntroduction';
+import { comboSubGroup } from '@/lib/journey/combinacoes';
 
 export default async function LearnPage({
   params,
@@ -37,6 +38,16 @@ export default async function LearnPage({
   const query = await searchParams;
   const group = moduleItem.id === DAKUTEN_MODULE_ID && query?.grupo ? dakutenGroup(query.grupo) : undefined;
   const familyGroup = dakutenFamilyGroup(moduleItem.id);
+  const comboGroupItem = comboSubGroup(moduleItem.id);
+  const submodule: SubmoduleIntro | undefined = familyGroup ? {
+    name: familyGroup.title,
+    explanation: `${familyGroup.id === 'p' ? 'O handakuten (゜), um pequeno círculo' : 'O dakuten (゛), formado por dois pequenos traços'} muda o som de caracteres que você já conhece. ${familyGroup.description}`,
+    example: `${familyGroup.base} → ${familyGroup.kana}`,
+  } : comboGroupItem ? {
+    name: `Combinações — ${comboGroupItem.label}`,
+    explanation: `Cada combinação junta um kana a ゃ, ゅ ou ょ pequenos e forma um único som. Aqui, ${comboGroupItem.base} vira ${comboGroupItem.kana.replaceAll(' ', ', ')} (${comboGroupItem.romaji.replaceAll(' ', ', ')}).`,
+    example: `${comboGroupItem.base} → ${comboGroupItem.kana}`,
+  } : undefined;
   if (moduleItem.id === DAKUTEN_MODULE_ID) {
     if (!group) redirect(`/stage/${stage.slug}?dakuten=1#dakuten-modulo`);
     const stored = await getStoredSteps(user.id, moduleItem.id);
@@ -58,7 +69,7 @@ export default async function LearnPage({
       <Petals />
       <Navbar user={user} />
       <main className="learn-main relative z-10">
-        <ModuleIntroduction title={moduleItem.title} description={moduleItem.description} stageSlug={stage.slug} moduleId={moduleItem.id} characters={characters.map(character => character.japanese_character)} groupId={group?.id ?? familyGroup?.id}>
+        <ModuleIntroduction title={moduleItem.title} description={moduleItem.description} stageSlug={stage.slug} moduleId={moduleItem.id} characters={characters.map(character => character.japanese_character)} submodule={submodule}>
         <LearnFlashcards
           characters={characters}
           moduleTitle={moduleItem.title}

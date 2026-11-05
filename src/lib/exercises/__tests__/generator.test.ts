@@ -54,7 +54,7 @@ describe('Exercise question generators', () => {
   });
 
   it('romaji_to_char mixes clicking and building with hiragana tiles', () => {
-    const questions = generateExerciseQuestions('romaji_to_char', 6);
+    const questions = generateExerciseQuestions('romaji_to_char', 6, CHARACTERS, WORDS, { currentModuleId: 'hiragana-linha-r' });
     questions.forEach((q) => {
       expectValidShape(q);
       expect(['choice', 'tiles', 'connections']).toContain(q.format);
@@ -64,7 +64,7 @@ describe('Exercise question generators', () => {
   });
 
   it('word covers reading, translation, construction and listening formats', () => {
-    const questions = generateExerciseQuestions('word', 10);
+    const questions = generateExerciseQuestions('word', 10, CHARACTERS, WORDS, { currentModuleId: 'hiragana-linha-r' });
     expect(new Set(questions.map((q) => q.kind)).size).toBe(10);
     questions.forEach(expectValidShape);
 
@@ -75,7 +75,7 @@ describe('Exercise question generators', () => {
   });
 
   it('mixed uses every format', () => {
-    const questions = generateExerciseQuestions('mixed', 10);
+    const questions = generateExerciseQuestions('mixed', 10, CHARACTERS, WORDS, { currentModuleId: 'hiragana-linha-r' });
     expect(questions).toHaveLength(10);
     questions.forEach(expectValidShape);
     expect(new Set(questions.map((q) => q.format))).toEqual(new Set(['choice', 'typed', 'tiles', 'connections']));

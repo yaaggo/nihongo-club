@@ -29,7 +29,7 @@ describe('global ranking presentation', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ver objetivos (2)' }));
     const dialog = screen.getByRole('dialog', { name: 'Ver objetivos (2)' });
-    expect(within(dialog).getByText('Hiragana: 1/16 módulos completos')).toBeDefined();
+    expect(within(dialog).getByText('Hiragana: 1/26 módulos completos')).toBeDefined();
     expect(within(dialog).getByText(/Seus pontos estão preservados/)).toBeDefined();
     expect(screen.getByRole('link', { name:'Página anterior' }).getAttribute('href')).toBe('/leaderboard?page=1');
     expect(screen.queryByRole('link', { name:'Próxima página' })).toBeNull();
@@ -64,7 +64,7 @@ describe('global ranking presentation', () => {
     const { rerender } = render(<GlobalRanking user={user} snapshot={{ entries: [], personal: { ...personal,total_rp:0 },page:1,total:1 }}/>);
     expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('ひよこ班 I');
     expect(document.querySelector('[data-state="previous"]')?.textContent).toContain('Sua jornada');
-    rerender(<GlobalRanking user={user} snapshot={{ entries: [], personal: { ...personal,total_rp:30000,education:{hiragana:16,katakana:12,vocabulario:30,gramatica:25,kanji:25,leitura:16} },page:1,total:1 }}/>);
+    rerender(<GlobalRanking user={user} snapshot={{ entries: [], personal: { ...personal,total_rp:30000,education:{hiragana:26,katakana:12,vocabulario:30,gramatica:25,kanji:25,leitura:16} },page:1,total:1 }}/>);
     expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('国語帝 III');
     expect(document.querySelector('[data-state="next"]')?.textContent).toContain('Topo alcançado');
   });

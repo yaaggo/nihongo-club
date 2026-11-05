@@ -31,3 +31,22 @@ describe('review test flow',()=>{
     expect(screen.getByRole('link',{name:'Ver meu Elo'}).getAttribute('href')).toBe('/elo');
   });
 });
+
+describe('review question screen',()=>{
+  it('does not reveal the answer on listening questions and offers only the sound button',async()=>{
+    const questions=[
+      {id:'a1',kind:'audio-tiles-word',difficulty:4,format:'choice',prompt:'あい',promptSubtext:'Ouça a palavra e escolha',audioPrompt:'あい',options:['あい','うえ'],type:'romaji_to_char'},
+      {id:'v1',kind:'char-choice-romaji',difficulty:1,format:'choice',prompt:'か',promptSubtext:'Qual é a leitura?',options:['ka','ki'],type:'char_to_romaji'},
+    ];
+    vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,json:async()=>({attemptId:'x',mode:'short',questions})})));
+    render(<ReviewRunner moduleId="hiragana-vogais" title="Vogais"/>);
+    await screen.findByText('Ouça a palavra e escolha');
+    expect(screen.getByRole('button',{name:/Ouvir pronúncia/})).toBeDefined();
+    // O prompt visual (あい) só aparece como opção de resposta, nunca como enunciado.
+    expect(screen.queryByTestId('question-prompt')).toBeNull();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1');
+    fireEvent.click(screen.getByRole('button',{name:'あい'}));
+    await screen.findByText('Qual é a leitura?');
+    expect(screen.getByTestId('question-prompt').textContent).toContain('か');
+  });
+});

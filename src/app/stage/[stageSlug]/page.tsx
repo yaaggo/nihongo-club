@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
@@ -12,7 +11,8 @@ import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
 import { SilabarioModalTrigger } from '@/components/stage/SilabarioModalTrigger';
-import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID, dakutenFamilyGroup } from '@/lib/journey/dakuten';
+import { DakutenModule, type DakutenSubmodule } from '@/components/stage/DakutenModule';
+import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID, dakutenFamilyGroup, dakutenFamilyModuleId } from '@/lib/journey/dakuten';
 import {
   Lock,
   ChevronRight,
@@ -81,11 +81,17 @@ export default async function StagePage({
     .map((character) => character.japanese_character))];
   const modules: HiraganaModuleItem[] = await Promise.all(stageModules.map(async (mod) => ({
     id: mod.id, slug: mod.slug, title: mod.title,
-    desc: dakutenFamilyGroup(mod.id) ? `Submódulo ${DAKUTEN_GROUPS.findIndex(group => group.id === dakutenFamilyGroup(mod.id)?.id) + 1} de ${DAKUTEN_GROUPS.length} · ${mod.description}` : mod.description,
+    desc: mod.description,
     kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
     charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
     isUnlocked: mod.is_available && await isModuleUnlocked(user.id, mod.id),
   })));
+  const dakutenSubmodules: DakutenSubmodule[] = DAKUTEN_GROUPS.flatMap((group) => {
+    const item = modules.find((mod) => mod.id === dakutenFamilyModuleId(group.id));
+    if (!item) return [];
+    return [{ id: item.id, title: item.title, kana: group.kana.split(' ')[0], description: group.kana, unlocked: item.isUnlocked,
+      done: completedModulesList[stageModules.findIndex((mod) => mod.id === item.id)] === true }];
+  });
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans flex flex-col">
@@ -241,7 +247,10 @@ export default async function StagePage({
               {/* Container de Rolagem dos Módulos (Scroll apenas neste componente) */}
               <div className="module-fade-list flex-1 min-h-0 max-h-[min(500px,calc(100vh-250px))] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-2 sm:py-4">
                 {modules.map((mod) => {
-                  const card = (() => {
+                  const family = dakutenFamilyGroup(mod.id);
+                  // Dakuten e Handakuten aparece como um módulo único; o botão vermelho abre os submódulos.
+                  if (family?.id === 'g') return <DakutenModule key="hiragana-dakuten-submodules" stageSlug={stage.slug} submodules={dakutenSubmodules} />;
+                  if (family) return null;
                   if (mod.isUnlocked) {
                     return (
                       <Link
@@ -306,18 +315,6 @@ export default async function StagePage({
                         <span>Bloqueado</span>
                       </div>
                     </div>
-                  );
-                  })();
-                  if (dakutenFamilyGroup(mod.id)?.id !== 'g') return card;
-                  return (
-                    <Fragment key={mod.id}>
-                      <div className="module-fade-item dakuten-section-label px-1 pt-2 pb-0.5 flex items-baseline gap-2 text-[#d9d4d2]">
-                        <span lang="ja" className="text-lg font-serif-jp text-[#e5484d]">゛゜</span>
-                        <span className="text-[13px] font-semibold tracking-wide uppercase">Dakuten e Handakuten</span>
-                        <span className="text-[12px] text-[#a09b9b]">· {DAKUTEN_GROUPS.length} submódulos, um por família de sons · 300 RP no total</span>
-                      </div>
-                      {card}
-                    </Fragment>
                   );
                 })}
               </div>

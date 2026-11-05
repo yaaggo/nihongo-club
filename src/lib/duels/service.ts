@@ -1,0 +1,94 @@
+import { supabase } from '@/lib/db/client';
+import { getContent, type LearningContent } from '@/lib/content/repository';
+import { getCompletedSteps } from '@/lib/journey/service';
+import { getPersistedJourneyConfig } from '@/lib/journey/config';
+import { isAdministrator } from '@/lib/auth/admin';
+import { getUserById } from '@/lib/db';
+import type { SessionUser } from '@/types';
+import { applyCommand, reconcile, DuelError, snapshot, type DuelActor } from './engine';
+import type { DuelCommand, DuelMatch, DuelStore } from './types';
+
+const memory = globalThis as typeof globalThis & { __nihongoDuels?: { version: number; state: DuelStore } };
+function localStore() { return memory.__nihongoDuels ??= { version: 0, state: { queue: [], matches: [] } }; }
+const localTestPlayer = (user: Pick<SessionUser, 'username'> | null) =>
+  process.env.NODE_ENV === 'development' && !supabase && !!user && (isAdministrator(user) || user.username.toLowerCase() === 'teste');
+
+function availableModules(content: LearningContent) {
+  return content.MODULES.filter(m => m.is_available && content.STAGES.some(s => s.id === m.stage_id && s.is_available)).map(m => m.id);
+}
+
+export async function completedDuelModules(userId: string, content: LearningContent) {
+  const modules = await Promise.all(content.MODULES.filter(m => m.is_available && content.STAGES.some(s => s.id === m.stage_id && s.is_available)).map(async m => {
+    const [done, config] = await Promise.all([getCompletedSteps(userId, m.id), getPersistedJourneyConfig(m.id)]);
+    return config.steps.length && config.steps.every(s => done.has(s.key)) ? m.id : null;
+  }));
+  return modules.filter((id): id is string => id !== null);
+}
+
+export async function canDuel(user: SessionUser) {
+  if (localTestPlayer(user)) return true;
+  if (isAdministrator(user)) return false;
+  return (await completedDuelModules(user.id, await getContent())).includes('hiragana-vogais');
+}
+
+export async function duelRequest(user: SessionUser, command: DuelCommand) {
+  if (isAdministrator(user) && !localTestPlayer(user)) throw new DuelError('Contas administrativas não participam de duelos.', 403);
+  const content = await getContent();
+  const actor: DuelActor = { id: user.id, name: user.display_name || user.username, avatar: user.avatar_url,
+    modules: command.action === 'join' ? localTestPlayer(user) ? availableModules(content) : await completedDuelModules(user.id, content) : [] };
+  for (let retry = 0; retry < 12; retry++) {
+    let version: number, state: DuelStore, now: number;
+    if (supabase) {
+      const { data, error } = await supabase.rpc('read_duel_state');
+      if (error || !data) throw new DuelError('Duelos temporariamente indisponíveis. Tente novamente em instantes.', 503);
+      ({ version, state, now } = data as { version: number; state: DuelStore; now: number });
+    } else { const local = localStore(); version = local.version; state = structuredClone(local.state); now = Date.now(); }
+    if (command.action === 'join') {
+      // Revalidate the waiting opponent too: journey configuration may change in the queue.
+      await Promise.all(state.queue.map(async entry => {
+        const queuedUser = await getUserById(entry.id);
+        entry.modules = localTestPlayer(queuedUser) ? availableModules(content) : await completedDuelModules(entry.id, content);
+      }));
+      state.queue = state.queue.filter(entry => entry.modules.includes('hiragana-vogais'));
+    }
+    // Finished records are archived by the database commit; keep recent sessions for reload.
+    state.matches = state.matches.filter(m => !m.finishedAt || now - m.finishedAt < 86_400_000);
+    // Read archived match only for its authenticated participant; no public record API.
+    if (command.matchId && !state.matches.some(m => m.id === command.matchId) && supabase) {
+      const { data, error } = await supabase.from('duel_results').select('summary').eq('id', command.matchId).contains('participant_ids', [user.id]).maybeSingle();
+      if (error) throw new DuelError('Não foi possível recuperar o duelo.', 503);
+      if (data) state.matches.push(data.summary as DuelMatch);
+    }
+    let rejected: DuelError | undefined;
+    // A failed action must still persist deadline reconciliation, without partial action effects.
+    const before = structuredClone(state);
+    try { applyCommand(state, actor, command, now, content); }
+    catch (error) {
+      if (!(error instanceof DuelError)) throw error;
+      rejected = error; state = before;
+      reconcile(state, now, content);
+    }
+    let committed: boolean;
+    if (supabase) {
+      const { data, error } = await supabase.rpc('commit_duel_state', { p_version: version, p_state: state });
+      if (error) throw new DuelError('Não foi possível salvar o duelo. Tente novamente.', 503);
+      committed = data === true;
+    } else {
+      const local = localStore(); committed = local.version === version;
+      if (committed) { local.state = state; local.version++; }
+    }
+    if (committed) {
+      if (rejected) throw rejected;
+      return snapshot(state, user.id, command.tab, now, version + 1, !supabase, command.matchId);
+    }
+  }
+  throw new DuelError('O duelo está ocupado. Tente novamente.', 503);
+}
+
+export async function duelWins(userId: string): Promise<number> {
+  if (!supabase) return localStore().state.matches.filter(m => m.phase === 'finished' && m.winner === userId).length;
+  const { count, error } = await supabase.from('duel_results').select('id', { count: 'exact', head: true }).eq('winner_id', userId);
+  // Other pages must continue working before the additive migration is deployed.
+  if (error) return 0;
+  return count ?? 0;
+}

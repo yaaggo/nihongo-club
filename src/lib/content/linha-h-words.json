@@ -1,0 +1,483 @@
+[
+  {
+    "id": "word-h-hana",
+    "module_id": "hiragana-linha-h",
+    "kana": "はな",
+    "romaji": "hana",
+    "meaning": "flor",
+    "aliases": [
+      "flor"
+    ],
+    "kanji": "花",
+    "example": {
+      "japanese": "はなが さきます。",
+      "romaji": "Hana ga sakimasu.",
+      "translation": "A flor desabrocha.",
+      "vocabulary": [
+        {
+          "text": "はな",
+          "meaning": "flor"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que desabrocha"
+        },
+        {
+          "text": "さきます",
+          "meaning": "desabrocha"
+        }
+      ],
+      "tip": "さきます é a forma educada de desabrochar."
+    }
+  },
+  {
+    "id": "word-h-hako",
+    "module_id": "hiragana-linha-h",
+    "kana": "はこ",
+    "romaji": "hako",
+    "meaning": "caixa",
+    "aliases": [
+      "caixa"
+    ],
+    "kanji": "箱",
+    "example": {
+      "japanese": "はこを あけます。",
+      "romaji": "Hako o akemasu.",
+      "translation": "Abro a caixa.",
+      "vocabulary": [
+        {
+          "text": "はこ",
+          "meaning": "caixa"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "あけます",
+          "meaning": "abro"
+        }
+      ],
+      "tip": "を indica o objeto e se pronuncia o."
+    }
+  },
+  {
+    "id": "word-h-hashi",
+    "module_id": "hiragana-linha-h",
+    "kana": "はし",
+    "romaji": "hashi",
+    "meaning": "hashi",
+    "aliases": [
+      "hashi"
+    ],
+    "kanji": "箸",
+    "example": {
+      "japanese": "はしで たべます。",
+      "romaji": "Hashi de tabemasu.",
+      "translation": "Como com hashi.",
+      "vocabulary": [
+        {
+          "text": "はし",
+          "meaning": "hashi"
+        },
+        {
+          "text": "で",
+          "meaning": "indica o instrumento"
+        },
+        {
+          "text": "たべます",
+          "meaning": "como"
+        }
+      ],
+      "tip": "で pode indicar o instrumento usado em uma ação."
+    }
+  },
+  {
+    "id": "word-h-hito",
+    "module_id": "hiragana-linha-h",
+    "kana": "ひと",
+    "romaji": "hito",
+    "meaning": "pessoa",
+    "aliases": [
+      "pessoa"
+    ],
+    "kanji": "人",
+    "example": {
+      "japanese": "ひとが あるきます。",
+      "romaji": "Hito ga arukimasu.",
+      "translation": "Uma pessoa caminha.",
+      "vocabulary": [
+        {
+          "text": "ひと",
+          "meaning": "pessoa"
+        },
+        {
+          "text": "が",
+          "meaning": "marca quem caminha"
+        },
+        {
+          "text": "あるきます",
+          "meaning": "caminha"
+        }
+      ],
+      "tip": "ひと significa pessoa."
+    }
+  },
+  {
+    "id": "word-h-hiku",
+    "module_id": "hiragana-linha-h",
+    "kana": "ひく",
+    "romaji": "hiku",
+    "meaning": "puxar",
+    "aliases": [
+      "puxar"
+    ],
+    "kanji": "引く",
+    "example": {
+      "japanese": "ひもを ひく。",
+      "romaji": "Himo o hiku.",
+      "translation": "Puxar o cordão.",
+      "vocabulary": [
+        {
+          "text": "ひも",
+          "meaning": "cordão"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "ひく",
+          "meaning": "puxar"
+        }
+      ],
+      "tip": "ひく pode indicar puxar algo em sua direção."
+    }
+  },
+  {
+    "id": "word-h-hifu",
+    "module_id": "hiragana-linha-h",
+    "kana": "ひふ",
+    "romaji": "hifu",
+    "meaning": "pele",
+    "aliases": [
+      "pele"
+    ],
+    "kanji": "皮膚",
+    "example": {
+      "japanese": "ひふが かゆいです。",
+      "romaji": "Hifu ga kayui desu.",
+      "translation": "A pele coça.",
+      "vocabulary": [
+        {
+          "text": "ひふ",
+          "meaning": "pele"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que coça"
+        },
+        {
+          "text": "かゆい",
+          "meaning": "coçando"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "かゆい descreve algo que coça."
+    }
+  },
+  {
+    "id": "word-h-fune",
+    "module_id": "hiragana-linha-h",
+    "kana": "ふね",
+    "romaji": "fune",
+    "meaning": "barco",
+    "aliases": [
+      "barco"
+    ],
+    "kanji": "船",
+    "example": {
+      "japanese": "ふねに のります。",
+      "romaji": "Fune ni norimasu.",
+      "translation": "Entro no barco.",
+      "vocabulary": [
+        {
+          "text": "ふね",
+          "meaning": "barco"
+        },
+        {
+          "text": "に",
+          "meaning": "marca o veículo"
+        },
+        {
+          "text": "のります",
+          "meaning": "entro, embarco"
+        }
+      ],
+      "tip": "Com のります, に pode marcar o veículo em que se entra."
+    }
+  },
+  {
+    "id": "word-h-fuku",
+    "module_id": "hiragana-linha-h",
+    "kana": "ふく",
+    "romaji": "fuku",
+    "meaning": "roupa",
+    "aliases": [
+      "roupa"
+    ],
+    "kanji": "服",
+    "example": {
+      "japanese": "ふくを かいます。",
+      "romaji": "Fuku o kaimasu.",
+      "translation": "Compro roupa.",
+      "vocabulary": [
+        {
+          "text": "ふく",
+          "meaning": "roupa"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "かいます",
+          "meaning": "compro"
+        }
+      ],
+      "tip": "かいます é a forma educada de comprar."
+    }
+  },
+  {
+    "id": "word-h-futa",
+    "module_id": "hiragana-linha-h",
+    "kana": "ふた",
+    "romaji": "futa",
+    "meaning": "tampa",
+    "aliases": [
+      "tampa"
+    ],
+    "kanji": "蓋",
+    "example": {
+      "japanese": "ふたを しめます。",
+      "romaji": "Futa o shimemasu.",
+      "translation": "Fecho a tampa.",
+      "vocabulary": [
+        {
+          "text": "ふた",
+          "meaning": "tampa"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "しめます",
+          "meaning": "fecho"
+        }
+      ],
+      "tip": "しめます pode significar fechar uma tampa."
+    }
+  },
+  {
+    "id": "word-h-heta",
+    "module_id": "hiragana-linha-h",
+    "kana": "へた",
+    "romaji": "heta",
+    "meaning": "sem habilidade",
+    "aliases": [
+      "sem habilidade"
+    ],
+    "kanji": "下手",
+    "example": {
+      "japanese": "うたが へたです。",
+      "romaji": "Uta ga heta desu.",
+      "translation": "Não sou bom em cantar.",
+      "vocabulary": [
+        {
+          "text": "うた",
+          "meaning": "canto"
+        },
+        {
+          "text": "が",
+          "meaning": "marca a habilidade"
+        },
+        {
+          "text": "へた",
+          "meaning": "sem habilidade"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "へた descreve falta de habilidade em uma atividade."
+    }
+  },
+  {
+    "id": "word-h-heso",
+    "module_id": "hiragana-linha-h",
+    "kana": "へそ",
+    "romaji": "heso",
+    "meaning": "umbigo",
+    "aliases": [
+      "umbigo"
+    ],
+    "kanji": null,
+    "example": {
+      "japanese": "へそを みます。",
+      "romaji": "Heso o mimasu.",
+      "translation": "Olho o umbigo.",
+      "vocabulary": [
+        {
+          "text": "へそ",
+          "meaning": "umbigo"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "みます",
+          "meaning": "olho"
+        }
+      ],
+      "tip": "へそ é normalmente escrito em hiragana."
+    }
+  },
+  {
+    "id": "word-h-hei",
+    "module_id": "hiragana-linha-h",
+    "kana": "へい",
+    "romaji": "hei",
+    "meaning": "muro",
+    "aliases": [
+      "muro"
+    ],
+    "kanji": "塀",
+    "example": {
+      "japanese": "へいが たかいです。",
+      "romaji": "Hei ga takai desu.",
+      "translation": "O muro é alto.",
+      "vocabulary": [
+        {
+          "text": "へい",
+          "meaning": "muro"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que é descrito"
+        },
+        {
+          "text": "たかい",
+          "meaning": "alto"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "たかい pode significar alto ou caro conforme o contexto."
+    }
+  },
+  {
+    "id": "word-h-hoshi",
+    "module_id": "hiragana-linha-h",
+    "kana": "ほし",
+    "romaji": "hoshi",
+    "meaning": "estrela",
+    "aliases": [
+      "estrela"
+    ],
+    "kanji": "星",
+    "example": {
+      "japanese": "ほしが ひかります。",
+      "romaji": "Hoshi ga hikarimasu.",
+      "translation": "A estrela brilha.",
+      "vocabulary": [
+        {
+          "text": "ほし",
+          "meaning": "estrela"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que brilha"
+        },
+        {
+          "text": "ひかります",
+          "meaning": "brilha"
+        }
+      ],
+      "tip": "ひかります é a forma educada de brilhar."
+    }
+  },
+  {
+    "id": "word-h-hone",
+    "module_id": "hiragana-linha-h",
+    "kana": "ほね",
+    "romaji": "hone",
+    "meaning": "osso",
+    "aliases": [
+      "osso"
+    ],
+    "kanji": "骨",
+    "example": {
+      "japanese": "ほねが おれました。",
+      "romaji": "Hone ga oremashita.",
+      "translation": "O osso quebrou.",
+      "vocabulary": [
+        {
+          "text": "ほね",
+          "meaning": "osso"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que quebrou"
+        },
+        {
+          "text": "おれました",
+          "meaning": "quebrou"
+        }
+      ],
+      "tip": "おれました é passado educado de quebrar-se."
+    }
+  },
+  {
+    "id": "word-h-hoho",
+    "module_id": "hiragana-linha-h",
+    "kana": "ほほ",
+    "romaji": "hoho",
+    "meaning": "bochecha",
+    "aliases": [
+      "bochecha"
+    ],
+    "kanji": "頬",
+    "example": {
+      "japanese": "ほほが あかいです。",
+      "romaji": "Hoho ga akai desu.",
+      "translation": "As bochechas estão vermelhas.",
+      "vocabulary": [
+        {
+          "text": "ほほ",
+          "meaning": "bochecha"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que é descrito"
+        },
+        {
+          "text": "あかい",
+          "meaning": "vermelho"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "あかい descreve a cor vermelha."
+    }
+  }
+]

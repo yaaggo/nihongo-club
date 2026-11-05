@@ -1,0 +1,499 @@
+[
+  {
+    "id": "word-wn-watashi",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "わたし",
+    "romaji": "watashi",
+    "meaning": "eu",
+    "aliases": [
+      "eu"
+    ],
+    "kanji": "私",
+    "example": {
+      "japanese": "わたしは がくせいです。",
+      "romaji": "Watashi wa gakusei desu.",
+      "translation": "Eu sou estudante.",
+      "vocabulary": [
+        {
+          "text": "わたし",
+          "meaning": "eu"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "がくせい",
+          "meaning": "estudante"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "わたし é uma forma comum e educada de dizer eu."
+    }
+  },
+  {
+    "id": "word-wn-wakaru",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "わかる",
+    "romaji": "wakaru",
+    "meaning": "entender",
+    "aliases": [
+      "entender"
+    ],
+    "kanji": "分かる",
+    "example": {
+      "japanese": "いみが わかる。",
+      "romaji": "Imi ga wakaru.",
+      "translation": "Entender o significado.",
+      "vocabulary": [
+        {
+          "text": "いみ",
+          "meaning": "significado"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que se entende"
+        },
+        {
+          "text": "わかる",
+          "meaning": "entender"
+        }
+      ],
+      "tip": "わかる indica compreender algo."
+    }
+  },
+  {
+    "id": "word-wn-wani",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "わに",
+    "romaji": "wani",
+    "meaning": "crocodilo",
+    "aliases": [
+      "crocodilo"
+    ],
+    "kanji": null,
+    "example": {
+      "japanese": "わにが およぎます。",
+      "romaji": "Wani ga oyogimasu.",
+      "translation": "O crocodilo nada.",
+      "vocabulary": [
+        {
+          "text": "わに",
+          "meaning": "crocodilo"
+        },
+        {
+          "text": "が",
+          "meaning": "marca quem nada"
+        },
+        {
+          "text": "およぎます",
+          "meaning": "nada"
+        }
+      ],
+      "tip": "わに costuma ser escrito em hiragana."
+    }
+  },
+  {
+    "id": "word-wn-kawa",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "かわ",
+    "romaji": "kawa",
+    "meaning": "rio",
+    "aliases": [
+      "rio"
+    ],
+    "kanji": "川",
+    "example": {
+      "japanese": "かわを わたります。",
+      "romaji": "Kawa o watarimasu.",
+      "translation": "Atravesso o rio.",
+      "vocabulary": [
+        {
+          "text": "かわ",
+          "meaning": "rio"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o percurso"
+        },
+        {
+          "text": "わたります",
+          "meaning": "atravesso"
+        }
+      ],
+      "tip": "を pode indicar o percurso atravessado."
+    }
+  },
+  {
+    "id": "word-wn-kawaii",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "かわいい",
+    "romaji": "kawaii",
+    "meaning": "fofo",
+    "aliases": [
+      "fofo"
+    ],
+    "kanji": null,
+    "example": {
+      "japanese": "この ねこは かわいいです。",
+      "romaji": "Kono neko wa kawaii desu.",
+      "translation": "Este gato é fofo.",
+      "vocabulary": [
+        {
+          "text": "この",
+          "meaning": "este, antes de um substantivo"
+        },
+        {
+          "text": "ねこ",
+          "meaning": "gato"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "かわいい",
+          "meaning": "fofo"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "かわいい pode descrever algo bonito ou fofo."
+    }
+  },
+  {
+    "id": "word-wn-wakai",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "わかい",
+    "romaji": "wakai",
+    "meaning": "jovem",
+    "aliases": [
+      "jovem"
+    ],
+    "kanji": "若い",
+    "example": {
+      "japanese": "ちちは わかいです。",
+      "romaji": "Chichi wa wakai desu.",
+      "translation": "Meu pai é jovem.",
+      "vocabulary": [
+        {
+          "text": "ちち",
+          "meaning": "meu pai"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "わかい",
+          "meaning": "jovem"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "わかい descreve alguém jovem."
+    }
+  },
+  {
+    "id": "word-wn-watasu",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "わたす",
+    "romaji": "watasu",
+    "meaning": "entregar",
+    "aliases": [
+      "entregar"
+    ],
+    "kanji": "渡す",
+    "example": {
+      "japanese": "てがみを わたす。",
+      "romaji": "Tegami o watasu.",
+      "translation": "Entregar uma carta.",
+      "vocabulary": [
+        {
+          "text": "てがみ",
+          "meaning": "carta"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "わたす",
+          "meaning": "entregar"
+        }
+      ],
+      "tip": "わたす pode significar passar algo a alguém."
+    }
+  },
+  {
+    "id": "word-wn-hon",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "ほん",
+    "romaji": "hon",
+    "meaning": "livro",
+    "aliases": [
+      "livro"
+    ],
+    "kanji": "本",
+    "example": {
+      "japanese": "ほんを よみます。",
+      "romaji": "Hon o yomimasu.",
+      "translation": "Leio um livro.",
+      "vocabulary": [
+        {
+          "text": "ほん",
+          "meaning": "livro"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "よみます",
+          "meaning": "leio"
+        }
+      ],
+      "tip": "ほん significa livro neste contexto."
+    }
+  },
+  {
+    "id": "word-wn-tenki",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "てんき",
+    "romaji": "tenki",
+    "meaning": "tempo",
+    "aliases": [
+      "tempo"
+    ],
+    "kanji": "天気",
+    "example": {
+      "japanese": "てんきが いいです。",
+      "romaji": "Tenki ga ii desu.",
+      "translation": "O tempo está bom.",
+      "vocabulary": [
+        {
+          "text": "てんき",
+          "meaning": "tempo, clima"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que é descrito"
+        },
+        {
+          "text": "いい",
+          "meaning": "bom"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "てんき indica as condições do tempo."
+    }
+  },
+  {
+    "id": "word-wn-sensei",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "せんせい",
+    "romaji": "sensei",
+    "meaning": "professor",
+    "aliases": [
+      "professor"
+    ],
+    "kanji": "先生",
+    "example": {
+      "japanese": "せんせいに ききます。",
+      "romaji": "Sensei ni kikimasu.",
+      "translation": "Pergunto ao professor.",
+      "vocabulary": [
+        {
+          "text": "せんせい",
+          "meaning": "professor"
+        },
+        {
+          "text": "に",
+          "meaning": "marca a pessoa a quem se pergunta"
+        },
+        {
+          "text": "ききます",
+          "meaning": "pergunto"
+        }
+      ],
+      "tip": "せんせい também é usado como forma de tratamento."
+    }
+  },
+  {
+    "id": "word-wn-kantan",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "かんたん",
+    "romaji": "kantan",
+    "meaning": "fácil",
+    "aliases": [
+      "fácil"
+    ],
+    "kanji": "簡単",
+    "example": {
+      "japanese": "これは かんたんです。",
+      "romaji": "Kore wa kantan desu.",
+      "translation": "Isto é fácil.",
+      "vocabulary": [
+        {
+          "text": "これ",
+          "meaning": "isto"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "かんたん",
+          "meaning": "fácil"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "かんたん pode significar simples ou fácil."
+    }
+  },
+  {
+    "id": "word-wn-nihon",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "にほん",
+    "romaji": "nihon",
+    "meaning": "Japão",
+    "aliases": [
+      "Japão"
+    ],
+    "kanji": "日本",
+    "example": {
+      "japanese": "にほんへ いきます。",
+      "romaji": "Nihon e ikimasu.",
+      "translation": "Vou ao Japão.",
+      "vocabulary": [
+        {
+          "text": "にほん",
+          "meaning": "Japão"
+        },
+        {
+          "text": "へ",
+          "meaning": "indica a direção"
+        },
+        {
+          "text": "いきます",
+          "meaning": "vou"
+        }
+      ],
+      "tip": "A partícula へ indica direção e se pronuncia e."
+    }
+  },
+  {
+    "id": "word-wn-konya",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "こんや",
+    "romaji": "konya",
+    "meaning": "esta noite",
+    "aliases": [
+      "esta noite"
+    ],
+    "kanji": "今夜",
+    "example": {
+      "japanese": "こんや ほんを よみます。",
+      "romaji": "Konya hon o yomimasu.",
+      "translation": "Esta noite leio um livro.",
+      "vocabulary": [
+        {
+          "text": "こんや",
+          "meaning": "esta noite"
+        },
+        {
+          "text": "ほん",
+          "meaning": "livro"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "よみます",
+          "meaning": "leio"
+        }
+      ],
+      "tip": "こんや indica a noite de hoje."
+    }
+  },
+  {
+    "id": "word-wn-en",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "えん",
+    "romaji": "en",
+    "meaning": "iene",
+    "aliases": [
+      "iene"
+    ],
+    "kanji": "円",
+    "example": {
+      "japanese": "ひゃく えんです。",
+      "romaji": "Hyaku en desu.",
+      "translation": "São cem ienes.",
+      "vocabulary": [
+        {
+          "text": "ひゃく",
+          "meaning": "cem"
+        },
+        {
+          "text": "えん",
+          "meaning": "iene"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "えん indica a unidade monetária iene."
+    }
+  },
+  {
+    "id": "word-wn-shinsetsu",
+    "module_id": "hiragana-linha-w-n",
+    "kana": "しんせつ",
+    "romaji": "shinsetsu",
+    "meaning": "gentil",
+    "aliases": [
+      "gentil"
+    ],
+    "kanji": "親切",
+    "example": {
+      "japanese": "せんせいは しんせつです。",
+      "romaji": "Sensei wa shinsetsu desu.",
+      "translation": "O professor é gentil.",
+      "vocabulary": [
+        {
+          "text": "せんせい",
+          "meaning": "professor"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "しんせつ",
+          "meaning": "gentil"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "しんせつ descreve alguém gentil ou prestativo."
+    }
+  }
+]

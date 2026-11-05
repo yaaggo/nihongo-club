@@ -1,5 +1,6 @@
 import { Character, Word } from '@/types';
 import { generateExerciseQuestions, toClientQuestion, type ClientQuestion } from '@/lib/exercises/generator';
+import { splitKana } from '@/lib/exercises/kana';
 
 export interface WordPart {
   kana: string;
@@ -9,7 +10,7 @@ export interface WordPart {
 /** Quebra a palavra em hiraganas, cada um com o som que representa. */
 export function breakdownWord(word: Word, characters: Character[]): WordPart[] {
   const sound = new Map(characters.map((c) => [c.japanese_character, c.romaji]));
-  return [...word.kana].map((kana) => ({ kana, romaji: sound.get(kana) ?? '' }));
+  return splitKana(word.kana, [...sound.keys()]).map((kana) => ({ kana, romaji: sound.get(kana) ?? '' }));
 }
 
 export interface GuidedItem {
@@ -40,9 +41,10 @@ export function buildGuidedItems(words: Word[], characters: Character[]): Guided
   const allKana = characters.map((c) => c.japanese_character);
 
   const builds: GuidedItem[] = words.map((word) => {
-    const used = new Set([...word.kana]);
+    const units = splitKana(word.kana, allKana);
+    const used = new Set(units);
     const extras = shuffle(allKana.filter((k) => !used.has(k))).slice(0, 2);
-    return { kind: 'build', word, options: shuffle([...word.kana, ...extras]), answer: word.kana };
+    return { kind: 'build', word, options: shuffle([...units, ...extras]), answer: word.kana };
   });
 
   if (!words.length) return [];

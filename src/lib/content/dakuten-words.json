@@ -1,0 +1,491 @@
+[
+  {
+    "id": "word-daku-gakusei",
+    "module_id": "hiragana-dakuten",
+    "kana": "がくせい",
+    "romaji": "gakusei",
+    "meaning": "estudante",
+    "aliases": [
+      "estudante"
+    ],
+    "kanji": "学生",
+    "example": {
+      "japanese": "わたしは がくせいです。",
+      "romaji": "Watashi wa gakusei desu.",
+      "translation": "Eu sou estudante.",
+      "vocabulary": [
+        {
+          "text": "わたし",
+          "meaning": "eu"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "がくせい",
+          "meaning": "estudante"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "がくせい significa estudante."
+    }
+  },
+  {
+    "id": "word-daku-eiga",
+    "module_id": "hiragana-dakuten",
+    "kana": "えいが",
+    "romaji": "eiga",
+    "meaning": "filme",
+    "aliases": [
+      "filme"
+    ],
+    "kanji": "映画",
+    "example": {
+      "japanese": "えいがを みます。",
+      "romaji": "Eiga o mimasu.",
+      "translation": "Assisto a um filme.",
+      "vocabulary": [
+        {
+          "text": "えいが",
+          "meaning": "filme"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "みます",
+          "meaning": "assisto"
+        }
+      ],
+      "tip": "みます pode significar assistir a um filme."
+    }
+  },
+  {
+    "id": "word-daku-kagi",
+    "module_id": "hiragana-dakuten",
+    "kana": "かぎ",
+    "romaji": "kagi",
+    "meaning": "chave",
+    "aliases": [
+      "chave"
+    ],
+    "kanji": "鍵",
+    "example": {
+      "japanese": "かぎを さがします。",
+      "romaji": "Kagi o sagashimasu.",
+      "translation": "Procuro a chave.",
+      "vocabulary": [
+        {
+          "text": "かぎ",
+          "meaning": "chave"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "さがします",
+          "meaning": "procuro"
+        }
+      ],
+      "tip": "さがします significa procurar."
+    }
+  },
+  {
+    "id": "word-daku-genki",
+    "module_id": "hiragana-dakuten",
+    "kana": "げんき",
+    "romaji": "genki",
+    "meaning": "bem",
+    "aliases": [
+      "bem"
+    ],
+    "kanji": "元気",
+    "example": {
+      "japanese": "きょうも げんきです。",
+      "romaji": "Kyou mo genki desu.",
+      "translation": "Hoje também estou bem.",
+      "vocabulary": [
+        {
+          "text": "きょう",
+          "meaning": "hoje"
+        },
+        {
+          "text": "も",
+          "meaning": "também"
+        },
+        {
+          "text": "げんき",
+          "meaning": "bem, com energia"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "げんき pode descrever saúde ou disposição."
+    }
+  },
+  {
+    "id": "word-daku-denki",
+    "module_id": "hiragana-dakuten",
+    "kana": "でんき",
+    "romaji": "denki",
+    "meaning": "eletricidade",
+    "aliases": [
+      "eletricidade"
+    ],
+    "kanji": "電気",
+    "example": {
+      "japanese": "でんきを けします。",
+      "romaji": "Denki o keshimasu.",
+      "translation": "Apago a luz.",
+      "vocabulary": [
+        {
+          "text": "でんき",
+          "meaning": "luz elétrica"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "けします",
+          "meaning": "apago"
+        }
+      ],
+      "tip": "でんき pode indicar eletricidade ou luz elétrica."
+    }
+  },
+  {
+    "id": "word-daku-deguchi",
+    "module_id": "hiragana-dakuten",
+    "kana": "でぐち",
+    "romaji": "deguchi",
+    "meaning": "saída",
+    "aliases": [
+      "saída"
+    ],
+    "kanji": "出口",
+    "example": {
+      "japanese": "でぐちは あそこです。",
+      "romaji": "Deguchi wa asoko desu.",
+      "translation": "A saída fica ali.",
+      "vocabulary": [
+        {
+          "text": "でぐち",
+          "meaning": "saída"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "あそこ",
+          "meaning": "ali, longe de ambos"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "あそこ indica um lugar distante de quem fala e escuta."
+    }
+  },
+  {
+    "id": "word-daku-jikan",
+    "module_id": "hiragana-dakuten",
+    "kana": "じかん",
+    "romaji": "jikan",
+    "meaning": "tempo",
+    "aliases": [
+      "tempo"
+    ],
+    "kanji": "時間",
+    "example": {
+      "japanese": "じかんが ありません。",
+      "romaji": "Jikan ga arimasen.",
+      "translation": "Não tenho tempo.",
+      "vocabulary": [
+        {
+          "text": "じかん",
+          "meaning": "tempo"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que falta"
+        },
+        {
+          "text": "ありません",
+          "meaning": "não há"
+        }
+      ],
+      "tip": "ありません é a forma negativa educada de あります."
+    }
+  },
+  {
+    "id": "word-daku-mizu",
+    "module_id": "hiragana-dakuten",
+    "kana": "みず",
+    "romaji": "mizu",
+    "meaning": "água",
+    "aliases": [
+      "água"
+    ],
+    "kanji": "水",
+    "example": {
+      "japanese": "みずを のみます。",
+      "romaji": "Mizu o nomimasu.",
+      "translation": "Bebo água.",
+      "vocabulary": [
+        {
+          "text": "みず",
+          "meaning": "água"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "のみます",
+          "meaning": "bebo"
+        }
+      ],
+      "tip": "みず indica água."
+    }
+  },
+  {
+    "id": "word-daku-kazoku",
+    "module_id": "hiragana-dakuten",
+    "kana": "かぞく",
+    "romaji": "kazoku",
+    "meaning": "família",
+    "aliases": [
+      "família"
+    ],
+    "kanji": "家族",
+    "example": {
+      "japanese": "かぞくと はなします。",
+      "romaji": "Kazoku to hanashimasu.",
+      "translation": "Converso com a família.",
+      "vocabulary": [
+        {
+          "text": "かぞく",
+          "meaning": "família"
+        },
+        {
+          "text": "と",
+          "meaning": "marca a companhia"
+        },
+        {
+          "text": "はなします",
+          "meaning": "converso"
+        }
+      ],
+      "tip": "と pode indicar a companhia de uma ação."
+    }
+  },
+  {
+    "id": "word-daku-zou",
+    "module_id": "hiragana-dakuten",
+    "kana": "ぞう",
+    "romaji": "zou",
+    "meaning": "elefante",
+    "aliases": [
+      "elefante"
+    ],
+    "kanji": "象",
+    "example": {
+      "japanese": "ぞうは おおきいです。",
+      "romaji": "Zou wa ookii desu.",
+      "translation": "O elefante é grande.",
+      "vocabulary": [
+        {
+          "text": "ぞう",
+          "meaning": "elefante"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "おおきい",
+          "meaning": "grande"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "ぞう tem vogal longa no final."
+    }
+  },
+  {
+    "id": "word-daku-kaze",
+    "module_id": "hiragana-dakuten",
+    "kana": "かぜ",
+    "romaji": "kaze",
+    "meaning": "vento",
+    "aliases": [
+      "vento"
+    ],
+    "kanji": "風",
+    "example": {
+      "japanese": "かぜが つよいです。",
+      "romaji": "Kaze ga tsuyoi desu.",
+      "translation": "O vento está forte.",
+      "vocabulary": [
+        {
+          "text": "かぜ",
+          "meaning": "vento"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que é descrito"
+        },
+        {
+          "text": "つよい",
+          "meaning": "forte"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "風 significa vento; 風邪, com a mesma leitura, significa resfriado."
+    }
+  },
+  {
+    "id": "word-daku-ginkou",
+    "module_id": "hiragana-dakuten",
+    "kana": "ぎんこう",
+    "romaji": "ginkou",
+    "meaning": "banco",
+    "aliases": [
+      "banco"
+    ],
+    "kanji": "銀行",
+    "example": {
+      "japanese": "ぎんこうへ いきます。",
+      "romaji": "Ginkou e ikimasu.",
+      "translation": "Vou ao banco.",
+      "vocabulary": [
+        {
+          "text": "ぎんこう",
+          "meaning": "banco"
+        },
+        {
+          "text": "へ",
+          "meaning": "indica direção"
+        },
+        {
+          "text": "いきます",
+          "meaning": "vou"
+        }
+      ],
+      "tip": "A partícula へ se pronuncia e quando indica direção."
+    }
+  },
+  {
+    "id": "word-daku-denwa",
+    "module_id": "hiragana-dakuten",
+    "kana": "でんわ",
+    "romaji": "denwa",
+    "meaning": "telefone",
+    "aliases": [
+      "telefone"
+    ],
+    "kanji": "電話",
+    "example": {
+      "japanese": "でんわを かけます。",
+      "romaji": "Denwa o kakemasu.",
+      "translation": "Faço uma ligação.",
+      "vocabulary": [
+        {
+          "text": "でんわ",
+          "meaning": "telefone, ligação"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "かけます",
+          "meaning": "faço, realizo"
+        }
+      ],
+      "tip": "でんわを かけます é a expressão para telefonar."
+    }
+  },
+  {
+    "id": "word-daku-kudamono",
+    "module_id": "hiragana-dakuten",
+    "kana": "くだもの",
+    "romaji": "kudamono",
+    "meaning": "fruta",
+    "aliases": [
+      "fruta"
+    ],
+    "kanji": "果物",
+    "example": {
+      "japanese": "くだものを たべます。",
+      "romaji": "Kudamono o tabemasu.",
+      "translation": "Como fruta.",
+      "vocabulary": [
+        {
+          "text": "くだもの",
+          "meaning": "fruta"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "たべます",
+          "meaning": "como"
+        }
+      ],
+      "tip": "くだもの é um termo geral para frutas."
+    }
+  },
+  {
+    "id": "word-daku-ringo",
+    "module_id": "hiragana-dakuten",
+    "kana": "りんご",
+    "romaji": "ringo",
+    "meaning": "maçã",
+    "aliases": [
+      "maçã"
+    ],
+    "kanji": null,
+    "example": {
+      "japanese": "りんごは あかいです。",
+      "romaji": "Ringo wa akai desu.",
+      "translation": "A maçã é vermelha.",
+      "vocabulary": [
+        {
+          "text": "りんご",
+          "meaning": "maçã"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "あかい",
+          "meaning": "vermelha"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "りんご costuma ser escrito em hiragana."
+    }
+  }
+]

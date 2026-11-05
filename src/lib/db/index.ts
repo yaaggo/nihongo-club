@@ -12,7 +12,8 @@ import {
 import { getInternalEmail } from '@/lib/auth/session';
 import crypto from 'crypto';
 import { seedDemoLeaderboards } from './demo';
-import { EXERCISES, STAGE_CHALLENGES } from '@/lib/content/data';
+import { CHARACTERS, EXERCISES, MODULES, STAGE_CHALLENGES } from '@/lib/content/data';
+import { getJourneySteps } from '@/lib/journey/steps';
 
 // ==============================================================================
 // IN-MEMORY / PERSISTENT LOCAL FALLBACK STORE (For tests & offline dev)
@@ -159,6 +160,38 @@ function seedAdminLocal() {
 }
 if (!supabase && process.env.NODE_ENV !== 'production') seedAdminLocal();
 if (!supabase && process.env.NODE_ENV === 'development') seedDemoLeaderboards(localDb, EXERCISES, STAGE_CHALLENGES);
+if (!supabase && process.env.NODE_ENV === 'development') {
+  // Disposable local fixtures: record completions in the same store used by the app.
+  const completedAt = new Date().toISOString();
+  const startedAt = new Date(Date.parse(completedAt) - 120000).toISOString();
+  for (const userId of [ADMIN_ID, ADM_ID, TEST_USER_ID]) {
+    for (const module of MODULES.filter(m => m.is_available)) {
+      for (const step of getJourneySteps(module.id)) {
+        if (!step.exerciseId) {
+          localDb.stepProgress.add(`${userId}|${module.id}|${step.key}`);
+          continue;
+        }
+        const exercise = EXERCISES.find(e => e.id === step.exerciseId && e.is_available);
+        if (!exercise) continue;
+        const id = `local-completed-${userId}-${exercise.id}`;
+        if (!localDb.exerciseAttempts.has(id)) localDb.exerciseAttempts.set(id, {
+          id, user_id: userId, exercise_id: exercise.id, started_at: startedAt, completed_at: completedAt,
+          duration_ms: 120000, correct_answers: exercise.question_count, incorrect_answers: 0,
+          is_completed: true, status: 'completed',
+        });
+      }
+      for (const character of CHARACTERS.filter(c => c.module_id === module.id)) {
+        for (const phase of WRITING_PHASES) {
+          const id = `${userId}|${module.id}|${character.id}|${phase}`;
+          if (!localDb.writingDrawings.has(id)) localDb.writingDrawings.set(id, {
+            character_id: character.id, phase, svg: '<svg><path d="M10 10 L20 20" /></svg>',
+            stroke_count: character.stroke_count ?? 1,
+          });
+        }
+      }
+    }
+  }
+}
 
 export async function getUserByUsername(username: string): Promise<User | null> {
   const normalized = username.trim().toLowerCase();

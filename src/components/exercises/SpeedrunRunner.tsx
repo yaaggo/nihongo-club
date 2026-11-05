@@ -6,10 +6,11 @@ import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { isClientAnswerCorrect } from '@/lib/exercises/answers';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
+import { ActivityFailure, type ExerciseFeedback } from './ActivityFailure';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { Clock, Zap, RotateCcw, Trophy, Check, X, Volume2 } from 'lucide-react';
+import { Clock, X, Volume2 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
@@ -62,6 +63,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const [simulateStudentView, setSimulateStudentView] = useState(false);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
+  const [feedback, setFeedback] = useState<ExerciseFeedback[]>([]);
   const [personalBest, setPersonalBest] = useState<PersonalBest | null>(null);
   const [isNewPersonalBest, setIsNewPersonalBest] = useState(false);
   const [rankPosition, setRankPosition] = useState<number | null>(null);
@@ -84,6 +86,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     setError(null);
     setResult(null);
     setCompletionReceipt(null);
+    setFeedback([]);
     setCurrentIndex(0);
     setAnswers([]);
     setElapsedMs(0);
@@ -162,6 +165,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         }
 
         setCompletionReceipt(data.completion ?? null);
+        setFeedback(data.feedback ?? []);
         setResult(data.attempt);
         setPersonalBest(data.personalBest);
         setIsNewPersonalBest(data.isNewPersonalBest);
@@ -281,118 +285,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     </ActivityCelebration>;
   }
 
-  // Result screen
   if (result) {
-    return (
-      <div className="w-full max-w-lg mx-auto py-8 px-4 text-center animate-fade">
-        {/* Record / Accuracy Notice Banner */}
-        {result.incorrect_answers === 0 ? (
-          isNewPersonalBest ? (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#ff8a8e] text-xs font-medium mb-6 shadow-[0_0_16px_rgba(239,68,68,0.3)]">
-              <Zap className="w-3.5 h-3.5" />
-              Novo Recorde Pessoal! (100% de Precisão — Próxima etapa liberada)
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#6F9B80]/15 border border-[#6F9B80]/30 text-[#6F9B80] text-xs font-medium mb-6 shadow-[0_0_16px_rgba(111,155,128,0.25)]">
-              <Check className="w-3.5 h-3.5" />
-              100% de Precisão — Próxima etapa liberada na jornada!
-            </div>
-          )
-        ) : (
-          <div className="flex flex-col items-center gap-1.5 p-4 rounded-2xl bg-[rgba(26,10,12,0.45)] border border-[#EF4444]/35 text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#ff8a8e] text-xs font-semibold">
-              <X className="w-3.5 h-3.5" />
-              Tentativa com {result.incorrect_answers} {result.incorrect_answers === 1 ? 'erro' : 'erros'}
-            </div>
-            <p className="text-xs text-[#d4cfcd] leading-relaxed max-w-sm mt-1">
-              Para <strong>liberar a próxima etapa da jornada</strong> (e qualificar para a leaderboard), é necessário completar o exercício com <strong>100% de acertos (0 erros)</strong>.
-            </p>
-          </div>
-        )}
-
-        {/* Card Principal em Vidro Translúcido */}
-        <div className="w-full rounded-[24px] bg-[rgba(18,18,24,0.25)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.14)] p-8 relative overflow-hidden">
-          <div className="font-serif text-xs text-[#EF4444] uppercase tracking-widest mb-1 font-semibold">
-            演習終了 • RESULTADO
-          </div>
-          <h2 className="text-2xl font-bold text-white mb-1">
-            Exercício Finalizado
-          </h2>
-          <p className="text-xs text-[#9CA3AF] mb-8">{exerciseTitle}</p>
-
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            <div className="bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 shadow-sm">
-              <span className="text-[11px] font-medium text-[#9CA3AF] block mb-1">
-                Tempo Oficial
-              </span>
-              <span className="text-2xl font-bold text-[#EF4444] font-mono tracking-tight">
-                {formatDuration(result.duration_ms)}
-              </span>
-            </div>
-
-            <div className="bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 shadow-sm">
-              <span className="text-[11px] font-medium text-[#9CA3AF] block mb-1">
-                Acertos / Erros
-              </span>
-              <div className="text-lg font-bold text-white flex items-center justify-center gap-3">
-                <span className="text-[#6F9B80] flex items-center gap-1">
-                  <Check className="w-4 h-4" /> {result.correct_answers}
-                </span>
-                <span className="text-[#EF4444] flex items-center gap-1">
-                  <X className="w-4 h-4" /> {result.incorrect_answers}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Rank & Personal Best Info */}
-          <div className="bg-[rgba(10,10,14,0.4)] backdrop-blur-md border border-white/[0.08] rounded-2xl p-4 mb-8 text-left space-y-2">
-            {result.incorrect_answers === 0 && rankPosition ? (
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#9CA3AF] flex items-center gap-1.5">
-                  <Trophy className="w-3.5 h-3.5 text-[#EF4444]" /> Posição nesta atividade:
-                </span>
-                <span className="font-semibold text-white">#{rankPosition}</span>
-              </div>
-            ) : result.incorrect_answers > 0 ? (
-              <div className="text-xs text-[#ff8a8e] flex items-center justify-between">
-                <span>Status na jornada / ranking:</span>
-                <span className="font-medium">Necessário 0 erros para avançar</span>
-              </div>
-            ) : null}
-
-            {personalBest && (
-              <div className="flex items-center justify-between text-xs pt-2 border-t border-white/[0.06]">
-                <span className="text-[#9CA3AF]">Seu melhor tempo oficial:</span>
-                <span className="font-mono font-medium text-[#EF4444]">
-                  {formatDuration(personalBest.duration_ms)}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              onClick={startSession}
-              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-gradient-to-b from-[#EF4444] to-[#C23439] hover:brightness-110 active:scale-95 text-white text-xs font-semibold transition-all shadow-[0_0_16px_rgba(239,68,68,0.4)] cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Jogar Novamente
-            </button>
-
-            <Link href={`/leaderboard?exercise=${encodeURIComponent(exerciseId)}`} className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl border border-white/10 text-xs text-white hover:bg-white/10"><Trophy size={16}/>Ranking</Link>
-            <Link
-              href={exitHref}
-              className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs text-white transition-colors cursor-pointer"
-            >
-              {backHref ? 'Voltar à jornada' : 'Voltar à etapa'}
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <ActivityFailure activityTitle={exerciseTitle} completion={completionReceipt} feedback={feedback} questions={questions}
+      incorrect={result.incorrect_answers} correct={result.correct_answers} journeyHref={exitHref} onRetry={startSession}/>;
   }
 
   const currentQ = questions[currentIndex];

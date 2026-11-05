@@ -6,6 +6,7 @@ import { QuestionFormat, hashAnswer } from './answers';
 import { QUESTION_DIFFICULTY, difficultyAt, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
 import { createConnectionBoard, connectionEntries, shortConnectionWords } from './connection-generator';
 import type { ConnectionBoard, ConnectionSettings } from './connections';
+import { splitKana } from './kana';
 export type { QuestionKind } from './difficulty';
 
 export function getCumulativeCharacters(moduleId: string, content = { MODULES, CHARACTERS } as Pick<LearningContent, 'MODULES' | 'CHARACTERS'>): Character[] {
@@ -136,13 +137,19 @@ const KINDS_BY_EXERCISE: Record<ExerciseType, QuestionKind[]> = {
 
 const isWordKind = (kind: QuestionKind) => WORD_KINDS.includes(kind);
 
+/** Keep late-module keyboards usable without changing the smaller existing sets. */
+function choiceOptions(options: string[], answer: string): string[] {
+  const unique = [...new Set(options)];
+  return unique.length <= 30 ? shuffleArray(unique) : shuffleArray([answer, ...shuffleArray(unique.filter(option => option !== answer)).slice(0, 19)]);
+}
+
 /**
  * Peças para teclado virtual de montagem: contém TODOS os caracteres do módulo
  * (sem dar dicas visuais do que sobra) e garante que repetições da resposta sejam formáveis.
  */
 export function tilesFor(answer: string, allKana: string[]): string[] {
-  const answerChars = [...answer];
-  const keys = [...allKana];
+  const answerChars = splitKana(answer, allKana);
+  const keys = allKana.length <= 30 ? [...allKana] : [...new Set([...answerChars, ...shuffleArray(allKana.filter(k => !answerChars.includes(k))).slice(0, 20)])];
   for (const ch of answerChars) {
     const needed = answerChars.filter((c) => c === ch).length;
     const have = keys.filter((c) => c === ch).length;
@@ -184,7 +191,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         prompt: char.japanese_character,
         promptSubtext: 'Qual é o romaji correspondente?',
         audioPrompt: char.japanese_character,
-        options: shuffleArray(allRomaji),
+        options: choiceOptions(allRomaji, char.romaji),
         accepted: [char.romaji],
         correctAnswer: char.romaji,
       };
@@ -200,12 +207,13 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         promptSubtext: 'Digite o romaji deste caractere',
         audioPrompt: char.japanese_character,
         options: [],
-        accepted: [char.romaji],
+        accepted: char.japanese_character === 'を' ? ['wo', 'o'] : char.japanese_character === 'ぢ' ? ['di', 'ji'] : char.japanese_character === 'づ' ? ['du', 'zu'] : [char.romaji],
         correctAnswer: char.romaji,
       };
     }
     case 'audio-choice-romaji': {
       const char = item as Character;
+      const audioReading = ({ 'を':'o', 'ぢ':'ji', 'づ':'zu' } as Record<string, string>)[char.japanese_character] ?? char.romaji;
       return {
         id,
         kind,
@@ -214,9 +222,9 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         prompt: char.japanese_character,
         promptSubtext: 'Ouça o áudio e selecione a leitura correspondente:',
         audioPrompt: char.japanese_character,
-        options: shuffleArray(allRomaji),
-        accepted: [char.romaji],
-        correctAnswer: char.romaji,
+        options: choiceOptions([...allRomaji.filter(reading => !['wo', 'di', 'du'].includes(reading)), audioReading], audioReading),
+        accepted: [audioReading],
+        correctAnswer: audioReading,
       };
     }
     case 'romaji-choice-char': {
@@ -229,13 +237,16 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         prompt: char.romaji,
         promptSubtext: 'Qual é o caractere Hiragana correspondente?',
         audioPrompt: char.japanese_character,
-        options: shuffleArray(allKana),
+        options: choiceOptions(allKana, char.japanese_character),
         accepted: [char.japanese_character],
         correctAnswer: char.japanese_character,
       };
     }
     case 'audio-choice-char': {
       const char = item as Character;
+      // を and お sound alike; never offer both as alternatives to an audio-only prompt.
+      const homophones: Record<string, string> = { 'を':'お', 'お':'を', 'じ':'ぢ', 'ぢ':'じ', 'ず':'づ', 'づ':'ず' };
+      const options = allKana.filter(k => k !== homophones[char.japanese_character]);
       return {
         id,
         kind,
@@ -244,7 +255,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         prompt: char.japanese_character,
         promptSubtext: 'Ouça o som e selecione o caractere correto:',
         audioPrompt: char.japanese_character,
-        options: shuffleArray(allKana),
+        options: choiceOptions(options, char.japanese_character),
         accepted: [char.japanese_character],
         correctAnswer: char.japanese_character,
       };
@@ -269,7 +280,8 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
     case 'audio-type-sequence': {
       const sequence = [item as Character, secondChar ?? item as Character, thirdChar ?? secondChar ?? item as Character];
       const kana = sequence.map((c) => c.japanese_character).join('');
-      const answer = sequence.map((c) => c.romaji).join('');
+      const audioReadings: Record<string, string> = { 'を':'o', 'ぢ':'ji', 'づ':'zu' };
+      const answer = sequence.map((c) => kind === 'audio-type-sequence' ? audioReadings[c.japanese_character] ?? c.romaji : c.romaji).join('');
       return { id, kind, format: 'typed', type: 'char_to_romaji', prompt: kana,
         promptSubtext: kind === 'audio-type-sequence' ? 'Ouça a sequência e digite o romaji, na ordem certa' : 'Digite a leitura completa desta sequência',
         audioPrompt: kind === 'audio-type-sequence' ? kana : undefined,
@@ -387,16 +399,16 @@ export function generateExerciseQuestions(
 
   // Treinos do módulo exigem sua sílaba; os futuros finais também revisam palavras antigas completas.
   const candidateWords = availableWords.filter((w) =>
-    [...w.kana].some((k) => focusKanaSet.has(k))
+    splitKana(w.kana, [...focusKanaSet, ...previousKanaSet]).some((k) => focusKanaSet.has(k))
   );
   const validWords = recentFinal ? availableWords : candidateWords.length > 0 ? candidateWords : availableWords;
 
   // Palavras puras (apenas caracteres do módulo ativo) e misturadas (módulo ativo + módulos anteriores)
   const pureWords = validWords.filter((w) =>
-    [...w.kana].every((k) => focusKanaSet.has(k))
+    splitKana(w.kana, [...focusKanaSet, ...previousKanaSet]).every((k) => focusKanaSet.has(k))
   );
   const mixedWords = validWords.filter((w) =>
-    [...w.kana].some((k) => previousKanaSet.has(k))
+    splitKana(w.kana, [...focusKanaSet, ...previousKanaSet]).some((k) => previousKanaSet.has(k))
   );
 
   const connectionSettings = options.connections || undefined;
@@ -566,7 +578,7 @@ export function generateTimeModeQuestion(
   const focusKanaSet = new Set(activeFocusChars.map((c) => c.japanese_character));
 
   const moduleWords = availableWords.filter((w) =>
-    [...w.kana].some((k) => focusKanaSet.has(k))
+    splitKana(w.kana, availableCharacters.map(c => c.japanese_character)).some((k) => focusKanaSet.has(k))
   );
   const validWords = moduleWords.length > 0 ? moduleWords : availableWords;
 

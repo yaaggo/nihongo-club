@@ -68,124 +68,40 @@ export const CHARACTER_EXAMPLES: Record<string, [CharacterExample, CharacterExam
     { kana: 'そこ', romaji: 'soko', meaning: 'ali' },
     { kana: 'すそ', romaji: 'suso', meaning: 'barra de roupa' },
   ],
-  // Hiragana Linha T
-  'た': [
-    { kana: 'たいよう', romaji: 'taiyou', meaning: 'sol' },
-    { kana: 'たけ', romaji: 'take', meaning: 'bambu' },
-  ],
-  'ち': [
-    { kana: 'ちず', romaji: 'chizu', meaning: 'mapa' },
-    { kana: 'ちから', romaji: 'chikara', meaning: 'força' },
-  ],
-  'つ': [
-    { kana: 'つき', romaji: 'tsuki', meaning: 'lua' },
-    { kana: 'つばさ', romaji: 'tsubasa', meaning: 'asa' },
-  ],
-  'て': [
-    { kana: 'て', romaji: 'te', meaning: 'mão' },
-    { kana: 'てがみ', romaji: 'tegami', meaning: 'carta' },
-  ],
-  'と': [
-    { kana: 'とり', romaji: 'tori', meaning: 'pássaro' },
-    { kana: 'ともだち', romaji: 'tomodachi', meaning: 'amigo' },
-  ],
+  // Hiragana Linha T — somente caracteres ensinados até este módulo
+  'た': [{ kana: 'たこ', romaji: 'tako', meaning: 'polvo' }, { kana: 'たけ', romaji: 'take', meaning: 'bambu' }],
+  'ち': [{ kana: 'ちち', romaji: 'chichi', meaning: 'pai' }, { kana: 'ちいさい', romaji: 'chiisai', meaning: 'pequeno' }],
+  'つ': [{ kana: 'つき', romaji: 'tsuki', meaning: 'lua' }, { kana: 'つくえ', romaji: 'tsukue', meaning: 'mesa' }],
+  'て': [{ kana: 'て', romaji: 'te', meaning: 'mão' }, { kana: 'てつ', romaji: 'tetsu', meaning: 'ferro' }],
+  'と': [{ kana: 'とけい', romaji: 'tokei', meaning: 'relógio' }, { kana: 'おと', romaji: 'oto', meaning: 'som' }],
   // Hiragana Linha N
-  'な': [
-    { kana: 'なつ', romaji: 'natsu', meaning: 'verão' },
-    { kana: 'なまえ', romaji: 'namae', meaning: 'nome' },
-  ],
-  'に': [
-    { kana: 'にじ', romaji: 'niji', meaning: 'arco-íris' },
-    { kana: 'にわ', romaji: 'niwa', meaning: 'jardim' },
-  ],
-  'ぬ': [
-    { kana: 'ぬの', romaji: 'nuno', meaning: 'tecido' },
-    { kana: 'ぬいぐるみ', romaji: 'nuigurumi', meaning: 'pelúcia' },
-  ],
-  'ね': [
-    { kana: 'ねこ', romaji: 'neko', meaning: 'gato' },
-    { kana: 'ねつ', romaji: 'netsu', meaning: 'febre' },
-  ],
-  'の': [
-    { kana: 'のり', romaji: 'nori', meaning: 'alga' },
-    { kana: 'のど', romaji: 'nodo', meaning: 'garganta' },
-  ],
+  'な': [{kana:'なつ',romaji:'natsu',meaning:'verão'},{kana:'なか',romaji:'naka',meaning:'dentro'}],
+  'に': [{kana:'にく',romaji:'niku',meaning:'carne'},{kana:'にし',romaji:'nishi',meaning:'oeste'}],
+  'ぬ': [{kana:'いぬ',romaji:'inu',meaning:'cachorro'},{kana:'ぬの',romaji:'nuno',meaning:'tecido'}],
+  'ね': [{kana:'ねこ',romaji:'neko',meaning:'gato'},{kana:'ねつ',romaji:'netsu',meaning:'febre'}],
+  'の': [{kana:'のうか',romaji:'nouka',meaning:'agricultor'},{kana:'たのしい',romaji:'tanoshii',meaning:'divertido'}],
   // Hiragana Linha H
-  'は': [
-    { kana: 'はな', romaji: 'hana', meaning: 'flor' },
-    { kana: 'はる', romaji: 'haru', meaning: 'primavera' },
-  ],
-  'ひ': [
-    { kana: 'ひと', romaji: 'hito', meaning: 'pessoa' },
-    { kana: 'ひかり', romaji: 'hikari', meaning: 'luz' },
-  ],
-  'ふ': [
-    { kana: 'ふね', romaji: 'fune', meaning: 'barco' },
-    { kana: 'ふゆ', romaji: 'fuyu', meaning: 'inverno' },
-  ],
-  'へ': [
-    { kana: 'へや', romaji: 'heya', meaning: 'quarto' },
-    { kana: 'へび', romaji: 'hebi', meaning: 'cobra' },
-  ],
-  'ほ': [
-    { kana: 'ほし', romaji: 'hoshi', meaning: 'estrela' },
-    { kana: 'ほん', romaji: 'hon', meaning: 'livro' },
-  ],
+  'は': [{kana:'はな',romaji:'hana',meaning:'flor'},{kana:'はこ',romaji:'hako',meaning:'caixa'}],
+  'ひ': [{kana:'ひと',romaji:'hito',meaning:'pessoa'},{kana:'ひふ',romaji:'hifu',meaning:'pele'}],
+  'ふ': [{kana:'ふね',romaji:'fune',meaning:'barco'},{kana:'ふく',romaji:'fuku',meaning:'roupa'}],
+  'へ': [{kana:'へそ',romaji:'heso',meaning:'umbigo'},{kana:'へい',romaji:'hei',meaning:'muro'}],
+  'ほ': [{kana:'ほし',romaji:'hoshi',meaning:'estrela'},{kana:'ほね',romaji:'hone',meaning:'osso'}],
   // Hiragana Linha M
-  'ま': [
-    { kana: 'まち', romaji: 'machi', meaning: 'cidade' },
-    { kana: 'まつ', romaji: 'matsu', meaning: 'pinheiro' },
-  ],
-  'み': [
-    { kana: 'みず', romaji: 'mizu', meaning: 'água' },
-    { kana: 'みち', romaji: 'michi', meaning: 'caminho' },
-  ],
-  'む': [
-    { kana: 'むし', romaji: 'mushi', meaning: 'inseto' },
-    { kana: 'むら', romaji: 'mura', meaning: 'vila' },
-  ],
-  'め': [
-    { kana: 'め', romaji: 'me', meaning: 'olho' },
-    { kana: 'めがね', romaji: 'megane', meaning: 'óculos' },
-  ],
-  'も': [
-    { kana: 'もり', romaji: 'mori', meaning: 'floresta' },
-    { kana: 'もの', romaji: 'mono', meaning: 'coisa' },
-  ],
+  'ま': [{kana:'まえ',romaji:'mae',meaning:'frente'},{kana:'まち',romaji:'machi',meaning:'cidade'}],
+  'み': [{kana:'みせ',romaji:'mise',meaning:'loja'},{kana:'みち',romaji:'michi',meaning:'caminho'}],
+  'む': [{kana:'むし',romaji:'mushi',meaning:'inseto'},{kana:'むね',romaji:'mune',meaning:'peito'}],
+  'め': [{kana:'め',romaji:'me',meaning:'olho'},{kana:'まめ',romaji:'mame',meaning:'feijão'}],
+  'も': [{kana:'もも',romaji:'momo',meaning:'pêssego'},{kana:'もの',romaji:'mono',meaning:'coisa'}],
   // Hiragana Linha Y
-  'や': [
-    { kana: 'やま', romaji: 'yama', meaning: 'montanha' },
-    { kana: 'やすみ', romaji: 'yasumi', meaning: 'descanso' },
-  ],
-  'ゆ': [
-    { kana: 'ゆき', romaji: 'yuki', meaning: 'neve' },
-    { kana: 'ゆめ', romaji: 'yume', meaning: 'sonho' },
-  ],
-  'よ': [
-    { kana: 'よる', romaji: 'yoru', meaning: 'noite' },
-    { kana: 'よこ', romaji: 'yoko', meaning: 'lado' },
-  ],
+  'や': [{kana:'やま',romaji:'yama',meaning:'montanha'},{kana:'やさい',romaji:'yasai',meaning:'legumes'}],
+  'ゆ': [{kana:'ゆき',romaji:'yuki',meaning:'neve'},{kana:'ゆめ',romaji:'yume',meaning:'sonho'}],
+  'よ': [{kana:'よむ',romaji:'yomu',meaning:'ler'},{kana:'よこ',romaji:'yoko',meaning:'lado'}],
   // Hiragana Linha R
-  'ら': [
-    { kana: 'らいおん', romaji: 'raion', meaning: 'leão' },
-    { kana: 'らくだ', romaji: 'rakuda', meaning: 'camelo' },
-  ],
-  'り': [
-    { kana: 'りんご', romaji: 'ringo', meaning: 'maçã' },
-    { kana: 'りす', romaji: 'risu', meaning: 'esquilo' },
-  ],
-  'る': [
-    { kana: 'るす', romaji: 'rusu', meaning: 'ausência' },
-    { kana: 'るび', romaji: 'rubi', meaning: 'rubi' },
-  ],
-  'れ': [
-    { kana: 'れきし', romaji: 'rekishi', meaning: 'história' },
-    { kana: 'れもん', romaji: 'remon', meaning: 'limão' },
-  ],
-  'ろ': [
-    { kana: 'ろうそく', romaji: 'rousoku', meaning: 'vela' },
-    { kana: 'ろく', romaji: 'roku', meaning: 'seis' },
-  ],
+  'ら': [{kana:'さくら',romaji:'sakura',meaning:'cerejeira'},{kana:'そら',romaji:'sora',meaning:'céu'}],
+  'り': [{kana:'とり',romaji:'tori',meaning:'pássaro'},{kana:'くすり',romaji:'kusuri',meaning:'remédio'}],
+  'る': [{kana:'くる',romaji:'kuru',meaning:'vir'},{kana:'きる',romaji:'kiru',meaning:'vestir'}],
+  'れ': [{kana:'これ',romaji:'kore',meaning:'isto'},{kana:'はれ',romaji:'hare',meaning:'tempo limpo'}],
+  'ろ': [{kana:'しろ',romaji:'shiro',meaning:'branco'},{kana:'おふろ',romaji:'ofuro',meaning:'banho'}],
   // Hiragana Linha W / N
   'わ': [
     { kana: 'わたし', romaji: 'watashi', meaning: 'eu' },
@@ -193,7 +109,7 @@ export const CHARACTER_EXAMPLES: Record<string, [CharacterExample, CharacterExam
   ],
   'を': [
     { kana: 'ほんを', romaji: 'hon o', meaning: 'livro (objeto)' },
-    { kana: 'みずを', romaji: 'mizu o', meaning: 'água (objeto)' },
+    { kana: 'かさを', romaji: 'kasa o', meaning: 'guarda-chuva (objeto)' },
   ],
   'ん': [
     { kana: 'ほん', romaji: 'hon', meaning: 'livro' },

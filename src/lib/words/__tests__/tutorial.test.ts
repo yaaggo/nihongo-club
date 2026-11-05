@@ -38,7 +38,7 @@ describe('buildGuidedItems', () => {
   it('lets every build item be completed with its tiles', () => {
     for (const item of items.filter((i) => i.kind === 'build')) {
       const pool = [...item.options];
-      for (const ch of [...item.word.kana]) {
+      for (const { kana: ch } of breakdownWord(item.word, CHARACTERS)) {
         const at = pool.indexOf(ch);
         expect(at).toBeGreaterThanOrEqual(0);
         pool.splice(at, 1);

@@ -31,7 +31,7 @@ const keys = { modules: 'MODULES', characters: 'CHARACTERS', words: 'WORDS', exe
 const allowed = {
   modules: ['title', 'description', 'slug', 'stage_id', 'order_index', 'is_available'],
   characters: ['japanese_character', 'romaji', 'pronunciation', 'mnemonic', 'stroke_count', 'order_index', 'module_id'],
-  words: ['kana', 'romaji', 'meaning', 'aliases', 'module_id'],
+  words: ['kana', 'romaji', 'meaning', 'aliases', 'module_id', 'kanji', 'example'],
   exercises: ['title', 'description', 'exercise_type', 'question_count', 'order_index', 'is_available'],
 } as const;
 
@@ -45,6 +45,13 @@ function validate(table: keyof Entities, row: Record<string, unknown>) {
     if (['description', 'pronunciation', 'mnemonic'].includes(key) && value !== null &&
       (typeof value !== 'string' || value.length > 2000)) throw new Error(`Campo inválido: ${key}.`);
     if (key === 'aliases' && (!Array.isArray(value) || value.length > 30 || value.some((v) => typeof v !== 'string' || v.length > 150))) throw new Error('Sinônimos inválidos.');
+    if (key === 'kanji' && value !== null && (typeof value !== 'string' || value.length > 150)) throw new Error('Kanji inválido.');
+    if (key === 'example' && value !== null) {
+      if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Exemplo inválido.');
+      const example = value as Record<string, unknown>;
+      if (['japanese', 'romaji', 'translation', 'tip'].some((field) => typeof example[field] !== 'string' || !(example[field] as string).trim() || (example[field] as string).length > 1000) ||
+        !Array.isArray(example.vocabulary) || example.vocabulary.length === 0 || example.vocabulary.length > 30 || example.vocabulary.some((entry: unknown) => !entry || typeof entry !== 'object' || typeof (entry as Record<string, unknown>).text !== 'string' || typeof (entry as Record<string, unknown>).meaning !== 'string' || !(entry as { text: string }).text.trim() || !(entry as { meaning: string }).meaning.trim())) throw new Error('Exemplo inválido.');
+    }
     if (key === 'slug' && !/^[a-z0-9-]+$/.test(String(value))) throw new Error('Use letras minúsculas, números e hífens no slug.');
   }
   if (table === 'exercises' && row.exercise_type && !['char_to_romaji', 'romaji_to_char', 'mixed', 'word'].includes(String(row.exercise_type))) throw new Error('Tipo de exercício inválido.');

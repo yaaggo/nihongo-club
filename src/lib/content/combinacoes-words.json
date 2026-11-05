@@ -1,0 +1,479 @@
+[
+  {
+    "id": "word-combo-kyou",
+    "module_id": "hiragana-combinacoes",
+    "kana": "きょう",
+    "romaji": "kyou",
+    "meaning": "hoje",
+    "aliases": [
+      "hoje"
+    ],
+    "kanji": "今日",
+    "example": {
+      "japanese": "きょうは はれです。",
+      "romaji": "Kyou wa hare desu.",
+      "translation": "Hoje o tempo está limpo.",
+      "vocabulary": [
+        {
+          "text": "きょう",
+          "meaning": "hoje"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "はれ",
+          "meaning": "tempo limpo"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "きょう indica o dia de hoje."
+    }
+  },
+  {
+    "id": "word-combo-kyaku",
+    "module_id": "hiragana-combinacoes",
+    "kana": "きゃく",
+    "romaji": "kyaku",
+    "meaning": "convidado",
+    "aliases": [
+      "convidado"
+    ],
+    "kanji": "客",
+    "example": {
+      "japanese": "きゃくが きます。",
+      "romaji": "Kyaku ga kimasu.",
+      "translation": "Um convidado vem.",
+      "vocabulary": [
+        {
+          "text": "きゃく",
+          "meaning": "convidado"
+        },
+        {
+          "text": "が",
+          "meaning": "marca quem vem"
+        },
+        {
+          "text": "きます",
+          "meaning": "vem"
+        }
+      ],
+      "tip": "きゃく pode indicar convidado ou cliente."
+    }
+  },
+  {
+    "id": "word-combo-kyuu",
+    "module_id": "hiragana-combinacoes",
+    "kana": "きゅう",
+    "romaji": "kyuu",
+    "meaning": "nove",
+    "aliases": [
+      "nove"
+    ],
+    "kanji": "九",
+    "example": {
+      "japanese": "きゅうにん います。",
+      "romaji": "Kyuunin imasu.",
+      "translation": "Há nove pessoas.",
+      "vocabulary": [
+        {
+          "text": "きゅうにん",
+          "meaning": "nove pessoas"
+        },
+        {
+          "text": "います",
+          "meaning": "há pessoas"
+        }
+      ],
+      "tip": "にん é um contador usado para pessoas."
+    }
+  },
+  {
+    "id": "word-combo-shashin",
+    "module_id": "hiragana-combinacoes",
+    "kana": "しゃしん",
+    "romaji": "shashin",
+    "meaning": "fotografia",
+    "aliases": [
+      "fotografia"
+    ],
+    "kanji": "写真",
+    "example": {
+      "japanese": "しゃしんを みます。",
+      "romaji": "Shashin o mimasu.",
+      "translation": "Vejo uma fotografia.",
+      "vocabulary": [
+        {
+          "text": "しゃしん",
+          "meaning": "fotografia"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "みます",
+          "meaning": "vejo"
+        }
+      ],
+      "tip": "しゃしん significa fotografia."
+    }
+  },
+  {
+    "id": "word-combo-shumi",
+    "module_id": "hiragana-combinacoes",
+    "kana": "しゅみ",
+    "romaji": "shumi",
+    "meaning": "passatempo",
+    "aliases": [
+      "passatempo"
+    ],
+    "kanji": "趣味",
+    "example": {
+      "japanese": "しゅみは どくしょです。",
+      "romaji": "Shumi wa dokusho desu.",
+      "translation": "Meu passatempo é a leitura.",
+      "vocabulary": [
+        {
+          "text": "しゅみ",
+          "meaning": "passatempo"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "どくしょ",
+          "meaning": "leitura"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "しゅみ indica uma atividade de que a pessoa gosta."
+    }
+  },
+  {
+    "id": "word-combo-shokuji",
+    "module_id": "hiragana-combinacoes",
+    "kana": "しょくじ",
+    "romaji": "shokuji",
+    "meaning": "refeição",
+    "aliases": [
+      "refeição"
+    ],
+    "kanji": "食事",
+    "example": {
+      "japanese": "しょくじを します。",
+      "romaji": "Shokuji o shimasu.",
+      "translation": "Faço uma refeição.",
+      "vocabulary": [
+        {
+          "text": "しょくじ",
+          "meaning": "refeição"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "します",
+          "meaning": "faço"
+        }
+      ],
+      "tip": "しょくじを します significa fazer uma refeição."
+    }
+  },
+  {
+    "id": "word-combo-ocha",
+    "module_id": "hiragana-combinacoes",
+    "kana": "おちゃ",
+    "romaji": "ocha",
+    "meaning": "chá",
+    "aliases": [
+      "chá"
+    ],
+    "kanji": "お茶",
+    "example": {
+      "japanese": "おちゃを のみます。",
+      "romaji": "Ocha o nomimasu.",
+      "translation": "Bebo chá.",
+      "vocabulary": [
+        {
+          "text": "おちゃ",
+          "meaning": "chá"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "のみます",
+          "meaning": "bebo"
+        }
+      ],
+      "tip": "おちゃ é uma forma comum de dizer chá."
+    }
+  },
+  {
+    "id": "word-combo-chuui",
+    "module_id": "hiragana-combinacoes",
+    "kana": "ちゅうい",
+    "romaji": "chuui",
+    "meaning": "atenção",
+    "aliases": [
+      "atenção"
+    ],
+    "kanji": "注意",
+    "example": {
+      "japanese": "ちゅういが ひつようです。",
+      "romaji": "Chuui ga hitsuyou desu.",
+      "translation": "É preciso ter atenção.",
+      "vocabulary": [
+        {
+          "text": "ちゅうい",
+          "meaning": "atenção"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que é necessário"
+        },
+        {
+          "text": "ひつよう",
+          "meaning": "necessário"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "ちゅうい pode indicar atenção ou cuidado."
+    }
+  },
+  {
+    "id": "word-combo-chou",
+    "module_id": "hiragana-combinacoes",
+    "kana": "ちょう",
+    "romaji": "chou",
+    "meaning": "borboleta",
+    "aliases": [
+      "borboleta"
+    ],
+    "kanji": null,
+    "example": {
+      "japanese": "ちょうが とびます。",
+      "romaji": "Chou ga tobimasu.",
+      "translation": "A borboleta voa.",
+      "vocabulary": [
+        {
+          "text": "ちょう",
+          "meaning": "borboleta"
+        },
+        {
+          "text": "が",
+          "meaning": "marca quem voa"
+        },
+        {
+          "text": "とびます",
+          "meaning": "voa"
+        }
+      ],
+      "tip": "ちょう costuma ser escrito em hiragana."
+    }
+  },
+  {
+    "id": "word-combo-hyaku",
+    "module_id": "hiragana-combinacoes",
+    "kana": "ひゃく",
+    "romaji": "hyaku",
+    "meaning": "cem",
+    "aliases": [
+      "cem"
+    ],
+    "kanji": "百",
+    "example": {
+      "japanese": "ひゃく えんです。",
+      "romaji": "Hyaku en desu.",
+      "translation": "São cem ienes.",
+      "vocabulary": [
+        {
+          "text": "ひゃく",
+          "meaning": "cem"
+        },
+        {
+          "text": "えん",
+          "meaning": "iene"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "ひゃく significa cem."
+    }
+  },
+  {
+    "id": "word-combo-byouin",
+    "module_id": "hiragana-combinacoes",
+    "kana": "びょういん",
+    "romaji": "byouin",
+    "meaning": "hospital",
+    "aliases": [
+      "hospital"
+    ],
+    "kanji": "病院",
+    "example": {
+      "japanese": "びょういんへ いきます。",
+      "romaji": "Byouin e ikimasu.",
+      "translation": "Vou ao hospital.",
+      "vocabulary": [
+        {
+          "text": "びょういん",
+          "meaning": "hospital"
+        },
+        {
+          "text": "へ",
+          "meaning": "marca a direção"
+        },
+        {
+          "text": "いきます",
+          "meaning": "vou"
+        }
+      ],
+      "tip": "A partícula へ se pronuncia e quando indica direção."
+    }
+  },
+  {
+    "id": "word-combo-ryokou",
+    "module_id": "hiragana-combinacoes",
+    "kana": "りょこう",
+    "romaji": "ryokou",
+    "meaning": "viagem",
+    "aliases": [
+      "viagem"
+    ],
+    "kanji": "旅行",
+    "example": {
+      "japanese": "りょこうが すきです。",
+      "romaji": "Ryokou ga suki desu.",
+      "translation": "Gosto de viajar.",
+      "vocabulary": [
+        {
+          "text": "りょこう",
+          "meaning": "viagem"
+        },
+        {
+          "text": "が",
+          "meaning": "marca aquilo de que se gosta"
+        },
+        {
+          "text": "すき",
+          "meaning": "gostar"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "りょこう significa viagem."
+    }
+  },
+  {
+    "id": "word-combo-ryouri",
+    "module_id": "hiragana-combinacoes",
+    "kana": "りょうり",
+    "romaji": "ryouri",
+    "meaning": "culinária",
+    "aliases": [
+      "culinária"
+    ],
+    "kanji": "料理",
+    "example": {
+      "japanese": "りょうりを つくります。",
+      "romaji": "Ryouri o tsukurimasu.",
+      "translation": "Preparo uma refeição.",
+      "vocabulary": [
+        {
+          "text": "りょうり",
+          "meaning": "comida, prato"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "つくります",
+          "meaning": "preparo"
+        }
+      ],
+      "tip": "りょうり pode indicar culinária ou um prato."
+    }
+  },
+  {
+    "id": "word-combo-juu",
+    "module_id": "hiragana-combinacoes",
+    "kana": "じゅう",
+    "romaji": "juu",
+    "meaning": "dez",
+    "aliases": [
+      "dez"
+    ],
+    "kanji": "十",
+    "example": {
+      "japanese": "じゅう えんです。",
+      "romaji": "Juu en desu.",
+      "translation": "São dez ienes.",
+      "vocabulary": [
+        {
+          "text": "じゅう",
+          "meaning": "dez"
+        },
+        {
+          "text": "えん",
+          "meaning": "iene"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "じゅう significa dez."
+    }
+  },
+  {
+    "id": "word-combo-gyuunyuu",
+    "module_id": "hiragana-combinacoes",
+    "kana": "ぎゅうにゅう",
+    "romaji": "gyuunyuu",
+    "meaning": "leite",
+    "aliases": [
+      "leite"
+    ],
+    "kanji": "牛乳",
+    "example": {
+      "japanese": "ぎゅうにゅうを のみます。",
+      "romaji": "Gyuunyuu o nomimasu.",
+      "translation": "Bebo leite.",
+      "vocabulary": [
+        {
+          "text": "ぎゅうにゅう",
+          "meaning": "leite"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "のみます",
+          "meaning": "bebo"
+        }
+      ],
+      "tip": "ぎゅうにゅう indica leite de vaca."
+    }
+  }
+]

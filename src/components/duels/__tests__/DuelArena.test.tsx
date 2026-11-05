@@ -1,0 +1,87 @@
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DuelArena } from '../DuelArena';
+import type { DuelCommand, DuelSnapshot, PublicMatch } from '@/lib/duels/types';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+const id = '00000000-0000-4000-8000-000000000001';
+let match: PublicMatch | null, queueSince: number | null, commands: DuelCommand[], version: number;
+const choice = { id: 'q1', format: 'choice' as const, kind: 'char-choice-romaji' as const, type: 'char_to_romaji' as const, prompt: 'あ', promptSubtext: 'Qual é a leitura?', options: ['a', 'i'] };
+
+function response() {
+  const data: DuelSnapshot = { serverNow: Date.now(), version: ++version, local: false, queueSince, controller: true, match };
+  return { ok: true, json: async () => structuredClone(data) };
+}
+beforeEach(() => {
+  vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-04T12:00:00Z'));
+  version = 0; commands = []; queueSince = null;
+  match = { id, createdAt: Date.now() - 10_000, modules: ['hiragana-vogais'], phase: 'playing', me: 0, round: 1, startsAt: Date.now() - 1000, deadlineAt: Date.now() + 59000, answered: 0, question: choice, result: null, stats: [], players: [
+    { id: 'a', name: 'Sora', avatar: null, hp: 1000, multiplier: 1, connected: true, ready: true },
+    { id: 'b', name: 'Kaito', avatar: null, hp: 1000, multiplier: 1, connected: true, ready: true }
+  ] };
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => { commands.push(JSON.parse(options.body as string)); return response(); }));
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+async function mount() { await act(async () => { render(<DuelArena eligible matchId={id}/>); }); }
+
+describe('duel arena integration', () => {
+  it('fits the visual viewport when the mobile keyboard changes the available height', async () => {
+    const visual = Object.assign(new EventTarget(), { height: 510, offsetTop: 0 });
+    vi.stubGlobal('visualViewport', visual);
+    await mount();
+    expect(screen.getByRole('main').style.height).toBe('510px');
+    act(() => { visual.height = 410; visual.dispatchEvent(new Event('resize')); });
+    expect(screen.getByRole('main').style.height).toBe('410px');
+    expect(screen.getByRole('main').className).toContain('is-compact');
+  });
+  it('renders the existing question component and advances only from a server snapshot', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {
+      const cmd = JSON.parse(options.body as string) as DuelCommand; commands.push(cmd);
+      if (cmd.action === 'answer') { match!.answered = 1; match!.question = { ...choice, id: 'q2', format: 'typed', options: [] }; }
+      return response();
+    }));
+    await mount();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^a$/ })); });
+    expect(commands.filter(c => c.action === 'answer')).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: 'Sua resposta' })).toBeDefined();
+    expect(screen.queryByText(/Tudo certo/)).toBeNull();
+    expect(screen.getByLabelText('1 de 5 questões respondidas')).toBeDefined();
+  });
+  it('retries a lost answer using exactly the same request ID and value', async () => {
+    let fail = true;
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {
+      const cmd = JSON.parse(options.body as string) as DuelCommand; commands.push(cmd);
+      if (cmd.action === 'answer' && fail) { fail = false; throw new Error('Sem conexão'); }
+      if (cmd.action === 'answer') { match!.answered = 1; match!.question = null; }
+      return response();
+    }));
+    await mount();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^a$/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reenviar a mesma resposta' })); });
+    const sent = commands.filter(c => c.action === 'answer'); expect(sent).toHaveLength(2); expect(sent[0]).toEqual(sent[1]);
+  });
+  it('recovers matchmaking after the initial synchronization request fails', async () => {
+    match = null; let fail = true;
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {
+      const cmd = JSON.parse(options.body as string) as DuelCommand; commands.push(cmd);
+      if (fail) { fail = false; throw new Error('Sem conexão'); }
+      if (cmd.action === 'join') queueSince = Date.now();
+      return response();
+    }));
+    await act(async () => { render(<DuelArena eligible/>); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(commands.some(c => c.action === 'join')).toBe(true);
+    expect(screen.getByText('Procurando adversário...')).toBeDefined();
+  });
+  it('reveals points and updates HP by shared timeline rather than animation callbacks', async () => {
+    match!.phase = 'results'; match!.question = null; match!.answered = 5;
+    match!.players[1].hp = 790; match!.players[0].multiplier = 1.5;
+    match!.result = { at: Date.now(), scores: [1100, 890], winner: 0, base: 210, multiplier: 1, damage: 210, effective: 210, hpBefore: [1000, 1000], hpAfter: [1000, 790] };
+    await mount();
+    expect(screen.getByRole('meter', { name: 'Vida de Kaito' }).getAttribute('aria-valuenow')).toBe('1000');
+    await act(async () => { await vi.advanceTimersByTimeAsync(4300); });
+    expect(screen.getByText('1.100')).toBeDefined();
+    expect(screen.getByRole('meter', { name: 'Vida de Kaito' }).getAttribute('aria-valuenow')).toBe('790');
+  });
+});

@@ -41,11 +41,11 @@ O backfill agenda somente módulos realmente concluídos, considerando a última
 
 O menu superior possui **Elo**, em `/elo`. A página segue a referência fornecida: rank e progresso em destaque, resumo visual de RP, estatísticas, revisões e objetivos. Os nomes dos ranks aparecem em japonês/romaji, sem Bronze/Prata/Ouro/Platina/Diamante/Mestre nem badges N1–N5. As chaves internas e os caminhos dos assets são preservados.
 
-O resumo separa RP fixo ativo, RP de posições (recordes + bônus Top 3) e RP competitivo de duelos, além de mostrar fixo conquistado e temporariamente suspenso. Duelos permanecem indisponíveis e vitórias em zero, sem resultados fictícios. “Recordes mantidos” conta os recordes ativos, não conquistas inventadas.
+O resumo separa RP fixo ativo, RP de posições (recordes + bônus Top 3) e RP competitivo reservado, além de mostrar fixo conquistado e temporariamente suspenso. Os duelos atuais não alteram RP e exibem vitórias reais persistidas; configuração e estado da migração estão em [DUELS.md](DUELS.md). “Recordes mantidos” conta os recordes ativos, não conquistas inventadas.
 
 Em **Módulos concluídos**, o denominador considera **todos os módulos cadastrados em todas as etapas**, inclusive indisponíveis. Não usa apenas Hiragana, apenas módulos disponíveis ou os 120 módulos planejados. O numerador considera módulos efetivamente concluídos que ainda estão cadastrados.
 
-A página inicial remove “Seus recordes” e os três cards antigos. A nova ordem é: classificação global (link `/leaderboard`), elo com RP (link `/elo`) e Duelos (botão desabilitado, sem redirecionamento).
+A página inicial remove “Seus recordes” e os três cards antigos. A nova ordem é: classificação global (link `/leaderboard`), elo com RP (link `/elo`) e Duelos (acesso a `/duels` após concluir o primeiro módulo, bloqueado antes disso).
 
 Conferência visual realizada em 1671×941 e 1366×768 (conteúdo atual com duas revisões visível na primeira tela), além de 390×844 sem rolagem horizontal. A prévia temporária usou apenas fixtures locais, não cadastrou jogadores no banco e foi removida do código.
 
@@ -64,4 +64,4 @@ Validação local: 237 testes passaram em 42 arquivos, incluindo migração real
 
 O ambiente sem Supabase usa uma simulação em memória para desenvolvimento; a persistência transacional e o histórico auditável são fornecidos pelo banco. Uma reinicialização do desenvolvimento offline pode descartar revisões simuladas. A migração e as funções devem ser aplicadas antes de publicar as novas páginas em produção.
 
-A revisão valida respostas e completude, sem afirmar que identifica interação humana ou impede automação. Os bônus competitivos cronometrados continuam desativados. Nenhum duelo, transferência competitiva ou bloqueio de acesso educacional foi implementado.
+A revisão valida respostas e completude, sem afirmar que identifica interação humana ou impede automação. Os bônus competitivos cronometrados continuam desativados. Os duelos são descritos separadamente em [DUELS.md](DUELS.md); não introduzem transferências competitivas nem bloqueio de acesso educacional.

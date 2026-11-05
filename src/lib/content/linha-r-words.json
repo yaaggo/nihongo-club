@@ -1,0 +1,495 @@
+[
+  {
+    "id": "word-r-sakura",
+    "module_id": "hiragana-linha-r",
+    "kana": "さくら",
+    "romaji": "sakura",
+    "meaning": "cerejeira",
+    "aliases": [
+      "cerejeira"
+    ],
+    "kanji": "桜",
+    "example": {
+      "japanese": "さくらが さきます。",
+      "romaji": "Sakura ga sakimasu.",
+      "translation": "A cerejeira floresce.",
+      "vocabulary": [
+        {
+          "text": "さくら",
+          "meaning": "cerejeira"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que floresce"
+        },
+        {
+          "text": "さきます",
+          "meaning": "floresce"
+        }
+      ],
+      "tip": "さくら também pode indicar a flor de cerejeira."
+    }
+  },
+  {
+    "id": "word-r-sora",
+    "module_id": "hiragana-linha-r",
+    "kana": "そら",
+    "romaji": "sora",
+    "meaning": "céu",
+    "aliases": [
+      "céu"
+    ],
+    "kanji": "空",
+    "example": {
+      "japanese": "そらは あおいです。",
+      "romaji": "Sora wa aoi desu.",
+      "translation": "O céu é azul.",
+      "vocabulary": [
+        {
+          "text": "そら",
+          "meaning": "céu"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "あおい",
+          "meaning": "azul"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "そら indica o céu."
+    }
+  },
+  {
+    "id": "word-r-karai",
+    "module_id": "hiragana-linha-r",
+    "kana": "からい",
+    "romaji": "karai",
+    "meaning": "picante",
+    "aliases": [
+      "picante"
+    ],
+    "kanji": "辛い",
+    "example": {
+      "japanese": "この りょうりは からいです。",
+      "romaji": "Kono ryouri wa karai desu.",
+      "translation": "Este prato é picante.",
+      "vocabulary": [
+        {
+          "text": "この",
+          "meaning": "este, antes de um substantivo"
+        },
+        {
+          "text": "りょうり",
+          "meaning": "prato, comida"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "からい",
+          "meaning": "picante"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "からい pode descrever comida picante."
+    }
+  },
+  {
+    "id": "word-r-chikara",
+    "module_id": "hiragana-linha-r",
+    "kana": "ちから",
+    "romaji": "chikara",
+    "meaning": "força",
+    "aliases": [
+      "força"
+    ],
+    "kanji": "力",
+    "example": {
+      "japanese": "ちからを つかいます。",
+      "romaji": "Chikara o tsukaimasu.",
+      "translation": "Uso força.",
+      "vocabulary": [
+        {
+          "text": "ちから",
+          "meaning": "força"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "つかいます",
+          "meaning": "uso"
+        }
+      ],
+      "tip": "ちから indica força ou capacidade."
+    }
+  },
+  {
+    "id": "word-r-tori",
+    "module_id": "hiragana-linha-r",
+    "kana": "とり",
+    "romaji": "tori",
+    "meaning": "pássaro",
+    "aliases": [
+      "pássaro"
+    ],
+    "kanji": "鳥",
+    "example": {
+      "japanese": "とりが とびます。",
+      "romaji": "Tori ga tobimasu.",
+      "translation": "O pássaro voa.",
+      "vocabulary": [
+        {
+          "text": "とり",
+          "meaning": "pássaro"
+        },
+        {
+          "text": "が",
+          "meaning": "marca quem voa"
+        },
+        {
+          "text": "とびます",
+          "meaning": "voa"
+        }
+      ],
+      "tip": "とびます é a forma educada de voar."
+    }
+  },
+  {
+    "id": "word-r-kusuri",
+    "module_id": "hiragana-linha-r",
+    "kana": "くすり",
+    "romaji": "kusuri",
+    "meaning": "remédio",
+    "aliases": [
+      "remédio"
+    ],
+    "kanji": "薬",
+    "example": {
+      "japanese": "くすりを のみます。",
+      "romaji": "Kusuri o nomimasu.",
+      "translation": "Tomo remédio.",
+      "vocabulary": [
+        {
+          "text": "くすり",
+          "meaning": "remédio"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "のみます",
+          "meaning": "tomo"
+        }
+      ],
+      "tip": "のみます é usado também para tomar remédio."
+    }
+  },
+  {
+    "id": "word-r-risu",
+    "module_id": "hiragana-linha-r",
+    "kana": "りす",
+    "romaji": "risu",
+    "meaning": "esquilo",
+    "aliases": [
+      "esquilo"
+    ],
+    "kanji": null,
+    "example": {
+      "japanese": "りすが はしります。",
+      "romaji": "Risu ga hashirimasu.",
+      "translation": "O esquilo corre.",
+      "vocabulary": [
+        {
+          "text": "りす",
+          "meaning": "esquilo"
+        },
+        {
+          "text": "が",
+          "meaning": "marca quem corre"
+        },
+        {
+          "text": "はしります",
+          "meaning": "corre"
+        }
+      ],
+      "tip": "りす costuma ser escrito em hiragana."
+    }
+  },
+  {
+    "id": "word-r-kuru",
+    "module_id": "hiragana-linha-r",
+    "kana": "くる",
+    "romaji": "kuru",
+    "meaning": "vir",
+    "aliases": [
+      "vir"
+    ],
+    "kanji": "来る",
+    "example": {
+      "japanese": "ともだちが くる。",
+      "romaji": "Tomodachi ga kuru.",
+      "translation": "Um amigo vem.",
+      "vocabulary": [
+        {
+          "text": "ともだち",
+          "meaning": "amigo"
+        },
+        {
+          "text": "が",
+          "meaning": "marca quem vem"
+        },
+        {
+          "text": "くる",
+          "meaning": "vir"
+        }
+      ],
+      "tip": "くる está na forma de dicionário."
+    }
+  },
+  {
+    "id": "word-r-kiru",
+    "module_id": "hiragana-linha-r",
+    "kana": "きる",
+    "romaji": "kiru",
+    "meaning": "vestir",
+    "aliases": [
+      "vestir"
+    ],
+    "kanji": "着る",
+    "example": {
+      "japanese": "ふくを きる。",
+      "romaji": "Fuku o kiru.",
+      "translation": "Vestir roupa.",
+      "vocabulary": [
+        {
+          "text": "ふく",
+          "meaning": "roupa"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "きる",
+          "meaning": "vestir"
+        }
+      ],
+      "tip": "着る significa vestir; 切る tem a mesma leitura e significa cortar."
+    }
+  },
+  {
+    "id": "word-r-furu",
+    "module_id": "hiragana-linha-r",
+    "kana": "ふる",
+    "romaji": "furu",
+    "meaning": "cair",
+    "aliases": [
+      "cair"
+    ],
+    "kanji": "降る",
+    "example": {
+      "japanese": "あめが ふる。",
+      "romaji": "Ame ga furu.",
+      "translation": "Chove.",
+      "vocabulary": [
+        {
+          "text": "あめ",
+          "meaning": "chuva"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que cai"
+        },
+        {
+          "text": "ふる",
+          "meaning": "cair"
+        }
+      ],
+      "tip": "ふる é usado para chuva e neve que caem."
+    }
+  },
+  {
+    "id": "word-r-kore",
+    "module_id": "hiragana-linha-r",
+    "kana": "これ",
+    "romaji": "kore",
+    "meaning": "isto",
+    "aliases": [
+      "isto"
+    ],
+    "kanji": null,
+    "example": {
+      "japanese": "これは ほんです。",
+      "romaji": "Kore wa hon desu.",
+      "translation": "Isto é um livro.",
+      "vocabulary": [
+        {
+          "text": "これ",
+          "meaning": "isto"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "ほん",
+          "meaning": "livro"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "これ indica algo próximo de quem fala."
+    }
+  },
+  {
+    "id": "word-r-sore",
+    "module_id": "hiragana-linha-r",
+    "kana": "それ",
+    "romaji": "sore",
+    "meaning": "isso",
+    "aliases": [
+      "isso"
+    ],
+    "kanji": null,
+    "example": {
+      "japanese": "それは かさです。",
+      "romaji": "Sore wa kasa desu.",
+      "translation": "Isso é um guarda-chuva.",
+      "vocabulary": [
+        {
+          "text": "それ",
+          "meaning": "isso"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "かさ",
+          "meaning": "guarda-chuva"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "それ indica algo perto de quem escuta."
+    }
+  },
+  {
+    "id": "word-r-hare",
+    "module_id": "hiragana-linha-r",
+    "kana": "はれ",
+    "romaji": "hare",
+    "meaning": "tempo limpo",
+    "aliases": [
+      "tempo limpo"
+    ],
+    "kanji": "晴れ",
+    "example": {
+      "japanese": "あしたは はれです。",
+      "romaji": "Ashita wa hare desu.",
+      "translation": "Amanhã fará tempo limpo.",
+      "vocabulary": [
+        {
+          "text": "あした",
+          "meaning": "amanhã"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "はれ",
+          "meaning": "tempo limpo"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "はれ indica tempo limpo ou ensolarado."
+    }
+  },
+  {
+    "id": "word-r-shiro",
+    "module_id": "hiragana-linha-r",
+    "kana": "しろ",
+    "romaji": "shiro",
+    "meaning": "branco",
+    "aliases": [
+      "branco"
+    ],
+    "kanji": "白",
+    "example": {
+      "japanese": "しろが すきです。",
+      "romaji": "Shiro ga suki desu.",
+      "translation": "Gosto de branco.",
+      "vocabulary": [
+        {
+          "text": "しろ",
+          "meaning": "branco"
+        },
+        {
+          "text": "が",
+          "meaning": "marca aquilo de que se gosta"
+        },
+        {
+          "text": "すき",
+          "meaning": "gostar"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "しろ nomeia a cor branca."
+    }
+  },
+  {
+    "id": "word-r-ofuro",
+    "module_id": "hiragana-linha-r",
+    "kana": "おふろ",
+    "romaji": "ofuro",
+    "meaning": "banho",
+    "aliases": [
+      "banho"
+    ],
+    "kanji": "お風呂",
+    "example": {
+      "japanese": "おふろに はいります。",
+      "romaji": "Ofuro ni hairimasu.",
+      "translation": "Tomo banho.",
+      "vocabulary": [
+        {
+          "text": "おふろ",
+          "meaning": "banho, banheira"
+        },
+        {
+          "text": "に",
+          "meaning": "marca o lugar em que se entra"
+        },
+        {
+          "text": "はいります",
+          "meaning": "entro"
+        }
+      ],
+      "tip": "おふろに はいります significa entrar no banho."
+    }
+  }
+]

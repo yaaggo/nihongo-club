@@ -148,6 +148,20 @@ describe('WordsTutorial Component', () => {
     expect(playSpy).toHaveBeenCalledWith('あい');
   });
 
+  it('shows the example and plays its Japanese sentence on demand', () => {
+    const playSpy = vi.spyOn(speech, 'playJapaneseText').mockReturnValue(true);
+    const word: Word = { ...mockWords[0], kanji: '愛', example: {
+      japanese: 'あいは たいせつです。', romaji: 'Ai wa taisetsu desu.', translation: 'O amor é importante.',
+      vocabulary: [{ text: 'あい', meaning: 'amor' }, { text: 'は', meaning: 'tópico' }], tip: 'は se pronuncia wa.',
+    } };
+    render(<WordsTutorial words={[word]} characters={mockCharacters} items={[]} exerciseHref="/timed" journeyHref="/module"/>);
+    expect(screen.getByText(/愛 · Escrita em kanji/)).toBeDefined();
+    expect(screen.getByText('O amor é importante.')).toBeDefined();
+    expect(playSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvir frase de exemplo' }));
+    expect(playSpy).toHaveBeenCalledWith('あいは たいせつです。');
+  });
+
   it('plays individual hiragana character when clicking its part button', () => {
     const playSpy = vi.spyOn(speech, 'playJapaneseText').mockReturnValue(true);
 

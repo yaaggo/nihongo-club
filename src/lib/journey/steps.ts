@@ -61,10 +61,63 @@ export function normalizeJourneyTitles(steps: JourneyStep[]): JourneyStep[] {
   });
 }
 
+export const LINHA_T_JOURNEY_STEPS: JourneyStep[] = LINHA_S_JOURNEY_STEPS.map(step => ({
+  ...step,
+  description: step.key === 'learn' ? 'Conheça た, ち, つ, て, と e seus sons.' : step.key === 'summit' ? '56 questões progressivas com conteúdo até a Linha T.' : step.description.replaceAll('Linha S', 'Linha T').replaceAll('linhas S, K e das vogais', 'linhas T, S, K e vogais'),
+  exerciseId: step.exerciseId?.replace('hiragana-s-', 'hiragana-t-'),
+}));
+
+export const LINHA_N_JOURNEY_STEPS: JourneyStep[] = LINHA_T_JOURNEY_STEPS.map(step => ({
+  ...step,
+  description: step.key === 'learn' ? 'Conheça な, に, ぬ, ね, の e seus sons.' : step.key === 'summit' ? '56 questões progressivas com conteúdo até a Linha N.' : step.description.replaceAll('Linha T', 'Linha N'),
+  exerciseId: step.exerciseId?.replace('hiragana-t-', 'hiragana-n-'),
+}));
+
+export const LINHA_H_JOURNEY_STEPS: JourneyStep[] = LINHA_N_JOURNEY_STEPS.map(step => ({ ...step,
+  description: step.key === 'learn' ? 'Conheça は, ひ, ふ, へ, ほ e seus sons.' : step.key === 'summit' ? '56 questões progressivas com conteúdo até a Linha H.' : step.description.replaceAll('Linha N', 'Linha H'),
+  exerciseId: step.exerciseId?.replace('hiragana-n-', 'hiragana-h-'),
+}));
+
+export const LINHA_M_JOURNEY_STEPS: JourneyStep[] = LINHA_H_JOURNEY_STEPS.map(step => ({ ...step,
+  description: step.key === 'learn' ? 'Conheça ま, み, む, め, も e seus sons.' : step.key === 'summit' ? '56 questões progressivas com conteúdo até a Linha M.' : step.description.replaceAll('Linha H', 'Linha M'),
+  exerciseId: step.exerciseId?.replace('hiragana-h-', 'hiragana-m-'),
+}));
+
+export const LINHA_Y_JOURNEY_STEPS: JourneyStep[] = LINHA_M_JOURNEY_STEPS.map(step => ({ ...step,
+  description: step.key === 'learn' ? 'Conheça や, ゆ, よ e seus sons.' : step.key === 'summit' ? '56 questões progressivas com conteúdo até a Linha Y.' : step.description.replaceAll('Linha M', 'Linha Y'),
+  exerciseId: step.exerciseId?.replace('hiragana-m-', 'hiragana-y-'),
+}));
+
+export const LINHA_R_JOURNEY_STEPS: JourneyStep[] = LINHA_Y_JOURNEY_STEPS.map(step => ({ ...step,
+  description: step.key === 'learn' ? 'Conheça ら, り, る, れ, ろ e seus sons.' : step.key === 'summit' ? '56 questões progressivas com conteúdo até a Linha R.' : step.description.replaceAll('Linha Y', 'Linha R'),
+  exerciseId: step.exerciseId?.replace('hiragana-y-', 'hiragana-r-'),
+}));
+
+export const LINHA_WN_JOURNEY_STEPS: JourneyStep[] = LINHA_R_JOURNEY_STEPS.map(step => ({ ...step,
+  description: step.key === 'learn' ? 'Conheça わ, を, ん e seus usos.' : step.key === 'summit' ? '56 questões progressivas com conteúdo até W e N.' : step.description.replaceAll('Linha R', 'Linha W e N'),
+  exerciseId: step.exerciseId?.replace('hiragana-r-', 'hiragana-wn-'),
+}));
+
+export const DAKUTEN_JOURNEY_STEPS: JourneyStep[] = LINHA_WN_JOURNEY_STEPS.map(step => ({ ...step,
+  description: step.key === 'learn' ? 'Conheça as marcas dakuten e handakuten e seus sons.' : step.key === 'summit' ? '56 questões progressivas com conteúdo até dakuten.' : step.description.replaceAll('Linha W e N', 'Dakuten e Handakuten'),
+  exerciseId: step.exerciseId?.replace('hiragana-wn-', 'hiragana-daku-'),
+}));
+
+export const COMBINACOES_JOURNEY_STEPS: JourneyStep[] = DAKUTEN_JOURNEY_STEPS.map(step => ({ ...step,
+  description: step.key === 'learn' ? 'Conheça os sons contraídos com ゃ, ゅ e ょ pequenos.' : step.key === 'summit' ? '56 questões progressivas com conteúdo de todo o hiragana.' : step.description.replaceAll('Dakuten e Handakuten', 'Combinações'),
+  exerciseId: step.exerciseId?.replace('hiragana-daku-', 'hiragana-combo-'),
+}));
+
 export const DEFAULT_ANCHORS: [number, number][] = [[491,745], [704,738], [880,685], [1048,619], [1208,533], [1310,455], [...FUJI_SUMMIT]];
 export function getJourneySteps(moduleId = 'hiragana-vogais'): JourneyStep[] {
-  const steps = moduleId === 'hiragana-vogais' ? JOURNEY_STEPS : moduleId === 'hiragana-linha-k' ? LINHA_K_JOURNEY_STEPS : moduleId === 'hiragana-linha-s' ? LINHA_S_JOURNEY_STEPS : [];
-  return steps.map((step, i) => ({ ...step, coords: [...DEFAULT_ANCHORS[i]] as [number, number] }));
+  const steps = moduleId === 'hiragana-vogais' ? JOURNEY_STEPS : moduleId === 'hiragana-linha-k' ? LINHA_K_JOURNEY_STEPS : moduleId === 'hiragana-linha-s' ? LINHA_S_JOURNEY_STEPS : moduleId === 'hiragana-linha-t' ? LINHA_T_JOURNEY_STEPS : moduleId === 'hiragana-linha-n' ? LINHA_N_JOURNEY_STEPS : moduleId === 'hiragana-linha-h' ? LINHA_H_JOURNEY_STEPS : moduleId === 'hiragana-linha-m' ? LINHA_M_JOURNEY_STEPS : moduleId === 'hiragana-linha-y' ? LINHA_Y_JOURNEY_STEPS : moduleId === 'hiragana-linha-r' ? LINHA_R_JOURNEY_STEPS : moduleId === 'hiragana-linha-w-n' ? LINHA_WN_JOURNEY_STEPS : moduleId === 'hiragana-dakuten' ? DAKUTEN_JOURNEY_STEPS : moduleId === 'hiragana-combinacoes' ? COMBINACOES_JOURNEY_STEPS : [];
+  const laterModules = ['hiragana-linha-n', 'hiragana-linha-h', 'hiragana-linha-m', 'hiragana-linha-y', 'hiragana-linha-r', 'hiragana-linha-w-n', 'hiragana-dakuten', 'hiragana-combinacoes'];
+  const descriptions: Record<string, string> = {
+    questions: 'Teste a leitura e a audição do conteúdo deste módulo.',
+    romaji: 'Leia romaji e identifique os caracteres já aprendidos.',
+    words: 'Pratique o vocabulário deste módulo, sem cronômetro.',
+  };
+  return steps.map((step, i) => ({ ...step, description: laterModules.includes(moduleId) ? descriptions[step.key] ?? step.description : step.description, coords: [...DEFAULT_ANCHORS[i]] as [number, number] }));
 }
 export function getBonusCoords(_moduleId?: string): [number, number] { return [1318, 205]; }
 

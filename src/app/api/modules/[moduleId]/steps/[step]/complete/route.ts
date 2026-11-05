@@ -44,7 +44,7 @@ export async function POST(
         return NextResponse.json({ error: 'Etapa ainda bloqueada.' }, { status: 409 });
       }
       if (result.reason === 'incomplete') {
-        return NextResponse.json({ error: 'Faltam desenhos para concluir a escrita.' }, { status: 409 });
+        return NextResponse.json({ error: targetKey === 'learn' ? 'Conclua os cinco subtópicos da introdução.' : 'Faltam desenhos para concluir a escrita.' }, { status: 409 });
       }
       return NextResponse.json({ error: 'Esta etapa é concluída pelo exercício.' }, { status: 400 });
     }

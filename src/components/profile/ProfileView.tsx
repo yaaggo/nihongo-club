@@ -55,7 +55,7 @@ export function ProfileView({ data, owner = false }: { data: ProfileOverview; ow
           <div><dt><BookOpen/>Módulos concluídos</dt><dd>{number(data.completedModules)}</dd></div>
           <div><dt><Target/>Exercícios concluídos</dt><dd>{number(data.stats.exercises)}</dd></div>
           <div><dt><CircleCheck/>Taxa de acerto</dt><dd>{data.stats.accuracy}%</dd></div>
-          <div><dt><Swords/>Duelos vencidos</dt><dd>0</dd></div>
+          <div><dt><Swords/>Duelos vencidos</dt><dd>{number(data.duelWins ?? 0)}</dd></div>
         </dl></section>
         <section className="profile-card profile-title"><header><h2><Tag/>Título equipado</h2><span className="profile-soon">Em breve</span></header><div lang="ja" aria-hidden="true">称号</div><p>Um título para acompanhar a sua história.</p></section>
       </aside>

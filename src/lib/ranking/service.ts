@@ -32,7 +32,7 @@ export const getGlobalRanking = cache(async (userId: string, requestedPage = 1):
     let fixed = 0;
     let reached = profile.created_at;
     const education: Education = {};
-    for (const moduleId of ['hiragana-vogais', 'hiragana-linha-k', 'hiragana-linha-s']) {
+    for (const moduleId of content.MODULES.filter(m => m.stage_id === 'hiragana' && m.is_available).map(m => m.id)) {
       const moduleItem = content.MODULES.find((m) => m.id === moduleId && m.is_available);
       if (!moduleItem) continue;
       const { getPersistedJourneyConfig } = await import('@/lib/journey/config');

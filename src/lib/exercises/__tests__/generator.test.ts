@@ -7,6 +7,7 @@ import {
   GeneratedQuestion,
 } from '../generator';
 import { isAnswerCorrect } from '../answers';
+import { splitKana } from '../kana';
 import { WORDS, EXERCISES, CHARACTERS } from '@/lib/content/data';
 
 const KANA = ['あ', 'い', 'う', 'え', 'お'];
@@ -28,7 +29,7 @@ function expectValidShape(q: GeneratedQuestion) {
   } else {
     // tiles: a resposta precisa ser formável com as peças (contando repetições)
     const pool = [...q.options];
-    for (const ch of [...q.correctAnswer]) {
+    for (const ch of splitKana(q.correctAnswer, q.options)) {
       const i = pool.indexOf(ch);
       expect(i).toBeGreaterThanOrEqual(0);
       pool.splice(i, 1);

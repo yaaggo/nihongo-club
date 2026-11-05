@@ -24,7 +24,7 @@ async function readSnapshot(userId: string, moduleId: string) {
     rewards = activities.data ?? [];
   } else {
     const user = await getUserById(userId);
-    const eligible = user && !isAdministrator(user) && moduleItem.is_available && stage.is_available && ['hiragana-vogais', 'hiragana-linha-k', 'hiragana-linha-s'].includes(moduleId);
+    const eligible = user && !isAdministrator(user) && moduleItem.is_available && stage.is_available && moduleItem.stage_id === 'hiragana';
     if (eligible) {
       rewards = Object.entries(KANA_REWARDS).map(([step, amount]) => ({ step, amount }));
       events = rewards.filter(({ step }) => done.has(step)).map(({ step, amount }) => ({ source_key: `activity:${moduleId}:${step}`, delta: amount }));

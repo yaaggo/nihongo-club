@@ -1,4 +1,5 @@
 import { isAdministrator } from '@/lib/auth/admin';
+import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID } from './dakuten';
 import { getStoredSteps, storeStep, getUserExerciseBest, getUserExerciseCompletion, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
 import { getContent } from '@/lib/content/repository';
 import { getPersistedJourneyConfig } from './config';
@@ -50,6 +51,11 @@ export async function completeStep(userId: string, moduleId: string, step: StepK
   const { steps } = await getPersistedJourneyConfig(moduleId);
   if (!canComplete(done, step, isAdmin, steps)) return { ok: false, reason: 'locked' };
 
+  if (!isAdmin && moduleId === DAKUTEN_MODULE_ID && step === 'learn') {
+    const stored = await getStoredSteps(userId, moduleId);
+    if (!stored.includes('learn') && !DAKUTEN_GROUPS.every(group => stored.includes(group.key))) return { ok: false, reason: 'incomplete' };
+  }
+
   if (!isAdmin && step === 'writing' && !(await hasAllDrawings(userId, moduleId))) {
     return { ok: false, reason: 'incomplete' };
   }
@@ -76,6 +82,15 @@ export async function isExerciseUnlocked(userId: string, exerciseId: string): Pr
 /** Desafios que só abrem depois de concluir um nível da jornada. */
 export const CHALLENGE_UNLOCKS: Record<string, { moduleId: string; step: StepKey }> = {
   'challenge-vogais-tempo': { moduleId: 'hiragana-vogais', step: 'summit' },
+  'challenge-combinacoes-tempo': { moduleId: 'hiragana-combinacoes', step: 'summit' },
+  'challenge-dakuten-tempo': { moduleId: 'hiragana-dakuten', step: 'summit' },
+  'challenge-linha-w-n-tempo': { moduleId: 'hiragana-linha-w-n', step: 'summit' },
+  'challenge-linha-r-tempo': { moduleId: 'hiragana-linha-r', step: 'summit' },
+  'challenge-linha-y-tempo': { moduleId: 'hiragana-linha-y', step: 'summit' },
+  'challenge-linha-m-tempo': { moduleId: 'hiragana-linha-m', step: 'summit' },
+  'challenge-linha-h-tempo': { moduleId: 'hiragana-linha-h', step: 'summit' },
+  'challenge-linha-n-tempo': { moduleId: 'hiragana-linha-n', step: 'summit' },
+  'challenge-linha-t-tempo': { moduleId: 'hiragana-linha-t', step: 'summit' },
   'challenge-linha-s-tempo': { moduleId: 'hiragana-linha-s', step: 'summit' },
   'challenge-linha-k-tempo': { moduleId: 'hiragana-linha-k', step: 'summit' },
 };

@@ -10,7 +10,7 @@ import { ViewportFit } from './ViewportFit';
 
 interface MarkedPair { tiles: ConnectionPair; slot: number }
 
-export function ConnectionsAnswer({ question, onAnswer, onIncorrectAttempt, disabled, fitViewport }: QuestionAnswerProps) {
+export function ConnectionsAnswer({ question, onAnswer, onIncorrectAttempt, disabled, fitViewport, serverOnly }: QuestionAnswerProps) {
   const board = question.connections!;
   const [pending, setPending] = useState<string | null>(null);
   const [pairs, setPairs] = useState<MarkedPair[]>([]);
@@ -49,6 +49,12 @@ export function ConnectionsAnswer({ question, onAnswer, onIncorrectAttempt, disa
     if (next.length !== board.requiredPairs) return;
     locked.current = true;
     const value = encodeConnections(next.map((pair) => pair.tiles));
+    if (serverOnly) {
+      setPhase('complete');
+      setMessage('Resposta enviada para avaliação.');
+      onAnswer(value);
+      return;
+    }
     const wrong = next.filter((pair) => !isCorrectPair(pair));
     if (!wrong.length) {
       setPhase('complete');

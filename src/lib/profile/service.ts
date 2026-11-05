@@ -1,6 +1,7 @@
 import type { Profile } from '@/types';
 import { getProfileById, localDb } from '@/lib/db';
 import { supabase } from '@/lib/db/client';
+import { duelWins } from '@/lib/duels/service';
 import { getContent } from '@/lib/content/repository';
 import { getCompletedSteps } from '@/lib/journey/service';
 import { getGlobalRanking } from '@/lib/ranking/service';
@@ -19,6 +20,7 @@ export interface ProfileOverview {
   tracks: { id: string; title: string; completed: number; total: number; available: boolean }[];
   stats: ActivityStats;
   online: boolean;
+  duelWins?: number;
 }
 const localPresence = globalThis as typeof globalThis & { __nihongoPresence?: Map<string, string>; __nihongoProfileReviews?: Map<string, { userId: string; completedAt: string; correct: number; total: number }> };
 export async function touchPresence(userId: string) {
@@ -70,5 +72,5 @@ export async function getProfileOverview(userId: string): Promise<ProfileOvervie
   const daysMember = Math.max(1, Math.floor((Date.parse(`${activityDay(new Date())}T00:00:00Z`) - Date.parse(`${activityDay(profile.created_at)}T00:00:00Z`)) / 86400000) + 1);
   return { profile, rank: classify(personal?.total_rp ?? 0, personal?.education).current, rp: personal?.total_rp ?? 0,
     position: personal?.rank_position ?? null, daysMember, tracks, completedModules: completed.filter((module) => module.completed).length,
-    totalModules: TRACKS.reduce((sum, track) => sum + track.modules, 0), stats, online };
+    totalModules: TRACKS.reduce((sum, track) => sum + track.modules, 0), stats, online, duelWins: await duelWins(userId) };
 }

@@ -113,7 +113,7 @@ Infraestrutura pronta para bônus 20/40/60 RP por exercício e 100 RP por módul
 
 **Todos os boards permanecem desabilitados.** Não há integração automática do exercício com candidatos verificados nesta entrega. O tempo já é calculado no servidor, mas a arquitetura atual ainda aceita respostas de exercícios em lote e a prática guiada fornece modelos. Isso não permite validar competitivamente a interação humana ou impedir automação. Antes de habilitar recordes, implementar evidência temporal confiável por resposta, controles contra automação e produção de candidatos/rejeições auditáveis. O campo `suspicious_reason` guarda a justificativa de rejeição. Não habilitar um board só por ele possuir um tempo no banco.
 
-`competitive`, `fixed_locked` e `recovery_state` estão reservados e protegidos por constraints em zero/`inactive`. Ativar duelos exigirá uma migração explícita, transferências identificadas e controles contra combinação de partidas. Nenhum duelo foi implementado. A revisão de módulos, solicitada posteriormente pelo usuário, utiliza o campo separado `review_held` e está descrita em [MODULE_REVIEWS.md](MODULE_REVIEWS.md); o histórico educacional e os desbloqueios são preservados.
+`competitive`, `fixed_locked` e `recovery_state` estão reservados e protegidos por constraints em zero/`inactive`. Os duelos atuais são independentes do RP, sem apostas, transferências ou bloqueios; sua migração aditiva e validação estão descritas em [DUELS.md](DUELS.md). Uma futura economia competitiva exigirá decisão e migração próprias. A revisão de módulos utiliza o campo separado `review_held` e está descrita em [MODULE_REVIEWS.md](MODULE_REVIEWS.md); o histórico educacional e os desbloqueios são preservados.
 
 ## Configuração e ativação no Supabase
 

@@ -12,14 +12,16 @@ export interface QuestionAnswerProps {
   onIncorrectAttempt?: (value: string) => void;
   disabled?: boolean;
   fitViewport?: boolean;
+  /** Competitive mode submits once and leaves correction exclusively to the server. */
+  serverOnly?: boolean;
   /** Resposta selecionada/enviada para feedback visual imediato (verde para acerto, vermelho para erro). */
   highlight?: { value: string; isCorrect?: boolean } | null;
 }
 
 /** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar como teclado virtual. */
-export function QuestionAnswer({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport }: QuestionAnswerProps) {
+export function QuestionAnswer({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport, serverOnly }: QuestionAnswerProps) {
   if (question.format === 'connections' && question.connections) {
-    return <ConnectionsAnswer key={question.id} question={question} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt} disabled={disabled} fitViewport={fitViewport} />;
+    return <ConnectionsAnswer key={question.id} question={question} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt} disabled={disabled} fitViewport={fitViewport} serverOnly={serverOnly} />;
   }
   if (question.format === 'typed') {
     return <TypedAnswer question={question} onAnswer={onAnswer} disabled={disabled} highlight={highlight} />;
@@ -205,7 +207,7 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
       </div>
 
       {/* Ações: Apagar, Limpar e Confirmar */}
-      <div className="flex items-center justify-center gap-2.5">
+      <div className="question-tile-actions flex items-center justify-center gap-2.5">
         <button
           type="button"
           onClick={handleBackspace}

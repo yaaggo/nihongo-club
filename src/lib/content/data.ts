@@ -1,4 +1,14 @@
+import { COMBINACOES_MODULE, COMBINACOES_CHARACTERS, COMBINACOES_WORDS, COMBINACOES_EXERCISES, COMBINACOES_CHALLENGE } from './combinacoes';
+import { DAKUTEN_MODULE, DAKUTEN_CHARACTERS, DAKUTEN_WORDS, DAKUTEN_EXERCISES, DAKUTEN_CHALLENGE } from './dakuten';
+import { LINHA_WN_MODULE, LINHA_WN_CHARACTERS, LINHA_WN_WORDS, LINHA_WN_EXERCISES, LINHA_WN_CHALLENGE } from './linha-wn';
+import { LINHA_R_MODULE, LINHA_R_CHARACTERS, LINHA_R_WORDS, LINHA_R_EXERCISES, LINHA_R_CHALLENGE } from './linha-r';
+import { LINHA_Y_MODULE, LINHA_Y_CHARACTERS, LINHA_Y_WORDS, LINHA_Y_EXERCISES, LINHA_Y_CHALLENGE } from './linha-y';
+import { LINHA_M_MODULE, LINHA_M_CHARACTERS, LINHA_M_WORDS, LINHA_M_EXERCISES, LINHA_M_CHALLENGE } from './linha-m';
+import { LINHA_H_MODULE, LINHA_H_CHARACTERS, LINHA_H_WORDS, LINHA_H_EXERCISES, LINHA_H_CHALLENGE } from './linha-h';
+import { LINHA_N_MODULE, LINHA_N_CHARACTERS, LINHA_N_WORDS, LINHA_N_EXERCISES, LINHA_N_CHALLENGE } from './linha-n';
+import { LINHA_T_MODULE, LINHA_T_CHARACTERS, LINHA_T_WORDS, LINHA_T_EXERCISES, LINHA_T_CHALLENGE } from './linha-t';
 import { LINHA_S_MODULE, LINHA_S_CHARACTERS, LINHA_S_WORDS, LINHA_S_EXERCISES, LINHA_S_CHALLENGE } from './linha-s';
+import wordCardData from './word-card-data.json';
 import { Stage, Module, Character, Exercise, StageChallenge, Word } from '@/types';
 
 const INITIAL_STAGES: Stage[] = [
@@ -64,87 +74,15 @@ const INITIAL_MODULES: Module[] = [
     is_available: true,
   },
   LINHA_S_MODULE,
-  {
-    id: 'hiragana-linha-t',
-    stage_id: 'hiragana',
-    slug: 'linha-t',
-    title: 'Linha T',
-    description: 'Consoante T com os sons especiais "chi" e "tsu".',
-    order_index: 4,
-    is_available: false,
-  },
-  {
-    id: 'hiragana-linha-n',
-    stage_id: 'hiragana',
-    slug: 'linha-n',
-    title: 'Linha N',
-    description: 'Consoante nasal N combinada com as vogais.',
-    order_index: 5,
-    is_available: false,
-  },
-  {
-    id: 'hiragana-linha-h',
-    stage_id: 'hiragana',
-    slug: 'linha-h',
-    title: 'Linha H',
-    description: 'Consoante aspirada H com o som suave "fu".',
-    order_index: 6,
-    is_available: false,
-  },
-  {
-    id: 'hiragana-linha-m',
-    stage_id: 'hiragana',
-    slug: 'linha-m',
-    title: 'Linha M',
-    description: 'Sons bilabiais suaves com M.',
-    order_index: 7,
-    is_available: false,
-  },
-  {
-    id: 'hiragana-linha-y',
-    stage_id: 'hiragana',
-    slug: 'linha-y',
-    title: 'Linha Y',
-    description: 'Semivogais combinadas com a, u, o.',
-    order_index: 8,
-    is_available: false,
-  },
-  {
-    id: 'hiragana-linha-r',
-    stage_id: 'hiragana',
-    slug: 'linha-r',
-    title: 'Linha R',
-    description: 'Líquida alveolar suave japonesa (semelhante ao "r" brando em "caro").',
-    order_index: 9,
-    is_available: false,
-  },
-  {
-    id: 'hiragana-linha-w-n',
-    stage_id: 'hiragana',
-    slug: 'linha-w-n',
-    title: 'Linha W e N',
-    description: 'Semivogais finais e a única consoante isolada "n".',
-    order_index: 10,
-    is_available: false,
-  },
-  {
-    id: 'hiragana-dakuten',
-    stage_id: 'hiragana',
-    slug: 'dakuten',
-    title: 'Dakuten e Handakuten',
-    description: 'Modificadores sonoros (g, z, d, b, p).',
-    order_index: 11,
-    is_available: false,
-  },
-  {
-    id: 'hiragana-combinacoes',
-    stage_id: 'hiragana',
-    slug: 'combinacoes',
-    title: 'Combinações',
-    description: 'Sons contraídos como kya, shu, cho.',
-    order_index: 12,
-    is_available: false,
-  },
+  LINHA_T_MODULE,
+  LINHA_N_MODULE,
+  LINHA_H_MODULE,
+  LINHA_M_MODULE,
+  LINHA_Y_MODULE,
+  LINHA_R_MODULE,
+  LINHA_WN_MODULE,
+  DAKUTEN_MODULE,
+  COMBINACOES_MODULE,
 ];
 
 const INITIAL_CHARACTERS: Character[] = [
@@ -250,6 +188,15 @@ const INITIAL_CHARACTERS: Character[] = [
   },
 
   ...LINHA_S_CHARACTERS,
+  ...LINHA_T_CHARACTERS,
+  ...LINHA_N_CHARACTERS,
+  ...LINHA_H_CHARACTERS,
+  ...LINHA_M_CHARACTERS,
+  ...LINHA_Y_CHARACTERS,
+  ...LINHA_R_CHARACTERS,
+  ...LINHA_WN_CHARACTERS,
+  ...DAKUTEN_CHARACTERS,
+  ...COMBINACOES_CHARACTERS,
 ];
 
 const INITIAL_WORDS: Word[] = [
@@ -277,6 +224,15 @@ const INITIAL_WORDS: Word[] = [
   { id: 'word-k-ookii', module_id: 'hiragana-linha-k', kana: 'おおきい', romaji: 'ookii', meaning: 'grande', aliases: ['enorme'] },
 
   ...LINHA_S_WORDS,
+  ...LINHA_T_WORDS,
+  ...LINHA_N_WORDS,
+  ...LINHA_H_WORDS,
+  ...LINHA_M_WORDS,
+  ...LINHA_Y_WORDS,
+  ...LINHA_R_WORDS,
+  ...LINHA_WN_WORDS,
+  ...DAKUTEN_WORDS,
+  ...COMBINACOES_WORDS,
 ];
 
 const INITIAL_EXERCISES: Exercise[] = [
@@ -370,6 +326,15 @@ const INITIAL_EXERCISES: Exercise[] = [
   },
 
   ...LINHA_S_EXERCISES,
+  ...LINHA_T_EXERCISES,
+  ...LINHA_N_EXERCISES,
+  ...LINHA_H_EXERCISES,
+  ...LINHA_M_EXERCISES,
+  ...LINHA_Y_EXERCISES,
+  ...LINHA_R_EXERCISES,
+  ...LINHA_WN_EXERCISES,
+  ...DAKUTEN_EXERCISES,
+  ...COMBINACOES_EXERCISES,
 ];
 
 const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
@@ -404,6 +369,15 @@ const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
   },
 
   LINHA_S_CHALLENGE,
+  LINHA_T_CHALLENGE,
+  LINHA_N_CHALLENGE,
+  LINHA_H_CHALLENGE,
+  LINHA_M_CHALLENGE,
+  LINHA_Y_CHALLENGE,
+  LINHA_R_CHALLENGE,
+  LINHA_WN_CHALLENGE,
+  DAKUTEN_CHALLENGE,
+  COMBINACOES_CHALLENGE,
 ];
 
 
@@ -411,6 +385,6 @@ const INITIAL_STAGE_CHALLENGES: StageChallenge[] = [
 export const STAGES = INITIAL_STAGES;
 export const MODULES = INITIAL_MODULES;
 export const CHARACTERS = INITIAL_CHARACTERS;
-export const WORDS = INITIAL_WORDS;
+export const WORDS: Word[] = INITIAL_WORDS.map((word) => ({ ...word, ...wordCardData[word.id as keyof typeof wordCardData] }));
 export const EXERCISES = INITIAL_EXERCISES;
 export const STAGE_CHALLENGES = INITIAL_STAGE_CHALLENGES;

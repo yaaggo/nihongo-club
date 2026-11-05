@@ -1,0 +1,515 @@
+[
+  {
+    "id": "word-y-yama",
+    "module_id": "hiragana-linha-y",
+    "kana": "やま",
+    "romaji": "yama",
+    "meaning": "montanha",
+    "aliases": [
+      "montanha"
+    ],
+    "kanji": "山",
+    "example": {
+      "japanese": "やまに のぼります。",
+      "romaji": "Yama ni noborimasu.",
+      "translation": "Subo a montanha.",
+      "vocabulary": [
+        {
+          "text": "やま",
+          "meaning": "montanha"
+        },
+        {
+          "text": "に",
+          "meaning": "marca o destino"
+        },
+        {
+          "text": "のぼります",
+          "meaning": "subo"
+        }
+      ],
+      "tip": "に pode indicar o destino de um movimento."
+    }
+  },
+  {
+    "id": "word-y-yasai",
+    "module_id": "hiragana-linha-y",
+    "kana": "やさい",
+    "romaji": "yasai",
+    "meaning": "legumes",
+    "aliases": [
+      "legumes"
+    ],
+    "kanji": "野菜",
+    "example": {
+      "japanese": "やさいを たべます。",
+      "romaji": "Yasai o tabemasu.",
+      "translation": "Como legumes.",
+      "vocabulary": [
+        {
+          "text": "やさい",
+          "meaning": "legumes e verduras"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "たべます",
+          "meaning": "como"
+        }
+      ],
+      "tip": "やさい inclui legumes e verduras."
+    }
+  },
+  {
+    "id": "word-y-yasui",
+    "module_id": "hiragana-linha-y",
+    "kana": "やすい",
+    "romaji": "yasui",
+    "meaning": "barato",
+    "aliases": [
+      "barato"
+    ],
+    "kanji": "安い",
+    "example": {
+      "japanese": "この ほんは やすいです。",
+      "romaji": "Kono hon wa yasui desu.",
+      "translation": "Este livro é barato.",
+      "vocabulary": [
+        {
+          "text": "この",
+          "meaning": "este, antes de um substantivo"
+        },
+        {
+          "text": "ほん",
+          "meaning": "livro"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "やすい",
+          "meaning": "barato"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "やすい descreve um preço baixo."
+    }
+  },
+  {
+    "id": "word-y-yasumi",
+    "module_id": "hiragana-linha-y",
+    "kana": "やすみ",
+    "romaji": "yasumi",
+    "meaning": "descanso",
+    "aliases": [
+      "descanso"
+    ],
+    "kanji": "休み",
+    "example": {
+      "japanese": "きょうは やすみです。",
+      "romaji": "Kyou wa yasumi desu.",
+      "translation": "Hoje é dia de descanso.",
+      "vocabulary": [
+        {
+          "text": "きょう",
+          "meaning": "hoje"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "やすみ",
+          "meaning": "descanso, folga"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "やすみ pode indicar descanso ou folga."
+    }
+  },
+  {
+    "id": "word-y-hayai",
+    "module_id": "hiragana-linha-y",
+    "kana": "はやい",
+    "romaji": "hayai",
+    "meaning": "rápido",
+    "aliases": [
+      "rápido"
+    ],
+    "kanji": "速い",
+    "example": {
+      "japanese": "この くるまは はやいです。",
+      "romaji": "Kono kuruma wa hayai desu.",
+      "translation": "Este carro é rápido.",
+      "vocabulary": [
+        {
+          "text": "この",
+          "meaning": "este, antes de um substantivo"
+        },
+        {
+          "text": "くるま",
+          "meaning": "carro"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "はやい",
+          "meaning": "rápido"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "速い descreve velocidade; 早い pode indicar cedo."
+    }
+  },
+  {
+    "id": "word-y-yane",
+    "module_id": "hiragana-linha-y",
+    "kana": "やね",
+    "romaji": "yane",
+    "meaning": "telhado",
+    "aliases": [
+      "telhado"
+    ],
+    "kanji": "屋根",
+    "example": {
+      "japanese": "やねが あかいです。",
+      "romaji": "Yane ga akai desu.",
+      "translation": "O telhado é vermelho.",
+      "vocabulary": [
+        {
+          "text": "やね",
+          "meaning": "telhado"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que é descrito"
+        },
+        {
+          "text": "あかい",
+          "meaning": "vermelho"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "あかい indica a cor vermelha."
+    }
+  },
+  {
+    "id": "word-y-yuki",
+    "module_id": "hiragana-linha-y",
+    "kana": "ゆき",
+    "romaji": "yuki",
+    "meaning": "neve",
+    "aliases": [
+      "neve"
+    ],
+    "kanji": "雪",
+    "example": {
+      "japanese": "ゆきが ふります。",
+      "romaji": "Yuki ga furimasu.",
+      "translation": "Neva.",
+      "vocabulary": [
+        {
+          "text": "ゆき",
+          "meaning": "neve"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que cai"
+        },
+        {
+          "text": "ふります",
+          "meaning": "cai"
+        }
+      ],
+      "tip": "ゆきが ふります significa que a neve cai."
+    }
+  },
+  {
+    "id": "word-y-yume",
+    "module_id": "hiragana-linha-y",
+    "kana": "ゆめ",
+    "romaji": "yume",
+    "meaning": "sonho",
+    "aliases": [
+      "sonho"
+    ],
+    "kanji": "夢",
+    "example": {
+      "japanese": "ゆめを みます。",
+      "romaji": "Yume o mimasu.",
+      "translation": "Tenho um sonho.",
+      "vocabulary": [
+        {
+          "text": "ゆめ",
+          "meaning": "sonho"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "みます",
+          "meaning": "vejo"
+        }
+      ],
+      "tip": "ゆめを みます é a expressão para sonhar."
+    }
+  },
+  {
+    "id": "word-y-yuka",
+    "module_id": "hiragana-linha-y",
+    "kana": "ゆか",
+    "romaji": "yuka",
+    "meaning": "chão",
+    "aliases": [
+      "chão"
+    ],
+    "kanji": "床",
+    "example": {
+      "japanese": "ゆかを そうじします。",
+      "romaji": "Yuka o souji shimasu.",
+      "translation": "Limpo o chão.",
+      "vocabulary": [
+        {
+          "text": "ゆか",
+          "meaning": "chão"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "そうじします",
+          "meaning": "limpo"
+        }
+      ],
+      "tip": "そうじします significa limpar ou fazer faxina."
+    }
+  },
+  {
+    "id": "word-y-oyu",
+    "module_id": "hiragana-linha-y",
+    "kana": "おゆ",
+    "romaji": "oyu",
+    "meaning": "água quente",
+    "aliases": [
+      "água quente"
+    ],
+    "kanji": "お湯",
+    "example": {
+      "japanese": "おゆを のみます。",
+      "romaji": "Oyu o nomimasu.",
+      "translation": "Bebo água quente.",
+      "vocabulary": [
+        {
+          "text": "おゆ",
+          "meaning": "água quente"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "のみます",
+          "meaning": "bebo"
+        }
+      ],
+      "tip": "おゆ indica água quente."
+    }
+  },
+  {
+    "id": "word-y-yomu",
+    "module_id": "hiragana-linha-y",
+    "kana": "よむ",
+    "romaji": "yomu",
+    "meaning": "ler",
+    "aliases": [
+      "ler"
+    ],
+    "kanji": "読む",
+    "example": {
+      "japanese": "ほんを よむ。",
+      "romaji": "Hon o yomu.",
+      "translation": "Ler um livro.",
+      "vocabulary": [
+        {
+          "text": "ほん",
+          "meaning": "livro"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "よむ",
+          "meaning": "ler"
+        }
+      ],
+      "tip": "よむ está na forma de dicionário."
+    }
+  },
+  {
+    "id": "word-y-yoi",
+    "module_id": "hiragana-linha-y",
+    "kana": "よい",
+    "romaji": "yoi",
+    "meaning": "bom",
+    "aliases": [
+      "bom"
+    ],
+    "kanji": "良い",
+    "example": {
+      "japanese": "よい てんきです。",
+      "romaji": "Yoi tenki desu.",
+      "translation": "O tempo está bom.",
+      "vocabulary": [
+        {
+          "text": "よい",
+          "meaning": "bom"
+        },
+        {
+          "text": "てんき",
+          "meaning": "tempo, clima"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "よい é uma forma de dizer bom."
+    }
+  },
+  {
+    "id": "word-y-yoko",
+    "module_id": "hiragana-linha-y",
+    "kana": "よこ",
+    "romaji": "yoko",
+    "meaning": "lado",
+    "aliases": [
+      "lado"
+    ],
+    "kanji": "横",
+    "example": {
+      "japanese": "いえの よこに きが あります。",
+      "romaji": "Ie no yoko ni ki ga arimasu.",
+      "translation": "Há uma árvore ao lado da casa.",
+      "vocabulary": [
+        {
+          "text": "いえ",
+          "meaning": "casa"
+        },
+        {
+          "text": "の",
+          "meaning": "liga a casa ao lado"
+        },
+        {
+          "text": "よこ",
+          "meaning": "lado"
+        },
+        {
+          "text": "に",
+          "meaning": "marca o local"
+        },
+        {
+          "text": "き",
+          "meaning": "árvore"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o que existe"
+        },
+        {
+          "text": "あります",
+          "meaning": "há"
+        }
+      ],
+      "tip": "よこ indica o lado de algo."
+    }
+  },
+  {
+    "id": "word-y-yousu",
+    "module_id": "hiragana-linha-y",
+    "kana": "ようす",
+    "romaji": "yousu",
+    "meaning": "situação",
+    "aliases": [
+      "situação"
+    ],
+    "kanji": "様子",
+    "example": {
+      "japanese": "ようすを みます。",
+      "romaji": "Yousu o mimasu.",
+      "translation": "Observo a situação.",
+      "vocabulary": [
+        {
+          "text": "ようす",
+          "meaning": "situação"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "みます",
+          "meaning": "observo"
+        }
+      ],
+      "tip": "ようす pode indicar o estado ou a situação de algo."
+    }
+  },
+  {
+    "id": "word-y-youi",
+    "module_id": "hiragana-linha-y",
+    "kana": "ようい",
+    "romaji": "youi",
+    "meaning": "preparação",
+    "aliases": [
+      "preparação"
+    ],
+    "kanji": "用意",
+    "example": {
+      "japanese": "しょくじの よういを します。",
+      "romaji": "Shokuji no youi o shimasu.",
+      "translation": "Preparo a refeição.",
+      "vocabulary": [
+        {
+          "text": "しょくじ",
+          "meaning": "refeição"
+        },
+        {
+          "text": "の",
+          "meaning": "liga refeição a preparação"
+        },
+        {
+          "text": "ようい",
+          "meaning": "preparação"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "します",
+          "meaning": "faço"
+        }
+      ],
+      "tip": "よういを します significa preparar algo."
+    }
+  }
+]

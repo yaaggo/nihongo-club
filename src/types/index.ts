@@ -59,6 +59,8 @@ export interface Word {
   meaning: string;
   /** Outras traduções aceitas ao digitar. */
   aliases?: string[];
+  kanji?: string | null;
+  example?: { japanese: string; romaji: string; translation: string; vocabulary: { text: string; meaning: string }[]; tip: string } | null;
 }
 
 export interface Exercise {

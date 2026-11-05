@@ -7,7 +7,8 @@ import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import type { ActivityCompletion } from '@/lib/journey/completion';
-import { ArrowLeft, ArrowRight, Check, RotateCcw, Volume2 } from 'lucide-react';
+import { ArrowRight, Check, RotateCcw, Volume2 } from 'lucide-react';
+import { VocabularyCard } from './VocabularyCard';
 import type { Character, Word } from '@/types';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
@@ -86,12 +87,12 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
   }
 
   return (
-    <div className="w-full max-w-[560px] mx-auto px-4 py-4">
+    <div className={`w-full ${stage === 'present' ? 'max-w-[680px]' : 'max-w-[560px]'} mx-auto px-4 py-4`}>
       <ActivityHeader backHref={journeyHref} max={stage === 'present' ? words.length : stage === 'practice' ? items.length : 1} value={stage === 'present' ? wordIndex + 1 : stage === 'practice' ? itemIndex + 1 : 1} progressLabel={stage === 'present' ? 'Palavras apresentadas' : stage === 'practice' ? 'Questões de prática' : 'Estudo concluído'} counter={stage === 'present' ? `${wordIndex + 1} / ${words.length} palavras` : stage === 'practice' ? `${itemIndex + 1} / ${items.length} questões` : 'Concluído'}/>
-      <p className="text-center text-[11px] tracking-[.2em] text-[#e5484d] mb-4">{stage === 'present' ? '一 · CONHEÇA' : stage === 'practice' ? '二 · PRATIQUE COM AJUDA' : '三 · PRONTO'}</p>
+      <p className="text-center text-[11px] tracking-[.2em] text-[#e5484d] mb-3">{stage === 'present' ? '— VOCABULÁRIO —' : stage === 'practice' ? '二 · PRATIQUE COM AJUDA' : '三 · PRONTO'}</p>
 
       {stage === 'present' && (
-        <PresentCard
+        <VocabularyCard
           word={words[wordIndex]}
           characters={characters}
           index={wordIndex}
@@ -206,105 +207,6 @@ function Parts({
           </React.Fragment>
         );
       })}
-    </div>
-  );
-}
-
-function PresentCard({
-  word,
-  characters,
-  index,
-  count,
-  onPrev,
-  onNext,
-}: {
-  word: Word;
-  characters: Character[];
-  index: number;
-  count: number;
-  onPrev: () => void;
-  onNext: () => void;
-}) {
-  const [playingKana, setPlayingKana] = useState<string | null>(null);
-  const [isPlayingWord, setIsPlayingWord] = useState(false);
-
-  const kanaSizeClass =
-    word.kana.length >= 4
-      ? 'text-[42px] sm:text-[54px]'
-      : word.kana.length === 3
-      ? 'text-[54px] sm:text-[68px]'
-      : 'text-[72px] sm:text-[88px]';
-
-  function handlePlayWord() {
-    setPlayingKana(null);
-    setIsPlayingWord(true);
-    playJapaneseText(word.kana);
-    setTimeout(() => setIsPlayingWord(false), 700);
-  }
-
-  function handlePlayKana(kana: string) {
-    setIsPlayingWord(false);
-    setPlayingKana(kana);
-    playJapaneseText(kana);
-    setTimeout(() => setPlayingKana(null), 600);
-  }
-
-  return (
-    <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-6 text-center">
-      <div className="flex items-center justify-between text-xs text-[#8e898a] mb-1">
-        <span>Palavra {index + 1} de {count}</span>
-        <span>{word.kana.length} caracteres</span>
-      </div>
-
-      <div className="my-3 flex flex-col items-center">
-        <button
-          type="button"
-          onClick={handlePlayWord}
-          title={`Ouvir palavra completa: ${word.kana} (${word.romaji})`}
-          className="group inline-flex flex-col items-center focus:outline-none"
-        >
-          <span
-            className={`${kanaSizeClass} leading-none font-serif-jp select-none transition-transform ${
-              isPlayingWord ? 'scale-105 text-[#ff8a8e]' : 'group-hover:scale-102 text-[#E8E8E8]'
-            }`}
-          >
-            {word.kana}
-          </span>
-          <span className="mt-2.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] hover:border-[#e5484d]/60 text-xs text-[#c4bfbd] group-hover:text-white transition-all shadow-sm">
-            <Volume2 className={`w-3.5 h-3.5 ${isPlayingWord ? 'text-[#ff8a8e] animate-pulse' : 'text-[#e5484d]'}`} />
-            Ouvir palavra completa ({word.romaji})
-          </span>
-        </button>
-      </div>
-
-      <div className="my-4">
-        <div className="text-[11px] text-[#8e898a] mb-2 font-medium">Toque em cada caractere para ouvir o som individual:</div>
-        <Parts
-          word={word}
-          characters={characters}
-          size="lg"
-          playingKana={playingKana}
-          onPlayKana={handlePlayKana}
-        />
-      </div>
-
-      <div className="mt-5 text-xl sm:text-2xl font-semibold flex flex-wrap items-center justify-center gap-2">
-        <span className="text-[#e5484d] font-mono">{word.romaji}</span>
-        <span className="text-[#d0cbc9]">=</span>
-        <span className="text-white break-words">{word.meaning}</span>
-      </div>
-      <p className="mt-2 text-xs text-[#8e898a]">Cada hiragana tem seu som próprio; juntos formam o sentido da palavra.</p>
-
-      <div className="mt-6 flex justify-between gap-3">
-        <button onClick={onPrev} disabled={index === 0} className="h-11 px-4 rounded-[10px] bg-white/[0.06] border border-white/[0.1] text-sm disabled:opacity-35 inline-flex items-center gap-2">
-          <ArrowLeft className="w-4 h-4" />
-          Anterior
-        </button>
-        <button onClick={onNext} className="h-11 px-5 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white inline-flex items-center gap-2">
-          {index + 1 >= count ? 'Praticar com ajuda' : 'Próxima'}
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
     </div>
   );
 }

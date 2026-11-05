@@ -4,6 +4,7 @@ import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { canDuel } from '@/lib/duels/service';
 import { getGlobalRanking } from '@/lib/ranking/service';
 import { classify } from '@/lib/ranking/config';
 import { RankEmblem } from '@/components/leaderboard/RankEmblem';
@@ -24,6 +25,7 @@ export default async function DashboardPage() {
   }
 
   const ranking = await getGlobalRanking(user.id);
+  const duelUnlocked = await canDuel(user);
   const personal = ranking.personal;
   const { current: rank } = classify(personal?.total_rp ?? 0, personal?.education);
   const displayName = user.display_name?.trim() || user.username;
@@ -123,9 +125,11 @@ export default async function DashboardPage() {
             <Link href="/elo" className="dashboard-competition-card dashboard-elo-card">
               <RankEmblem rank={rank}/><span><small>Seu elo</small><strong>{rank.romanized} {rank.division}</strong><em>{(personal?.total_rp ?? 0).toLocaleString('pt-BR')} RP</em></span>
             </Link>
-            <button type="button" disabled className="dashboard-competition-card dashboard-duels-card">
-              <Swords/><span><small>Duelos</small><strong>Em breve</strong><em>Desafie outros jogadores</em></span>
-            </button>
+            {duelUnlocked ? <Link href="/duels" className="dashboard-competition-card dashboard-duels-card">
+              <Swords/><span><small>Duelos</small><strong>Entrar na arena</strong><em>Encontrar adversário <ChevronRight size={13}/></em></span>
+            </Link> : <button type="button" disabled title="Conclua todas as atividades do primeiro módulo de Hiragana" className="dashboard-competition-card dashboard-duels-card">
+              <Swords/><span><small>Duelos</small><strong>Bloqueado</strong><em>Conclua o primeiro módulo</em></span>
+            </button>}
           </div>
         </div>
       </main>

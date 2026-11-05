@@ -15,6 +15,14 @@ const pick=(script:'Hiragana'|'Romaji',text:string)=>fireEvent.click(within(scre
 afterEach(()=>{cleanup();vi.useRealTimers();});
 
 describe('connections interaction',()=>{
+  it('submits a competitive board once without client-side answer verifiers or correction',()=>{
+    const answer=vi.fn(),incorrect=vi.fn();
+    render(<QuestionAnswer question={{...question,connections:{...question.connections!,pairHashes:[]}}} serverOnly onAnswer={answer} onIncorrectAttempt={incorrect}/>);
+    for(const [kana,romaji] of [['あ','i'],['い','a'],['う','u'],['え','e']]){pick('Hiragana',kana);pick('Romaji',romaji);}
+    expect(answer).toHaveBeenCalledOnce();expect(incorrect).not.toHaveBeenCalled();
+    expect(screen.getByRole('status').textContent).toContain('avaliação');
+    expect(within(screen.getByRole('group')).getAllByRole('button').every(b=>(b as HTMLButtonElement).disabled)).toBe(true);
+  });
   it('allows extra pieces, deselecting, removing a pair and clearing without shuffling',()=>{
     const answer=vi.fn();render(<QuestionAnswer question={question} onAnswer={answer}/>);
     const before=within(screen.getByRole('group')).getAllByRole('button').map(b=>b.textContent);

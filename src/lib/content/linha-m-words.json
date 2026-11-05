@@ -1,0 +1,491 @@
+[
+  {
+    "id": "word-m-mae",
+    "module_id": "hiragana-linha-m",
+    "kana": "まえ",
+    "romaji": "mae",
+    "meaning": "frente",
+    "aliases": [
+      "frente"
+    ],
+    "kanji": "前",
+    "example": {
+      "japanese": "えきの まえで あいます。",
+      "romaji": "Eki no mae de aimasu.",
+      "translation": "Encontramo-nos na frente da estação.",
+      "vocabulary": [
+        {
+          "text": "えき",
+          "meaning": "estação"
+        },
+        {
+          "text": "の",
+          "meaning": "liga estação a frente"
+        },
+        {
+          "text": "まえ",
+          "meaning": "frente"
+        },
+        {
+          "text": "で",
+          "meaning": "marca o lugar da ação"
+        },
+        {
+          "text": "あいます",
+          "meaning": "encontramo-nos"
+        }
+      ],
+      "tip": "まえ indica a frente de algo."
+    }
+  },
+  {
+    "id": "word-m-machi",
+    "module_id": "hiragana-linha-m",
+    "kana": "まち",
+    "romaji": "machi",
+    "meaning": "cidade",
+    "aliases": [
+      "cidade"
+    ],
+    "kanji": "町",
+    "example": {
+      "japanese": "まちを あるきます。",
+      "romaji": "Machi o arukimasu.",
+      "translation": "Caminho pela cidade.",
+      "vocabulary": [
+        {
+          "text": "まち",
+          "meaning": "cidade"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o percurso"
+        },
+        {
+          "text": "あるきます",
+          "meaning": "caminho"
+        }
+      ],
+      "tip": "を pode indicar o percurso de um movimento."
+    }
+  },
+  {
+    "id": "word-m-matsu",
+    "module_id": "hiragana-linha-m",
+    "kana": "まつ",
+    "romaji": "matsu",
+    "meaning": "esperar",
+    "aliases": [
+      "esperar"
+    ],
+    "kanji": "待つ",
+    "example": {
+      "japanese": "ともだちを まつ。",
+      "romaji": "Tomodachi o matsu.",
+      "translation": "Esperar um amigo.",
+      "vocabulary": [
+        {
+          "text": "ともだち",
+          "meaning": "amigo"
+        },
+        {
+          "text": "を",
+          "meaning": "marca quem é esperado"
+        },
+        {
+          "text": "まつ",
+          "meaning": "esperar"
+        }
+      ],
+      "tip": "まつ indica esperar alguém ou algo."
+    }
+  },
+  {
+    "id": "word-m-mame",
+    "module_id": "hiragana-linha-m",
+    "kana": "まめ",
+    "romaji": "mame",
+    "meaning": "feijão",
+    "aliases": [
+      "feijão"
+    ],
+    "kanji": "豆",
+    "example": {
+      "japanese": "まめを たべます。",
+      "romaji": "Mame o tabemasu.",
+      "translation": "Como feijão.",
+      "vocabulary": [
+        {
+          "text": "まめ",
+          "meaning": "feijão"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "たべます",
+          "meaning": "como"
+        }
+      ],
+      "tip": "まめ pode indicar grãos ou feijões."
+    }
+  },
+  {
+    "id": "word-m-mise",
+    "module_id": "hiragana-linha-m",
+    "kana": "みせ",
+    "romaji": "mise",
+    "meaning": "loja",
+    "aliases": [
+      "loja"
+    ],
+    "kanji": "店",
+    "example": {
+      "japanese": "みせで かいます。",
+      "romaji": "Mise de kaimasu.",
+      "translation": "Compro na loja.",
+      "vocabulary": [
+        {
+          "text": "みせ",
+          "meaning": "loja"
+        },
+        {
+          "text": "で",
+          "meaning": "marca o lugar da ação"
+        },
+        {
+          "text": "かいます",
+          "meaning": "compro"
+        }
+      ],
+      "tip": "で indica onde uma ação acontece."
+    }
+  },
+  {
+    "id": "word-m-mimi",
+    "module_id": "hiragana-linha-m",
+    "kana": "みみ",
+    "romaji": "mimi",
+    "meaning": "orelha",
+    "aliases": [
+      "orelha"
+    ],
+    "kanji": "耳",
+    "example": {
+      "japanese": "みみが いたいです。",
+      "romaji": "Mimi ga itai desu.",
+      "translation": "Minha orelha dói.",
+      "vocabulary": [
+        {
+          "text": "みみ",
+          "meaning": "orelha"
+        },
+        {
+          "text": "が",
+          "meaning": "marca a parte dolorida"
+        },
+        {
+          "text": "いたい",
+          "meaning": "dolorido"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "みみ pode indicar orelha ou ouvido."
+    }
+  },
+  {
+    "id": "word-m-michi",
+    "module_id": "hiragana-linha-m",
+    "kana": "みち",
+    "romaji": "michi",
+    "meaning": "caminho",
+    "aliases": [
+      "caminho"
+    ],
+    "kanji": "道",
+    "example": {
+      "japanese": "みちを あるきます。",
+      "romaji": "Michi o arukimasu.",
+      "translation": "Caminho pela estrada.",
+      "vocabulary": [
+        {
+          "text": "みち",
+          "meaning": "caminho, estrada"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o percurso"
+        },
+        {
+          "text": "あるきます",
+          "meaning": "caminho"
+        }
+      ],
+      "tip": "を pode indicar o caminho percorrido."
+    }
+  },
+  {
+    "id": "word-m-mushi",
+    "module_id": "hiragana-linha-m",
+    "kana": "むし",
+    "romaji": "mushi",
+    "meaning": "inseto",
+    "aliases": [
+      "inseto"
+    ],
+    "kanji": "虫",
+    "example": {
+      "japanese": "むしが とびます。",
+      "romaji": "Mushi ga tobimasu.",
+      "translation": "O inseto voa.",
+      "vocabulary": [
+        {
+          "text": "むし",
+          "meaning": "inseto"
+        },
+        {
+          "text": "が",
+          "meaning": "marca quem voa"
+        },
+        {
+          "text": "とびます",
+          "meaning": "voa"
+        }
+      ],
+      "tip": "むし é uma palavra geral para insetos."
+    }
+  },
+  {
+    "id": "word-m-mune",
+    "module_id": "hiragana-linha-m",
+    "kana": "むね",
+    "romaji": "mune",
+    "meaning": "peito",
+    "aliases": [
+      "peito"
+    ],
+    "kanji": "胸",
+    "example": {
+      "japanese": "むねが いたいです。",
+      "romaji": "Mune ga itai desu.",
+      "translation": "Meu peito dói.",
+      "vocabulary": [
+        {
+          "text": "むね",
+          "meaning": "peito"
+        },
+        {
+          "text": "が",
+          "meaning": "marca a parte dolorida"
+        },
+        {
+          "text": "いたい",
+          "meaning": "dolorido"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "むね pode indicar o peito de uma pessoa."
+    }
+  },
+  {
+    "id": "word-m-musuko",
+    "module_id": "hiragana-linha-m",
+    "kana": "むすこ",
+    "romaji": "musuko",
+    "meaning": "filho",
+    "aliases": [
+      "filho"
+    ],
+    "kanji": "息子",
+    "example": {
+      "japanese": "むすこは がくせいです。",
+      "romaji": "Musuko wa gakusei desu.",
+      "translation": "Meu filho é estudante.",
+      "vocabulary": [
+        {
+          "text": "むすこ",
+          "meaning": "filho"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "がくせい",
+          "meaning": "estudante"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "むすこ pode ser usado para falar do próprio filho."
+    }
+  },
+  {
+    "id": "word-m-me",
+    "module_id": "hiragana-linha-m",
+    "kana": "め",
+    "romaji": "me",
+    "meaning": "olho",
+    "aliases": [
+      "olho"
+    ],
+    "kanji": "目",
+    "example": {
+      "japanese": "めを とじます。",
+      "romaji": "Me o tojimasu.",
+      "translation": "Fecho os olhos.",
+      "vocabulary": [
+        {
+          "text": "め",
+          "meaning": "olho"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "とじます",
+          "meaning": "fecho"
+        }
+      ],
+      "tip": "とじます pode indicar fechar os olhos."
+    }
+  },
+  {
+    "id": "word-m-meshi",
+    "module_id": "hiragana-linha-m",
+    "kana": "めし",
+    "romaji": "meshi",
+    "meaning": "refeição",
+    "aliases": [
+      "refeição"
+    ],
+    "kanji": "飯",
+    "example": {
+      "japanese": "めしを たべる。",
+      "romaji": "Meshi o taberu.",
+      "translation": "Comer uma refeição.",
+      "vocabulary": [
+        {
+          "text": "めし",
+          "meaning": "refeição"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "たべる",
+          "meaning": "comer"
+        }
+      ],
+      "tip": "めし é informal; ごはん costuma soar mais neutro."
+    }
+  },
+  {
+    "id": "word-m-momo",
+    "module_id": "hiragana-linha-m",
+    "kana": "もも",
+    "romaji": "momo",
+    "meaning": "pêssego",
+    "aliases": [
+      "pêssego"
+    ],
+    "kanji": "桃",
+    "example": {
+      "japanese": "ももは あまいです。",
+      "romaji": "Momo wa amai desu.",
+      "translation": "O pêssego é doce.",
+      "vocabulary": [
+        {
+          "text": "もも",
+          "meaning": "pêssego"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "あまい",
+          "meaning": "doce"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "あまい descreve o sabor doce."
+    }
+  },
+  {
+    "id": "word-m-mono",
+    "module_id": "hiragana-linha-m",
+    "kana": "もの",
+    "romaji": "mono",
+    "meaning": "coisa",
+    "aliases": [
+      "coisa"
+    ],
+    "kanji": "物",
+    "example": {
+      "japanese": "ものを かいます。",
+      "romaji": "Mono o kaimasu.",
+      "translation": "Compro uma coisa.",
+      "vocabulary": [
+        {
+          "text": "もの",
+          "meaning": "coisa"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "かいます",
+          "meaning": "compro"
+        }
+      ],
+      "tip": "もの é usado para coisas ou objetos."
+    }
+  },
+  {
+    "id": "word-m-motsu",
+    "module_id": "hiragana-linha-m",
+    "kana": "もつ",
+    "romaji": "motsu",
+    "meaning": "segurar",
+    "aliases": [
+      "segurar"
+    ],
+    "kanji": "持つ",
+    "example": {
+      "japanese": "かさを もつ。",
+      "romaji": "Kasa o motsu.",
+      "translation": "Segurar um guarda-chuva.",
+      "vocabulary": [
+        {
+          "text": "かさ",
+          "meaning": "guarda-chuva"
+        },
+        {
+          "text": "を",
+          "meaning": "marca o objeto"
+        },
+        {
+          "text": "もつ",
+          "meaning": "segurar"
+        }
+      ],
+      "tip": "もつ pode indicar segurar ou carregar algo."
+    }
+  }
+]

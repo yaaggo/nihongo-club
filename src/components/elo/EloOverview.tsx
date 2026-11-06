@@ -3,7 +3,7 @@ import { BookOpen, Trophy, Swords, ChartNoAxesColumnIncreasing, RotateCw, Clock3
 import type { LearningContent } from '@/lib/content/repository';
 import type { SessionUser } from '@/types';
 import type { EloState } from '@/lib/reviews/service';
-import { hoursUntilReview } from '@/lib/reviews/config';
+import { hoursUntilReview, sortReviews } from '@/lib/reviews/config';
 import { classify } from '@/lib/ranking/config';
 import { Navbar } from '@/components/ui/Navbar';
 import { RankEmblem } from '@/components/leaderboard/RankEmblem';
@@ -22,6 +22,7 @@ export function EloOverview({user,state,content,wins=0}:{user:SessionUser;state:
   const completedCount=content.MODULES.filter((m)=>completed.has(m.id)).length;
   const modules=[...content.MODULES].sort((a,b)=>(content.STAGES.find((s)=>s.id===a.stage_id)?.order_index??0)-(content.STAGES.find((s)=>s.id===b.stage_id)?.order_index??0)||a.order_index-b.order_index);
   const objectives=[...modules.filter((m)=>completed.has(m.id)).slice(-2),...modules.filter((m)=>!completed.has(m.id)).slice(0,Math.max(1,3-Math.min(completedCount,2)))];
+  const reviews=sortReviews(state.reviews,now),dueCount=reviews.filter((r)=>Date.parse(r.due_at)<=now).length;
   const nextDue=state.reviews.filter((r)=>Date.parse(r.due_at)>now).map((r)=>r.due_at).sort()[0]??null;
   return <div className="elo-page"><Navbar user={user}/><ReviewRefresh dueAt={nextDue}/>
     <main className="elo-main">
@@ -38,8 +39,8 @@ export function EloOverview({user,state,content,wins=0}:{user:SessionUser;state:
             <div className="elo-panel elo-stat"><span><Swords/></span><div><small>Duelos vencidos</small><strong>{number(wins)}</strong></div></div>
             <Link href="/leaderboard" className="elo-panel elo-stat"><span><ChartNoAxesColumnIncreasing/></span><div><small>Posição global</small><strong>{personal?`#${personal.rank_position}`:'—'}</strong></div></Link>
           </div></section>
-          <section className="elo-panel elo-reviews"><header><h2><RotateCw/>Revisões de Memorização</h2><span>Mantenha seus conhecimentos em dia e recupere seus pontos.</span></header>
-            <div className="elo-review-list">{state.reviews.map((review)=>{
+          <section className="elo-panel elo-reviews"><header><h2><RotateCw/>Revisões de Memorização{dueCount>0&&<strong className="elo-review-count">{dueCount} {dueCount===1?'pendente':'pendentes'}</strong>}</h2><span>Mantenha seus conhecimentos em dia e recupere seus pontos.</span></header>
+            <div className="elo-review-list" role="region" aria-label="Lista de revisões" tabIndex={0}>{reviews.map((review)=>{
               const moduleItem=content.MODULES.find((m)=>m.id===review.module_id),stage=content.STAGES.find((s)=>s.id===moduleItem?.stage_id);
               const due=Date.parse(review.due_at)<=now;
               const first=content.CHARACTERS.find((c)=>c.module_id===moduleItem?.id)?.japanese_character??'学';

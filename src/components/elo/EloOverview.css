@@ -38,7 +38,11 @@
 .elo-reviews h2,.elo-objectives h2 { display:flex;align-items:center;gap:10px;font-size:18px; }
 .elo-reviews h2 svg,.elo-objectives h2 svg { width:23px;height:23px;color:#e55766; }
 .elo-reviews>header>span { font-size:10px;max-width:45%;color:#b0a2b8;text-align:right; }
-.elo-review-list { display:flex;flex-direction:column;gap:9px; }
+.elo-review-list { display:flex;flex-direction:column;gap:9px;max-height:clamp(200px,40vh,460px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;margin-right:-6px;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent; }
+.elo-review-list:focus-visible { outline:2px solid #f3a5a8;outline-offset:3px;border-radius:12px; }
+.elo-review-list::-webkit-scrollbar { width:6px; }.elo-review-list::-webkit-scrollbar-thumb { background:#ffffff2e;border-radius:6px; }
+.elo-review-row { flex:none; }
+.elo-review-count { display:inline-flex;align-items:center;margin-left:4px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#fff;background:linear-gradient(#ed6370,#c83b4e); }
 .elo-review-row { display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #ffffff1b;border-radius:14px;background:linear-gradient(110deg,#ffffff04,#ffffff01); }
 .elo-review-row[data-due] { border-color:#bd465c77;box-shadow:inset 4px 0 #e65667;background:linear-gradient(110deg,#933b4530,#752b351a); }
 .elo-module-symbol { display:grid;place-items:center;flex:none;width:51px;height:51px;font-size:35px;border:1px solid #ffffff12;border-radius:10px;background:linear-gradient(#ffffff09,#ffffff03);font-family:var(--font-noto-serif-jp),serif; }
@@ -136,3 +140,6 @@ body:has(.elo-page) .frost[data-level='medium'] { background-color:rgba(7,7,10,.
  .elo-objectives li { font-size:11px;padding:7px 0; }
  .elo-objectives li small { margin-top:2px; }
 }
+/* A lista de revisões ocupa só o espaço que sobra na tela: a página não cresce com revisões acumuladas. */
+@media (min-width:1001px) { .elo-review-list { max-height:max(165px,calc(100svh - 745px)); } }
+@media (min-width:1001px) and (max-height:820px) { .elo-review-list { max-height:max(180px,calc(100svh - 585px)); } }

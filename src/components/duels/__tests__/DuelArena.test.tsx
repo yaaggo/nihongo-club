@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DuelArena } from '../DuelArena';
 import type { DuelCommand, DuelSnapshot, PublicMatch } from '@/lib/duels/types';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => nav }));
 const id = '00000000-0000-4000-8000-000000000001';
 let match: PublicMatch | null, queueSince: number | null, commands: DuelCommand[], version: number;
 const choice = { id: 'q1', format: 'choice' as const, kind: 'char-choice-romaji' as const, type: 'char_to_romaji' as const, prompt: 'あ', promptSubtext: 'Qual é a leitura?', options: ['a', 'i'] };
@@ -26,6 +27,22 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 async function mount() { await act(async () => { render(<DuelArena eligible matchId={id}/>); }); }
 
 describe('duel arena integration', () => {
+  it('lets the player leave and come back, or give up and hand the win to the opponent', async () => {
+    nav.push.mockClear();
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: /Duelo ao vivo/ }));
+    expect(screen.getByRole('button', { name: 'Continuar duelo' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Sair e voltar depois' }));
+    expect(nav.push).toHaveBeenCalledWith('/dashboard');
+    expect(commands.some(c => c.action === 'leave')).toBe(false);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Desistir' })); });
+    expect(commands.some(c => c.action === 'leave' && c.matchId === id)).toBe(true);
+  });
+  it('shows the question in the single exercise standard, with no card around it', async () => {
+    await mount();
+    expect(document.querySelector('.question-stage')).not.toBeNull();
+    expect(document.querySelector('.duel-panel.duel-question')).toBeNull();
+  });
   it('fits the visual viewport when the mobile keyboard changes the available height', async () => {
     const visual = Object.assign(new EventTarget(), { height: 510, offsetTop: 0 });
     vi.stubGlobal('visualViewport', visual);

@@ -3,7 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { AlertCircle, ArrowLeft, BookOpen, Check, RotateCcw, X } from 'lucide-react';
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { playSfx } from '@/lib/audio/sfx';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { readConnections } from '@/lib/exercises/connections';
@@ -24,6 +25,7 @@ export function ActivityFailure({ activityTitle, completion, feedback, questions
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
+  useEffect(() => { playSfx('fail'); }, []);
   useLayoutEffect(() => {
     const viewport = viewportRef.current, content = contentRef.current;
     if (!viewport || !content) return;

@@ -1,0 +1,59 @@
+'use client';
+import { useState, useSyncExternalStore } from 'react';
+import { KeyRound, Volume2, VolumeX } from 'lucide-react';
+import { getSfxSettings, playSfx, setSfxSettings, subscribeSfx } from '@/lib/audio/sfx';
+
+const SERVER_SFX = { enabled: true, volume: 0.6 };
+
+/** Sons deste aparelho: liga/desliga, volume e um botão para ouvir. Salva na hora (não depende do botão Salvar). */
+export function SoundSettings() {
+  const settings = useSyncExternalStore(subscribeSfx, getSfxSettings, () => SERVER_SFX);
+  return <section className="profile-editor-section" aria-labelledby="sound-settings-title">
+    <h3 id="sound-settings-title">{settings.enabled ? <Volume2 size={15}/> : <VolumeX size={15}/>}Sons</h3>
+    <label className="profile-switch"><input type="checkbox" role="switch" checked={settings.enabled} onChange={(event) => { setSfxSettings({ enabled: event.target.checked }); if (event.target.checked) playSfx('correct', { force: true }); }}/><span>Efeitos sonoros nos exercícios e duelos</span></label>
+    <label className="profile-volume">Volume
+      <input type="range" min={0} max={100} step={5} value={Math.round(settings.volume * 100)} disabled={!settings.enabled} aria-label="Volume dos sons"
+        onChange={(event) => setSfxSettings({ volume: Number(event.target.value) / 100 })} onPointerUp={() => playSfx('correct')} onKeyUp={() => playSfx('correct')}/>
+    </label>
+    <div className="profile-sound-tests">{([['correct', 'Acerto'], ['wrong', 'Erro'], ['complete', 'Conclusão']] as const).map(([name, label]) =>
+      <button key={name} type="button" className="profile-text-button" onClick={() => playSfx(name, { force: true })}>Ouvir: {label}</button>)}</div>
+    <p className="profile-editor-hint">Valem só para este aparelho.</p>
+  </section>;
+}
+
+/** Troca de senha: pede a atual, a nova e a confirmação. Enter aqui não envia o formulário do perfil. */
+export function PasswordChange() {
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState(''), [next, setNext] = useState(''), [confirm, setConfirm] = useState('');
+  const [saving, setSaving] = useState(false), [error, setError] = useState(''), [done, setDone] = useState(false);
+
+  async function submit() {
+    if (saving) return;
+    setError(''); setDone(false);
+    if (!current || !next || !confirm) { setError('Preencha a senha atual, a nova senha e a confirmação.'); return; }
+    if (next.length < 6) { setError('A nova senha deve ter pelo menos 6 caracteres.'); return; }
+    if (next !== confirm) { setError('A confirmação não é igual à nova senha.'); return; }
+    setSaving(true);
+    try {
+      const response = await fetch('/api/profile/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentPassword: current, newPassword: next, confirmPassword: confirm }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Não foi possível trocar a senha.');
+      setCurrent(''); setNext(''); setConfirm(''); setDone(true); setOpen(false); playSfx('complete');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Erro ao trocar a senha.'); playSfx('wrong'); }
+    finally { setSaving(false); }
+  }
+  const enter = (event: React.KeyboardEvent) => { if (event.key === 'Enter') { event.preventDefault(); void submit(); } };
+
+  return <section className="profile-editor-section" aria-labelledby="password-title">
+    <h3 id="password-title"><KeyRound size={15}/>Senha</h3>
+    {done && <p role="status" className="profile-success">Senha alterada com sucesso.</p>}
+    {!open ? <button type="button" className="profile-button" onClick={() => { setOpen(true); setDone(false); }}>Alterar senha</button> : <div className="profile-password-fields">
+      <label>Senha atual<input type="password" autoComplete="current-password" value={current} maxLength={256} onChange={(event) => setCurrent(event.target.value)} onKeyDown={enter} disabled={saving}/></label>
+      <label>Nova senha<input type="password" autoComplete="new-password" value={next} minLength={6} maxLength={256} onChange={(event) => setNext(event.target.value)} onKeyDown={enter} disabled={saving}/></label>
+      <label>Confirmar nova senha<input type="password" autoComplete="new-password" value={confirm} maxLength={256} onChange={(event) => setConfirm(event.target.value)} onKeyDown={enter} disabled={saving}/></label>
+      {error && <p role="alert" className="profile-error">{error}</p>}
+      <div className="profile-password-actions"><button type="button" className="profile-button" onClick={() => { setOpen(false); setError(''); setCurrent(''); setNext(''); setConfirm(''); }} disabled={saving}>Cancelar</button>
+        <button type="button" className="profile-button profile-primary" onClick={() => void submit()} disabled={saving}>{saving ? 'Salvando…' : 'Salvar nova senha'}</button></div>
+    </div>}
+  </section>;
+}

@@ -35,12 +35,12 @@ describe('instrução e direção das questões', () => {
     }
   });
 
-  it('realça só a ação, em vermelho e negrito, sem ícone de categoria', () => {
+  it('realça só a ação, em vermelho e semi-negrito, sem ícone de categoria', () => {
     const question: ClientQuestion = { ...base, kind: 'char-type-romaji', format: 'typed', promptSubtext: 'Digite o romaji deste caractere' };
     const { container } = render(<QuestionInstruction question={question} />);
     const strong = screen.getByText('Digite o romaji');
     expect(strong.tagName).toBe('STRONG');
-    expect(strong.className).toContain('text-[#EF4444]');
+    expect(strong.className).toContain('text-[#F87171]');
     expect(strong.className).toContain('font-bold');
     expect(container.querySelector('svg')).toBeNull();
   });

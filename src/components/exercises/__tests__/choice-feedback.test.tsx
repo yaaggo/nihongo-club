@@ -9,7 +9,7 @@ const question: ClientQuestion = {
   id: 'q', kind: 'word-choice-meaning', format: 'choice', type: 'char_to_romaji', prompt: 'あさ',
   options: ['manhã', 'pedra', 'sal', 'vaca'], acceptedHashes: [hashAnswer('manhã', 'choice')],
 };
-const states = (container: HTMLElement) => Object.fromEntries([...container.querySelectorAll('button')].map(b => [b.textContent, b.dataset.state ?? (b.dataset.dim ? 'dim' : 'idle')]));
+const states = (container: HTMLElement) => Object.fromEntries([...container.querySelectorAll('button')].map(b => [b.textContent!.replace(/^\d+/, ''), b.dataset.state ?? (b.dataset.dim ? 'dim' : 'idle')]));
 
 describe('feedback das alternativas', () => {
   it('antes de responder, todas são iguais', () => {

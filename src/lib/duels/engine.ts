@@ -46,7 +46,9 @@ export function reconcile(store: DuelStore, now: number, content: LearningConten
     if (now >= round.deadlineAt || round.answers.every(a => a.length === DUEL.questions)) {
       const scores = round.answers.map(a => a.reduce((sum, v) => sum + v.points, 0));
       const winner = scores[0] === scores[1] ? null : scores[0] > scores[1] ? 0 : 1;
-      const multiplier = winner === null ? 1 : 1 + match.players[winner].wins * 0.5;
+      // Pressão: a partir da 5ª rodada o dano cresce 25% por rodada, para o duelo nunca se arrastar entre quem não erra.
+      const pressure = 1 + DUEL.pressure * Math.max(0, round.number - DUEL.pressureAfter);
+      const multiplier = winner === null ? 1 : (1 + match.players[winner].wins * 0.5) * pressure;
       const base = Math.abs(scores[0] - scores[1]), damage = Math.round(base * multiplier);
       const hpBefore = match.players.map(p => p.hp);
       if (winner !== null) { match.players[1 - winner].hp = Math.max(0, match.players[1 - winner].hp - damage); match.players[winner].wins++; }

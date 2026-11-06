@@ -6,6 +6,7 @@ import { hashAnswer } from '@/lib/exercises/answers';
 import { connectionPairKey, encodeConnections, type ConnectionTile } from '@/lib/exercises/connections';
 import type { QuestionAnswerProps } from './QuestionAnswer';
 import { ViewportFit } from './ViewportFit';
+import { playSfx } from '@/lib/audio/sfx';
 import { wiresSides } from './question-meta';
 import './WiresAnswer.css';
 
@@ -108,6 +109,7 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
     const next = [...wires.filter(wire => wire.left !== l && wire.right !== r), { left: l, right: r }];
     setWires(next);
     setPending(null);
+    playSfx('link');
     setMessage(next.length === required ? 'Conferindo…' : `${next.length} de ${required} fios ligados.`);
     if (next.length === required) evaluate(next);
   }
@@ -183,8 +185,7 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
     </button>;
   };
 
-  const count = Math.min(wires.length, required);
-  return <ViewportFit enabled={fitViewport} fill={false}>
+    return <ViewportFit enabled={fitViewport} fill={false}>
     <div className="wires-exercise" data-words={question.kind !== 'char-wires' ? 'true' : undefined} data-phase={phase}>
       <div ref={container} className="wires" role="group" aria-label="Ligue cada item da esquerda ao seu par da direita"
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
@@ -203,9 +204,6 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
       </div>
       <div className="wires-footer">
         <button type="button" className="wires-clear" onClick={clear} disabled={inactive || !wires.length}><Eraser size={16} aria-hidden />Limpar</button>
-        <span className="wires-count" aria-hidden><strong>{count}</strong> / {required} pares
-          <span className="wires-dots">{Array.from({ length: required }, (_, index) => <i key={index} data-on={index < count ? 'true' : undefined} />)}</span>
-        </span>
       </div>
       <span className="sr-only" role="status" aria-live="polite">{message}</span>
     </div>

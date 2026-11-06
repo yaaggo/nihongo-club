@@ -336,3 +336,6 @@ input:autofill {
   .journey-list, .journey-map-svg { display: none; }
   .journey-mobile { display: block; }
 }
+
+/* Telas de exercício (FocusScreen) ficam sozinhas: a barra do site some enquanto a tela de foco existe. */
+body:has(.focus-screen) .site-navbar{display:none}

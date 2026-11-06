@@ -19,6 +19,17 @@ export function ViewportFit({ enabled, fill = true, children }: { enabled?: bool
       const width = Math.min(880, Math.max(1,frame.clientWidth-4));
       canvas.style.width = `${width}px`;
       const height = canvas.scrollHeight;
+      // Dentro da tela de foco (pergunta centralizada), o espaço vem da própria área: não depende de onde a moldura está agora, o que evitaria um ciclo de encolhimento.
+      const focus = frame.closest<HTMLElement>('.focus-content');
+      if (focus?.firstElementChild instanceof HTMLElement) {
+        const area = getComputedStyle(focus), others = (focus.firstElementChild as HTMLElement).offsetHeight - frame.offsetHeight;
+        const room = Math.max(1, Math.floor(focus.clientHeight - (parseFloat(area.paddingTop) || 0) - (parseFloat(area.paddingBottom) || 0) - others - 8));
+        // Piso de 0.6: em janelas muito baixas a área rola em vez de a resposta sumir.
+        const scale = Math.max(0.6, Math.min(1, room / Math.max(1, height)));
+        const available = Math.max(room, Math.ceil(height * scale));
+        setLayout(previous => previous.width===width && previous.height===height && previous.available===available && previous.scale===scale ? previous : {width,height,available,scale});
+        return;
+      }
       let bottom = 8;
       for (let ancestor=frame.parentElement;ancestor && ancestor!==document.documentElement;ancestor=ancestor.parentElement) {
         const style = getComputedStyle(ancestor);
@@ -33,6 +44,8 @@ export function ViewportFit({ enabled, fill = true, children }: { enabled?: bool
     const schedule = () => { cancelAnimationFrame(scheduled); scheduled=requestAnimationFrame(measure); };
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(frame); observer?.observe(canvas);
+    const focusArea = frame.closest('.focus-content');
+    if (focusArea) observer?.observe(focusArea);
     const activity = frame.closest('.connections-runner, .review-runner');
     if (activity) observer?.observe(activity);
     measure();

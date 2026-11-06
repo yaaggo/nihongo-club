@@ -3,14 +3,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { isClientAnswerCorrect } from '@/lib/exercises/answers';
-import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
+import { playSfx } from '@/lib/audio/sfx';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import { ActivityFailure, type ExerciseFeedback } from './ActivityFailure';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { questionWidthClass } from '@/components/exercises/question-meta';
 import { ClientQuestion } from '@/lib/exercises/generator';
-import { Clock, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
 interface SpeedrunRunnerProps {
@@ -179,6 +180,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     const isCorrect = check ?? true;
 
     setSelectedFeedback({ value: option, isCorrect });
+    playSfx(isCorrect ? 'correct' : 'wrong');
     const newAnswers = [...answers, { questionId: currentQ.id, selectedOption: option }];
     setAnswers(newAnswers);
 
@@ -285,7 +287,23 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const currentQ = questions[currentIndex];
 
   return (
-    <div className={`w-full ${questionWidthClass(currentQ)} mx-auto px-4 py-3 sm:py-5 flex flex-col items-center`}>
+    <FocusScreen
+      backHref={exitHref}
+      backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'}
+      value={currentIndex + 1}
+      max={questions.length}
+      progressLabel="Progresso das questões"
+      center={<span className="font-mono font-semibold tabular-nums text-[26px] sm:text-[34px] tracking-tight" aria-label="Tempo decorrido">{formatDuration(elapsedMs)}</span>}
+      right={<>
+        {errorCount > 0 && (
+          <span className="inline-flex items-center gap-1 font-mono text-xs sm:text-sm px-2.5 py-1 rounded-full bg-[#EF4444]/20 border border-[#EF4444]/40 text-[#ff8a8e] animate-in fade-in">
+            <X size={13} /> {errorCount}<span className="hidden sm:inline">{errorCount === 1 ? ' erro' : ' erros'}</span>
+          </span>
+        )}
+        <FocusCounter current={currentIndex + 1} total={questions.length} />
+      </>}
+    >
+    <div className={`w-full ${questionWidthClass(currentQ)} mx-auto px-4 flex flex-col items-center`}>
       {/* Aviso minimalista flutuante de resposta incorreta */}
       {showErrorNotice && (
         <div
@@ -335,26 +353,6 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         </div>
       )}
 
-      <ActivityHeader
-        backHref={exitHref}
-        backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'}
-        value={currentIndex + 1}
-        max={questions.length}
-        progressLabel="Progresso das questões"
-        status={
-          <div className="flex items-center gap-2">
-            {errorCount > 0 && (
-              <span className="inline-flex items-center gap-1 font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#EF4444]/20 border border-[#EF4444]/40 text-[#ff8a8e] animate-in fade-in">
-                <X size={12} /> {errorCount} {errorCount === 1 ? 'erro' : 'erros'}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5 font-mono text-white">
-              <Clock size={14} className="text-[#bd3941]"/>{formatDuration(elapsedMs)}
-            </span>
-          </div>
-        }
-      />
-
       {/* Pergunta: padrão único de instrução, cartão e resposta */}
       {currentQ && (
         <QuestionStage
@@ -372,5 +370,6 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         />
       )}
     </div>
+    </FocusScreen>
   );
 }

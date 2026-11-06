@@ -10,13 +10,22 @@ import type { ClientQuestion } from '@/lib/exercises/generator';
  * perguntas de áudio mostram só o botão de som (nunca o texto da resposta);
  * as demais mostram o prompt em destaque, com o botão de som como apoio.
  */
-export function QuestionPrompt({ question, isPlayingAudio, onPlay }: { question: ClientQuestion; isPlayingAudio: boolean; onPlay: (text: string) => void }) {
+/** Ondas ao lado do botão de som: discretas em repouso, animadas enquanto toca. */
+function Waves({ active, pattern }: { active: boolean; pattern: number[] }) {
+  return <div className="qp-audio-waves flex items-center gap-[5px] h-8" aria-hidden>
+    {pattern.map((h, i) => <span key={i} className={`w-[3px] rounded-full bg-white transition-all duration-300 ${active ? 'opacity-80 animate-pulse' : 'opacity-40'}`} style={{ height: h, animationDelay: `${i * 0.06}s` }} />)}
+  </div>;
+}
+
+export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false }: { question: ClientQuestion; isPlayingAudio: boolean; onPlay: (text: string) => void; /** Caractere solto em destaque maior (digitação lateral no computador). */ large?: boolean }) {
   const currentQ = question;
   const isAudioOnly = isAudioQuestion(currentQ.kind);
   const handlePlayPromptAudio = onPlay;
   const promptLength = currentQ.prompt?.length ?? 1;
   const promptSizeClass =
-    promptLength >= 4
+    large && promptLength <= 2
+      ? 'text-[clamp(110px,22vh,190px)]'
+      : promptLength >= 4
       ? 'text-[clamp(40px,8.5vh,72px)]'
       : promptLength === 3
       ? 'text-[clamp(48px,10vh,88px)]'
@@ -25,54 +34,32 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay }: { question:
       : 'text-[clamp(64px,14vh,116px)]';
   return (<>
   {isAudioOnly ? (
-    <div className="relative z-10 flex flex-col items-center justify-center my-3 py-2">
-      <button
-        type="button"
-        onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}
-        title="Ouvir pronúncia"
-        className={`qp-audio-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#EF4444] hover:bg-[#DC2626] active:scale-95 flex items-center justify-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)] transition-all cursor-pointer group ${
-          isPlayingAudio ? 'scale-105 shadow-[0_0_40px_rgba(239,68,68,0.8)]' : ''
-        }`}
-      >
-        <Volume2 className={`w-9 h-9 sm:w-10 sm:h-10 text-white ${isPlayingAudio ? 'animate-pulse' : ''}`} />
-      </button>
-      <span className="qp-audio-label mt-3.5 text-white text-[16px] font-semibold tracking-wide font-sans">
-        {isPlayingAudio ? 'Reproduzindo som...' : 'Ouvir pronúncia'}
-      </span>
-      <div className="mt-3"><DirectionChip kind={currentQ.kind} inline /></div>
-      <span className="qp-audio-help text-[#9CA3AF] text-xs mt-2 font-sans">
-        Toque no botão para escutar quantas vezes precisar
-      </span>
-
-      {/* Ondas sonoras animadas */}
-      <div className="qp-audio-waves mt-3.5 flex items-center gap-[4px] h-6" aria-hidden>
-        {[
-          { hActive: 'h-5', hIdle: 'h-2', delay: '0s' },
-          { hActive: 'h-6', hIdle: 'h-3', delay: '0.1s' },
-          { hActive: 'h-4', hIdle: 'h-2', delay: '0.2s' },
-          { hActive: 'h-6', hIdle: 'h-3', delay: '0.15s' },
-          { hActive: 'h-4', hIdle: 'h-2', delay: '0.25s' },
-          { hActive: 'h-5', hIdle: 'h-3', delay: '0.05s' },
-          { hActive: 'h-3', hIdle: 'h-2', delay: '0.3s' },
-        ].map((bar, i) => (
-          <span
-            key={i}
-            className={`w-[3px] rounded-full bg-[#EF4444] transition-all duration-300 ${
-              isPlayingAudio ? `${bar.hActive} animate-pulse` : `${bar.hIdle} opacity-35`
-            }`}
-            style={{ animationDelay: bar.delay }}
-          />
-        ))}
+    <div className="relative z-10 flex flex-col items-center justify-center mt-6">
+      <div className="flex items-center gap-6">
+        <Waves active={isPlayingAudio} pattern={[10, 18, 26, 14, 22, 12]} />
+        <button
+          type="button"
+          onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}
+          title="Ouvir pronúncia"
+          aria-label={isPlayingAudio ? 'Reproduzindo som' : 'Ouvir pronúncia'}
+          className={`qp-audio-btn w-[84px] h-[84px] rounded-full bg-[#EF4444] hover:bg-[#DC2626] active:scale-95 grid place-items-center text-white shadow-[0_8px_28px_rgba(239,68,68,0.4)] transition-all cursor-pointer ${
+            isPlayingAudio ? 'scale-105 shadow-[0_8px_36px_rgba(239,68,68,0.7)]' : ''
+          }`}
+        >
+          <Volume2 className={`w-9 h-9 text-white ${isPlayingAudio ? 'animate-pulse' : ''}`} />
+        </button>
+        <Waves active={isPlayingAudio} pattern={[12, 22, 14, 26, 18, 10]} />
       </div>
+      <div className="qp-audio-chip mt-4"><DirectionChip kind={currentQ.kind} inline /></div>
     </div>
   ) : (
     <div data-testid="question-prompt" className="relative z-10 flex flex-col items-center justify-center">
       <div
-        className={`${promptSizeClass} leading-none font-bold font-sans-jp text-white my-3 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)] break-words text-center`}
+        className={`${promptSizeClass} leading-none font-bold font-sans-jp text-white mt-5 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)] break-words text-center`}
       >
         {currentQ?.prompt}
       </div>
-      <div className="mb-1"><DirectionChip kind={currentQ.kind} inline /></div>
+      <div className="mt-4"><DirectionChip kind={currentQ.kind} inline /></div>
       {currentQ?.audioPrompt && (
         <button
           type="button"

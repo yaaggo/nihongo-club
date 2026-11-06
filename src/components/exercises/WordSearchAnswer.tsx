@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Check, Tag } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { wordSearchAnswer } from '@/lib/exercises/word-search';
 import type { QuestionAnswerProps } from './QuestionAnswer';
 import { ViewportFit } from './ViewportFit';
+import { playSfx } from '@/lib/audio/sfx';
 import './WordSearchAnswer.css';
 
 type Phase = 'playing' | 'done';
@@ -64,6 +65,7 @@ export function WordSearchAnswer({ question, onAnswer, disabled, fitViewport }: 
     }
     const next = [...found, { kana: hit.kana, start: range.start, end: range.end }];
     setFound(next);
+    playSfx('link');
     if (next.length === words.length) {
       setPhase('done');
       setMessage('Todas as palavras encontradas!');
@@ -120,25 +122,16 @@ export function WordSearchAnswer({ question, onAnswer, disabled, fitViewport }: 
         </div>
         {cells.map((cell, index) => <span key={index} lang="ja" className="wordsearch-cell" data-found={found.some(item => lineBetween(item.start, item.end, size)?.includes(index)) ? 'true' : undefined}>{cell}</span>)}
       </div>
-      <section className="wordsearch-panel" aria-label="Palavras para encontrar">
-      <h3 className="wordsearch-heading"><Tag size={18} aria-hidden />Palavras para encontrar</h3>
-      <ul className="wordsearch-list">
+      <ul className="wordsearch-list" aria-label="Palavras para encontrar">
         {words.map(word => {
           const done = found.some(item => item.kana === word.kana);
           return <li key={word.kana} data-done={done ? 'true' : undefined}>
             <span lang="ja" className="wordsearch-kana">{word.kana}</span>
-            <span className="wordsearch-romaji">{word.romaji}</span>
             <span className="wordsearch-meaning">{word.meaning}</span>
-            <span className="wordsearch-check" aria-label={done ? 'Encontrada' : 'Falta encontrar'}>{done && <Check size={15} strokeWidth={3.2} aria-hidden />}</span>
+            <span className="wordsearch-check" aria-label={done ? 'Encontrada' : 'Falta encontrar'}>{done && <Check size={16} strokeWidth={3.2} aria-hidden />}</span>
           </li>;
         })}
       </ul>
-      </section>
-      <div className="wordsearch-footer" aria-hidden>
-        <span className="wordsearch-count"><strong>{found.length}</strong> / {words.length} palavras
-          <span className="wordsearch-dots">{words.map((word, index) => <i key={word.kana} data-on={index < found.length ? 'true' : undefined} />)}</span>
-        </span>
-      </div>
       <span className="sr-only" role="status" aria-live="polite">{message}</span>
     </div>
     </div>

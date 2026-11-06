@@ -3,8 +3,9 @@ import { generateExerciseQuestions, type GeneratedQuestion, type ClientQuestion 
 import type { LearningContent } from '@/lib/content/repository';
 import { DUEL, type DuelMatch, type DuelStats } from './types';
 
+/** Acerto vale a base mais um bônus de rapidez que zera em 6 s: responder rápido pesa mais, e rodadas entre quem não erra se decidem mais cedo. */
 export function scoreAnswer(correct: boolean, elapsedMs: number) {
-  return correct ? 200 + Math.round(55 * Math.max(0, 1 - Math.max(0, elapsedMs) / 12_000)) : 0;
+  return correct ? DUEL.basePoints + Math.round(DUEL.speedPoints * Math.max(0, 1 - Math.max(0, elapsedMs) / DUEL.speedWindowMs)) : 0;
 }
 
 export function questionIdentity(q: GeneratedQuestion): string {

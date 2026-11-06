@@ -28,12 +28,17 @@ function answer(s: DuelStore, actor: DuelActor, correct: boolean, now: number, r
 function present(s: DuelStore, now: number) { s.matches[0].players.forEach(p => { p.seenAt = now; }); }
 
 describe('duel scoring and private questions', () => {
-  it('limits four fast answers to a 20 point advantage over five minimum answers', () => {
-    expect([0, 6000, 12000, 20000].map(t => scoreAnswer(true, t))).toEqual([255, 228, 200, 200]);
+  it('rewards speed: 270 at once, linear down to 200 after six seconds, and zero when wrong', () => {
+    expect([0, 3000, 6000, 20000].map(t => scoreAnswer(true, t))).toEqual([270, 235, 200, 200]);
     expect(scoreAnswer(false, 0)).toBe(0);
-    expect(scoreAnswer(true, -100)).toBe(255);
-    expect(4 * scoreAnswer(true, 0) - 5 * scoreAnswer(true, 12000)).toBe(20);
-    expect(3 * 255).toBeLessThan(4 * 200);
+    expect(scoreAnswer(true, -100)).toBe(270);
+    // Speed matters, but acertar continua valendo mais: duas respostas ultra-rápidas perdem para três lentas.
+    expect(2 * 270).toBeLessThan(3 * 200);
+    expect(scoreAnswer(true, 0) - scoreAnswer(true, 2000)).toBeGreaterThanOrEqual(20);
+  });
+  it('applies growing pressure only after the fourth round', () => {
+    const rounds = [1, 2, 3, 4, 5, 6, 8].map(n => 1 + DUEL.pressure * Math.max(0, n - DUEL.pressureAfter));
+    expect(rounds).toEqual([1, 1, 1, 1, 1.25, 1.5, 2]);
   });
   it('generates distinct questions from the exact intersection, without cumulative module leakage', () => {
     for (let i = 0; i < 15; i++) {
@@ -107,12 +112,12 @@ describe('authoritative duel lifecycle', () => {
     const { s, m, start } = match();
     for (let i = 0; i < 5; i++) { answer(s, a, i === 0, start + i * 100); answer(s, b, false, start + i * 100); }
     const first = m.rounds[0].result!; const ai = m.players.findIndex(p => p.id === a.id);
-    expect(first.multiplier).toBe(1); expect(first.damage).toBe(255); expect(m.players[ai].wins).toBe(1);
+    expect(first.multiplier).toBe(1); expect(first.damage).toBe(270); expect(m.players[ai].wins).toBe(1);
     reconcile(s, start + 500, content); expect(m.players[ai].wins).toBe(1);
     const next = first.at + DUEL.resultMs; present(s, next); reconcile(s, next, content);
     const secondStart = m.rounds[1].startsAt;
     for (let i = 0; i < 5; i++) { answer(s, a, i === 0, secondStart + i * 100); answer(s, b, false, secondStart + i * 100); }
-    expect(m.rounds[1].result?.multiplier).toBe(1.5); expect(m.rounds[1].result?.damage).toBe(383);
+    expect(m.rounds[1].result?.multiplier).toBe(1.5); expect(m.rounds[1].result?.damage).toBe(405);
     const third = m.rounds[1].result!.at + DUEL.resultMs; present(s, third); reconcile(s, third, content);
     const thirdStart = m.rounds[2].startsAt;
     for (let i = 0; i < 5; i++) { answer(s, a, false, thirdStart + i * 100); answer(s, b, i === 0, thirdStart + i * 100); }
@@ -140,11 +145,22 @@ describe('authoritative duel lifecycle', () => {
     const view = snapshot(s, a.id, 'another-tab', start + 3000, 1, true);
     expect(view.controller).toBe(true); expect(m.rounds[0].availableAt).toEqual([start, start]);
   });
+  it('lets a player who left come back within the grace period, and a surrender hands the win over at once', () => {
+    const away = match(); const bi = away.m.players.findIndex(p => p.id === b.id);
+    const t = 1200 + DUEL.absenceMs - 1000;
+    away.m.players[1 - bi].seenAt = t;
+    reconcile(away.s, t, content);
+    expect(away.m.phase).not.toBe('finished'); expect(away.m.phase).not.toBe('cancelled');
+    command(away.s, b, 'sync', t + 500);
+    expect(away.m.winner).toBeUndefined();
+    command(away.s, b, 'leave', t + 800);
+    expect(away.m.phase).toBe('finished'); expect(away.m.winner).toBe(a.id); expect(away.m.reason).toBe('surrender');
+  });
   it('cancels preparation, forfeits one prolonged absence and cancels if both are absent', () => {
     const waiting: DuelStore = { queue: [], matches: [] }; command(waiting, a, 'join', 1000); command(waiting, b, 'join', 1001);
     reconcile(waiting, 17_000, content); expect(waiting.matches[0].phase).toBe('cancelled');
-    const one = match(); one.m.players.find(p => p.id === b.id)!.seenAt = 20_000;
-    reconcile(one.s, 20_000, content); expect(one.m.winner).toBe(b.id);
-    const both = match(); reconcile(both.s, 20_000, content); expect(both.m.phase).toBe('cancelled'); expect(both.m.winner).toBeUndefined();
+    const one = match(); one.m.players.find(p => p.id === b.id)!.seenAt = 20_000 + DUEL.absenceMs;
+    reconcile(one.s, 20_000 + DUEL.absenceMs, content); expect(one.m.winner).toBe(b.id);
+    const both = match(); reconcile(both.s, 20_000 + DUEL.absenceMs, content); expect(both.m.phase).toBe('cancelled'); expect(both.m.winner).toBeUndefined();
   });
 });

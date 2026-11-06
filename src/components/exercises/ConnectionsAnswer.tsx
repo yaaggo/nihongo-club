@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeftRight, Check, Eraser, Link2, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Eraser, X } from 'lucide-react';
 import { hashAnswer } from '@/lib/exercises/answers';
 import { connectionPairKey, encodeConnections, type ConnectionPair } from '@/lib/exercises/connections';
 import type { QuestionAnswerProps } from './QuestionAnswer';
 import './ConnectionsAnswer.css';
 import { ViewportFit } from './ViewportFit';
-import { DirectionChip } from './DirectionChip';
 
 interface MarkedPair { tiles: ConnectionPair; slot: number }
 
@@ -77,7 +76,6 @@ export function ConnectionsAnswer({ question, onAnswer, onIncorrectAttempt, disa
 
   const inactive = !!disabled || phase !== 'playing';
   return <ViewportFit enabled={fitViewport}><section className={`connections-exercise ${question.kind === 'word-connections' ? 'connections-words' : ''}`} aria-label="Exercício de conexões">
-    <header className="connections-title"><span className="connections-icon"><Link2 size={32} aria-hidden="true"/></span><div><div className="connections-name"><h2>Conexões</h2><span lang="ja">ペア合わせ</span></div><p><strong>Encontre {board.requiredPairs} pares</strong> de {question.kind === 'word-connections' ? 'palavras e suas leituras' : 'hiragana e romaji'} correspondentes.</p></div><DirectionChip kind={question.kind} inline labeled /></header>
     <div className="connections-play">
       <div className="connections-grid" role="group" aria-label="Tabuleiro de conexões">
         {board.tiles.map((tile) => {
@@ -91,7 +89,7 @@ export function ConnectionsAnswer({ question, onAnswer, onIncorrectAttempt, disa
           </button>;
         })}
       </div>
-      <aside className="connections-summary" aria-label="Pares marcados"><div className="connections-summary-heading"><h3>Pares marcados</h3><span>{pairs.length} / {board.requiredPairs}</span></div>
+      <aside className="connections-summary" aria-label="Pares marcados"><span className="sr-only">{pairs.length} de {board.requiredPairs} pares marcados</span>
         <div className="connections-pairs">{Array.from({length:board.requiredPairs},(_,slot) => {
           const pair = pairs.find((item) => item.slot === slot);
           const wrong = wrongSlots.includes(slot);
@@ -100,7 +98,7 @@ export function ConnectionsAnswer({ question, onAnswer, onIncorrectAttempt, disa
           return <button type="button" key={slot} disabled={inactive} style={color(slot)} className={`connections-pair is-filled ${wrong ? 'is-wrong' : ''}`} onClick={() => removePair(pair)} aria-label={`Desfazer conexão ${slot+1}: ${a.text} e ${b.text}`}>
             <span className="connections-pair-number" aria-hidden="true">{slot+1}</span><span lang="ja">{a.script==='kana'?a.text:b.text}</span><ArrowLeftRight size={18} aria-hidden="true"/><span>{a.script==='romaji'?a.text:b.text}</span>
             {(phase==='error'||phase==='complete') && (wrong?<X size={16} aria-label="Incorreto"/>:<Check size={16} aria-label="Correto"/>)}</button>;
-        })}</div><p>Toque em um par marcado para desfazê-lo.</p>
+        })}</div>
       </aside>
     </div>
     <div className={`connections-feedback ${phase === 'error' ? 'has-error' : ''}`} role="status" aria-live="polite">{message}</div>

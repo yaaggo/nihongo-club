@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Heart, LoaderCircle, LockKeyhole, Shield, Swords, Timer, Trophy, Volume2, WifiOff } from 'lucide-react';
+import { ArrowLeft, Heart, LoaderCircle, LockKeyhole, Shield, Swords, Timer, Trophy, WifiOff } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
-import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
-import { playJapaneseText } from '@/lib/audio/speech';
-import { isAudioQuestion } from '@/lib/exercises/difficulty';
+import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { DUEL, type DuelCommand, type DuelSnapshot } from '@/lib/duels/types';
+import { playSfx } from '@/lib/audio/sfx';
 import './DuelArena.css';
 
 type DuelWindow = Window & { __nihongoDuelTab?: string };
@@ -193,6 +192,14 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
   const stats = match?.stats[me];
   const won = match?.winner === match?.players[me].id;
   const finished = terminal && !showingResult;
+  // Sons do duelo: contagem, largada, golpe de dano e resultado final.
+  const countSecond = match && countdown && match.startsAt - now <= 3000 ? Math.ceil((match.startsAt - now) / 1000) : 0;
+  const hitMoment = showingResult && !!result && result.winner !== null && resultElapsed >= 3400;
+  const resultKey = match?.phase === 'finished' && finished ? (won ? 'win' : 'lose') : null;
+  const wasCounting = useRef(false);
+  useEffect(() => { if (countSecond > 0) { playSfx('tick'); wasCounting.current = true; } else if (wasCounting.current && match?.phase === 'playing') { wasCounting.current = false; playSfx('go'); } }, [countSecond, match?.phase]);
+  useEffect(() => { if (hitMoment) playSfx('hit'); }, [hitMoment, result?.at]);
+  useEffect(() => { if (resultKey) playSfx(resultKey); }, [resultKey]);
   const countProgress = Math.max(0, Math.min(1, resultElapsed / 1800));
   const eased = 1 - Math.pow(1 - countProgress, 3);
   const damageProgress = Math.max(0, Math.min(1, (resultElapsed - 2900) / 500));
@@ -225,10 +232,8 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
         <div className="duel-scoreboard"><div><span>Você</span><strong>{number(result.scores[me] * eased)}</strong></div><Swords/><div><span>{match.players[opponent].name}</span><strong>{number(result.scores[opponent] * eased)}</strong></div></div>
         <div className="duel-damage-origin" ref={damageNode}>{resultElapsed >= 1800 && result.winner !== null && resultElapsed < 3400 && <div className="duel-damage" style={damageStyle}><small>{resultElapsed < 2400 ? 'DIFERENÇA' : 'DANO'}</small><strong>{number(resultElapsed < 2500 ? result.base : result.damage)}</strong>{result.multiplier > 1 && resultElapsed >= 2000 && resultElapsed < 2900 && <b className={resultElapsed >= 2400 ? 'is-colliding' : ''}>×{result.multiplier.toFixed(1)}</b>}</div>}{result.winner === null && <span>As vidas e os multiplicadores foram preservados.</span>}</div>
       </div>
-      : q ? <div className={`duel-panel duel-question ${q.format === 'connections' ? 'is-connections' : ''}`} key={q.id}>
-        <div className="duel-question-heading"><span>QUESTÃO {match.answered + 1} <i>/ 5</i></span><span>{q.format === 'typed' ? 'Digite sua resposta' : q.format === 'tiles' ? 'Monte sua resposta' : q.format === 'connections' ? 'Conecte os pares' : q.format === 'search' ? 'Encontre as palavras' : 'Escolha uma opção'}</span></div>
-        {q.format !== 'connections' && <div className="duel-prompt"><h2>{q.promptSubtext}</h2>{!isAudioQuestion(q.kind) && q.format !== 'search' && <p lang="ja" className={q.prompt.length > 14 ? 'is-long' : ''}>{q.prompt}</p>}{q.audioPrompt && <button className="duel-audio" aria-label="Ouvir pronúncia" onClick={() => void playJapaneseText(q.audioPrompt!)}><Volume2 size={23}/>{isAudioQuestion(q.kind) ? 'Ouvir áudio' : 'Ouvir'}</button>}</div>}
-        <QuestionAnswer key={q.id} question={q} serverOnly onAnswer={v => void answer(v)} disabled={busy || retryAnswer || remaining === 0}/>
+      : q ? <div className={`duel-stage duel-question ${q.format === 'connections' ? 'is-connections' : ''}`} key={q.id}>
+        <QuestionStage question={q} serverOnly srTitle={`Questão ${match.answered + 1} de 5`} onAnswer={v => void answer(v)} disabled={busy || retryAnswer || remaining === 0} />
         {busy && <span className="duel-saving" role="status">Enviando resposta...</span>}{retryAnswer && <button className="duel-button" onClick={() => void answer()}>Reenviar a mesma resposta</button>}
       </div>
       : <div className="duel-panel duel-message"><Shield size={40}/><small>{match.answered === 5 ? 'CINCO QUESTÕES CONCLUÍDAS' : 'TEMPO ENCERRADO'}</small><h2>Aguardando o adversário</h2><p>A apuração começa assim que os dois terminarem ou o tempo acabar.</p></div>}
@@ -236,7 +241,7 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
     {match && <footer className="duel-huds">{hud(me, true)}<strong className="duel-vs">VS</strong>{hud(opponent, false)}</footer>}
     {error && <div className="duel-error" role="alert"><WifiOff size={16}/>{error}</div>}
     {data?.local && <span className="duel-local">Desenvolvimento local · memória deste servidor</span>}
-    {confirmExit && <div className="duel-dialog-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="duel-exit-title" className="duel-panel duel-dialog"><h2 id="duel-exit-title">Sair do duelo?</h2><p>{match?.phase === 'preparing' ? 'A preparação será cancelada.' : 'Sair agora conta como desistência e concede a vitória ao adversário.'}</p><div className="duel-actions"><button autoFocus className="duel-button secondary" onClick={() => setConfirmExit(false)}>Continuar</button><button className="duel-button" disabled={busy} onClick={() => void action('leave')}>Sair do duelo</button></div></section></div>}
+    {confirmExit && <div className="duel-dialog-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="duel-exit-title" className="duel-panel duel-dialog"><h2 id="duel-exit-title">Sair do duelo?</h2>{match?.phase === 'preparing' ? <p>A preparação será cancelada.</p> : <p>O duelo continua em andamento e você pode voltar a ele pelo início. Se ficar fora por mais de um minuto ou desistir, <strong>{match?.players[opponent].name}</strong> vence na hora.</p>}<div className="duel-actions"><button autoFocus className="duel-button" onClick={() => setConfirmExit(false)}>Continuar duelo</button>{match?.phase !== 'preparing' && <button className="duel-button secondary" onClick={() => router.push('/dashboard')}>Sair e voltar depois</button>}<button className="duel-button secondary is-danger" disabled={busy} onClick={() => void action('leave')}>{match?.phase === 'preparing' ? 'Cancelar partida' : 'Desistir'}</button></div></section></div>}
     <span className="sr-only" aria-live="polite">{match?.phase === 'results' ? `Rodada ${match.round} encerrada. Apurando pontuações.` : finished ? won ? 'Você venceu o duelo.' : 'Duelo encerrado.' : ''}</span>
   </main>;
 }

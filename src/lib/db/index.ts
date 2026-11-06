@@ -230,6 +230,20 @@ export async function getUserById(id: string): Promise<User | null> {
   return localDb.users.get(id) || null;
 }
 
+/** Troca o hash da senha de um usuário (a verificação da senha atual é feita pela rota). */
+export async function updateUserPassword(id: string, passwordHash: string): Promise<boolean> {
+  const now = new Date().toISOString();
+  if (supabase) {
+    const { data, error } = await supabase.from('users').update({ password_hash: passwordHash, updated_at: now }).eq('id', id).select('id').maybeSingle();
+    if (error) throw new Error('Não foi possível salvar a nova senha.');
+    return !!data;
+  }
+  const user = localDb.users.get(id);
+  if (!user) return false;
+  localDb.users.set(id, { ...user, password_hash: passwordHash, updated_at: now });
+  return true;
+}
+
 export async function createUser(
   username: string,
   passwordHash: string,

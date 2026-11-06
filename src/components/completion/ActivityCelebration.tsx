@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, Check, Gift, Play, Star } from 'lucide-react';
 import type { ActivityCompletion } from '@/lib/journey/completion';
+import { playSfx } from '@/lib/audio/sfx';
 import './ActivityCelebration.css';
 
 interface Props {
@@ -45,6 +46,7 @@ function ModuleBadge({ character }: { character: string }) {
 export function ActivityCelebration({ completion, activityTitle, title = 'Atividade concluída!', character = '学', journeyHref, continueHref, continueLabel = 'Continuar', children }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
+  useEffect(() => { playSfx('complete'); }, []);
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const content = contentRef.current;

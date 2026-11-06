@@ -1,0 +1,61 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { PasswordChange, SoundSettings } from '../AccountSettings';
+import { getSfxSettings, resetSfxCache } from '@/lib/audio/sfx';
+
+beforeEach(() => { localStorage.clear(); resetSfxCache(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const save = () => screen.getByRole('button', { name: 'Salvar nova senha' });
+
+describe('trocar senha no editar perfil', () => {
+  it('só envia com tudo preenchido e confirmação igual, e mostra o erro do servidor', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: false, json: async () => ({ error: 'A senha atual está incorreta.' }) }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<PasswordChange/>);
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    fireEvent.click(save());
+    expect(screen.getByRole('alert').textContent).toMatch(/Preencha/);
+    type('Senha atual', 'antiga1'); type('Nova senha', 'nova-senha'); type('Confirmar nova senha', 'diferente');
+    fireEvent.click(save());
+    expect(screen.getByRole('alert').textContent).toMatch(/confirmação/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    type('Confirmar nova senha', 'nova-senha');
+    await act(async () => { fireEvent.click(save()); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const sent = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(JSON.parse(sent.body as string)).toEqual({ currentPassword: 'antiga1', newPassword: 'nova-senha', confirmPassword: 'nova-senha' });
+    expect(screen.getByRole('alert').textContent).toBe('A senha atual está incorreta.');
+  });
+  it('depois de trocar, fecha o formulário, limpa os campos e avisa o sucesso', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ success: true }) })));
+    render(<PasswordChange/>);
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    type('Senha atual', 'antiga1'); type('Nova senha', 'nova-senha'); type('Confirmar nova senha', 'nova-senha');
+    await act(async () => { fireEvent.click(save()); });
+    expect(screen.getByRole('status').textContent).toMatch(/alterada/);
+    expect(screen.queryByLabelText('Senha atual')).toBeNull();
+  });
+  it('Enter nos campos de senha não envia o formulário do perfil', () => {
+    const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(<form onSubmit={submit}><PasswordChange/></form>);
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    fireEvent.keyDown(screen.getByLabelText('Senha atual'), { key: 'Enter' });
+    expect(submit).not.toHaveBeenCalled();
+  });
+});
+
+describe('sons no editar perfil', () => {
+  it('liga/desliga e muda o volume na hora, guardando só neste aparelho', () => {
+    render(<SoundSettings/>);
+    const toggle = screen.getByRole('switch') as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
+    expect(getSfxSettings().enabled).toBe(false);
+    expect((screen.getByLabelText('Volume dos sons') as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByLabelText('Volume dos sons'), { target: { value: '30' } });
+    expect(getSfxSettings().volume).toBe(0.3);
+  });
+});

@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChallengeActivityHeader } from './ChallengeActivityHeader';
+import { ChallengeClock } from './ChallengeActivityHeader';
+import { FocusScreen } from '@/components/ui/FocusScreen';
+import { playSfx } from '@/lib/audio/sfx';
 import { useChallengeRun } from './useChallengeRun';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { questionWidthClass } from '@/components/exercises/question-meta';
@@ -24,6 +26,10 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
   const { loading, error, attemptId, currentQuestion, correctCount, incorrectCount,
     maxErrors, timeLimitMs, deadline, feedback, finishedResult, submitting,
     startChallenge, handleAnswer, expire } = useChallengeRun(challengeId);
+
+  // Sons: acerto/erro a cada resposta e o fecho da partida.
+  useEffect(() => { if (feedback) playSfx(feedback.isCorrect ? 'correct' : 'wrong'); }, [feedback]);
+  useEffect(() => { if (finishedResult) playSfx(finishedResult.timedOut || finishedResult.incorrectCount >= maxErrors ? 'fail' : 'complete'); }, [finishedResult, maxErrors]);
 
   async function handleAdminAutoAnswer() {
     if (!attemptId || !currentQuestion) return;
@@ -137,8 +143,30 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
   // 3 Strikes representation
   const strikesLeft = Math.max(0, maxErrors - incorrectCount);
 
+  const lives = (
+    <div className="flex items-center gap-1 shrink-0" role="img" aria-label={`${strikesLeft} de ${maxErrors} vidas`}>
+      {Array.from({ length: maxErrors }, (_, i) => i + 1).map((strikeIndex) => {
+        const isLost = strikeIndex > strikesLeft;
+        return <div key={strikeIndex} className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-all ${isLost ? 'bg-white/[0.04] border-white/[0.06] text-white/20' : 'bg-[#EF4444]/15 border-[#EF4444]/40 text-[#EF4444]'}`}><Heart className={`w-4 h-4 ${isLost ? 'opacity-20' : 'fill-current'}`} /></div>;
+      })}
+    </div>
+  );
+
   return (
-    <div className={`w-full ${questionWidthClass(currentQuestion)} mx-auto px-4 py-4 sm:py-6 flex flex-col items-center`}>
+    <FocusScreen
+      backHref={exitHref}
+      backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'}
+      value={strikesLeft}
+      max={maxErrors}
+      progress={!timeLimitMs}
+      progressLabel="Vidas restantes"
+      center={timeLimitMs ? <ChallengeClock timeLimitMs={timeLimitMs} deadline={deadline} active={!finishedResult && feedback?.isCorrect !== false} onExpire={expire} /> : lives}
+      right={<>
+        <span className="inline-flex items-center gap-1.5 text-[17px] sm:text-[20px] font-semibold whitespace-nowrap"><Flame className="w-5 h-5 text-[#EF4444]" /><span>{correctCount} acertos</span></span>
+        {timeLimitMs ? lives : null}
+      </>}
+    >
+    <div className={`w-full ${questionWidthClass(currentQuestion)} mx-auto px-4 flex flex-col items-center`}>
       {isAdmin && (
         <div className="flex items-center gap-2">
           {isEditMode && (
@@ -163,34 +191,6 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
           />
         </div>
       )}
-      <ChallengeActivityHeader backHref={exitHref} backLabel={backHref ? 'Voltar para o módulo' : 'Voltar para a etapa'} strikesLeft={strikesLeft} maxErrors={maxErrors} timeLimitMs={timeLimitMs} deadline={deadline} active={!finishedResult && feedback?.isCorrect !== false} onExpire={expire}/>
-      <div className="challenge-score w-full flex items-center justify-between gap-3 mb-5">
-        {/* Score Counter */}
-        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[rgba(18,18,24,0.35)] backdrop-blur-md border border-white/[0.08] text-xs font-semibold text-white shadow-sm select-none">
-          <Flame className="w-3.5 h-3.5 text-[#EF4444]" />
-          <span>{correctCount} acertos</span>
-        </div>
-
-        {/* 3 Lives / Strikes */}
-        <div className="flex items-center gap-1 shrink-0">
-          {Array.from({ length: maxErrors }, (_, i) => i + 1).map((strikeIndex) => {
-            const isLost = strikeIndex > strikesLeft;
-            return (
-              <div
-                key={strikeIndex}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center border transition-all ${
-                  isLost
-                    ? 'bg-white/[0.04] border-white/[0.06] text-white/20'
-                    : 'bg-[#EF4444]/15 border-[#EF4444]/40 text-[#EF4444]'
-                }`}
-              >
-                <Heart className={`w-3.5 h-3.5 ${isLost ? 'opacity-20' : 'fill-current'}`} />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Pergunta: padrão único de instrução, cartão e resposta */}
       {submitting && !feedback && <p role="status" className="text-xs text-[#9CA3AF] mb-2">Sincronizando a partida…</p>}
       {currentQuestion && (
@@ -204,5 +204,6 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
         />
       )}
     </div>
+    </FocusScreen>
   );
 }

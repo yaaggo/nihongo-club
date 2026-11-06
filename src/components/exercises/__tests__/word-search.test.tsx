@@ -39,7 +39,6 @@ describe('caça-palavras: tela', () => {
     expect(document.querySelectorAll('.wordsearch-cell')).toHaveLength(25);
     for (const word of question.wordSearch!.words) {
       expect(screen.getAllByText(word.kana).length).toBeGreaterThan(0);
-      expect(screen.getByText(word.romaji)).toBeTruthy();
       expect(screen.getByText(word.meaning)).toBeTruthy();
     }
     expect(document.querySelector('.direction-chip')).toBeNull();

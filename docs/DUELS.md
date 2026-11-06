@@ -6,9 +6,9 @@ O acesso exige todas as atividades configuradas do primeiro módulo de Hiragana 
 
 Cada rodada usa cinco questões distintas, com tipos repetidos permitidos. Todos os tipos existentes elegíveis participam do sorteio. A identidade de uma questão considera tipo e conteúdo; alterar ID ou ordem das alternativas não permite repetir uma questão na mesma rodada. Evita-se repetir conteúdo das últimas quatro rodadas quando existem alternativas.
 
-Ambos recebem as mesmas questões e alternativas, mas avançam individualmente. Há 60 segundos para as cinco questões juntas. Cada resposta correta vale `200 + round(55 × max(0, 1 − t/12))`, com `t` em segundos; erros e ausências valem zero. Quatro acertos têm teto de 1.020; cinco acertos têm piso de 1.000. Não há prioridade lexicográfica por acertos.
+Ambos recebem as mesmas questões e alternativas, mas avançam individualmente. Há 60 segundos para as cinco questões juntas. Cada resposta correta vale `200 + round(70 × max(0, 1 − t/6))`, com `t` em segundos (270 se imediata, 200 a partir de 6 s); erros e ausências valem zero. Responder rápido pesa mais que antes (era 55 pontos em 12 s), mas errar continua custando mais que qualquer bônus: duas respostas ultrarrápidas valem menos que três lentas. Não há prioridade lexicográfica por acertos.
 
-Cada jogador começa com 1.000 HP. O dano é a diferença de pontos vezes o multiplicador individual do vencedor, arredondado. Esse multiplicador vale `1 + 0,5 × vitórias anteriores em rodadas`; a primeira vitória aplica 1×. Derrotas não reiniciam a progressão e empates não a alteram. Estatísticas contam apenas dano efetivamente retirado da vida. Duelos não alteram RP.
+Cada jogador começa com 1.000 HP. O dano é a diferença de pontos vezes o multiplicador individual do vencedor, arredondado. Esse multiplicador vale `1 + 0,5 × vitórias anteriores em rodadas`; a primeira vitória aplica 1×. A partir da 5ª rodada entra a **pressão**: o dano cresce 25% por rodada (×1,25 na 5ª, ×1,5 na 6ª…), multiplicando o multiplicador individual, para o duelo não se arrastar entre quem não erra. As constantes ficam em `DUEL` (`types.ts`). Derrotas não reiniciam a progressão e empates não a alteram. Estatísticas contam apenas dano efetivamente retirado da vida. Duelos não alteram RP.
 
 ## Persistência e execução
 
@@ -36,7 +36,7 @@ Ao resolver uma rodada, o motor persiste todo o resultado e define uma linha do 
 
 Todo comando reconcilia prazos vencidos antes de agir. Não existe timer autoritativo em memória. Se ninguém consultar, não há animação ou avanço em segundo plano; na próxima requisição, o estado vencido é materializado transacionalmente. Portanto, o sistema não depende de uma função serverless ficar aberta. Não foi criado cron ou serviço de WebSocket.
 
-A preparação expira em 15 segundos sem resultado. Após o início, ausência de heartbeat por mais de 15 segundos concede vitória ao outro; ausência prolongada de ambos cancela. Uma lease de cinco segundos impede controle simultâneo por abas diferentes. Reload assume após a lease expirar, preservando questão e relógios. O orçamento persistido permite até 50 comandos por jogador em uma janela de dez segundos. Identificadores de requisição e questão tornam retentativas de respostas idempotentes.
+A preparação expira em 15 segundos sem resultado. Após o início, ausência de heartbeat por mais de 60 segundos concede vitória ao outro (quem sai pode voltar nesse prazo, e a rodada segue com zero pontos para quem está fora); ausência prolongada de ambos cancela. Uma lease de cinco segundos impede controle simultâneo por abas diferentes. Reload assume após a lease expirar, preservando questão e relógios. O orçamento persistido permite até 50 comandos por jogador em uma janela de dez segundos. Identificadores de requisição e questão tornam retentativas de respostas idempotentes.
 
 ## Implantação e validação
 
@@ -49,3 +49,11 @@ Os testes cobrem fórmula, conteúdo filtrado, gabaritos, início comum, prazos,
 Verificação final: `npx vitest run src --maxWorkers=2 --reporter=verbose` passou com 347 testes em 66 arquivos. A execução foi feita fora do sandbox após timeouts ao iniciar workers na execução restrita. Lint sem erros; os avisos existentes em outras áreas foram preservados. O build de produção também foi verificado, com execução fora do sandbox porque o Turbopack precisa criar um junction do pacote `sharp` no Windows.
 
 Foram inspecionadas prévias estáticas produzidas pelo componente real nos quatro formatos de resposta, em 1366×768, 1920×1080, 390×844 e 844×390. Não houve overflow geral; HUDs permaneceram visíveis. No formato horizontal baixo, o exercício usa rolagem interna. A arena também acompanha `visualViewport` para ajustar a altura quando o teclado virtual abre, com teste automatizado desse redimensionamento. A tela autenticada de bloqueio foi conferida no aplicativo em desenvolvimento. Essas prévias não substituem uma partida manual de ponta a ponta entre duas contas reais elegíveis; essa validação ainda deve ser feita no ambiente com o banco configurado, incluindo perda de rede e teclado virtual real.
+
+## Sair e voltar
+
+Ao tocar em sair no meio do duelo, a arena oferece **Continuar duelo**, **Sair e voltar depois** (a partida segue em andamento) e **Desistir** (o adversário vence na hora, motivo `surrender`). Enquanto houver duelo ativo, o card de Duelos do início vira **Voltar ao duelo** (com **Desistir do duelo**, em duas etapas), usando `activeDuel()` em `service.ts`. Entrar em `/duels` também retoma a partida ativa. Passados 60 s sem sinal, o abandono dá a vitória ao adversário.
+
+## Visual
+
+A pergunta do duelo usa o mesmo `QuestionStage` dos exercícios e revisões (sem painel em volta); o duelo só acrescenta o cabeçalho (rodada, progresso, relógio) e os HUDs de vida.

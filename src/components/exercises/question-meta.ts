@@ -63,6 +63,8 @@ const EMPHASIS: Partial<Record<QuestionKind, string>> = {
   'word-type-meaning': 'Digite o significado',
   'meaning-tiles-word': 'Monte a palavra',
   'romaji-tiles-word': 'Monte a palavra',
+  'char-connections': 'Encontre os hiraganas',
+  'word-connections': 'Encontre as palavras',
   'char-wires': 'Conecte cada hiragana',
   'word-wires': 'Conecte cada palavra',
   'word-meaning-wires': 'Conecte cada palavra',
@@ -81,15 +83,15 @@ export function splitInstruction(text: string, kind?: QuestionKind): [string, st
 }
 
 
-/** Fios seguem o layout padrão (instrução + cartão); só as conexões em grade têm layout próprio. */
-export function usesBoardLayout(question: Pick<ClientQuestion, 'format' | 'kind'>): boolean {
+/** Conexões em grade (tabuleiro de peças com lista de pares), diferentes dos fios. */
+export function isGridConnections(question: Pick<ClientQuestion, 'format' | 'kind'>): boolean {
   return question.format === 'connections' && !isWiresKind(question.kind);
 }
 
 /** Largura do espaço da pergunta: conexões em grade e caça-palavras (grade ao lado da lista) pedem mais que o padrão. */
 export function questionWidthClass(question?: Pick<ClientQuestion, 'format' | 'kind' | 'wordSearch'> | null): string {
   if (!question) return 'max-w-[660px]';
-  if (usesBoardLayout(question)) return 'connections-runner max-w-[940px]';
+  if (isGridConnections(question)) return 'connections-runner max-w-[900px]';
   return question.wordSearch ? 'max-w-[900px]' : 'max-w-[660px]';
 }
 

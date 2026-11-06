@@ -103,7 +103,6 @@ describe('exercício de fios: interação', () => {
     expect(document.querySelectorAll('.wires-path')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Limpar/ }));
     expect(document.querySelectorAll('.wires-path')).toHaveLength(0);
-    expect(screen.getByText('0', { selector: 'strong' })).toBeDefined();
   });
 
   it('ligar a um item já ligado troca o fio, e itens do mesmo lado só trocam a seleção', () => {
@@ -170,7 +169,7 @@ describe('exercício de fios no padrão das telas de pergunta', () => {
     render(<QuestionStage question={question} srTitle="Linha R — Desafio final" onAnswer={() => {}} />);
     const strong = screen.getByText('Conecte cada hiragana');
     expect(strong.tagName).toBe('STRONG');
-    expect(strong.className).toContain('text-[#EF4444]');
+    expect(strong.className).toContain('text-[#F87171]');
     expect(document.querySelector('.direction-chip')?.getAttribute('aria-label')).toBe('Hiragana ⇄ Romaji');
     expect(screen.queryByRole('img', { name: 'Ligue com fios' })).toBeNull(); // sem ícone de categoria
     expect(screen.queryByRole('button', { name: /confirmar/i })).toBeNull();

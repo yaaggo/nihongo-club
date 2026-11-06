@@ -92,3 +92,20 @@ export async function duelWins(userId: string): Promise<number> {
   if (error) return 0;
   return count ?? 0;
 }
+
+/** Duelo ainda em andamento do jogador (para voltar a ele pelo início). Nunca derruba a página se o banco falhar. */
+export async function activeDuel(userId: string): Promise<{ id: string; opponent: string; phase: DuelMatch['phase'] } | null> {
+  try {
+    const content = await getContent();
+    let state: DuelStore, now: number;
+    if (supabase) {
+      const { data, error } = await supabase.rpc('read_duel_state');
+      if (error || !data) return null;
+      ({ state, now } = data as { state: DuelStore; now: number });
+    } else { state = structuredClone(localStore().state); now = Date.now(); }
+    reconcile(state, now, content);
+    const match = state.matches.find(m => m.phase !== 'finished' && m.phase !== 'cancelled' && m.players.some(p => p.id === userId));
+    if (!match) return null;
+    return { id: match.id, opponent: match.players.find(p => p.id !== userId)?.name ?? 'adversário', phase: match.phase };
+  } catch { return null; }
+}

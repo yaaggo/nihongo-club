@@ -1,48 +1,31 @@
 .wordsearch-host{container:wordsearch/inline-size;width:100%}
-.wordsearch{--red:239,68,68;--green:95,207,148;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(12px,2.4vw,22px);align-items:stretch;text-align:left}
-.wordsearch-board,.wordsearch-panel{border-radius:20px;border:1px solid rgba(var(--red),.22);background:linear-gradient(160deg,rgba(26,20,23,.78),rgba(14,12,15,.78));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 28px rgba(0,0,0,.35)}
-.wordsearch-board{--cell:clamp(44px,7.6vh,66px);position:relative;display:grid;grid-template-columns:repeat(5,var(--cell));grid-auto-rows:var(--cell);align-self:center;touch-action:none;user-select:none;cursor:pointer;padding:12px}
-.wordsearch-lines{position:absolute;inset:12px;pointer-events:none;z-index:2}
+.wordsearch{--red:239,68,68;--green:95,207,148;width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(28px,5vw,56px);text-align:left}
+.wordsearch-board{--cell:clamp(44px,7.6vh,66px);position:relative;display:grid;grid-template-columns:repeat(5,var(--cell));grid-auto-rows:var(--cell);flex:none;touch-action:none;user-select:none;cursor:pointer}
+.wordsearch-lines{position:absolute;inset:0;pointer-events:none;z-index:2}
 .wordsearch-capsule{position:absolute;display:block;border-radius:999px;border:1.5px solid}
 .wordsearch-capsule[data-kind=picking]{border-color:rgba(var(--red),.9);background:linear-gradient(135deg,rgba(var(--red),.26),rgba(var(--red),.1));box-shadow:0 0 16px rgba(var(--red),.4),inset 0 1px 1px rgba(255,255,255,.22)}
 .wordsearch-capsule[data-kind=found]{border-color:rgba(var(--green),.85);background:linear-gradient(135deg,rgba(var(--green),.22),rgba(var(--green),.08));box-shadow:0 0 16px rgba(var(--green),.32),inset 0 1px 1px rgba(255,255,255,.22)}
 .wordsearch-capsule[data-kind=wrong]{border-color:rgba(255,138,142,.8);border-style:dashed;background:rgba(255,138,142,.12)}
 .wordsearch-cell{position:relative;display:flex;align-items:center;justify-content:center;font-family:var(--font-noto-sans-jp),sans-serif;font-size:calc(var(--cell)*.46);font-weight:600;color:#fff;pointer-events:none;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
-.wordsearch-cell::before{content:"";position:absolute;inset:4px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);z-index:0}
+.wordsearch-cell::before{content:"";position:absolute;inset:4px;border-radius:14px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);z-index:0}
 .wordsearch-cell>span,.wordsearch-cell{z-index:3}
 .wordsearch-cell[data-found]{color:#fff}
-.wordsearch-panel{display:flex;flex-direction:column;padding:16px 18px;min-width:0}
-.wordsearch-heading{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:15px;font-weight:600;color:#f2f0ee}
-.wordsearch-heading svg{color:#c9c1c0}
-.wordsearch-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;justify-content:space-between;flex:1}
-.wordsearch-list li{display:grid;grid-template-columns:minmax(3.2em,auto) minmax(3.4em,auto) minmax(0,1fr) 26px;align-items:center;gap:14px;padding:10px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);transition:border-color .2s,background .2s}
-.wordsearch-kana{font-family:var(--font-noto-sans-jp),sans-serif;font-size:clamp(20px,3.4vh,28px);font-weight:500;color:#f2f0ee;line-height:1.1}
-.wordsearch-romaji{font-size:clamp(13px,2.2vh,16px);font-weight:600;color:#d8d2d3}
-.wordsearch-meaning{font-size:clamp(13px,2.2vh,16px);color:#c9c1c0;min-width:0;overflow-wrap:anywhere}
-.wordsearch-check{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:2px solid #6b6568;color:transparent;transition:background .2s,border-color .2s}
-.wordsearch-list li[data-done]{border-color:rgba(var(--green),.55);background:linear-gradient(rgba(var(--green),.14),rgba(var(--green),.05));box-shadow:0 0 18px rgba(var(--green),.14)}
-.wordsearch-list li[data-done] .wordsearch-check{background:rgb(var(--green));border-color:rgb(var(--green));color:#0f1c15}
-.wordsearch-footer{grid-column:1 / -1;display:flex;justify-content:center}
-.wordsearch-count{display:inline-flex;align-items:center;gap:12px;font-size:14px;color:#c9c1c0}
-.wordsearch-count strong{color:#fff;font-weight:700}
-.wordsearch-dots{display:inline-flex;gap:7px}
-.wordsearch-dots i{width:11px;height:11px;border-radius:50%;border:2px solid #6b6568}
-.wordsearch-dots i[data-on]{background:rgb(var(--green));border-color:rgb(var(--green));box-shadow:0 0 8px rgba(var(--green),.8)}
-/* Quem manda é a largura do espaço do exercício (não da janela): em containers estreitos, como a prévia do admin, a lista desce para baixo da grade. */
-@container wordsearch (max-width:640px){.wordsearch{grid-template-columns:1fr;justify-items:center}.wordsearch-panel{width:100%}.wordsearch-list li{gap:10px;padding:8px 12px;grid-template-columns:minmax(3em,auto) minmax(3em,auto) minmax(0,1fr) 26px}}
-@container wordsearch (max-width:420px){.wordsearch-list li{grid-template-columns:auto minmax(0,1fr) 26px}.wordsearch-meaning{grid-column:1 / -1;order:5}}
-/* Espaço estreito (celular em pé): a grade ocupa a largura toda, com células grandes para o dedo, e a lista vira 2 colunas compactas. */
+/* Lista de palavras: só o japonês e o significado, sem moldura em volta. */
+.wordsearch-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;justify-content:center;width:min(300px,100%)}
+.wordsearch-list li{display:grid;grid-template-columns:minmax(3.2em,auto) minmax(0,1fr) 24px;align-items:center;gap:18px;padding:12px 18px;min-height:60px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);background:rgba(255,255,255,.04);transition:box-shadow .2s,background .2s}
+.wordsearch-kana{font-family:var(--font-noto-sans-jp),sans-serif;font-size:clamp(20px,3.4vh,26px);font-weight:600;color:#f2f0ee;line-height:1.1}
+.wordsearch-meaning{font-size:clamp(13px,2.2vh,16px);color:#9ca3af;min-width:0;overflow-wrap:anywhere;text-align:right}
+.wordsearch-check{display:flex;align-items:center;justify-content:center;width:24px;height:24px;color:transparent}
+.wordsearch-list li[data-done]{box-shadow:inset 0 0 0 1px rgba(var(--green),.6);background:rgba(var(--green),.14)}
+.wordsearch-list li[data-done] .wordsearch-check{color:#4ade80}
+/* Quem manda é a largura do espaço do exercício (não da janela): em espaços estreitos (celular em pé, prévia do admin) a lista desce para baixo da grade. */
 @container wordsearch (max-width:640px){
-  .wordsearch-board{--cell:min(calc((100cqw - 26px) / 5),76px);justify-self:center}
+  .wordsearch{flex-direction:column;gap:22px}
+  .wordsearch-board{--cell:min(calc(100cqw / 5),76px)}
   .wordsearch-cell::before{inset:3px;border-radius:12px}
-  .wordsearch-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .wordsearch-list li{grid-template-columns:minmax(0,1fr) 24px;grid-template-areas:"k c" "r r" "m m";gap:2px 6px;padding:8px 12px}
+  .wordsearch-list{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .wordsearch-list li{grid-template-columns:minmax(0,1fr) 22px;grid-template-areas:"k c" "m m";gap:2px 6px;padding:10px 14px;min-height:0}
   .wordsearch-kana{grid-area:k;font-size:24px}
   .wordsearch-check{grid-area:c}
-  .wordsearch-romaji{grid-area:r;font-size:13px}
-  .wordsearch-meaning{grid-area:m;font-size:13px;line-height:1.25}
-  .wordsearch-panel{padding:12px}
-  .wordsearch-heading{margin-bottom:10px;font-size:14px}
+  .wordsearch-meaning{grid-area:m;font-size:13px;line-height:1.25;text-align:left}
 }
-/* O contador fica dentro de uma pílula com borda, como o dos fios. */
-.wordsearch-footer .wordsearch-count{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(18,16,19,.7)}

@@ -1,73 +1,64 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Search } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionAnswer, type QuestionAnswerProps } from './QuestionAnswer';
 import { QuestionPrompt } from './QuestionPrompt';
 import { DirectionChip } from './DirectionChip';
 import { QuestionInstruction } from './QuestionInstruction';
-import { usesBoardLayout } from './question-meta';
-import { isWordSearchKind } from '@/lib/exercises/difficulty';
+import { isAudioQuestion, isWordSearchKind } from '@/lib/exercises/difficulty';
 
 type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disabled' | 'highlight' | 'serverOnly'> & {
   question: ClientQuestion;
   /** Título da atividade, só para leitores de tela (a linha visual de título foi retirada de propósito). */
   srTitle?: string;
-  /** Destaca o cartão em vermelho depois de uma resposta incorreta. */
+  /** Faz o enunciado tremer depois de uma resposta incorreta. */
   invalid?: boolean;
-  /** Conteúdo entre o cartão e as respostas (ex.: mensagem de acerto no tutorial). */
+  /** Conteúdo entre o enunciado e as respostas (ex.: mensagem de acerto no tutorial). */
   between?: ReactNode;
   /** Encolhe a área de resposta para a página nunca rolar. Só desligue em telas que já têm outro ajuste. */
   fitViewport?: boolean;
 };
 
 /**
- * PADRÃO de toda tela de pergunta (exercícios, desafio final, Modo Tempo, revisão, tutoriais):
- *  1. instrução em destaque, com a ação em negrito vermelho;
- *  2. cartão com o enunciado, o selo ⇄ de conversão (esq.) e o ícone do tipo de tarefa (dir.);
- *  3. área de resposta que se ajusta à tela (a página nunca rola).
+ * PADRÃO de toda tela de pergunta (exercícios, desafio final, Modo Tempo, revisão, tutoriais), sem cartão em volta:
+ *  1. instrução pequena, com a ação em destaque vermelho;
+ *  2. o conteúdo japonês em tamanho grande, com o selo ⇄ de conversão logo abaixo (no som, o botão de áudio);
+ *  3. as respostas logo em seguida (a página nunca rola).
+ * Digitação, a partir de tablet (md), põe o caractere à esquerda e a resposta à direita; no celular tudo empilha.
  * Toda atividade nova que mostre perguntas deve usar este componente, nunca montar o layout por conta própria.
  */
 export function QuestionStage({ question, srTitle, invalid = false, between, fitViewport = true, onAnswer, onIncorrectAttempt, disabled, highlight, serverOnly }: Props) {
   const [playing, setPlaying] = useState(false);
   const play = (text: string) => { setPlaying(true); playJapaneseText(text); setTimeout(() => setPlaying(false), 900); };
-  const standard = !usesBoardLayout(question);
-  // Fios: o próprio tabuleiro ocupa o cartão, no mesmo padrão (instrução, selo ⇄ e ícone).
   const search = isWordSearchKind(question.kind) && !!question.wordSearch;
-  const wires = (question.format === 'connections' && standard) || search;
-  return <>
-    <div className="connection-context flex flex-col items-center justify-center text-center mb-3">
-      {srTitle && <span className="sr-only">{srTitle}</span>}
-      {standard && <QuestionInstruction question={question} />}
-    </div>
-    {standard && <div className={`w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border ${invalid
-      ? 'border-[#EF4444]/70 shadow-[0_0_35px_rgba(239,68,68,0.35)] ring-1 ring-[#EF4444]/50' : 'border-white/[0.09]'
-    } shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 question-card text-center relative overflow-hidden mb-5 transition-all duration-200`} data-testid="question-card">
-      <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
-        <svg className="absolute bottom-4 right-5 w-6 h-6 text-[#EF4444] opacity-20 rotate-45 transform" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
-        </svg>
-        <svg className="absolute bottom-4 left-5 w-6 h-6 text-[#EF4444] opacity-20 rotate-135 transform" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
-        </svg>
-      </div>
-      {wires ? <>
-        <DirectionChip kind={question.kind} />
-        {search && <div className="search-chip absolute top-3 left-3 z-20 inline-flex items-center select-none" role="img" aria-label="Caça-palavras">
-          <span className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-[13px] font-bold bg-[#EF4444]/15 border-[#EF4444]/50 text-[#ff9a9d]"><Search className="w-4 h-4" strokeWidth={2.4} aria-hidden />Caça-palavras</span>
-        </div>}
-        <div className={'relative z-10 ' + 'pt-9'}>
-          <QuestionAnswer key={question.id} question={question} fitViewport={fitViewport} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt}
-            disabled={disabled} highlight={highlight} serverOnly={serverOnly} />
-        </div>
-      </> : <QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} />}
-    </div>}
+  // Fios e caça-palavras: o próprio tabuleiro é o foco; o selo ⇄ fica logo sob a instrução (o caça-palavras não tem selo).
+  const board = question.format === 'connections' || search;
+  const lateral = question.format === 'typed' && !isAudioQuestion(question.kind);
+  const answer = <QuestionAnswer key={question.id} question={question} fitViewport={fitViewport} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt}
+    disabled={disabled} highlight={highlight} serverOnly={serverOnly} />;
+  const head = <div className="connection-context flex flex-col items-center justify-center text-center">
+    {srTitle && <span className="sr-only">{srTitle}</span>}
+    <QuestionInstruction question={question} />
+  </div>;
+  if (board) return <div className="question-stage w-full" data-invalid={invalid || undefined} data-testid="question-card">
+    {head}
+    {!search && <div className="flex justify-center mt-3 mb-5"><DirectionChip kind={question.kind} inline /></div>}
+    {search && <div className="mb-5" />}
     {between}
-    {!wires && <div className="w-full">
-      <QuestionAnswer key={question.id} question={question} fitViewport={fitViewport} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt}
-        disabled={disabled} highlight={highlight} serverOnly={serverOnly} />
-    </div>}
-  </>;
+    <div className="w-full">{answer}</div>
+  </div>;
+  if (lateral) return <div className="question-stage w-full max-w-[860px] mx-auto grid md:grid-cols-[minmax(0,200px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:gap-x-10 lg:gap-x-14 gap-y-5 items-center" data-invalid={invalid || undefined} data-testid="question-card">
+    {srTitle && <span className="sr-only">{srTitle}</span>}
+    <div className="md:row-span-2"><QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} large /></div>
+    <div className="md:self-end"><QuestionInstruction question={question} /></div>
+    <div className="md:self-start w-full">{between}{answer}</div>
+  </div>;
+  return <div className="question-stage w-full" data-invalid={invalid || undefined} data-testid="question-card">
+    {head}
+    <QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} />
+    {between}
+    <div className="w-full mt-6">{answer}</div>
+  </div>;
 }

@@ -207,7 +207,7 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
 
   return <main className={`duel-arena ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>
     <header className="duel-header"><button type="button" className="duel-exit" onClick={() => data && !data.controller ? router.push('/dashboard') : match && !terminal ? setConfirmExit(true) : data?.queueSince ? void action('cancel') : router.push('/dashboard')}><ArrowLeft size={21}/><span>{match ? 'Duelo ao vivo' : 'Voltar'}</span></button>
-      <div className="duel-title"><h1><Swords size={25}/> Duelo</h1><p>{match?.round ? `Rodada ${match.round}` : 'Nihongo Club'}</p>
+      <div className="duel-title"><h1><Swords size={25}/> Duelo</h1><p>{match?.round ? `Rodada ${match.round}` : 'NihongoClimb'}</p>
         {match && <div className="duel-progress" aria-label={`${match.answered} de 5 questões respondidas`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < match.answered ? 'done' : i === match.answered ? 'current' : ''}/>)}</div>}
       </div>
       <div className={`duel-clock ${remaining <= 10 && match?.phase === 'playing' && !countdown ? 'is-urgent' : ''}`}><Timer size={23}/><span>{match?.phase === 'playing' && !countdown ? `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}` : '01:00'}</span></div>

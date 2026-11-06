@@ -1,5 +1,5 @@
 /**
- * Efeitos sonoros do Nihongo Club, sintetizados na hora com a Web Audio API (sem arquivos de áudio).
+ * Efeitos sonoros do NihongoClimb, sintetizados na hora com a Web Audio API (sem arquivos de áudio).
  * O timbre lembra um koto/pluck em escala pentatônica (dó, ré, mi, sol, lá): curto, suave e coeso com o site.
  * As preferências (ligado e volume) ficam só neste aparelho, em localStorage.
  */

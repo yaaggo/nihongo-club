@@ -26,16 +26,16 @@ const notoSansJP = Noto_Sans_JP({
 });
 
 export const metadata: Metadata = {
-  title: 'Nihongo Club — 日本語クラブ',
+  title: 'NihongoClimb — 日本語の頂へ',
   description: 'Bora aprender japonês tropa',
   openGraph: {
-    title: 'Nihongo Club — 日本語クラブ',
+    title: 'NihongoClimb — 日本語の頂へ',
     description: 'Bora aprender japonês tropa',
     type: 'website',
   },
   twitter: {
     card: 'summary',
-    title: 'Nihongo Club — 日本語クラブ',
+    title: 'NihongoClimb — 日本語の頂へ',
     description: 'Bora aprender japonês tropa',
   },
 };

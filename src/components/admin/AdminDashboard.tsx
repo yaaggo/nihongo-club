@@ -31,7 +31,7 @@ export function AdminDashboard({ user, content, analytics, initialModuleId }: Pr
   const refresh = () => router.refresh();
   return <div className="pb-16">
     <header className="flex flex-wrap justify-between gap-4 py-6 mb-6 border-b border-white/10">
-      <div><p className="flex items-center gap-2 text-xs uppercase tracking-[.2em] text-[#ce858b]"><ShieldCheck size={15}/>Administração · Nihongo Club</p><h1 className="mt-3 text-3xl font-semibold tracking-tight">Um lugar para cuidar do aprendizado.</h1><p className="mt-2 text-sm text-[#a6a3aa]">Gerencie o conteúdo, organize as jornadas e acompanhe seus alunos.</p></div>
+      <div><p className="flex items-center gap-2 text-xs uppercase tracking-[.2em] text-[#ce858b]"><ShieldCheck size={15}/>Administração · NihongoClimb</p><h1 className="mt-3 text-3xl font-semibold tracking-tight">Um lugar para cuidar do aprendizado.</h1><p className="mt-2 text-sm text-[#a6a3aa]">Gerencie o conteúdo, organize as jornadas e acompanhe seus alunos.</p></div>
       <div className="flex items-center gap-3 self-end"><button onClick={refresh} className="admin-button"><RefreshCw size={15}/>Atualizar</button><Link href="/stage/hiragana" className="admin-button">Ver plataforma<ArrowUpRight size={15}/></Link></div>
     </header>
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">{[

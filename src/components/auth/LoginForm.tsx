@@ -1,4 +1,5 @@
 'use client';
+import { BrandName } from '@/components/ui/BrandName';
 
 import React, { useState } from 'react';
 import Image from 'next/image';
@@ -57,13 +58,12 @@ export function LoginForm() {
 
       {/* 2. Nome da Marca */}
       <h1 className="text-[32px] font-normal tracking-tight text-center leading-tight">
-        <span className="text-[#E8E8E8]">Nihongo </span>
-        <span className="text-[#B83C45]">Club</span>
+        <BrandName className="text-[#E8E8E8]" climbColor="#B83C45" />
       </h1>
 
       {/* 3. Subtítulo */}
       <p className="text-[13px] font-normal text-[#777980] text-center mt-2.5 mb-7">
-        Aprenda japonês. Supere seus amigos.
+        Escale o japonês até a fluência.
       </p>
 
       {/* Alerta de erro com visual sóbrio */}

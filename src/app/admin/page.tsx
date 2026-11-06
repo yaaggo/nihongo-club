@@ -7,7 +7,7 @@ import { Navbar } from '@/components/ui/Navbar';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
 
 export const metadata = {
-  title: 'Painel do Administrador | Nihongo Club',
+  title: 'Painel do Administrador | NihongoClimb',
   description: 'Gestão de módulos, análise de desempenho de alunos e sandbox de exercícios.',
 };
 

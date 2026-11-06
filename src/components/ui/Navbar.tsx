@@ -1,4 +1,5 @@
 'use client';
+import { BrandName } from '@/components/ui/BrandName';
 import { isAdministrator } from '@/lib/auth/admin';
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -60,7 +61,7 @@ export function Navbar({ user }: NavbarProps) {
   return (
     <header className="site-navbar sticky top-0 z-50 w-full bg-gradient-to-b from-[rgba(4,4,6,.92)] via-[rgba(4,4,6,.55)] to-transparent">
       <div className="mx-auto px-4 sm:px-6 lg:px-8 xl:px-16 h-[72px] sm:h-[88px] lg:h-[112px] flex items-center justify-between gap-4">
-        {/* Lado Esquerdo: Logo oficial Nihongo Club */}
+        {/* Lado Esquerdo: Logo oficial NihongoClimb */}
         <Link href="/dashboard" className="flex items-center gap-3 group transition-transform hover:scale-[1.01]">
           <Image
             src="/images/logo-sun.png"
@@ -71,7 +72,7 @@ export function Navbar({ user }: NavbarProps) {
             priority
           />
           <span className="tracking-tight text-lg sm:text-[23px] font-normal text-white hidden sm:flex items-center gap-1.5">
-            Nihongo <span className="text-[#D9383A] font-semibold">Club</span>
+            <BrandName />
           </span>
         </Link>
 

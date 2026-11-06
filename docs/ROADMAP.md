@@ -1,4 +1,4 @@
-# ROADMAP — Nihongo Club
+# ROADMAP — NihongoClimb
 
 ## 1. Status do Desenvolvimento
 

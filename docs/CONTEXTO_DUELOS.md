@@ -4,11 +4,11 @@
 
 ## O que queremos de você
 
-Leia este contexto e proponha um sistema de duelo para o Nihongo Club. Queremos ideias de produto e uma arquitetura viável para o projeto existente, seguidas de **um prompt completo para o proprietário enviar ao agente que implementará a solução**. Não implemente nem presuma que uma regra de duelo esteja aprovada. Explique suas decisões, alternativas e perguntas que precisam de resposta. O prompt deve distinguir decisões recomendadas de decisões que dependem do proprietário e evitar que o implementador invente requisitos críticos.
+Leia este contexto e proponha um sistema de duelo para o NihongoClimb. Queremos ideias de produto e uma arquitetura viável para o projeto existente, seguidas de **um prompt completo para o proprietário enviar ao agente que implementará a solução**. Não implemente nem presuma que uma regra de duelo esteja aprovada. Explique suas decisões, alternativas e perguntas que precisam de resposta. O prompt deve distinguir decisões recomendadas de decisões que dependem do proprietário e evitar que o implementador invente requisitos críticos.
 
 ## Produto e público
 
-Nihongo Club é uma plataforma web privada para um pequeno grupo de amigos aprender japonês em português, combinando uma jornada educacional progressiva com competição por precisão, velocidade e retenção. O projeto pretende ser extensível a outras etapas e viável nas camadas gratuitas de hospedagem e banco. A experiência visual é japonesa noturna, com Monte Fuji, torii, lua carmesim, pétalas, superfícies foscas, caracteres japoneses em destaque e layout responsivo.
+NihongoClimb é uma plataforma web privada para um pequeno grupo de amigos aprender japonês em português, combinando uma jornada educacional progressiva com competição por precisão, velocidade e retenção. O projeto pretende ser extensível a outras etapas e viável nas camadas gratuitas de hospedagem e banco. A experiência visual é japonesa noturna, com Monte Fuji, torii, lua carmesim, pétalas, superfícies foscas, caracteres japoneses em destaque e layout responsivo.
 
 ## Stack e execução
 

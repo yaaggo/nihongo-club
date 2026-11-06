@@ -1,8 +1,8 @@
-# ARCHITECTURE — Nihongo Club
+# ARCHITECTURE — NihongoClimb
 
 ## 1. Visão Arquitetural
 
-A arquitetura do **Nihongo Club** segue os princípios de separação de responsabilidades, previsibilidade e autoridade do servidor (*server-authoritative design*).
+A arquitetura do **NihongoClimb** segue os princípios de separação de responsabilidades, previsibilidade e autoridade do servidor (*server-authoritative design*).
 
 ```
 ┌─────────────────────────────────────────────────────────────┐

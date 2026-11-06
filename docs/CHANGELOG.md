@@ -1,4 +1,4 @@
-# CHANGELOG — Nihongo Club
+# CHANGELOG — NihongoClimb
 
 Todas as alterações notáveis deste projeto são registradas neste arquivo.
 

@@ -1,7 +1,7 @@
-# PROJECT OVERVIEW — Nihongo Club
+# PROJECT OVERVIEW — NihongoClimb
 
 ## 1. Visão Geral
-O **Nihongo Club** é uma plataforma web privada, moderna e gamificada, projetada para um grupo seleto de amigos aprenderem japonês de maneira progressiva, competitiva e intuitiva.
+O **NihongoClimb** é uma plataforma web privada, moderna e gamificada, projetada para um grupo seleto de amigos aprenderem japonês de maneira progressiva, competitiva e intuitiva.
 
 A plataforma combina rigor educacional (respeitando a ordem pedagógica da língua japonesa) com mecânicas competitivas focadas em **velocidade, precisão e retenção**, distanciando-se de grindings tradicionais de XP e priorizando o domínio real dos caracteres.
 

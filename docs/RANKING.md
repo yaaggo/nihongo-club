@@ -1,4 +1,4 @@
-# Ranking e elos do Nihongo Club
+# Ranking e elos do NihongoClimb
 
 ## Estado da entrega
 

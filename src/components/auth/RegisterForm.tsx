@@ -1,4 +1,5 @@
 'use client';
+import { BrandName } from '@/components/ui/BrandName';
 
 import React, { useState } from 'react';
 import Image from 'next/image';
@@ -70,8 +71,7 @@ export function RegisterForm() {
 
       {/* 2. Nome da Marca */}
       <h1 className="text-[32px] font-normal tracking-tight text-center leading-tight">
-        <span className="text-[#E8E8E8]">Nihongo </span>
-        <span className="text-[#B83C45]">Club</span>
+        <BrandName className="text-[#E8E8E8]" climbColor="#B83C45" />
       </h1>
 
       {/* 3. Subtítulo */}

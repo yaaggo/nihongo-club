@@ -1,7 +1,7 @@
-# DATABASE — Nihongo Club
+# DATABASE — NihongoClimb
 
 ## 1. Visão Geral
-O banco de dados do **Nihongo Club** utiliza PostgreSQL hospedado no Supabase. O modelo foi desenhado para normalização, integridade referencial estrita, performance em consultas analíticas de leaderboard e proteção de dados via Row Level Security (RLS).
+O banco de dados do **NihongoClimb** utiliza PostgreSQL hospedado no Supabase. O modelo foi desenhado para normalização, integridade referencial estrita, performance em consultas analíticas de leaderboard e proteção de dados via Row Level Security (RLS).
 
 ## 2. Tabelas e Relacionamentos
 

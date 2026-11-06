@@ -22,7 +22,7 @@ export function GlobalRanking({ snapshot, user, unavailable = false }: { snapsho
   const pages = Math.max(1, Math.ceil(snapshot.total / 10));
 
   return <main className="global-ranking">
-    <header className="ranking-heading"><p lang="ja">ランキング</p><h1>Ranking<span /></h1><p>Veja quem está se destacando no Nihongo Club!</p></header>
+    <header className="ranking-heading"><p lang="ja">ランキング</p><h1>Ranking<span /></h1><p>Veja quem está se destacando no NihongoClimb!</p></header>
     {unavailable && <div role="alert" className="ranking-notice">O ranking está temporariamente indisponível. Seu progresso continua salvo. Tente atualizar a página em instantes.</div>}
     <div className="ranking-layout">
       <section className="ranking-glass ranking-table-panel" aria-label="Classificação global">

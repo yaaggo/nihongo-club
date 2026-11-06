@@ -1,12 +1,12 @@
 <div align="center">
 
-# Nihongo Club 日本語クラブ
+# NihongoClimb 日本語の頂へ
 
 **Aprenda japonês com os seus amigos: jornadas em módulos, exercícios que variam de verdade, rankings, elo e duelos.**
 
 Next.js 16 · React 19 · TypeScript · Tailwind 4 · Supabase
 
-![Início do Nihongo Club](docs/screenshots/dashboard.webp)
+![Início do NihongoClimb](docs/screenshots/dashboard.webp)
 
 </div>
 
@@ -14,7 +14,7 @@ Next.js 16 · React 19 · TypeScript · Tailwind 4 · Supabase
 
 ## O que é
 
-O **Nihongo Club** é uma plataforma web para um grupo de amigos aprender japonês junto, do zero. Em vez de uma lista solta de lições, o estudo é uma **jornada**: cada módulo é um caminho até o topo do Monte Fuji, com etapas que vão de apresentar o conteúdo a um desafio final. Quem termina o módulo ganha pontos, sobe de elo e pode desafiar os amigos em duelos.
+O **NihongoClimb** é uma plataforma web para um grupo de amigos aprender japonês junto, do zero. Em vez de uma lista solta de lições, o estudo é uma **jornada**: cada módulo é um caminho até o topo do Monte Fuji, com etapas que vão de apresentar o conteúdo a um desafio final. Quem termina o módulo ganha pontos, sobe de elo e pode desafiar os amigos em duelos.
 
 Tudo é em português do Brasil, pensado para quem está começando pelo **hiragana**.
 

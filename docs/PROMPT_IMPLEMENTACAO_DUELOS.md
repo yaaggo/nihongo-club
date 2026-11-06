@@ -1,4 +1,4 @@
-# Prompt de implementação — Duelos PvP do Nihongo Club
+# Prompt de implementação — Duelos PvP do NihongoClimb
 
 Implemente o sistema descrito abaixo no repositório existente. Leia primeiro `AGENTS.md` e os guias pertinentes em `node_modules/next/dist/docs/`. Inspecione o estado atual do código, preserve alterações preexistentes e reutilize autenticação, conteúdo, progresso, componentes e estilos. O texto abaixo consolida os requisitos do proprietário e substitui as fórmulas contraditórias da proposta anterior.
 
@@ -131,7 +131,7 @@ Definir também o próximo início pelo servidor, com contagem de três segundos
 
 ## 9. Direção visual e escala
 
-A referência enviada orienta a composição, mantendo o design atual do Nihongo Club: wallpaper japonês noturno já existente, Fuji e lua carmesim à direita, torii à esquerda, cerejeiras discretas, painéis escuros foscos, vermelho como destaque e tipografia japonesa do projeto. Reutilizar `AppBackground`, assets, fontes, cores, raios, bordas e padrões atuais; não recriar a identidade visual.
+A referência enviada orienta a composição, mantendo o design atual do NihongoClimb: wallpaper japonês noturno já existente, Fuji e lua carmesim à direita, torii à esquerda, cerejeiras discretas, painéis escuros foscos, vermelho como destaque e tipografia japonesa do projeto. Reutilizar `AppBackground`, assets, fontes, cores, raios, bordas e padrões atuais; não recriar a identidade visual.
 
 Composição da arena:
 

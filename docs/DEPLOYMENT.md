@@ -1,6 +1,6 @@
-# GUIA DE DEPLOY — Nihongo Club
+# GUIA DE DEPLOY — NihongoClimb
 
-Este guia fornece o passo a passo completo para publicar a plataforma **Nihongo Club** gratuitamente na nuvem utilizando o **Supabase** (PostgreSQL + Storage) e a **Vercel** (Hospedagem Next.js).
+Este guia fornece o passo a passo completo para publicar a plataforma **NihongoClimb** gratuitamente na nuvem utilizando o **Supabase** (PostgreSQL + Storage) e a **Vercel** (Hospedagem Next.js).
 
 ---
 

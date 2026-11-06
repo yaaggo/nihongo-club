@@ -38,7 +38,7 @@ export function RankingInfo({ current, pending, label = 'Como funciona a progres
       onClose={() => { document.body.style.overflow = previousOverflow.current; }}
       onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
       <div className="ranking-info-content">
-        <header><div><p>NIHONGO CLUB</p><h2>{objectives ? 'Seu próximo objetivo' : 'Cada conquista, um novo elo'}</h2></div><button type="button" onClick={close} aria-label="Fechar explicação"><X size={21}/></button></header>
+        <header><div><p>NIHONGOCLIMB</p><h2>{objectives ? 'Seu próximo objetivo' : 'Cada conquista, um novo elo'}</h2></div><button type="button" onClick={close} aria-label="Fechar explicação"><X size={21}/></button></header>
         {pending.length > 0 && <section className="ranking-requirements"><h3><BookOpen size={16}/>Objetivos de aprendizado pendentes</h3><ul>{pending.map((item) => <li key={item.track}>{item.track}: {item.completed}/{item.required} módulos completos</li>)}</ul><p>Seus pontos estão preservados. Complete os objetivos para avançar.</p></section>}
         <p className="ranking-info-intro">São sete elos, cada um com três divisões. Avance de I a III e continue sua jornada até Nippon.</p>
         <div className="ranking-info-tiers" role="tablist" aria-label="Elos" onKeyDown={(event) => {

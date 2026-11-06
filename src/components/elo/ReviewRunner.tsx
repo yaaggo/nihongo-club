@@ -3,10 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, Check, RotateCw, AlertCircle } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
-import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
-import { QuestionPrompt } from '@/components/exercises/QuestionPrompt';
+import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
-import { playJapaneseText } from '@/lib/audio/speech';
 import './ReviewRunner.css';
 
 type Result={mode:'short'|'full';passed:boolean;correct_answers:number;total:number;restored_rp:number};
@@ -14,7 +12,7 @@ export function ReviewRunner({moduleId,title}:{moduleId:string;title:string}) {
   const [questions,setQuestions]=useState<ClientQuestion[]>([]),[attemptId,setAttemptId]=useState(''),[mode,setMode]=useState<'short'|'full'>('short');
   const [answers,setAnswers]=useState<{questionId:string;selectedOption:string}[]>([]),[result,setResult]=useState<Result|null>(null);
   const [loading,setLoading]=useState(true),[submitting,setSubmitting]=useState(false),[error,setError]=useState<string|null>(null),[reload,setReload]=useState(0);
-  const sending=useRef(false),[playing,setPlaying]=useState(false);
+  const sending=useRef(false);
   useEffect(()=>{
     const controller=new AbortController();
     fetch(`/api/reviews/${encodeURIComponent(moduleId)}/start`,{method:'POST',signal:controller.signal})
@@ -40,20 +38,12 @@ export function ReviewRunner({moduleId,title}:{moduleId:string;title:string}) {
   }
   function restart() {setResult(null);setAnswers([]);setQuestions([]);setLoading(true);setError(null);setReload((n)=>n+1);}
   const current=questions[answers.length];
-  function play(text:string){setPlaying(true);playJapaneseText(text);setTimeout(()=>setPlaying(false),900);}
   const modeText=mode==='full'?'Acerte todas as questões para recuperar os 55 RP.':'Versão simplificada, sem cronômetro. Acerte 80% ou mais para recuperar 35 RP.';
   if(!loading&&!result&&current)return <div className={`review-question w-full ${current.format==='connections'?'connections-runner max-w-[940px]':'max-w-[660px]'} mx-auto px-4 py-3 sm:py-5 flex flex-col items-center`}>
     <ActivityHeader backHref="/elo" backLabel="Voltar ao Elo" value={answers.length+1} max={questions.length} progressLabel="Progresso da revisão"/>
     {error&&<div className="review-error w-full" role="alert"><AlertCircle size={18}/>{error}</div>}
-    <div className="connection-context flex flex-col items-center justify-center text-center mb-3">
-      <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">{title} · {mode==='full'?'Recuperação':'Revisão'}</span>
-      {current.format!=='connections'&&<h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">{current.promptSubtext}</h2>}
-      <p className="mt-1 text-[11px] text-[#8e898a]">{modeText}</p>
-    </div>
-    {current.format!=='connections'&&<div className="w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5">
-      <QuestionPrompt question={current} isPlayingAudio={playing} onPlay={play}/>
-    </div>}
-    <div className="w-full"><QuestionAnswer key={current.id} question={current} fitViewport onAnswer={answer} disabled={submitting}/></div>
+    <p className="mb-2 text-center text-[11px] text-[#8e898a]">{title} · {mode==='full'?'Recuperação':'Revisão'} · {modeText}</p>
+    <QuestionStage question={current} onAnswer={answer} disabled={submitting}/>
   </div>;
   return <main className="review-runner"><Link href="/elo" className="review-back"><ArrowLeft size={16}/>Voltar ao Elo</Link><header><p><BookOpen size={17}/>{mode==='full'?'Recuperação · teste completo':'Revisão de memorização'}</p><h1>{title}</h1><span>{modeText}</span></header>
     {error&&<div className="review-error" role="alert"><AlertCircle size={18}/>{error}</div>}

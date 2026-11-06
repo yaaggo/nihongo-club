@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { CornerDownLeft, Delete, Eraser } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
+import { ViewportFit } from './ViewportFit';
 import { ConnectionsAnswer } from './ConnectionsAnswer';
 
 export interface QuestionAnswerProps {
@@ -19,7 +20,7 @@ export interface QuestionAnswerProps {
 }
 
 /** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar como teclado virtual. */
-export function QuestionAnswer({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport, serverOnly }: QuestionAnswerProps) {
+function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport, serverOnly }: QuestionAnswerProps) {
   if (question.format === 'connections' && question.connections) {
     return <ConnectionsAnswer key={question.id} question={question} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt} disabled={disabled} fitViewport={fitViewport} serverOnly={serverOnly} />;
   }
@@ -242,4 +243,11 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
       </div>
     </div>
   );
+}
+
+/** Escolha, digitação e montagem encolhem para caber na tela (a página nunca rola); conexões já se ajustam sozinhas. */
+export function QuestionAnswer(props: QuestionAnswerProps) {
+  const body = <AnswerBody {...props} />;
+  if (!props.fitViewport || (props.question.format === 'connections' && props.question.connections)) return body;
+  return <ViewportFit enabled>{body}</ViewportFit>;
 }

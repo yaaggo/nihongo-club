@@ -114,7 +114,7 @@ describe('WordsTutorial Component', () => {
       expect(screen.queryByText('あい')).toBeNull();
       expect(screen.queryByText('amor')).toBeNull();
       expect(play).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole('button', { name: 'Ouvir palavra' }));
+      fireEvent.click(screen.getByRole('button', { name: /Ouvir pronúncia/ }));
       expect(play).toHaveBeenCalledWith('あい');
       fireEvent.change(screen.getByRole('textbox', { name: 'Sua resposta' }), { target: { value: 'ai' } });
       fireEvent.click(screen.getByRole('button', { name: 'Responder' }));

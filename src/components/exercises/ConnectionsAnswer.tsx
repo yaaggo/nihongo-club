@@ -7,6 +7,7 @@ import { connectionPairKey, encodeConnections, type ConnectionPair } from '@/lib
 import type { QuestionAnswerProps } from './QuestionAnswer';
 import './ConnectionsAnswer.css';
 import { ViewportFit } from './ViewportFit';
+import { DirectionChip } from './DirectionChip';
 
 interface MarkedPair { tiles: ConnectionPair; slot: number }
 
@@ -76,7 +77,7 @@ export function ConnectionsAnswer({ question, onAnswer, onIncorrectAttempt, disa
 
   const inactive = !!disabled || phase !== 'playing';
   return <ViewportFit enabled={fitViewport}><section className={`connections-exercise ${question.kind === 'word-connections' ? 'connections-words' : ''}`} aria-label="Exercício de conexões">
-    <header className="connections-title"><span className="connections-icon"><Link2 size={32} aria-hidden="true"/></span><div><div className="connections-name"><h2>Conexões</h2><span lang="ja">ペア合わせ</span></div><p>Encontre {board.requiredPairs} pares de {question.kind === 'word-connections' ? 'palavras e suas leituras' : 'hiragana e romaji'} correspondentes.</p></div></header>
+    <header className="connections-title"><span className="connections-icon"><Link2 size={32} aria-hidden="true"/></span><div><div className="connections-name"><h2>Conexões</h2><span lang="ja">ペア合わせ</span></div><p><strong>Encontre {board.requiredPairs} pares</strong> de {question.kind === 'word-connections' ? 'palavras e suas leituras' : 'hiragana e romaji'} correspondentes.</p></div><DirectionChip kind={question.kind} inline labeled /></header>
     <div className="connections-play">
       <div className="connections-grid" role="group" aria-label="Tabuleiro de conexões">
         {board.tiles.map((tile) => {

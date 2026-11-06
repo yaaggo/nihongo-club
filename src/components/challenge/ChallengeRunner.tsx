@@ -2,12 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { ChallengeActivityHeader } from './ChallengeActivityHeader';
 import { useChallengeRun } from './useChallengeRun';
-import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
-import { Flame, Heart, RotateCcw, Trophy, XCircle, Volume2 } from 'lucide-react';
-import { playJapaneseText } from '@/lib/audio/speech';
+import { QuestionStage } from '@/components/exercises/QuestionStage';
+import { Flame, Heart, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
 interface ChallengeRunnerProps {
@@ -137,7 +135,6 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
 
   // 3 Strikes representation
   const strikesLeft = Math.max(0, maxErrors - incorrectCount);
-  const isAudioOnly = isAudioQuestion(currentQuestion?.kind);
 
   return (
     <div className={`w-full ${currentQuestion?.format === 'connections' ? 'connections-runner max-w-[940px]' : 'max-w-[660px]'} mx-auto px-4 py-4 sm:py-6 flex flex-col items-center`}>
@@ -193,83 +190,18 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
         </div>
       </div>
 
-      {/* Question Header */}
-      <div className="connection-context flex flex-col items-center justify-center text-center mb-3">
-        <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">
-          {challengeTitle}
-        </span>
-        {currentQuestion?.format !== 'connections' && <h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">
-          {currentQuestion?.promptSubtext}
-        </h2>}
-      </div>
-
-      {/* Question Card em Vidro Fosco Translúcido */}
-      {currentQuestion?.format !== 'connections' && (
-      <div className="w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5">
-        {/* Pétalas de fundo */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
-          <svg
-            className="absolute top-4 right-5 w-7 h-7 text-[#EF4444] opacity-20 rotate-45 transform"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
-          </svg>
-        </div>
-
-        {isAudioOnly ? (
-          <div className="relative z-10 flex flex-col items-center justify-center my-3 py-2">
-            <button
-              type="button"
-              onClick={() => currentQuestion?.audioPrompt && playJapaneseText(currentQuestion.audioPrompt)}
-              title="Ouvir som"
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#EF4444] hover:bg-[#DC2626] active:scale-95 flex items-center justify-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)] transition-all cursor-pointer"
-            >
-              <Volume2 className="w-9 h-9 sm:w-10 sm:h-10 text-white" />
-            </button>
-            <span className="mt-3 text-white text-[16px] font-semibold tracking-wide font-sans">
-              Ouvir pronúncia
-            </span>
-            <span className="text-[#9CA3AF] text-xs mt-1 font-sans">
-              Toque no botão para escutar o som
-            </span>
-          </div>
-        ) : (
-          <div className="relative z-10 flex flex-col items-center justify-center">
-            <div className="text-[92px] sm:text-[116px] leading-none font-bold font-sans-jp text-white my-3 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)]">
-              {currentQuestion?.prompt}
-            </div>
-            {currentQuestion && /[぀-ゟ゠-ヿ]/.test(currentQuestion.prompt) && (
-              <button
-                type="button"
-                onClick={() => playJapaneseText(currentQuestion.prompt)}
-                className="mt-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs text-[#D1D5DB] hover:text-white transition-colors cursor-pointer select-none"
-                title="Ouvir pronúncia"
-              >
-                <Volume2 className="w-3.5 h-3.5 text-[#EF4444]" />
-                <span>Ouvir som</span>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-      )}
-
+      {/* Pergunta: padrão único de instrução, cartão e resposta */}
       {submitting && !feedback && <p role="status" className="text-xs text-[#9CA3AF] mb-2">Sincronizando a partida…</p>}
-      {/* Resposta: clicar, escrever ou montar */}
-      <div className="w-full">
-        {currentQuestion && (
-          <QuestionAnswer
-            key={currentQuestion.id}
-            question={currentQuestion}
-            fitViewport
-            onAnswer={(value) => handleAnswer(value, currentQuestion.id)}
-            onIncorrectAttempt={(value) => handleAnswer(value, currentQuestion.id)}
-            disabled={submitting || !!feedback}
-            highlight={feedback ? { value: feedback.selected, isCorrect: feedback.isCorrect } : null}
-          />
-        )}
-      </div>
+      {currentQuestion && (
+        <QuestionStage
+          question={currentQuestion}
+          srTitle={challengeTitle}
+          onAnswer={(value) => handleAnswer(value, currentQuestion.id)}
+          onIncorrectAttempt={(value) => handleAnswer(value, currentQuestion.id)}
+          disabled={submitting || !!feedback}
+          highlight={feedback ? { value: feedback.selected, isCorrect: feedback.isCorrect } : null}
+        />
+      )}
     </div>
   );
 }

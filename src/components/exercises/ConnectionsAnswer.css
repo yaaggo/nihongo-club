@@ -2,7 +2,7 @@
 .connections-title{display:flex;align-items:center;gap:13px;padding:14px 20px;border-bottom:1px solid #ffffff12}
 .connections-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#b8323c12;color:#c23439;flex-shrink:0}.connections-icon svg{width:28px;height:28px}
 .connections-name{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap}.connections-name h2{font-size:22px;font-weight:600;line-height:1.3}.connections-name>span{font-size:18px;color:#b8b2b5;font-family:var(--font-noto-sans-jp),sans-serif}
-.connections-title p{margin-top:4px;color:#b1aaad;font-size:12px;line-height:1.5}
+.connections-title p{margin-top:4px;color:#e1dcde;font-size:15px;font-weight:500;line-height:1.45}.connections-title p strong{color:#ef4444;font-weight:700}
 .connections-play{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(190px,1fr);align-items:stretch;gap:20px;padding:16px 20px 8px}
 .connections-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .connections-tile{position:relative;display:flex;align-items:center;justify-content:center;height:58px;min-width:0;padding:8px 6px;background:linear-gradient(145deg,#ffffff06,rgba(18,18,24,.32));border:1px solid #ffffff1a;border-radius:13px;font-size:27px;font-weight:500;color:#f3f0f1;cursor:pointer;transition:background .12s,border-color .12s,transform .12s;box-shadow:0 4px 12px #0002}

@@ -7,11 +7,9 @@ import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import { ActivityFailure, type ExerciseFeedback } from './ActivityFailure';
 import type { ActivityCompletion } from '@/lib/journey/completion';
-import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
-import { QuestionPrompt } from '@/components/exercises/QuestionPrompt';
+import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { ClientQuestion } from '@/lib/exercises/generator';
 import { Clock, X } from 'lucide-react';
-import { playJapaneseText } from '@/lib/audio/speech';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
 interface SpeedrunRunnerProps {
@@ -72,13 +70,6 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const [selectedFeedback, setSelectedFeedback] = useState<{ value: string; isCorrect: boolean } | null>(null);
   const [showErrorNotice, setShowErrorNotice] = useState(false);
   const [errorCount, setErrorCount] = useState(0);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
-
-  function handlePlayPromptAudio(text: string) {
-    setIsPlayingAudio(true);
-    playJapaneseText(text);
-    setTimeout(() => setIsPlayingAudio(false), 900);
-  }
 
   // Start exercise session
   const startSession = useCallback(async () => {
@@ -363,61 +354,22 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         }
       />
 
-      {/* 2. Cabeçalho da Questão */}
-      <div className="connection-context flex flex-col items-center justify-center text-center mb-3">
-        <span className="text-[#EF4444] text-[13px] sm:text-[14px] font-medium tracking-wide mb-0.5 select-none">
-          {exerciseTitle}
-        </span>
-        {currentQ?.format !== 'connections' && <h2 className="text-[15px] sm:text-[16px] text-[#9CA3AF] font-sans">
-          {currentQ?.promptSubtext}
-        </h2>}
-      </div>
-
-      {/* 3. Card Central em Vidro Fosco Translúcido */}
-      {currentQ?.format !== 'connections' && (
-      <div className={`w-full rounded-[24px] bg-[rgba(18,18,24,0.22)] backdrop-blur-[24px] saturate-[140%] border ${
-        showErrorNotice ? 'border-[#EF4444]/70 shadow-[0_0_35px_rgba(239,68,68,0.35)] ring-1 ring-[#EF4444]/50' : 'border-white/[0.09]'
-      } shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-8 text-center relative overflow-hidden mb-5 transition-all duration-200`}>
-        {/* Pétalas decorativas de cerejeira sutis no fundo do card */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden>
-          <svg
-            className="absolute top-4 right-5 w-7 h-7 text-[#EF4444] opacity-20 rotate-45 transform"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
-          </svg>
-          <svg
-            className="absolute bottom-4 left-5 w-6 h-6 text-[#EF4444] opacity-20 rotate-135 transform"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
-          </svg>
-        </div>
-
-        {currentQ && <QuestionPrompt question={currentQ} isPlayingAudio={isPlayingAudio} onPlay={handlePlayPromptAudio} />}
-      </div>
+      {/* Pergunta: padrão único de instrução, cartão e resposta */}
+      {currentQ && (
+        <QuestionStage
+          question={currentQ}
+          srTitle={exerciseTitle}
+          invalid={showErrorNotice}
+          onAnswer={handleSelectOption}
+          onIncorrectAttempt={() => {
+            setErrorCount((count) => count + 1);
+            setShowErrorNotice(true);
+            setTimeout(() => setShowErrorNotice(false), 650);
+          }}
+          disabled={!!selectedFeedback || submitting}
+          highlight={selectedFeedback}
+        />
       )}
-
-      {/* 4. Área de Resposta: Escolha (com todas as opções do módulo em teclado), digitação ou montagem */}
-      <div className="w-full">
-        {currentQ && (
-          <QuestionAnswer
-            key={currentQ.id}
-            question={currentQ}
-            fitViewport
-            onAnswer={handleSelectOption}
-            onIncorrectAttempt={() => {
-              setErrorCount((count) => count + 1);
-              setShowErrorNotice(true);
-              setTimeout(() => setShowErrorNotice(false), 650);
-            }}
-            disabled={!!selectedFeedback || submitting}
-            highlight={selectedFeedback}
-          />
-        )}
-      </div>
     </div>
   );
 }

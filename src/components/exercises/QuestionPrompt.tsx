@@ -2,6 +2,8 @@
 
 import { Volume2 } from 'lucide-react';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
+import { DirectionChip } from './DirectionChip';
+import { TaskIconBadge } from './QuestionInstruction';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 
 /**
@@ -16,34 +18,36 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay }: { question:
   const promptLength = currentQ.prompt?.length ?? 1;
   const promptSizeClass =
     promptLength >= 4
-      ? 'text-5xl sm:text-6xl md:text-7xl'
+      ? 'text-[clamp(40px,8.5vh,72px)]'
       : promptLength === 3
-      ? 'text-6xl sm:text-7xl md:text-8xl'
+      ? 'text-[clamp(48px,10vh,88px)]'
       : promptLength === 2
-      ? 'text-7xl sm:text-8xl md:text-9xl'
-      : 'text-[92px] sm:text-[116px]';
-  return (
-  isAudioOnly ? (
+      ? 'text-[clamp(56px,12vh,112px)]'
+      : 'text-[clamp(64px,14vh,116px)]';
+  return (<>
+  <DirectionChip kind={currentQ.kind} />
+  <TaskIconBadge question={currentQ} />
+  {isAudioOnly ? (
     <div className="relative z-10 flex flex-col items-center justify-center my-3 py-2">
       <button
         type="button"
         onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}
         title="Ouvir pronúncia"
-        className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#EF4444] hover:bg-[#DC2626] active:scale-95 flex items-center justify-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)] transition-all cursor-pointer group ${
+        className={`qp-audio-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#EF4444] hover:bg-[#DC2626] active:scale-95 flex items-center justify-center text-white shadow-[0_0_30px_rgba(239,68,68,0.55)] transition-all cursor-pointer group ${
           isPlayingAudio ? 'scale-105 shadow-[0_0_40px_rgba(239,68,68,0.8)]' : ''
         }`}
       >
         <Volume2 className={`w-9 h-9 sm:w-10 sm:h-10 text-white ${isPlayingAudio ? 'animate-pulse' : ''}`} />
       </button>
-      <span className="mt-3.5 text-white text-[16px] font-semibold tracking-wide font-sans">
+      <span className="qp-audio-label mt-3.5 text-white text-[16px] font-semibold tracking-wide font-sans">
         {isPlayingAudio ? 'Reproduzindo som...' : 'Ouvir pronúncia'}
       </span>
-      <span className="text-[#9CA3AF] text-xs mt-1 font-sans">
+      <span className="qp-audio-help text-[#9CA3AF] text-xs mt-1 font-sans">
         Toque no botão para escutar quantas vezes precisar
       </span>
 
       {/* Ondas sonoras animadas */}
-      <div className="mt-3.5 flex items-center gap-[4px] h-6" aria-hidden>
+      <div className="qp-audio-waves mt-3.5 flex items-center gap-[4px] h-6" aria-hidden>
         {[
           { hActive: 'h-5', hIdle: 'h-2', delay: '0s' },
           { hActive: 'h-6', hIdle: 'h-3', delay: '0.1s' },
@@ -84,6 +88,6 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay }: { question:
         </button>
       )}
     </div>
-  )
-  );
+  )}
+  </>);
 }

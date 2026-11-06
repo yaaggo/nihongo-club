@@ -1,4 +1,4 @@
-.exercise-viewport-fit{width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.exercise-viewport-fit{width:100%;min-height:0;display:flex;align-items:flex-start;justify-content:center}
 .exercise-fit-size{position:relative;flex:none;overflow:clip}
 .exercise-fit-canvas{position:absolute;top:0;left:0;transform-origin:top left;padding:2px}
 .exercise-natural-fit{width:100%;max-width:880px;margin-inline:auto}
@@ -13,3 +13,5 @@
 .review-runner:has(.exercise-viewport-fit)>header h1{font-size:24px;margin-block:4px}
 .review-runner:has(.exercise-viewport-fit) .review-card{margin-top:12px;padding:16px}
 .review-runner:has(.exercise-viewport-fit) .review-track{margin-block:10px}
+.question-card{padding-block:clamp(12px,2.4vh,32px)!important}
+@media(max-height:860px){.qp-audio-help,.qp-audio-waves{display:none}.qp-audio-btn{width:60px!important;height:60px!important}.qp-audio-btn svg{width:28px!important;height:28px!important}.qp-audio-label{margin-top:8px!important;font-size:14px!important}.question-card .direction-chip+*{margin-top:0}}

@@ -2,7 +2,6 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
-import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
@@ -11,7 +10,7 @@ import { ArrowRight, Check, RotateCcw, Volume2 } from 'lucide-react';
 import { VocabularyCard } from './VocabularyCard';
 import type { Character, Word } from '@/types';
 import type { ClientQuestion } from '@/lib/exercises/generator';
-import { QuestionAnswer } from '@/components/exercises/QuestionAnswer';
+import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { breakdownWord, type GuidedItem } from '@/lib/words/tutorial';
 import { playJapaneseText } from '@/lib/audio/speech';
 
@@ -238,8 +237,8 @@ function PracticeCard({
 
   const question: ClientQuestion = item.question ? { ...item.question, id: `${item.question.id}-${attempt}` } :
     item.kind === 'build'
-      ? { id: `b-${index}-${attempt}`, format: 'tiles', type: 'romaji_to_char', prompt: item.word.meaning, promptSubtext: 'Monte a palavra copiando o modelo', options: item.options }
-      : { id: `m-${index}-${attempt}`, format: 'choice', type: 'char_to_romaji', prompt: item.word.kana, promptSubtext: 'O que esta palavra significa?', options: item.options };
+      ? { id: `b-${index}-${attempt}`, kind: 'meaning-tiles-word', format: 'tiles', type: 'romaji_to_char', prompt: item.word.meaning, promptSubtext: 'Monte a palavra copiando o modelo', options: item.options }
+      : { id: `m-${index}-${attempt}`, kind: 'word-choice-meaning', format: 'choice', type: 'char_to_romaji', prompt: item.word.kana, promptSubtext: 'O que esta palavra significa?', options: item.options };
 
   return (
     <div>
@@ -272,22 +271,22 @@ function PracticeCard({
         </div>
       )}
 
-      <div className="bg-[#151619] border border-[#292B30] rounded-3xl p-6 text-center shadow-lg mb-4">
-        <p className="text-xs text-[#a09b9b] mt-3 mb-3">{question.promptSubtext}</p>
-        {isAudioQuestion(question.kind) ? <button type="button" onClick={() => playJapaneseText(question.audioPrompt!)} className="inline-flex items-center gap-3 rounded-2xl bg-[#b8323c]/20 border border-[#b8323c]/40 px-5 py-4 text-white"><Volume2 size={24}/>Ouvir palavra</button> :
-          <div className="text-3xl sm:text-4xl font-semibold text-[#E8E8E8] my-2 select-none break-words">{question.prompt}</div>}
-      </div>
-
-      <div role="status" className="h-6 mb-2 text-center text-sm">
-        {feedback === 'right' && (
-          <span className="inline-flex items-center gap-1.5 text-[#6F9B80]">
-            <Check className="w-4 h-4" /> Isso mesmo!
-          </span>
-        )}
-        {feedback === 'wrong' && <span className="text-[#ff8a8e]">Quase! Olhe de novo e tente outra vez.</span>}
-      </div>
-
-      <QuestionAnswer key={question.id} question={question} onAnswer={onAnswer} disabled={feedback === 'right'} />
+      <QuestionStage
+        question={question}
+        fitViewport={false}
+        onAnswer={onAnswer}
+        disabled={feedback === 'right'}
+        between={
+        <div role="status" className="h-6 mb-2 text-center text-sm">
+          {feedback === 'right' && (
+            <span className="inline-flex items-center gap-1.5 text-[#6F9B80]">
+              <Check className="w-4 h-4" /> Isso mesmo!
+            </span>
+          )}
+          {feedback === 'wrong' && <span className="text-[#ff8a8e]">Quase! Olhe de novo e tente outra vez.</span>}
+        </div>
+        }
+      />
     </div>
   );
 }

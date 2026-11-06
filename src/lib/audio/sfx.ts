@@ -15,7 +15,10 @@ export type SfxName =
   | 'win'       // vitória no duelo
   | 'lose'      // derrota no duelo
   | 'tap'       // toque discreto
-  | 'rankup';   // subida de elo (fanfarra de ~4 s)
+  | 'rankup'    // subida de elo (fanfarra de ~5 s, sincronizada com a animação)
+  | 'rankdown'; // descida de elo (música triste de ~7 s, sincronizada com a animação)
+
+import { rankDownScore, rankUpScore, type Score } from './rank-scores';
 
 export interface SfxSettings { enabled: boolean; volume: number }
 export const SFX_STORAGE_KEY = 'nihongo-sfx';
@@ -61,7 +64,7 @@ function audio(): Ctx | null {
 }
 
 /** Nota "pluck": ataque rápido e queda suave, como corda beliscada. */
-function note(ctx: Ctx, out: AudioNode, freq: number, start: number, length: number, gain: number, type: OscillatorType = 'triangle') {
+function note(ctx: BaseAudioContext, out: AudioNode, freq: number, start: number, length: number, gain: number, type: OscillatorType = 'triangle') {
   const osc = ctx.createOscillator(), env = ctx.createGain();
   osc.type = type; osc.frequency.setValueAtTime(freq, start);
   env.gain.setValueAtTime(0.0001, start);
@@ -72,7 +75,7 @@ function note(ctx: Ctx, out: AudioNode, freq: number, start: number, length: num
 }
 
 /** Queda de frequência (impacto). */
-function sweep(ctx: Ctx, out: AudioNode, from: number, to: number, start: number, length: number, gain: number) {
+function sweep(ctx: BaseAudioContext, out: AudioNode, from: number, to: number, start: number, length: number, gain: number) {
   const osc = ctx.createOscillator(), env = ctx.createGain();
   osc.type = 'sine'; osc.frequency.setValueAtTime(from, start); osc.frequency.exponentialRampToValueAtTime(to, start + length);
   env.gain.setValueAtTime(gain, start); env.gain.exponentialRampToValueAtTime(0.0001, start + length);
@@ -84,43 +87,100 @@ const C4 = 261.63, A4 = 440, G4 = 392, E4 = 329.63;
 const C5 = 523.25, D5 = 587.33, E5 = 659.25, G5 = 783.99, A5 = 880, C6 = 1046.5;
 
 /** Sino de templo: fundamental + parciais inarmônicos, cauda longa. */
-function bell(ctx: Ctx, out: AudioNode, freq: number, start: number, length: number, gain: number) {
+function bell(ctx: BaseAudioContext, out: AudioNode, freq: number, start: number, length: number, gain: number) {
   note(ctx, out, freq, start, length, gain, 'sine');
   note(ctx, out, freq * 2.76, start, length * 0.55, gain * 0.22, 'sine');
   note(ctx, out, freq * 5.4, start, length * 0.3, gain * 0.08, 'sine');
 }
 /** Corda de koto: triângulo com o oitavado suave por cima. */
-function koto(ctx: Ctx, out: AudioNode, freq: number, start: number, length: number, gain: number) {
+function koto(ctx: BaseAudioContext, out: AudioNode, freq: number, start: number, length: number, gain: number) {
   note(ctx, out, freq, start, length, gain, 'triangle');
   note(ctx, out, freq * 2, start, length * 0.5, gain * 0.2, 'sine');
 }
-
-/**
- * Subida de elo: fanfarra própria na escala hirajoshi (ré, mi, fá, lá, si bemol), de sabor japonês.
- * Inspirada no gesto de "item conquistado" dos jogos de aventura (subida rápida, nota brilhante e resolução), mas com melodia,
- * escala e timbre próprios: koto, sinos de templo, um bordão grave e um eco cintilante.
- */
-function rankUp(ctx: Ctx, out: AudioNode, t: number) {
-  const D3 = 146.83, A3 = 220, D4 = 293.66, F4 = 349.23, A4n = 440, Bb4 = 466.16, D5n = 587.33, F5 = 698.46, A5n = 880, Bb5 = 932.33, D6 = 1174.66, F6 = 1396.91;
-  // Folga de volume: o acorde final soma várias cordas e sinos, e o volume máximo não pode estourar.
-  const bus = ctx.createGain(); bus.gain.value = 0.55; bus.connect(out);
-  const echo = ctx.createDelay(1), feedback = ctx.createGain(), wet = ctx.createGain();
-  echo.delayTime.value = 0.21; feedback.gain.value = 0.34; wet.gain.value = 0.38;
-  bus.connect(echo); echo.connect(feedback).connect(echo); echo.connect(wet).connect(out);
-  // bordão que cresce junto com a subida
-  note(ctx, bus, D3, t, 3.6, 0.2, 'sine'); note(ctx, bus, A3, t + 0.1, 3.4, 0.12, 'sine');
-  sweep(ctx, bus, 220, 880, t, 0.55, 0.05);
-  // subida rápida em quatro notas e o ponto brilhante
-  [A4n, Bb4, D5n, F5].forEach((f, i) => koto(ctx, bus, f, t + i * 0.1, 0.5, 0.36));
-  bell(ctx, bus, A5n, t + 0.46, 1.1, 0.34);
-  // suspiro descendente
-  [Bb5, A5n, F5].forEach((f, i) => koto(ctx, bus, f, t + 0.98 + i * 0.15, 0.55, 0.3));
-  // resolução: acorde arpejado com cauda longa
-  [D4, D5n, A5n, D6, F6].forEach((f, i) => { koto(ctx, bus, f, t + 1.5 + i * 0.045, 2.2, 0.3); bell(ctx, bus, f, t + 1.5 + i * 0.045, 2.4, 0.16); });
-  note(ctx, bus, F4, t + 1.5, 2.4, 0.12, 'sine');
+/** Bordão que cresce devagar até o volume cheio e some no fim. */
+function pad(ctx: BaseAudioContext, out: AudioNode, freq: number, start: number, length: number, gain: number, attack: number) {
+  const osc = ctx.createOscillator(), env = ctx.createGain();
+  osc.type = 'sine'; osc.frequency.setValueAtTime(freq, start);
+  env.gain.setValueAtTime(0.0001, start);
+  env.gain.exponentialRampToValueAtTime(gain, start + Math.min(attack, length * 0.8));
+  env.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  osc.connect(env).connect(out); osc.start(start); osc.stop(start + length + 0.05);
+}
+const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+function noiseSource(ctx: BaseAudioContext) {
+  let buffer = noiseBuffers.get(ctx);
+  if (!buffer) {
+    buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;   // ruído branco
+    noiseBuffers.set(ctx, buffer);
+  }
+  const source = ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
+  return source;
+}
+/** Rajada de ruído filtrado (brilho de explosão ou vidro quebrando). */
+function noiseBurst(ctx: BaseAudioContext, out: AudioNode, center: number, start: number, length: number, gain: number) {
+  const source = noiseSource(ctx), filter = ctx.createBiquadFilter(), env = ctx.createGain();
+  filter.type = 'bandpass'; filter.frequency.value = center; filter.Q.value = 0.7;
+  env.gain.setValueAtTime(gain, start); env.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  source.connect(filter).connect(env).connect(out); source.start(start); source.stop(start + length + 0.05);
+}
+/** Varredura que vai ficando mais forte (tensão antes do clímax). */
+function riser(ctx: BaseAudioContext, out: AudioNode, from: number, to: number, start: number, length: number, gain: number) {
+  const osc = ctx.createOscillator(), env = ctx.createGain();
+  osc.type = 'sine'; osc.frequency.setValueAtTime(from, start); osc.frequency.exponentialRampToValueAtTime(to, start + length);
+  env.gain.setValueAtTime(0.0001, start); env.gain.exponentialRampToValueAtTime(gain, start + length);
+  env.gain.linearRampToValueAtTime(0, start + length + 0.03);
+  osc.connect(env).connect(out); osc.start(start); osc.stop(start + length + 0.08);
+}
+/** Flauta de bambu: sopro com vibrato que entra depois do ataque e um fio de ar. */
+function flute(ctx: BaseAudioContext, out: AudioNode, freq: number, start: number, length: number, gain: number) {
+  const main = ctx.createOscillator(), upper = ctx.createOscillator(), upperGain = ctx.createGain(), env = ctx.createGain();
+  const lfo = ctx.createOscillator(), depth = ctx.createGain();
+  main.type = 'sine'; upper.type = 'triangle'; upperGain.gain.value = 0.18;
+  main.frequency.setValueAtTime(freq, start); upper.frequency.setValueAtTime(freq * 2, start);
+  lfo.frequency.value = 5; depth.gain.setValueAtTime(0, start); depth.gain.linearRampToValueAtTime(freq * 0.007, start + Math.min(0.5, length * 0.6));
+  lfo.connect(depth); depth.connect(main.frequency); depth.connect(upper.frequency);
+  env.gain.setValueAtTime(0.0001, start);
+  env.gain.exponentialRampToValueAtTime(gain, start + 0.14);
+  env.gain.setValueAtTime(gain, start + Math.max(0.15, length - 0.35));
+  env.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  main.connect(env); upper.connect(upperGain).connect(env); env.connect(out);
+  for (const osc of [main, upper, lfo]) { osc.start(start); osc.stop(start + length + 0.05); }
+  noiseBurst(ctx, out, freq * 2, start, Math.min(0.5, length), gain * 0.12);
 }
 
-const RECIPES: Record<SfxName, (ctx: Ctx, out: AudioNode, t: number) => void> = {
+/** Cor de cada música: quanto eco e de que tamanho (a descida é mais seca e distante). */
+interface Space { level: number; echo: number; feedback: number; delay: number }
+const SPACE_UP: Space = { level: 0.55, echo: 0.38, feedback: 0.34, delay: 0.21 };
+const SPACE_DOWN: Space = { level: 0.6, echo: 0.3, feedback: 0.42, delay: 0.34 };
+
+/**
+ * Toca uma partitura (`lib/audio/rank-scores.ts`) a partir de `t`. `offset` (s) pula o começo: usado nas evoluções seguintes de uma
+ * sequência, que já começam carregando. Exportada também para medir a música sem tocá-la (OfflineAudioContext).
+ */
+export function renderScore(ctx: BaseAudioContext, out: AudioNode, t: number, score: Score, space: Space = SPACE_UP, offset = 0) {
+  const bus = ctx.createGain(); bus.gain.value = space.level; bus.connect(out);
+  const echo = ctx.createDelay(1), feedback = ctx.createGain(), wet = ctx.createGain();
+  echo.delayTime.value = space.delay; feedback.gain.value = space.feedback; wet.gain.value = space.echo;
+  bus.connect(echo); echo.connect(feedback).connect(echo); echo.connect(wet).connect(out);
+  for (const event of score) {
+    if (event.t < offset) continue;
+    const at = t + event.t - offset, freq = event.freq ?? 440;
+    switch (event.voice) {
+      case 'koto': koto(ctx, bus, freq, at, event.len, event.gain); break;
+      case 'bell': bell(ctx, bus, freq, at, event.len, event.gain); break;
+      case 'pad': pad(ctx, bus, freq, at, event.len, event.gain, event.attack ?? 0.5); break;
+      case 'flute': flute(ctx, bus, freq, at, event.len, event.gain); break;
+      case 'thump': sweep(ctx, bus, freq, event.to ?? freq / 4, at, event.len, event.gain); break;
+      case 'riser': riser(ctx, bus, freq, event.to ?? freq * 4, at, event.len, event.gain); break;
+      case 'noise': noiseBurst(ctx, bus, freq, at, event.len, event.gain); break;
+    }
+  }
+}
+export const RANK_UP_SPACE = SPACE_UP, RANK_DOWN_SPACE = SPACE_DOWN;
+
+const RECIPES: Record<SfxName, (ctx: Ctx, out: AudioNode, t: number, offset?: number) => void> = {
   correct: (c, o, t) => { note(c, o, E5, t, 0.22, 0.5); note(c, o, A5, t + 0.09, 0.3, 0.45); },
   wrong: (c, o, t) => { note(c, o, A4 / 2, t, 0.26, 0.35, 'sine'); note(c, o, E4 / 2, t + 0.11, 0.34, 0.32, 'sine'); },
   link: (c, o, t) => { note(c, o, G5, t, 0.16, 0.32); },
@@ -132,11 +192,12 @@ const RECIPES: Record<SfxName, (ctx: Ctx, out: AudioNode, t: number) => void> = 
   win: (c, o, t) => { [C5, D5, G5, A5, C6].forEach((f, i) => note(c, o, f, t + i * 0.12, 0.55, 0.42)); note(c, o, C5 / 2, t, 1, 0.28, 'sine'); },
   lose: (c, o, t) => { [A4, G4, E4, C4].forEach((f, i) => note(c, o, f, t + i * 0.2, 0.55, 0.3, 'sine')); },
   tap: (c, o, t) => { note(c, o, C6, t, 0.05, 0.14); },
-  rankup: rankUp,
+  rankup: (c, o, t, offset) => renderScore(c, o, t, rankUpScore(), SPACE_UP, offset),
+  rankdown: (c, o, t, offset) => renderScore(c, o, t, rankDownScore(), SPACE_DOWN, offset),
 };
 
 /** Toca um efeito, se o som estiver ligado. Nunca lança erro: sem áudio disponível, simplesmente não toca. */
-export function playSfx(name: SfxName, options: { force?: boolean } = {}) {
+export function playSfx(name: SfxName, options: { force?: boolean; /** Segundos a pular do começo (só rankup/rankdown). */ offset?: number } = {}) {
   try {
     const settings = getSfxSettings();
     if ((!settings.enabled && !options.force) || settings.volume <= 0) return;
@@ -145,6 +206,6 @@ export function playSfx(name: SfxName, options: { force?: boolean } = {}) {
     const master = ctx.createGain();
     master.gain.value = settings.volume * 0.5;
     master.connect(ctx.destination);
-    RECIPES[name](ctx, master, ctx.currentTime + 0.01);
+    RECIPES[name](ctx, master, ctx.currentTime + 0.01, options.offset);
   } catch { /* som é só um complemento */ }
 }

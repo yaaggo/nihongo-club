@@ -2,7 +2,8 @@ import { supabase } from '@/lib/db/client';
 import { classify } from './config';
 import { getGlobalRanking } from './service';
 
-export interface PendingRankUp { from: number; to: number }
+/** Mudança de elo ainda não mostrada: `to > from` é subida, `to < from` é descida (índices em RANKS). */
+export interface PendingRankChange { from: number; to: number }
 const local = globalThis as typeof globalThis & { __nihongoRankSeen?: Map<string, number> };
 
 async function currentIndex(userId: string) {
@@ -22,19 +23,26 @@ async function writeSeen(userId: string, index: number) {
 }
 
 /**
- * Subida de elo ainda não comemorada. O "último elo visto" guarda o MAIOR elo já mostrado: só um novo recorde dispara a tela
- * (voltar a um elo perdido por revisão não comemora de novo). Na primeira consulta de uma conta, apenas registra o ponto de partida.
+ * Mudança de elo ainda não mostrada: compara o elo atual com o último que a pessoa viu (`profile_rank_seen`). Subir mostra a tela de
+ * subida; descer (por exemplo, RP suspenso numa revisão) mostra a de descida; recuperar o elo perdido volta a comemorar.
+ * Na primeira consulta de uma conta, apenas registra o ponto de partida.
  */
-export async function pendingRankUp(userId: string): Promise<PendingRankUp | null> {
+export async function pendingRankChange(userId: string): Promise<PendingRankChange | null> {
   const [current, seen] = await Promise.all([currentIndex(userId), readSeen(userId)]);
   if (seen === null) { await writeSeen(userId, current); return null; }
-  return current > seen ? { from: seen, to: current } : null;
+  return current === seen ? null : { from: seen, to: current };
 }
 
-/** Marca a subida como vista (nunca além do elo atual, para um pedido forjado não "queimar" uma subida futura). */
-export async function acknowledgeRankUp(userId: string, upTo: unknown) {
-  const requested = typeof upTo === 'number' && Number.isFinite(upTo) ? Math.max(0, Math.floor(upTo)) : 0;
+/**
+ * Marca a mudança como vista. O valor enviado só pode andar do último elo visto na direção do elo atual (nunca além dele),
+ * para um pedido forjado não "queimar" uma mudança futura.
+ */
+export async function acknowledgeRankChange(userId: string, upTo: unknown) {
+  const requested = typeof upTo === 'number' && Number.isFinite(upTo) ? Math.floor(upTo) : null;
   const [current, seen] = await Promise.all([currentIndex(userId), readSeen(userId)]);
-  const target = Math.min(requested, current);
-  if (seen === null || target > seen) await writeSeen(userId, target);
+  if (requested === null) return;
+  if (seen === null) { await writeSeen(userId, current); return; }
+  const low = Math.min(seen, current), high = Math.max(seen, current);
+  const target = Math.min(high, Math.max(low, requested));
+  if (target !== seen) await writeSeen(userId, target);
 }

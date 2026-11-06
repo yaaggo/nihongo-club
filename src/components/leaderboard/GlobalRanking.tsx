@@ -51,7 +51,6 @@ export function GlobalRanking({ snapshot, user, unavailable = false }: { snapsho
           <div className="ranking-personal-body"><div className="ranking-personal-info"><strong className="ranking-personal-place">{personal?.rank_position ? `#${personal.rank_position}` : '—'}</strong><div className="ranking-player"><Avatar src={user.avatar_url} name={user.display_name} size="lg"/><span>{user.display_name}<small>{number(personal?.total_rp ?? 0)} pontos</small></span></div></div>
             <div className="ranking-personal-emblem"><RankEmblem rank={current}/><strong lang="ja">{current.japanese} {current.division}</strong><span>{current.romanized} {current.division}</span></div>
           </div>
-          {!personal?.rank_position && <p className="ranking-personal-summary">Conclua uma atividade para ganhar seu primeiro RP e entrar na classificação global.</p>}
         </section>
         <section className="ranking-glass ranking-evolution"><h2><TrendingUp/>Evolução do seu rank</h2>
           <div className="ranking-progression" style={{ '--rank-color': current.color } as React.CSSProperties}>

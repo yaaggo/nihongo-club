@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { RANKS, type Rank } from '@/lib/ranking/config';
 import { RankUpCelebration } from './RankUpCelebration';
+import { RankDownCelebration } from './RankDownCelebration';
 
 const ENDPOINT = '/api/profile/rank-up';
 const PUBLIC_PATHS = new Set(['/', '/login', '/register']);
@@ -10,16 +11,19 @@ const PUBLIC_PATHS = new Set(['/', '/login', '/register']);
 export const RANK_CHECK_EVENT = 'nihongo:rank-check';
 const MIN_GAP_MS = 4_000;
 
-/** Trajeto mostrado: do elo antigo ao novo; se houve vários, mostra cada evolução (no máximo as quatro últimas). */
-export function rankUpPath(from: number, to: number): Rank[] {
-  const all = RANKS.slice(from, to + 1);
+/** Trajeto mostrado, sempre na ordem em que aconteceu: do elo antigo ao novo, para cima ou para baixo (no máximo cinco elos). */
+export function rankChangePath(from: number, to: number): Rank[] {
+  const all = from <= to ? RANKS.slice(from, to + 1) : RANKS.slice(to, from + 1).reverse();
   return all.length > 5 ? [all[0], ...all.slice(-4)] : all;
 }
+/** Compatibilidade: trajeto de subida. */
+export const rankUpPath = rankChangePath;
 
-/** Montado uma vez no layout: pergunta ao servidor se a pessoa subiu de elo e, se sim, mostra a tela de comemoração por cima de tudo. */
+type Shown = { path: Rank[]; direction: 'up' | 'down' };
+/** Montado uma vez no layout: pergunta ao servidor se o elo da pessoa mudou e, se sim, mostra a tela de subida ou de descida por cima de tudo. */
 export function RankUpWatcher() {
   const pathname = usePathname();
-  const [path, setPath] = useState<Rank[] | null>(null);
+  const [shown, setShown] = useState<Shown | null>(null);
   const state = useRef({ busy: false, lastCheck: 0, blocked: false, showing: false, publicPath: PUBLIC_PATHS.has(pathname) });
 
   const check = useCallback(async (force = false) => {
@@ -30,8 +34,12 @@ export function RankUpWatcher() {
     try {
       const response = await fetch(ENDPOINT, { cache: 'no-store' });
       if (response.status === 401) { s.blocked = true; return; }
-      const data = await response.json() as { rankUp: { from: number; to: number } | null };
-      if (data.rankUp && data.rankUp.to > data.rankUp.from && RANKS[data.rankUp.to]) { s.showing = true; setPath(rankUpPath(data.rankUp.from, data.rankUp.to)); }
+      const data = await response.json() as { rankChange: { from: number; to: number } | null };
+      const change = data.rankChange;
+      if (change && change.from !== change.to && RANKS[change.from] && RANKS[change.to]) {
+        s.showing = true;
+        setShown({ path: rankChangePath(change.from, change.to), direction: change.to > change.from ? 'up' : 'down' });
+      }
     } catch { /* sem rede: tenta de novo na próxima navegação */ }
     finally { s.busy = false; }
   }, []);
@@ -49,10 +57,11 @@ export function RankUpWatcher() {
     return () => { clearTimeout(timer); window.removeEventListener(RANK_CHECK_EVENT, onCheck); };
   }, [check]);
 
-  if (!path) return null;
-  const reached = path[path.length - 1].index;
-  return <RankUpCelebration path={path} onClose={() => {
-    state.current.showing = false; setPath(null);
+  if (!shown) return null;
+  const reached = shown.path[shown.path.length - 1].index;
+  const close = () => {
+    state.current.showing = false; setShown(null);
     void fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: reached }) }).catch(() => {});
-  }} />;
+  };
+  return shown.direction === 'up' ? <RankUpCelebration path={shown.path} onClose={close}/> : <RankDownCelebration path={shown.path} onClose={close}/>;
 }

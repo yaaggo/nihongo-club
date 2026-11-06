@@ -46,7 +46,8 @@ function ModuleBadge({ character }: { character: string }) {
 export function ActivityCelebration({ completion, activityTitle, title = 'Atividade concluída!', character = '学', journeyHref, continueHref, continueLabel = 'Continuar', children }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
-  useEffect(() => { playSfx('complete'); }, []);
+  // Concluir pode ter feito a pessoa subir de elo: pede ao vigia de elo (layout) para conferir.
+  useEffect(() => { playSfx('complete'); window.dispatchEvent(new Event('nihongo:rank-check')); }, []);
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const content = contentRef.current;

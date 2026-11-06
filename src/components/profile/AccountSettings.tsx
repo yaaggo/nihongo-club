@@ -15,7 +15,7 @@ export function SoundSettings() {
       <input type="range" min={0} max={100} step={5} value={Math.round(settings.volume * 100)} disabled={!settings.enabled} aria-label="Volume dos sons"
         onChange={(event) => setSfxSettings({ volume: Number(event.target.value) / 100 })} onPointerUp={() => playSfx('correct')} onKeyUp={() => playSfx('correct')}/>
     </label>
-    <div className="profile-sound-tests">{([['correct', 'Acerto'], ['wrong', 'Erro'], ['complete', 'Conclusão']] as const).map(([name, label]) =>
+    <div className="profile-sound-tests">{([['correct', 'Acerto'], ['wrong', 'Erro'], ['complete', 'Conclusão'], ['rankup', 'Subida de elo']] as const).map(([name, label]) =>
       <button key={name} type="button" className="profile-text-button" onClick={() => playSfx(name, { force: true })}>Ouvir: {label}</button>)}</div>
     <p className="profile-editor-hint">Valem só para este aparelho.</p>
   </section>;

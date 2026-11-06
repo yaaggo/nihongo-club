@@ -119,7 +119,7 @@ export default async function DashboardPage() {
 
           <div className="dashboard-competition-cards">
             <Link href="/leaderboard" className="dashboard-competition-card">
-              <Trophy/><span><small>Classificação global</small><strong>{personal ? '#' + personal.rank_position : '—'}</strong><em>Ver ranking <ChevronRight size={13}/></em></span>
+              <Trophy/><span><small>Classificação global</small><strong>{personal?.rank_position ? '#' + personal.rank_position : '—'}</strong><em>Ver ranking <ChevronRight size={13}/></em></span>
             </Link>
             <Link href="/elo" className="dashboard-competition-card dashboard-elo-card">
               <RankEmblem rank={rank}/><span><small>Seu elo</small><strong>{rank.romanized} {rank.division}</strong><em>{(personal?.total_rp ?? 0).toLocaleString('pt-BR')} RP</em></span>

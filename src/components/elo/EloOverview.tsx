@@ -37,7 +37,7 @@ export function EloOverview({user,state,content,wins=0}:{user:SessionUser;state:
             <div className="elo-panel elo-stat"><span><BookOpen/></span><div><small>Módulos concluídos</small><strong>{completedCount} <em>/ {content.MODULES.length}</em></strong></div></div>
             <div className="elo-panel elo-stat"><span><Trophy/></span><div><small>Recordes mantidos</small><strong>{state.owned_records}</strong></div></div>
             <div className="elo-panel elo-stat"><span><Swords/></span><div><small>Duelos vencidos</small><strong>{number(wins)}</strong></div></div>
-            <Link href="/leaderboard" className="elo-panel elo-stat"><span><ChartNoAxesColumnIncreasing/></span><div><small>Posição global</small><strong>{personal?`#${personal.rank_position}`:'—'}</strong></div></Link>
+            <Link href="/leaderboard" className="elo-panel elo-stat"><span><ChartNoAxesColumnIncreasing/></span><div><small>Posição global</small><strong>{personal?.rank_position?`#${personal.rank_position}`:'—'}</strong></div></Link>
           </div></section>
           <section className="elo-panel elo-reviews"><header><h2><RotateCw/>Revisões de Memorização{dueCount>0&&<strong className="elo-review-count">{dueCount} {dueCount===1?'pendente':'pendentes'}</strong>}</h2><span>Mantenha seus conhecimentos em dia e recupere seus pontos.</span></header>
             <div className="elo-review-list" role="region" aria-label="Lista de revisões" tabIndex={0}>{reviews.map((review)=>{

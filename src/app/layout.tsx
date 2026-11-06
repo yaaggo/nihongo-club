@@ -3,6 +3,7 @@ import { Inter, Noto_Serif_JP, Noto_Sans_JP } from 'next/font/google';
 import './globals.css';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { PresenceHeartbeat } from '@/components/profile/PresenceHeartbeat';
+import { RankUpWatcher } from '@/components/leaderboard/RankUpWatcher';
 
 const inter = Inter({
   variable: '--font-inter',
@@ -52,6 +53,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#101114] text-[#E8E8E8] font-sans">
         <AppBackground />
         <PresenceHeartbeat />
+        <RankUpWatcher />
         {children}
       </body>
     </html>

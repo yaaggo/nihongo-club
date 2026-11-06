@@ -31,8 +31,8 @@ export function GlobalRanking({ snapshot, user, unavailable = false }: { snapsho
           <thead><tr><th scope="col">#</th><th scope="col">Usuário</th><th scope="col">Rank</th><th scope="col">Pontos</th></tr></thead>
           <tbody>{snapshot.entries.map((entry) => {
             const { current: rank } = classify(entry.total_rp, entry.education);
-            return <tr key={entry.user_id} data-podium={entry.rank_position <= 3 ? entry.rank_position : undefined} data-self={entry.user_id === user.id || undefined}>
-              <td><span className="ranking-place">{entry.rank_position <= 3 && <Crown size={21}/>}<b>{entry.rank_position}</b></span></td>
+            return <tr key={entry.user_id} data-podium={(entry.rank_position ?? 99) <= 3 ? entry.rank_position : undefined} data-self={entry.user_id === user.id || undefined}>
+              <td><span className="ranking-place">{(entry.rank_position ?? 99) <= 3 && <Crown size={21}/>}<b>{entry.rank_position}</b></span></td>
               <td><Link href={`/profile/${entry.user_id}`} className="ranking-player"><Avatar src={entry.avatar_url} name={entry.display_name} /><span>{entry.display_name}{entry.user_id === user.id && <small>Você</small>}</span></Link></td>
               <td><div className="ranking-rank"><RankEmblem rank={rank}/><span><span lang="ja">{rank.japanese} {rank.division}</span><small>{rank.romanized} {rank.division}</small></span></div></td>
               <td className="ranking-points"><strong>{number(entry.total_rp)}</strong><small>RP</small></td>
@@ -48,10 +48,10 @@ export function GlobalRanking({ snapshot, user, unavailable = false }: { snapsho
       </section>
       <aside className="ranking-sidebar">
         <section className="ranking-glass ranking-personal"><h2><UserRound/>Sua posição</h2>
-          <div className="ranking-personal-body"><div className="ranking-personal-info"><strong className="ranking-personal-place">{personal ? `#${personal.rank_position}` : '—'}</strong><div className="ranking-player"><Avatar src={user.avatar_url} name={user.display_name} size="lg"/><span>{user.display_name}<small>{number(personal?.total_rp ?? 0)} pontos</small></span></div></div>
+          <div className="ranking-personal-body"><div className="ranking-personal-info"><strong className="ranking-personal-place">{personal?.rank_position ? `#${personal.rank_position}` : '—'}</strong><div className="ranking-player"><Avatar src={user.avatar_url} name={user.display_name} size="lg"/><span>{user.display_name}<small>{number(personal?.total_rp ?? 0)} pontos</small></span></div></div>
             <div className="ranking-personal-emblem"><RankEmblem rank={current}/><strong lang="ja">{current.japanese} {current.division}</strong><span>{current.romanized} {current.division}</span></div>
           </div>
-          {!personal && <p className="ranking-personal-summary">Sua conta ainda não participa da classificação global.</p>}
+          {!personal?.rank_position && <p className="ranking-personal-summary">Conclua uma atividade para ganhar seu primeiro RP e entrar na classificação global.</p>}
         </section>
         <section className="ranking-glass ranking-evolution"><h2><TrendingUp/>Evolução do seu rank</h2>
           <div className="ranking-progression" style={{ '--rank-color': current.color } as React.CSSProperties}>

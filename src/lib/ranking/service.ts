@@ -7,7 +7,8 @@ export interface RankingEntry {
   user_id: string; username: string; display_name: string; avatar_url: string | null;
   fixed_earned: number; fixed_locked: number; competitive: number; records: number;
   global_bonus: number; base_rp: number; total_rp: number; base_reached_at: string;
-  rank_position: number; education: Education;
+  /** Nulo enquanto a pessoa não tem pelo menos 1 RP: ela não aparece na classificação global. */
+  rank_position: number | null; education: Education;
   review_held?: number;
 }
 export interface RankingSnapshot { entries: RankingEntry[]; personal: RankingEntry | null; total: number; page: number }
@@ -56,12 +57,15 @@ export const getGlobalRanking = cache(async (userId: string, requestedPage = 1):
       global_bonus: 0, base_rp: fixed-held, total_rp: fixed-held, review_held:held, base_reached_at: reached, rank_position: 0, education });
   }
   entries.sort(comparePlayers);
-  entries.forEach((entry, index) => {
+  // Só quem tem pelo menos 1 RP participa da classificação (posição, total e bônus do Top 3).
+  const ranked = entries.filter((entry) => entry.base_rp >= 1);
+  ranked.forEach((entry, index) => {
     entry.rank_position = index + 1;
-    entry.global_bonus = entry.base_rp > 0 ? GLOBAL_BONUSES[index] ?? 0 : 0;
+    entry.global_bonus = GLOBAL_BONUSES[index] ?? 0;
     entry.total_rp = entry.base_rp + entry.global_bonus;
   });
-  return { entries: entries.slice((page - 1) * 10, page * 10), personal: entries.find((e) => e.user_id === userId) ?? null, total: entries.length, page };
+  for (const entry of entries) if (entry.base_rp < 1) entry.rank_position = null;
+  return { entries: ranked.slice((page - 1) * 10, page * 10), personal: entries.find((e) => e.user_id === userId) ?? null, total: ranked.length, page };
 });
 
 export function comparePlayers(a: Pick<RankingEntry, 'base_rp' | 'fixed_earned' | 'base_reached_at' | 'user_id'>, b: typeof a) {

@@ -42,7 +42,7 @@ export function AdminDashboard({ user, content, analytics, initialModuleId }: Pr
         {tab === 'exercises' && <ExerciseManagementView modules={content.MODULES} exercises={content.EXERCISES} onRefresh={refresh} onJumpToSandbox={() => setTab('sandbox')}/>}
         {tab === 'analytics' && <StudentAnalyticsView data={analytics} onRefresh={refresh}/>}
         {tab === 'drawings' && <StudentDrawingsView/>}
-        {tab === 'sandbox' && <QuestionSandboxView/>}
+        {tab === 'sandbox' && <QuestionSandboxView modules={content.MODULES} stages={content.STAGES}/>}
       </section>
     </div>
   </div>;

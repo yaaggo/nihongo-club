@@ -395,7 +395,7 @@ export function generateExerciseQuestions(
   count = 5,
   availableCharacters: Character[] = CHARACTERS,
   availableWords: Word[] = WORDS,
-  options: { profile?: DifficultyProfile; currentModuleId?: string; modules?: Module[]; connections?: false | ConnectionSettings } = {}
+  options: { profile?: DifficultyProfile; currentModuleId?: string; modules?: Module[]; connections?: false | ConnectionSettings; /** Gera só este tipo (laboratório do admin). */ onlyKind?: QuestionKind } = {}
 ): GeneratedQuestion[] {
   if (count <= 0) return [];
   if (!availableCharacters.length) throw new Error('O exercício precisa de caracteres disponíveis.');
@@ -440,6 +440,7 @@ export function generateExerciseQuestions(
   const meaningWords = meaningConnectionWords(validWords);
   const connectionChars = availableCharacters.filter((char) => /^[\u3041-\u3096]+$/.test(char.japanese_character)).map((char) => ({kana:char.japanese_character,romaji:char.romaji}));
   const kinds = (KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS).filter((kind) => {
+    if (options.onlyKind && kind !== options.onlyKind) return false;
     if (kind === 'char-connections') return options.connections !== false && connectionEntries(connectionChars).length >= requiredPairs;
     if (kind === 'word-connections') return options.connections !== false && connectionEntries(shortWords).length >= requiredPairs;
     if (kind === 'char-wires') return options.connections !== false && connectionEntries(connectionChars).length >= 4;
@@ -447,6 +448,7 @@ export function generateExerciseQuestions(
     if (kind === 'word-meaning-wires' || kind === 'meaning-word-wires') return options.connections !== false && connectionEntries(meaningWords, 'meaning').length >= 4;
     return !isWordKind(kind) || validWords.length > 0;
   });
+  if (!kinds.length) throw new Error('Este tipo de exercício não está disponível com o conteúdo deste assunto.');
 
   const sequence: QuestionKind[] = [];
   if (options.profile === 'progressive') {

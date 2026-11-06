@@ -17,7 +17,6 @@ const posix = (path: string) => path.split(sep).join('/');
  */
 const EXCEPTIONS: Record<string, string> = {
   'src/components/exercises/QuestionStage.tsx': 'é o próprio padrão',
-  'src/components/admin/QuestionSandboxView.tsx': 'laboratório do admin para testar formatos isolados',
   'src/components/duels/DuelArena.tsx': 'arena de duelo com layout, HUD e cronologia próprios (adoção do padrão pendente de validação visual)',
 };
 

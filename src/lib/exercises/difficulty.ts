@@ -16,6 +16,10 @@ export const QUESTION_DIFFICULTY = {
   'romaji-tiles-chars': 3, 'sequence-type-romaji': 3,
   'meaning-tiles-word': 3, 'romaji-tiles-word': 3, 'audio-choice-meaning': 3,
   'word-connections': 3,
+  // Fios: quatro pares ligados à mão, sem peças extras — mais leve que o tabuleiro de conexões.
+  'char-wires': 2, 'word-wires': 2, 'word-meaning-wires': 2,
+  // Lembrar a palavra em japonês a partir do português é mais difícil que reconhecer o significado.
+  'meaning-word-wires': 3,
   'audio-type-word': 4, 'audio-tiles-word': 4, 'audio-type-sequence': 4,
 } as const satisfies Record<string, DifficultyLevel>;
 export type QuestionKind = keyof typeof QUESTION_DIFFICULTY;
@@ -31,4 +35,9 @@ export function finalQuestionCount(moduleOrder: number) {
 
 export function isAudioQuestion(kind?: QuestionKind) {
   return kind?.startsWith('audio-') ?? false;
+}
+
+/** Exercícios de fios: ligar 4 itens da esquerda a 4 da direita, sem botão de confirmar. */
+export function isWiresKind(kind?: QuestionKind) {
+  return kind === 'char-wires' || kind === 'word-wires' || kind === 'word-meaning-wires' || kind === 'meaning-word-wires';
 }

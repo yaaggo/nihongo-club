@@ -5,6 +5,8 @@ import { CornerDownLeft, Delete, Eraser } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { ViewportFit } from './ViewportFit';
 import { ConnectionsAnswer } from './ConnectionsAnswer';
+import { WiresAnswer } from './WiresAnswer';
+import { isWiresKind } from '@/lib/exercises/difficulty';
 
 export interface QuestionAnswerProps {
   question: ClientQuestion;
@@ -21,6 +23,9 @@ export interface QuestionAnswerProps {
 
 /** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar como teclado virtual. */
 function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport, serverOnly }: QuestionAnswerProps) {
+  if (question.format === 'connections' && question.connections && isWiresKind(question.kind)) {
+    return <WiresAnswer key={question.id} question={question} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt} disabled={disabled} fitViewport={fitViewport} serverOnly={serverOnly} />;
+  }
   if (question.format === 'connections' && question.connections) {
     return <ConnectionsAnswer key={question.id} question={question} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt} disabled={disabled} fitViewport={fitViewport} serverOnly={serverOnly} />;
   }

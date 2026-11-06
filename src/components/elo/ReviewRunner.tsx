@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, BookOpen, Check, RotateCw, AlertCircle } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
+import { usesBoardLayout } from '@/components/exercises/question-meta';
 import { ActivityHeader } from '@/components/ui/ActivityHeader';
 import './ReviewRunner.css';
 
@@ -39,7 +40,7 @@ export function ReviewRunner({moduleId,title}:{moduleId:string;title:string}) {
   function restart() {setResult(null);setAnswers([]);setQuestions([]);setLoading(true);setError(null);setReload((n)=>n+1);}
   const current=questions[answers.length];
   const modeText=mode==='full'?'Acerte todas as questões para recuperar os 55 RP.':'Versão simplificada, sem cronômetro. Acerte 80% ou mais para recuperar 35 RP.';
-  if(!loading&&!result&&current)return <div className={`review-question w-full ${current.format==='connections'?'connections-runner max-w-[940px]':'max-w-[660px]'} mx-auto px-4 py-3 sm:py-5 flex flex-col items-center`}>
+  if(!loading&&!result&&current)return <div className={`review-question w-full ${usesBoardLayout(current)?'connections-runner max-w-[940px]':'max-w-[660px]'} mx-auto px-4 py-3 sm:py-5 flex flex-col items-center`}>
     <ActivityHeader backHref="/elo" backLabel="Voltar ao Elo" value={answers.length+1} max={questions.length} progressLabel="Progresso da revisão"/>
     {error&&<div className="review-error w-full" role="alert"><AlertCircle size={18}/>{error}</div>}
     <p className="mb-2 text-center text-[11px] text-[#8e898a]">{title} · {mode==='full'?'Recuperação':'Revisão'} · {modeText}</p>

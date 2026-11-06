@@ -31,9 +31,10 @@ describe('progressive assessments', () => {
     }
   });
 
-  it('keeps the words assessment exclusively about vocabulary and covers all ten kinds', () => {
-    const questions = generateExerciseQuestions('word', 16, CHARACTERS, WORDS, { profile: 'progressive', currentModuleId: 'hiragana-linha-r' });
-    expect(new Set(questions.map((q) => q.kind)).size).toBe(10);
+  it('keeps the words assessment exclusively about vocabulary and covers all thirteen kinds', () => {
+    // Vinte questões: cinco por nível, o suficiente para o nível mais cheio (cinco tipos).
+    const questions = generateExerciseQuestions('word', 20, CHARACTERS, WORDS, { profile: 'progressive', currentModuleId: 'hiragana-linha-r' });
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(13);
     expect(questions.every((q) => WORDS.some((word) => q.id.endsWith(`_${word.id}`)))).toBe(true);
     expect(questions.filter((q) => q.difficulty === 4).every((q) => Boolean(q.audioPrompt) && (q.options.length === 0 || q.kind === 'audio-tiles-word'))).toBe(true);
   });

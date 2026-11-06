@@ -8,6 +8,7 @@ import { ActivityCelebration } from '@/components/completion/ActivityCelebration
 import { ActivityFailure, type ExerciseFeedback } from './ActivityFailure';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
+import { usesBoardLayout } from '@/components/exercises/question-meta';
 import { ClientQuestion } from '@/lib/exercises/generator';
 import { Clock, X } from 'lucide-react';
 import { AdminPenButton } from '../admin/AdminPenButton';
@@ -284,7 +285,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const currentQ = questions[currentIndex];
 
   return (
-    <div className={`w-full ${currentQ?.format === 'connections' ? 'connections-runner max-w-[940px]' : 'max-w-[660px]'} mx-auto px-4 py-3 sm:py-5 flex flex-col items-center`}>
+    <div className={`w-full ${currentQ && usesBoardLayout(currentQ) ? 'connections-runner max-w-[940px]' : 'max-w-[660px]'} mx-auto px-4 py-3 sm:py-5 flex flex-col items-center`}>
       {/* Aviso minimalista flutuante de resposta incorreta */}
       {showErrorNotice && (
         <div

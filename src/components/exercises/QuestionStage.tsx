@@ -4,8 +4,10 @@ import { useState, type ReactNode } from 'react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionAnswer, type QuestionAnswerProps } from './QuestionAnswer';
-import { QuestionInstruction } from './QuestionInstruction';
 import { QuestionPrompt } from './QuestionPrompt';
+import { DirectionChip } from './DirectionChip';
+import { QuestionInstruction } from './QuestionInstruction';
+import { usesBoardLayout } from './question-meta';
 
 type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disabled' | 'highlight' | 'serverOnly'> & {
   question: ClientQuestion;
@@ -29,7 +31,9 @@ type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disa
 export function QuestionStage({ question, srTitle, invalid = false, between, fitViewport = true, onAnswer, onIncorrectAttempt, disabled, highlight, serverOnly }: Props) {
   const [playing, setPlaying] = useState(false);
   const play = (text: string) => { setPlaying(true); playJapaneseText(text); setTimeout(() => setPlaying(false), 900); };
-  const standard = question.format !== 'connections';
+  const standard = !usesBoardLayout(question);
+  // Fios: o próprio tabuleiro ocupa o cartão, no mesmo padrão (instrução, selo ⇄ e ícone).
+  const wires = question.format === 'connections' && standard;
   return <>
     <div className="connection-context flex flex-col items-center justify-center text-center mb-3">
       {srTitle && <span className="sr-only">{srTitle}</span>}
@@ -46,12 +50,18 @@ export function QuestionStage({ question, srTitle, invalid = false, between, fit
           <path d="M12 2.5 C15.5 6.5, 20.5 11.5, 19.5 16.5 C18.5 20.5, 15 21.5, 12 19.5 C9 21.5, 5.5 20.5, 4.5 16.5 C3.5 11.5, 8.5 6.5, 12 2.5 Z" />
         </svg>
       </div>
-      <QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} />
+      {wires ? <>
+        <DirectionChip kind={question.kind} />
+        <div className="relative z-10 pt-9">
+          <QuestionAnswer key={question.id} question={question} fitViewport={fitViewport} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt}
+            disabled={disabled} highlight={highlight} serverOnly={serverOnly} />
+        </div>
+      </> : <QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} />}
     </div>}
     {between}
-    <div className="w-full">
+    {!wires && <div className="w-full">
       <QuestionAnswer key={question.id} question={question} fitViewport={fitViewport} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt}
         disabled={disabled} highlight={highlight} serverOnly={serverOnly} />
-    </div>
+    </div>}
   </>;
 }

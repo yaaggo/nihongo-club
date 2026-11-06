@@ -1,9 +1,9 @@
-import type { QuestionKind } from '@/lib/exercises/difficulty';
+import { isWiresKind, type QuestionKind } from '@/lib/exercises/difficulty';
+import type { ClientQuestion } from '@/lib/exercises/generator';
 
 /** Lados de uma questão: o que a pessoa recebe e o que precisa responder. */
 export type Side = 'hiragana' | 'romaji' | 'japanese' | 'portuguese' | 'sound';
-export interface Direction { from: Side; to: Side; translation: boolean }
-export type TaskIcon = 'choice' | 'type' | 'tiles' | 'audio' | 'connections';
+export interface Direction { from: Side; to: Side }
 
 export const SIDE_LABEL: Record<Side, { symbol: string; name: string; lang?: string }> = {
   hiragana: { symbol: 'あ', name: 'Hiragana', lang: 'ja' },
@@ -14,25 +14,29 @@ export const SIDE_LABEL: Record<Side, { symbol: string; name: string; lang?: str
 };
 
 const DIRECTIONS: Record<QuestionKind, Direction> = {
-  'char-choice-romaji': { from: 'hiragana', to: 'romaji', translation: false },
-  'char-type-romaji': { from: 'hiragana', to: 'romaji', translation: false },
-  'sequence-type-romaji': { from: 'hiragana', to: 'romaji', translation: false },
-  'word-choice-romaji': { from: 'hiragana', to: 'romaji', translation: false },
-  'word-type-romaji': { from: 'hiragana', to: 'romaji', translation: false },
-  'romaji-choice-char': { from: 'romaji', to: 'hiragana', translation: false },
-  'romaji-tiles-chars': { from: 'romaji', to: 'hiragana', translation: false },
-  'romaji-tiles-word': { from: 'romaji', to: 'hiragana', translation: false },
-  'word-choice-meaning': { from: 'japanese', to: 'portuguese', translation: true },
-  'word-type-meaning': { from: 'japanese', to: 'portuguese', translation: true },
-  'meaning-tiles-word': { from: 'portuguese', to: 'japanese', translation: true },
-  'audio-choice-romaji': { from: 'sound', to: 'romaji', translation: false },
-  'audio-type-sequence': { from: 'sound', to: 'romaji', translation: false },
-  'audio-type-word': { from: 'sound', to: 'romaji', translation: false },
-  'audio-choice-char': { from: 'sound', to: 'hiragana', translation: false },
-  'audio-tiles-word': { from: 'sound', to: 'hiragana', translation: false },
-  'audio-choice-meaning': { from: 'sound', to: 'portuguese', translation: true },
-  'char-connections': { from: 'hiragana', to: 'romaji', translation: false },
-  'word-connections': { from: 'japanese', to: 'romaji', translation: false },
+  'char-choice-romaji': { from: 'hiragana', to: 'romaji' },
+  'char-type-romaji': { from: 'hiragana', to: 'romaji' },
+  'sequence-type-romaji': { from: 'hiragana', to: 'romaji' },
+  'word-choice-romaji': { from: 'hiragana', to: 'romaji' },
+  'word-type-romaji': { from: 'hiragana', to: 'romaji' },
+  'romaji-choice-char': { from: 'romaji', to: 'hiragana' },
+  'romaji-tiles-chars': { from: 'romaji', to: 'hiragana' },
+  'romaji-tiles-word': { from: 'romaji', to: 'hiragana' },
+  'word-choice-meaning': { from: 'japanese', to: 'portuguese' },
+  'word-type-meaning': { from: 'japanese', to: 'portuguese' },
+  'meaning-tiles-word': { from: 'portuguese', to: 'japanese' },
+  'audio-choice-romaji': { from: 'sound', to: 'romaji' },
+  'audio-type-sequence': { from: 'sound', to: 'romaji' },
+  'audio-type-word': { from: 'sound', to: 'romaji' },
+  'audio-choice-char': { from: 'sound', to: 'hiragana' },
+  'audio-tiles-word': { from: 'sound', to: 'hiragana' },
+  'audio-choice-meaning': { from: 'sound', to: 'portuguese' },
+  'char-connections': { from: 'hiragana', to: 'romaji' },
+  'word-connections': { from: 'japanese', to: 'romaji' },
+  'char-wires': { from: 'hiragana', to: 'romaji' },
+  'word-wires': { from: 'japanese', to: 'romaji' },
+  'word-meaning-wires': { from: 'japanese', to: 'portuguese' },
+  'meaning-word-wires': { from: 'portuguese', to: 'japanese' },
 };
 
 export function directionFor(kind?: QuestionKind): Direction | undefined {
@@ -58,6 +62,10 @@ const EMPHASIS: Partial<Record<QuestionKind, string>> = {
   'word-type-meaning': 'Digite o significado',
   'meaning-tiles-word': 'Monte a palavra',
   'romaji-tiles-word': 'Monte a palavra',
+  'char-wires': 'Conecte cada hiragana',
+  'word-wires': 'Conecte cada palavra',
+  'word-meaning-wires': 'Conecte cada palavra',
+  'meaning-word-wires': 'Conecte cada significado',
 };
 
 export const emphasisFor = (kind?: QuestionKind) => (kind ? EMPHASIS[kind] : undefined);
@@ -70,10 +78,16 @@ export function splitInstruction(text: string, kind?: QuestionKind): [string, st
   return [text.slice(0, index), emphasis, text.slice(index + emphasis.length)];
 }
 
-export function taskIconFor(kind: QuestionKind | undefined, format: 'choice' | 'typed' | 'tiles' | 'connections'): TaskIcon {
-  if (format === 'connections') return 'connections';
-  if (kind?.startsWith('audio-')) return 'audio';
-  if (format === 'typed') return 'type';
-  if (format === 'tiles') return 'tiles';
-  return 'choice';
+
+/** Fios seguem o layout padrão (instrução + cartão); só as conexões em grade têm layout próprio. */
+export function usesBoardLayout(question: Pick<ClientQuestion, 'format' | 'kind'>): boolean {
+  return question.format === 'connections' && !isWiresKind(question.kind);
+}
+
+/** Qual tipo de peça fica em cada coluna do exercício de fios. */
+export type WireScript = 'kana' | 'romaji' | 'meaning';
+export function wiresSides(kind?: QuestionKind): { left: WireScript; right: WireScript } {
+  if (kind === 'word-meaning-wires') return { left: 'kana', right: 'meaning' };
+  if (kind === 'meaning-word-wires') return { left: 'meaning', right: 'kana' };
+  return { left: 'kana', right: 'romaji' };
 }

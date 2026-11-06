@@ -11,7 +11,7 @@ describe('connection hunting boards', () => {
     const characters=getCumulativeCharacters('hiragana-linha-k'),words=getCumulativeWords('hiragana-linha-k');
     for(let run=0;run<10;run++) {
       const questions=generateExerciseQuestions('mixed',40,characters,words,{profile});
-      const boards=questions.map((question,index)=>({question,index})).filter(({question})=>question.format==='connections');
+      const boards=questions.map((question,index)=>({question,index})).filter(({question})=>question.kind?.includes('connections'));
       expect(boards.length).toBeGreaterThan(0);
       for(const {question,index} of boards) {
         expect(question.difficulty).toBe(3);
@@ -59,7 +59,7 @@ describe('connection hunting boards', () => {
     expect(createConnectionBoard(entries,{requiredPairs:6,tileCount:24}).connections.requiredPairs).toBe(6);
     expect(()=>createConnectionBoard(entries.slice(0,3))).toThrow();
     const questions=generateExerciseQuestions('mixed',30,getCumulativeCharacters('hiragana-vogais').slice(0,3),[]);
-    expect(questions.some(q=>q.format==='connections')).toBe(false);
+    expect(questions.some(q=>q.format==='connections')).toBe(false); // nem conexões nem fios sem conteúdo suficiente
   });
 
   it('integrates matching with bounded frequency, short words, difficulty and private answer keys', () => {
@@ -69,7 +69,7 @@ describe('connection hunting boards', () => {
     const characterBoards=questions.filter(q=>q.kind==='char-connections');
     expect(characterBoards.length).toBeGreaterThan(0);
     expect(characterBoards.length).toBeLessThanOrEqual(4);
-    for(const q of questions.filter(q=>q.format==='connections')) {
+    for(const q of questions.filter(q=>q.kind?.includes('connections'))) {
       expect(q.difficulty).toBe(3);
       expect(q.connections!.tiles).toHaveLength(16);
       expect(toClientQuestion(q)).not.toHaveProperty('accepted');

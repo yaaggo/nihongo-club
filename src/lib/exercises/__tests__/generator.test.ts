@@ -24,7 +24,8 @@ function expectValidShape(q: GeneratedQuestion) {
   } else if (q.format === 'typed') {
     expect(q.options).toEqual([]);
   } else if (q.format === 'connections') {
-    expect(q.connections!.tiles).toHaveLength(16);
+    // Fios: 4 pares em 8 peças; conexões: grade de 16 peças.
+    expect(q.connections!.tiles).toHaveLength(q.kind?.endsWith('-wires') ? 8 : 16);
     expect(q.connections!.requiredPairs).toBe(4);
   } else {
     // tiles: a resposta precisa ser formável com as peças (contando repetições)
@@ -64,8 +65,9 @@ describe('Exercise question generators', () => {
   });
 
   it('word covers reading, translation, construction and listening formats', () => {
-    const questions = generateExerciseQuestions('word', 10, CHARACTERS, WORDS, { currentModuleId: 'hiragana-linha-r' });
-    expect(new Set(questions.map((q) => q.kind)).size).toBe(10);
+    // Treze tipos de palavra (com fios): uma questão de cada, para a verificação abaixo nunca depender do sorteio.
+    const questions = generateExerciseQuestions('word', 13, CHARACTERS, WORDS, { currentModuleId: 'hiragana-linha-r' });
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(13);
     questions.forEach(expectValidShape);
 
     const typedMeaning = questions.find((q) => q.kind === 'word-type-meaning');

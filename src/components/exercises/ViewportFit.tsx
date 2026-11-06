@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import './ViewportFit.css';
 
 /** Fits the real available space below the activity header, including ancestor padding. */
-export function ViewportFit({ enabled, children }: { enabled?: boolean; children: ReactNode }) {
+export function ViewportFit({ enabled, fill = true, children }: { enabled?: boolean; /** Com `false`, a moldura ocupa só a altura do conteúdo (sem sobra) e nunca passa do espaço disponível. */ fill?: boolean; children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState({ width:880, height:0, available:0, scale:1 });
@@ -41,7 +41,7 @@ export function ViewportFit({ enabled, children }: { enabled?: boolean; children
     return () => { cancelAnimationFrame(scheduled);observer?.disconnect();window.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('resize',schedule); };
   },[enabled]);
 
-  return <div ref={host} className={enabled?'exercise-viewport-fit':'exercise-natural-fit'} style={enabled?{height:layout.available || undefined}:undefined}>
+  return <div ref={host} className={enabled?'exercise-viewport-fit':'exercise-natural-fit'} style={enabled?{height:(fill ? layout.available : Math.min(layout.available, Math.ceil(layout.height * layout.scale))) || undefined}:undefined}>
     <div className={enabled?'exercise-fit-size':undefined} style={enabled?{width:layout.width*layout.scale,height:layout.height*layout.scale}:undefined}>
       <div ref={content} className={enabled?'exercise-fit-canvas':undefined} style={enabled?{width:layout.width,transform:`scale(${layout.scale})`}:undefined}>{children}</div>
     </div>

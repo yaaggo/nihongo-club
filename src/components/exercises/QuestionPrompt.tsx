@@ -3,7 +3,6 @@
 import { Volume2 } from 'lucide-react';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { DirectionChip } from './DirectionChip';
-import { TaskIconBadge } from './QuestionInstruction';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 
 /**
@@ -25,8 +24,6 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay }: { question:
       ? 'text-[clamp(56px,12vh,112px)]'
       : 'text-[clamp(64px,14vh,116px)]';
   return (<>
-  <DirectionChip kind={currentQ.kind} />
-  <TaskIconBadge question={currentQ} />
   {isAudioOnly ? (
     <div className="relative z-10 flex flex-col items-center justify-center my-3 py-2">
       <button
@@ -42,7 +39,8 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay }: { question:
       <span className="qp-audio-label mt-3.5 text-white text-[16px] font-semibold tracking-wide font-sans">
         {isPlayingAudio ? 'Reproduzindo som...' : 'Ouvir pronúncia'}
       </span>
-      <span className="qp-audio-help text-[#9CA3AF] text-xs mt-1 font-sans">
+      <div className="mt-3"><DirectionChip kind={currentQ.kind} inline /></div>
+      <span className="qp-audio-help text-[#9CA3AF] text-xs mt-2 font-sans">
         Toque no botão para escutar quantas vezes precisar
       </span>
 
@@ -74,11 +72,12 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay }: { question:
       >
         {currentQ?.prompt}
       </div>
+      <div className="mb-1"><DirectionChip kind={currentQ.kind} inline /></div>
       {currentQ?.audioPrompt && (
         <button
           type="button"
           onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}
-          className="mt-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs text-[#D1D5DB] hover:text-white transition-colors cursor-pointer select-none"
+          className="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs text-[#D1D5DB] hover:text-white transition-colors cursor-pointer select-none"
           title="Ouvir pronúncia deste som"
         >
           <Volume2

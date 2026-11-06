@@ -1,5 +1,5 @@
 /** Stable tile identities keep duplicate symbols independently selectable. */
-export interface ConnectionTile { id: string; text: string; script: 'kana' | 'romaji' }
+export interface ConnectionTile { id: string; text: string; script: 'kana' | 'romaji' | 'meaning' }
 export interface ConnectionBoard {
   tiles: ConnectionTile[];
   requiredPairs: number;

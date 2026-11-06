@@ -4,9 +4,10 @@ import { generateExerciseQuestions, toClientQuestion, getCumulativeCharacters, g
 import { MODULES } from '@/lib/content/data';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QUESTION_DIFFICULTY, type QuestionKind } from '@/lib/exercises/difficulty';
-import { QuestionInstruction, TaskIconBadge } from '../QuestionInstruction';
+import { QuestionInstruction } from '../QuestionInstruction';
+import { QuestionPrompt } from '../QuestionPrompt';
 import { DirectionChip } from '../DirectionChip';
-import { directionFor, emphasisFor, splitInstruction, taskIconFor } from '../question-meta';
+import { directionFor, emphasisFor, splitInstruction, wiresSides } from '../question-meta';
 
 const kinds = Object.keys(QUESTION_DIFFICULTY) as QuestionKind[];
 const base: ClientQuestion = { id: 'q', format: 'choice', type: 'char_to_romaji', prompt: 'か', options: ['ka'] };
@@ -33,39 +34,30 @@ describe('instrução e direção das questões', () => {
     }
   });
 
-  it('realça só a ação, em vermelho e negrito, e o ícone do tipo de tarefa vai no canto direito do cartão', () => {
+  it('realça só a ação, em vermelho e negrito, sem ícone de categoria', () => {
     const question: ClientQuestion = { ...base, kind: 'char-type-romaji', format: 'typed', promptSubtext: 'Digite o romaji deste caractere' };
-    render(<><QuestionInstruction question={question} /><TaskIconBadge question={question} /></>);
+    const { container } = render(<QuestionInstruction question={question} />);
     const strong = screen.getByText('Digite o romaji');
     expect(strong.tagName).toBe('STRONG');
     expect(strong.className).toContain('text-[#EF4444]');
     expect(strong.className).toContain('font-bold');
-    const icon = screen.getByRole('img', { name: 'Digite a resposta' });
-    expect(icon.className).toContain('right-3');
-    expect(icon.parentElement?.querySelector('h2')?.contains(icon)).toBe(false);
-  });
-
-  it('usa um ícone por tipo de tarefa', () => {
-    expect(taskIconFor('char-choice-romaji', 'choice')).toBe('choice');
-    expect(taskIconFor('char-type-romaji', 'typed')).toBe('type');
-    expect(taskIconFor('romaji-tiles-word', 'tiles')).toBe('tiles');
-    expect(taskIconFor('audio-tiles-word', 'tiles')).toBe('audio');
-    expect(taskIconFor('char-connections', 'connections')).toBe('connections');
+    expect(container.querySelector('svg')).toBeNull();
   });
 
   it('mostra a biimplicação com o lado recebido e o lado da resposta', () => {
-    const { container } = render(<DirectionChip kind="romaji-choice-char" />);
+    const { container } = render(<DirectionChip kind="romaji-choice-char" inline />);
     const chip = container.querySelector('.direction-chip')!;
     expect(chip.getAttribute('data-from')).toBe('romaji');
     expect(chip.getAttribute('data-to')).toBe('hiragana');
     expect(chip.getAttribute('aria-label')).toBe('Romaji ⇄ Hiragana');
-    expect(chip.className).toContain('left-3');
+    expect(chip.className).not.toContain('absolute'); // não fica mais no canto do cartão
     // Só símbolos visíveis; os nomes ficam apenas para leitores de tela.
     const visible = [...chip.querySelectorAll('span')].filter(el => !el.classList.contains('sr-only') && el.querySelector('span') === null && el.textContent).map(el => el.textContent);
     expect(visible.join(' ')).toBe('Aa あ');
     expect([...chip.querySelectorAll('.sr-only')].map(el => el.textContent)).toEqual(['Romaji', 'Hiragana']);
     expect(chip.querySelector('.hidden')).toBeNull();
-    expect(screen.queryByTitle('Tradução entre línguas')).toBeNull();
+    // Sem `inline`, o selo é posicionado no canto do cartão (usado nos fios, que não têm texto a traduzir).
+    expect(render(<DirectionChip kind="char-wires" />).container.querySelector('.direction-chip')?.className).toContain('left-3');
   });
 
   it('as conexões mantêm o selo com texto no cabeçalho', () => {
@@ -75,14 +67,34 @@ describe('instrução e direção das questões', () => {
     expect(container.textContent).toContain('Hiragana');
   });
 
-  it('marca as questões de tradução com o ícone de tradução entre línguas', () => {
-    for (const kind of ['word-choice-meaning', 'word-type-meaning', 'meaning-tiles-word', 'audio-choice-meaning'] as const) {
-      const { unmount } = render(<DirectionChip kind={kind} />);
-      expect(screen.getByTitle('Tradução entre línguas'), kind).toBeDefined();
+  it('não usa ícone de tradução: as questões de tradução só mostram os símbolos dos idiomas', () => {
+    for (const kind of ['word-choice-meaning', 'word-type-meaning', 'meaning-tiles-word', 'audio-choice-meaning', 'word-meaning-wires', 'meaning-word-wires'] as const) {
+      const { container, unmount } = render(<DirectionChip kind={kind} />);
+      expect(container.querySelector('[title="Tradução entre línguas"]'), kind).toBeNull();
+      expect(container.querySelectorAll('svg').length, kind).toBeLessThanOrEqual(2); // seta ⇄ e, no som, o alto-falante
       unmount();
     }
-    const { unmount } = render(<DirectionChip kind="word-choice-romaji" />);
-    expect(screen.queryByTitle('Tradução entre línguas')).toBeNull();
+  });
+
+  it('o selo ⇄ fica logo abaixo do texto a traduzir (antes do botão de som), e abaixo do botão nas de áudio', () => {
+    const choice: ClientQuestion = { ...base, kind: 'word-choice-meaning', prompt: 'さくら', audioPrompt: 'さくら' };
+    const { container, unmount } = render(<QuestionPrompt question={choice} isPlayingAudio={false} onPlay={() => {}} />);
+    const text = screen.getByText('さくら'), chip = container.querySelector('.direction-chip')!, sound = screen.getByRole('button', { name: /Ouvir som/ });
+    expect(text.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chip.compareDocumentPosition(sound) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chip.className).not.toContain('absolute');
     unmount();
+    const audio: ClientQuestion = { ...base, kind: 'audio-choice-char', prompt: 'あ', audioPrompt: 'あ' };
+    const view = render(<QuestionPrompt question={audio} isPlayingAudio={false} onPlay={() => {}} />);
+    const audioChip = view.container.querySelector('.direction-chip')!;
+    expect(view.container.querySelector('button')!.compareDocumentPosition(audioChip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('os fios de significado ligam japonês e português nos dois sentidos', () => {
+    expect(wiresSides('word-meaning-wires')).toEqual({ left: 'kana', right: 'meaning' });
+    expect(wiresSides('meaning-word-wires')).toEqual({ left: 'meaning', right: 'kana' });
+    expect(wiresSides('char-wires')).toEqual({ left: 'kana', right: 'romaji' });
+    expect(directionFor('word-meaning-wires')).toEqual({ from: 'japanese', to: 'portuguese' });
+    expect(directionFor('meaning-word-wires')).toEqual({ from: 'portuguese', to: 'japanese' });
   });
 });

@@ -18,7 +18,7 @@ describe('real exercise start integration',()=>{
     const response=await POST(new Request(`http://localhost/api/exercises/${exercise.id}/start`,{method:'POST'}),{params:Promise.resolve({id:exercise.id})});
     expect(response.status).toBe(200);
     const body=await response.json();
-    const boards=(body.questions as ClientQuestion[]).filter(q=>q.format==='connections');
+    const boards=(body.questions as ClientQuestion[]).filter(q=>q.format==='connections' && q.kind?.includes('connections'));
     expect(boards.length).toBeGreaterThan(0);
     for(const q of boards){
       expect(q.connections!.tiles).toHaveLength(16);

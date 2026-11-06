@@ -35,13 +35,13 @@ O projeto conta com o **Supabase CLI** integrado para executar e sincronizar tod
    ```
    *(Isso aplicará as migrações sequenciais em `supabase/migrations/` e executará o `supabase/seed.sql` automaticamente).*
 
-### Opção B — CI/CD Automático via GitHub Actions:
-O repositório já inclui o workflow [`.github/workflows/supabase-migration.yml`](../.github/workflows/supabase-migration.yml). Ao fazer push na branch `main`:
-- Adicione em **Settings > Secrets and variables > Actions** do repositório no GitHub:
-  - `SUPABASE_PROJECT_ID`: O id de referência do projeto.
-  - `SUPABASE_ACCESS_TOKEN`: Token pessoal de acesso gerado em [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens).
-  - `SUPABASE_DB_PASSWORD`: Senha do banco Postgres cadastrada no Supabase.
-- A cada novo commit que altere `supabase/migrations/**` ou `seed.sql`, as alterações sobem para o banco automaticamente!
+### Aplicar migrações é sempre pela CLI local
+Não há workflow no GitHub (foi removido: sem segredos ele terminava "verde" sem aplicar nada). Antes de publicar código que dependa de uma migração nova:
+```bash
+npm run db:push:dry     # lista o que está pendente
+npx supabase db push --remote --yes   # aplica em produção (o --yes é a confirmação)
+```
+Aplique a migração ANTES do `git push`, para o deploy da Vercel nunca subir código que usa colunas/funções ainda inexistentes.
 
 ---
 

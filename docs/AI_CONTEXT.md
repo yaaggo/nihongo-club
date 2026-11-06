@@ -50,7 +50,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - **Exemplos**: `COMBO_EXAMPLES` (`content/examples.ts`) dá 1–2 palavras reais para cada um dos 33 sons (a tela Aprender não fica mais sem exemplos).
 - **Digitação**: `romajiVariants()` (`exercises/kana.ts`) aceita sya/tya/cya/zya/jya além de Hepburn (sha/cha/ja) nas perguntas de digitar romaji; a resposta mostrada continua Hepburn. Macron (ū, ō) NÃO é aceito ainda.
 - **Frases**: número e contador se escrevem juntos (ひゃくえんです), sem espaço. O teste `combinacoes-language.test.ts` confere kana↔romaji de caracteres, palavras e frases, a regra de cada grupo só usar combinações do próprio grupo e dos anteriores, e a cobertura dos 33 sons. Qualquer texto novo do módulo deve passar nele.
-- **Banco**: o conteúdo mora no Supabase. A migração `20261106130000_combinacoes_language_review.sql` atualiza dica, pronúncia e três frases (aditiva, só texto). Aplicar com `npm run db:push` (o push em `main` também dispara a ação do GitHub).
+- **Banco**: o conteúdo mora no Supabase. A migração `20261106130000_combinacoes_language_review.sql` atualiza dica, pronúncia e três frases (aditiva, só texto). Aplicar com a CLI antes do push do código (`npm run db:push:dry`, depois `npx supabase db push --remote --yes`); não existe mais ação do GitHub para isso.
 
 ## Performance (por que cada clique era lento)
 Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe com `cache`, `Promise.all`, `loading.tsx` com esqueleto. Se ainda lento na Vercel, alinhe a região da função com a do Supabase (`vercel.json` → `regions`).

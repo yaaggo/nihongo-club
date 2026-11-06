@@ -243,4 +243,4 @@ O projeto é configurado nativamente com o **Supabase CLI**. Todas as alteraçõ
 - `npm run db:reset`: Restaura o banco de dados local executando todas as migrações e o seed.
 
 ### Deploy Automático (CI/CD):
-O arquivo `.github/workflows/supabase-migration.yml` aplica automaticamente as migrações no banco de produção a cada merge/push na branch `main`.
+As migrações são aplicadas manualmente pela CLI (`npm run db:push:dry` e `npx supabase db push --remote --yes`), antes do push do código; não há workflow no GitHub.

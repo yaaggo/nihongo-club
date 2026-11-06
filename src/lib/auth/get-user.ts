@@ -23,6 +23,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
       username: profile.username,
       display_name: profile.display_name,
       avatar_url: profile.avatar_url,
+      role: profile.role ?? 'student',
     };
   } catch {
     return null;

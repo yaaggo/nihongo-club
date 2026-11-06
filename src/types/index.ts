@@ -1,3 +1,6 @@
+/** Cargo da conta: aluno disputa as classificações; professor não participa de nenhuma. */
+export type UserRole = 'student' | 'teacher';
+
 export interface User {
   id: string;
   username: string;
@@ -15,6 +18,7 @@ export interface Profile {
   bio?: string;
   banner_url?: string | null;
   avatar_frame?: string;
+  role?: UserRole;
   created_at: string;
   updated_at: string;
 }
@@ -143,4 +147,5 @@ export interface SessionUser {
   username: string;
   display_name: string;
   avatar_url: string | null;
+  role?: UserRole;
 }

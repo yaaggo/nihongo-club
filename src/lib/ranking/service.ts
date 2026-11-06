@@ -29,7 +29,7 @@ export const getGlobalRanking = cache(async (userId: string, requestedPage = 1):
   const content = await getContent();
   const entries: RankingEntry[] = [];
   for (const profile of localDb.profiles.values()) {
-    if (['admin', 'adm'].includes(profile.username.toLowerCase()) || profile.username.startsWith('demo_')) continue;
+    if (['admin', 'adm'].includes(profile.username.toLowerCase()) || profile.username.startsWith('demo_') || profile.role === 'teacher') continue;
     let fixed = 0;
     let reached = profile.created_at;
     const education: Education = {};

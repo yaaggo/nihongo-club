@@ -1,7 +1,7 @@
 'use client';
 import { useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { BookOpen, Trophy, CalendarDays, BarChart3, Target, CircleCheck, Swords, Star, Tag, Flame, Lock, Check, Share2, Shield, Clock } from 'lucide-react';
+import { BookOpen, Trophy, CalendarDays, BarChart3, Target, CircleCheck, Swords, Star, Tag, Flame, Lock, Check, Share2, Shield, Clock, GraduationCap } from 'lucide-react';
 import { RankEmblem } from '@/components/leaderboard/RankEmblem';
 import { DEFAULT_PROFILE_BANNER } from '@/lib/profile/daily';
 import { formatStudyTime } from '@/lib/profile/study';
@@ -15,6 +15,7 @@ const kana: Record<string, string> = { hiragana: 'あ', katakana: 'カ', vocabul
 export function ProfileView({ data, owner = false }: { data: ProfileOverview; owner?: boolean }) {
   const [profile, setProfile] = useState(data.profile);
   const [shareMessage, setShareMessage] = useState('');
+  const teacher = profile.role === 'teacher';   // professor não tem elo nem posição: não participa das classificações
   const progress = Math.min(100, Math.round(data.completedModules / Math.max(1, data.totalModules) * 100));
   async function share() {
     try { await navigator.clipboard.writeText(`${location.origin}/profile/${profile.id}`); setShareMessage('Link do perfil copiado'); }
@@ -27,7 +28,7 @@ export function ProfileView({ data, owner = false }: { data: ProfileOverview; ow
       <div className="profile-hero-shade"/>
       <div className="profile-identity"><ProfileAvatar src={profile.avatar_url} name={profile.display_name} frame={profile.avatar_frame}/>
         <div className="profile-name-block"><h1>{profile.display_name}</h1><span className="profile-handle">@{profile.username}</span>
-          <div className="profile-identity-meta"><span className="profile-rank-chip" style={{ color: data.rank.color }}><Shield size={13}/>{data.rank.romanized} {data.rank.division}</span><span className="profile-streak" title={data.stats.streak.today ? 'Você já estudou hoje' : 'Conclua um exercício hoje para manter a sequência'}><Flame size={18}/>{data.stats.streak.current} {data.stats.streak.current === 1 ? 'dia' : 'dias'}</span></div>
+          <div className="profile-identity-meta">{teacher ? <span className="profile-rank-chip" style={{ color: '#9fc3ff' }}><GraduationCap size={13}/>Professor</span> : <span className="profile-rank-chip" style={{ color: data.rank.color }}><Shield size={13}/>{data.rank.romanized} {data.rank.division}</span>}<span className="profile-streak" title={data.stats.streak.today ? 'Você já estudou hoje' : 'Conclua um exercício hoje para manter a sequência'}><Flame size={18}/>{data.stats.streak.current} {data.stats.streak.current === 1 ? 'dia' : 'dias'}</span></div>
           <ProfilePresence userId={profile.id} initialOnline={data.online} owner={owner}/>
           <p className="profile-bio">{profile.bio || (owner ? 'Conte um pouco sobre você na sua bio.' : 'Uma nova jornada no japonês.')}</p>
         </div>
@@ -37,8 +38,8 @@ export function ProfileView({ data, owner = false }: { data: ProfileOverview; ow
     <p role="status" className="profile-share-message">{shareMessage}</p>
     <div className="profile-grid">
       <aside className="profile-left">
-        <section className="profile-card profile-elo" style={{ '--profile-rank-color': data.rank.color } as CSSProperties}><h2>{owner ? 'Seu Elo' : 'Elo'}</h2><div><RankEmblem rank={data.rank}/><div><strong>{data.rank.romanized} {data.rank.division}</strong><span lang="ja">{data.rank.japanese} {data.rank.division}</span><div className="profile-rank-dots" aria-hidden="true">{[0,1,2].map((index) => <i key={index} data-active={index <= data.rank.index % 3}/>)}</div><b>{number(data.rp)} <small>RP</small></b></div></div></section>
-        <section className="profile-card profile-mini-card"><Trophy/><div><h2>Ranking global</h2><strong>{data.position ? `#${number(data.position)}` : '—'}</strong><p>{data.position ? 'Classificação atual' : 'Conclua atividades para participar'}</p></div></section>
+        {!teacher && <section className="profile-card profile-elo" style={{ '--profile-rank-color': data.rank.color } as CSSProperties}><h2>{owner ? 'Seu Elo' : 'Elo'}</h2><div><RankEmblem rank={data.rank}/><div><strong>{data.rank.romanized} {data.rank.division}</strong><span lang="ja">{data.rank.japanese} {data.rank.division}</span><div className="profile-rank-dots" aria-hidden="true">{[0,1,2].map((index) => <i key={index} data-active={index <= data.rank.index % 3}/>)}</div><b>{number(data.rp)} <small>RP</small></b></div></div></section>}
+        {!teacher && <section className="profile-card profile-mini-card"><Trophy/><div><h2>Ranking global</h2><strong>{data.position ? `#${number(data.position)}` : '—'}</strong><p>{data.position ? 'Classificação atual' : 'Conclua atividades para participar'}</p></div></section>}
         <section className="profile-card profile-mini-card"><CalendarDays/><div><h2>Tempo no clube</h2><strong>{number(data.daysMember)} {data.daysMember === 1 ? 'dia' : 'dias'}</strong></div></section>
       </aside>
       <div className="profile-center">

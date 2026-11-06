@@ -2,7 +2,7 @@ import { getContent } from '@/lib/content/repository';
 import { getCompletedSteps } from './service';
 import { getPersistedJourneyConfig } from './config';
 import { supabase } from '@/lib/db/client';
-import { getUserById } from '@/lib/db';
+import { getProfileById, getUserById } from '@/lib/db';
 import { isAdministrator } from '@/lib/auth/admin';
 import { KANA_REWARDS, MODULE_COMPLETION_RP } from '@/lib/ranking/config';
 import type { ActivityCompletion } from './completion';
@@ -23,8 +23,8 @@ async function readSnapshot(userId: string, moduleId: string) {
     events = ledger.data ?? [];
     rewards = activities.data ?? [];
   } else {
-    const user = await getUserById(userId);
-    const eligible = user && !isAdministrator(user) && moduleItem.is_available && stage.is_available && moduleItem.stage_id === 'hiragana';
+    const [user, profile] = await Promise.all([getUserById(userId), getProfileById(userId)]);
+    const eligible = user && !isAdministrator(user) && profile?.role !== 'teacher' && moduleItem.is_available && stage.is_available && moduleItem.stage_id === 'hiragana';
     if (eligible) {
       rewards = Object.entries(KANA_REWARDS).map(([step, amount]) => ({ step, amount }));
       events = rewards.filter(({ step }) => done.has(step)).map(({ step, amount }) => ({ source_key: `activity:${moduleId}:${step}`, delta: amount }));

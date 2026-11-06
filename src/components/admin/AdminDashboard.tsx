@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Layers, Users, PenTool, Sliders, FlaskConical, ChevronsUp, ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Layers, Users, PenTool, Sliders, FlaskConical, ChevronsUp, GraduationCap, ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { SessionUser } from '@/types';
 import type { AdminDashboardData } from '@/lib/db';
 import type { LearningContent } from '@/lib/content/repository';
@@ -12,6 +12,7 @@ import { ModuleManagementView } from './ModuleManagementView';
 import { ExerciseManagementView } from './ExerciseManagementView';
 import { QuestionSandboxView } from './QuestionSandboxView';
 import { RankUpTestView } from './RankUpTestView';
+import { RolesView } from './RolesView';
 
 const tabs = [
   { key: 'modules', label: 'Conteúdo e jornadas', detail: 'Organize o aprendizado', icon: Layers },
@@ -20,6 +21,7 @@ const tabs = [
   { key: 'drawings', label: 'Caligrafia', detail: 'Revise as práticas', icon: PenTool },
   { key: 'sandbox', label: 'Prévia de questões', detail: 'Experimente os formatos', icon: FlaskConical },
   { key: 'rankup', label: 'Subida de elo', detail: 'Teste a animação e a música', icon: ChevronsUp },
+  { key: 'roles', label: 'Cargos', detail: 'Defina quem é professor', icon: GraduationCap },
 ] as const;
 type Tab = typeof tabs[number]['key'];
 interface Props { user: SessionUser; content: LearningContent; analytics: AdminDashboardData; initialModuleId?: string }
@@ -46,6 +48,7 @@ export function AdminDashboard({ user, content, analytics, initialModuleId }: Pr
         {tab === 'drawings' && <StudentDrawingsView/>}
         {tab === 'sandbox' && <QuestionSandboxView modules={content.MODULES} stages={content.STAGES}/>}
         {tab === 'rankup' && <RankUpTestView/>}
+        {tab === 'roles' && <RolesView/>}
       </section>
     </div>
   </div>;

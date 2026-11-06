@@ -27,12 +27,13 @@ export async function completedDuelModules(userId: string, content: LearningCont
 
 export async function canDuel(user: SessionUser) {
   if (localTestPlayer(user)) return true;
-  if (isAdministrator(user)) return false;
+  if (isAdministrator(user) || user.role === 'teacher') return false;
   return (await completedDuelModules(user.id, await getContent())).includes('hiragana-vogais');
 }
 
 export async function duelRequest(user: SessionUser, command: DuelCommand) {
   if (isAdministrator(user) && !localTestPlayer(user)) throw new DuelError('Contas administrativas não participam de duelos.', 403);
+  if (user.role === 'teacher') throw new DuelError('Professores não participam de duelos.', 403);
   const content = await getContent();
   const actor: DuelActor = { id: user.id, name: user.display_name || user.username, avatar: user.avatar_url,
     modules: command.action === 'join' ? localTestPlayer(user) ? availableModules(content) : await completedDuelModules(user.id, content) : [] };

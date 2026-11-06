@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { JOURNEY_STEPS } from '../steps';
 const state = vi.hoisted(() => ({ done: new Set<string>() }));
 vi.mock('@/lib/db/client', () => ({ supabase: null }));
-vi.mock('@/lib/db', () => ({ getUserById: async () => ({ username: 'student' }) }));
+vi.mock('@/lib/db', () => ({ getUserById: async () => ({ username: 'student' }), getProfileById: async () => ({ role: 'student' }) }));
 vi.mock('@/lib/content/repository', () => ({ getContent: async () => ({
   MODULES: [{ id: 'hiragana-vogais', title: 'Vogais', stage_id: 'hiragana', is_available: true }],
   STAGES: [{ id: 'hiragana', slug: 'hiragana', title: 'Hiragana', is_available: true }],

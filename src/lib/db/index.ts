@@ -8,6 +8,7 @@ import {
   StageChallengeAttempt,
   ExerciseLeaderboardEntry,
   ChallengeLeaderboardEntry,
+  UserRole,
 } from '@/types';
 import { getInternalEmail } from '@/lib/auth/session';
 import crypto from 'crypto';
@@ -504,7 +505,7 @@ async function fetchExerciseLeaderboard(
   const entries: ExerciseLeaderboardEntry[] = [];
   for (const [userId, att] of userBestMap.entries()) {
     const profile = localDb.profiles.get(userId);
-    if (!profile) continue;
+    if (!profile || profile.role === 'teacher') continue;
 
     entries.push({
       exercise_id: exerciseId,
@@ -753,7 +754,7 @@ async function fetchStageChallengeLeaderboard(
   const entries: ChallengeLeaderboardEntry[] = [];
   for (const [userId, att] of userBestMap.entries()) {
     const profile = localDb.profiles.get(userId);
-    if (!profile) continue;
+    if (!profile || profile.role === 'teacher') continue;
 
     entries.push({
       challenge_id: challengeId,
@@ -844,6 +845,37 @@ export async function getUserTop1ExerciseIds(userId: string): Promise<Set<string
     }
   }
   return top1Set;
+}
+
+export interface AccountRole { id: string; username: string; display_name: string; avatar_url: string | null; role: UserRole; created_at: string }
+
+/** Todas as contas com o cargo de cada uma (painel admin → Cargos). */
+export async function listAccountRoles(): Promise<AccountRole[]> {
+  if (supabase) {
+    const { data, error } = await supabase.from('profiles').select('id,username,display_name,avatar_url,role,created_at').order('created_at');
+    if (error) throw new Error('Não foi possível listar as contas.');
+    return (data ?? []).map((row) => ({ ...row, role: row.role === 'teacher' ? 'teacher' : 'student' }) as AccountRole);
+  }
+  return [...localDb.profiles.values()].map((profile) => ({ id: profile.id, username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url, role: profile.role ?? 'student', created_at: profile.created_at }));
+}
+
+/**
+ * Define o cargo de uma conta. Quem vira professor sai das classificações na hora (as views já o excluem) e perde o bônus do Top 3,
+ * por isso o ranking global é recalculado em seguida.
+ */
+export async function setAccountRole(id: string, role: UserRole): Promise<boolean> {
+  if (supabase) {
+    const { data, error } = await supabase.from('profiles').update({ role }).eq('id', id).select('id').maybeSingle();
+    if (error) throw new Error('Não foi possível alterar o cargo.');
+    if (!data) return false;
+    const refreshed = await supabase.rpc('refresh_global_rp');
+    if (refreshed.error) throw new Error('Cargo alterado, mas não foi possível atualizar o ranking.');
+    return true;
+  }
+  const profile = localDb.profiles.get(id);
+  if (!profile) return false;
+  localDb.profiles.set(id, { ...profile, role });
+  return true;
 }
 
 export async function getAllUserStats(userId: string) {

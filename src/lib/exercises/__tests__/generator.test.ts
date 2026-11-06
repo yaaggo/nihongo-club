@@ -23,7 +23,11 @@ function expectValidShape(q: GeneratedQuestion) {
     expect(new Set(q.options).size).toBe(q.options.length);
   } else if (q.format === 'typed') {
     expect(q.options).toEqual([]);
-  } else if (q.format === 'connections') {
+  } else if (q.format === 'search') {
+    // Caça-palavras: grade 5x5 com 4 palavras, sem opções nem peças.
+    expect(q.options).toEqual([]);
+    expect(q.wordSearch!.cells).toHaveLength(25);
+    expect(q.wordSearch!.words).toHaveLength(4);  } else if (q.format === 'connections') {
     // Fios: 4 pares em 8 peças; conexões: grade de 16 peças.
     expect(q.connections!.tiles).toHaveLength(q.kind?.endsWith('-wires') ? 8 : 16);
     expect(q.connections!.requiredPairs).toBe(4);
@@ -65,9 +69,9 @@ describe('Exercise question generators', () => {
   });
 
   it('word covers reading, translation, construction and listening formats', () => {
-    // Treze tipos de palavra (com fios): uma questão de cada, para a verificação abaixo nunca depender do sorteio.
-    const questions = generateExerciseQuestions('word', 13, CHARACTERS, WORDS, { currentModuleId: 'hiragana-linha-r' });
-    expect(new Set(questions.map((q) => q.kind)).size).toBe(13);
+    // Catorze tipos de palavra (com fios e caça-palavras): uma questão de cada, para a verificação abaixo nunca depender do sorteio.
+    const questions = generateExerciseQuestions('word', 14, CHARACTERS, WORDS, { currentModuleId: 'hiragana-linha-r' });
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(14);
     questions.forEach(expectValidShape);
 
     const typedMeaning = questions.find((q) => q.kind === 'word-type-meaning');
@@ -80,7 +84,7 @@ describe('Exercise question generators', () => {
     const questions = generateExerciseQuestions('mixed', 10, CHARACTERS, WORDS, { currentModuleId: 'hiragana-linha-r' });
     expect(questions).toHaveLength(10);
     questions.forEach(expectValidShape);
-    expect(new Set(questions.map((q) => q.format))).toEqual(new Set(['choice', 'typed', 'tiles', 'connections']));
+    expect(new Set(questions.map((q) => q.format))).toEqual(new Set(['choice', 'typed', 'tiles', 'connections', 'search']));
   });
 
   it('gives each question a unique id', () => {

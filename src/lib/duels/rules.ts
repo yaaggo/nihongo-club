@@ -17,6 +17,7 @@ export function questionIdentity(q: GeneratedQuestion): string {
 export function publicQuestion(q: GeneratedQuestion): ClientQuestion {
   return { id: q.id, kind: q.kind, difficulty: q.difficulty, format: q.format, prompt: q.prompt, promptSubtext: q.promptSubtext,
     type: q.type, options: [...q.options], audioPrompt: q.audioPrompt,
+    ...(q.wordSearch ? { wordSearch: { size: q.wordSearch.size, cells: [...q.wordSearch.cells], words: q.wordSearch.words.map(w => ({ ...w })) } } : {}),
     ...(q.connections ? { connections: { tiles: q.connections.tiles.map(t => ({...t})), requiredPairs: q.connections.requiredPairs, pairHashes: [] } } : {}) };
 }
 
@@ -28,7 +29,7 @@ export function makeQuestions(content: LearningContent, modules: string[], recen
   const candidates = new Map<string, GeneratedQuestion>();
   // Draw a broad existing mixed bank, then randomize it without quotas on kind/format.
   for (let batch = 0; batch < 3; batch++) {
-    for (const q of generateExerciseQuestions('mixed', 36, characters, words, { modules: content.MODULES.filter(m => allowed.has(m.id)), connections: { requiredPairs: 3, tileCount: 12 } })) {
+    for (const q of generateExerciseQuestions('mixed', 36, characters, words, { modules: content.MODULES.filter(m => allowed.has(m.id)), connections: { requiredPairs: 3, tileCount: 12 }, wordSearch: { words: 3 } })) {
       candidates.set(questionIdentity(q), q);
     }
   }

@@ -7,6 +7,7 @@ import { QUESTION_DIFFICULTY, difficultyAt, isWiresKind, type DifficultyLevel, t
 import { createConnectionBoard, connectionEntries, shortConnectionWords, meaningConnectionWords } from './connection-generator';
 import type { ConnectionBoard, ConnectionSettings } from './connections';
 import { splitKana } from './kana';
+import { createWordSearch, searchableWords, wordSearchAnswer, WORD_SEARCH_WORDS, type WordSearchBoard } from './word-search';
 export type { QuestionKind } from './difficulty';
 
 export function getCumulativeCharacters(moduleId: string, content = { MODULES, CHARACTERS } as Pick<LearningContent, 'MODULES' | 'CHARACTERS'>): Character[] {
@@ -56,6 +57,7 @@ export interface GeneratedQuestion {
   /** Resposta principal, mostrada como gabarito depois de responder. */
   correctAnswer: string;
   connections?: ConnectionBoard;
+  wordSearch?: WordSearchBoard;
 }
 
 export interface ClientQuestion {
@@ -70,6 +72,7 @@ export interface ClientQuestion {
   options: string[];
   acceptedHashes?: string[];
   connections?: ConnectionBoard;
+  wordSearch?: WordSearchBoard;
 }
 
 export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
@@ -85,6 +88,7 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
     options: q.options,
     acceptedHashes: q.format === 'connections' ? undefined : q.accepted?.map((ans) => hashAnswer(ans, q.format)),
     connections: q.connections,
+    wordSearch: q.wordSearch,
   };
 }
 
@@ -129,6 +133,7 @@ const WORD_KINDS: QuestionKind[] = [
   'word-wires',
   'word-meaning-wires',
   'meaning-word-wires',
+  'word-search',
 ];
 
 const ALL_KINDS: QuestionKind[] = [...new Set([...CHAR_KINDS, ...REVERSE_KINDS, ...WORD_KINDS, 'sequence-type-romaji' as const, 'audio-type-sequence' as const])];
@@ -142,7 +147,7 @@ const KINDS_BY_EXERCISE: Record<ExerciseType, QuestionKind[]> = {
 
 const isWordKind = (kind: QuestionKind) => WORD_KINDS.includes(kind);
 /** Tabuleiros (conexões e fios) são mais pesados: aparecem com moderação. */
-const isBoardKind = (kind: QuestionKind) => kind.includes('connections') || isWiresKind(kind);
+const isBoardKind = (kind: QuestionKind) => kind.includes('connections') || isWiresKind(kind) || kind === 'word-search';
 
 /** Keep late-module keyboards usable without changing the smaller existing sets. */
 function choiceOptions(options: string[], answer: string): string[] {
@@ -173,6 +178,10 @@ interface Source {
   characters: Character[];
   words: Word[];
   connectionSettings?: ConnectionSettings;
+  /** Quantas palavras esconder no caça-palavras (4; 3 nos duelos). */
+  wordSearchWords?: number;
+  /** Tabuleiro de reserva, válido para este mesmo conteúdo. */
+  wordSearchFallback?: ReturnType<typeof createWordSearch>;
 }
 
 function buildBase(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character, thirdChar?: Character): GeneratedQuestion {
@@ -203,6 +212,15 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return {id,kind,format:'connections',type:'char_to_romaji',prompt:'Fios',
         promptSubtext:kind === 'word-meaning-wires' ? 'Conecte cada palavra ao seu significado' : 'Conecte cada significado à palavra em japonês',options:[],
         ...createConnectionBoard(meaningConnectionWords(source.words),{requiredPairs:4,tileCount:8},item as Word,'meaning')};
+    }
+    case 'word-search': {
+      const entries = source.words.map(word => ({ kana: word.kana, romaji: word.romaji, meaning: word.meaning ?? '' })), letters = source.characters.map(char => char.japanese_character);
+      const count = source.wordSearchWords ?? WORD_SEARCH_WORDS;
+      const built = createWordSearch(entries, letters, 'kana' in item ? { kana: item.kana, romaji: item.romaji, meaning: item.meaning ?? '' } : undefined, 60, count) ?? createWordSearch(entries, letters, undefined, 250, count) ?? source.wordSearchFallback ?? null;
+      if (!built) throw new Error('Conteúdo insuficiente para o caça-palavras.');
+      const { solution, ...board } = built;
+      const answer = wordSearchAnswer(solution);
+      return {id,kind,format:'search',type:'char_to_romaji',prompt:'Caça-palavras',promptSubtext:'Encontre as palavras em japonês na grade',options:[],accepted:[answer],correctAnswer:answer,wordSearch:board};
     }
     case 'char-choice-romaji': {
       const char = item as Character;
@@ -395,7 +413,7 @@ export function generateExerciseQuestions(
   count = 5,
   availableCharacters: Character[] = CHARACTERS,
   availableWords: Word[] = WORDS,
-  options: { profile?: DifficultyProfile; currentModuleId?: string; modules?: Module[]; connections?: false | ConnectionSettings; /** Gera só este tipo (laboratório do admin). */ onlyKind?: QuestionKind } = {}
+  options: { profile?: DifficultyProfile; currentModuleId?: string; modules?: Module[]; connections?: false | ConnectionSettings; /** Com `false`, não sorteia o caça-palavras (ex.: duelos). */ wordSearch?: boolean | { words: number }; /** Gera só este tipo (laboratório do admin). */ onlyKind?: QuestionKind } = {}
 ): GeneratedQuestion[] {
   if (count <= 0) return [];
   if (!availableCharacters.length) throw new Error('O exercício precisa de caracteres disponíveis.');
@@ -439,6 +457,12 @@ export function generateExerciseQuestions(
   const shortWords = shortConnectionWords(validWords);
   const meaningWords = meaningConnectionWords(validWords);
   const connectionChars = availableCharacters.filter((char) => /^[\u3041-\u3096]+$/.test(char.japanese_character)).map((char) => ({kana:char.japanese_character,romaji:char.romaji}));
+  const searchWords = searchableWords(validWords).map(word => ({ kana: word.kana, romaji: word.romaji, meaning: word.meaning }));
+  const searchLetters = availableCharacters.map(char => char.japanese_character);
+  const searchCount = typeof options.wordSearch === 'object' ? options.wordSearch.words : WORD_SEARCH_WORDS;
+  // Um tabuleiro já montado prova que o conteúdo comporta o caça-palavras; serve também de reserva se o sorteio da questão falhar.
+  const searchTrial = options.connections !== false && options.wordSearch !== false && (!options.onlyKind || options.onlyKind === 'word-search')
+    ? createWordSearch(searchWords, searchLetters, undefined, options.onlyKind ? 250 : 40, searchCount) : null;
   const kinds = (KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS).filter((kind) => {
     if (options.onlyKind && kind !== options.onlyKind) return false;
     if (kind === 'char-connections') return options.connections !== false && connectionEntries(connectionChars).length >= requiredPairs;
@@ -446,6 +470,7 @@ export function generateExerciseQuestions(
     if (kind === 'char-wires') return options.connections !== false && connectionEntries(connectionChars).length >= 4;
     if (kind === 'word-wires') return options.connections !== false && connectionEntries(shortWords).length >= 4;
     if (kind === 'word-meaning-wires' || kind === 'meaning-word-wires') return options.connections !== false && connectionEntries(meaningWords, 'meaning').length >= 4;
+    if (kind === 'word-search') return !!searchTrial;
     return !isWordKind(kind) || validWords.length > 0;
   });
   if (!kinds.length) throw new Error('Este tipo de exercício não está disponível com o conteúdo deste assunto.');
@@ -466,7 +491,7 @@ export function generateExerciseQuestions(
     while (sequence.length < count) sequence.push(...shuffleArray(kinds));
     sequence.length = count;
     // Even short mixed rounds cover every available response format.
-    const format = (kind: QuestionKind) => kind.includes('connections') || isWiresKind(kind) ? 'connections' : kind.includes('tiles') ? 'tiles' : kind.includes('type') ? 'typed' : 'choice';
+    const format = (kind: QuestionKind) => kind.includes('connections') || isWiresKind(kind) ? 'connections' : kind === 'word-search' ? 'search' : kind.includes('tiles') ? 'tiles' : kind.includes('type') ? 'typed' : 'choice';
     const formats = [...new Set(kinds.map(format))];
     if (count >= formats.length) for (const missing of formats) {
       if (sequence.some((kind) => format(kind) === missing)) continue;
@@ -536,6 +561,9 @@ export function generateExerciseQuestions(
       // O foco do tabuleiro segue a mesma priorização das demais palavras; sem palavra curta, usa uma qualquer.
       const candidate = recentFinal ? nextRecentWord!() : usefulWords ? nextUsefulWord!() : isEarly ? nextPureWord() : nextMixedWord();
       item = shortConnectionWords([candidate]).length ? candidate : nextShortWord();
+    } else if (kind === 'word-search') {
+      const candidate = recentFinal ? nextRecentWord!() : usefulWords ? nextUsefulWord!() : isEarly ? nextPureWord() : nextMixedWord();
+      item = searchableWords([candidate]).length ? candidate : (searchableWords(validWords)[0] ?? candidate);
     } else if (kind === 'word-meaning-wires' || kind === 'meaning-word-wires') {
       const candidate = recentFinal ? nextRecentWord!() : usefulWords ? nextUsefulWord!() : isEarly ? nextPureWord() : nextMixedWord();
       item = meaningConnectionWords([candidate]).length ? candidate : nextMeaningWord();
@@ -563,7 +591,7 @@ export function generateExerciseQuestions(
       ? { characters: activeFocusChars, words: pureWords.length > 0 ? pureWords : validWords }
       : { characters: availableCharacters, words: validWords };
 
-    if (isBoardKind(kind)) questionSource = {characters:availableCharacters,words:validWords,connectionSettings};
+    if (isBoardKind(kind)) questionSource = {characters:availableCharacters,words:validWords,connectionSettings,wordSearchWords:searchCount,wordSearchFallback:searchTrial};
 
     return build(kind, `q_${index}_${kind}_${item.id}`, questionSource, item, second, third);
   });
@@ -625,6 +653,7 @@ export function generateTimeModeQuestion(
     const kind = pickOne(ALL_KINDS);
     if (kind === 'word-connections' && (Math.random() > 0.25 || connectionEntries(shortConnectionWords(validWords)).length < 4)) continue;
     if (kind === 'word-wires' && (Math.random() > 0.3 || connectionEntries(shortConnectionWords(validWords)).length < 4)) continue;
+    if (kind === 'word-search') continue; // muito longo para o ritmo do Modo Tempo
     if ((kind === 'word-meaning-wires' || kind === 'meaning-word-wires') && (Math.random() > 0.3 || connectionEntries(meaningConnectionWords(validWords), 'meaning').length < 4)) continue;
     if ((kind === 'char-connections' || kind === 'char-wires') && connectionEntries(availableCharacters.filter((c) => /^[\u3041-\u3096]+$/.test(c.japanese_character)).map((c) => ({kana:c.japanese_character,romaji:c.romaji}))).length < 4) continue;
     if (isWordKind(kind) && validWords.length === 0) continue;

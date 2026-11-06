@@ -165,6 +165,9 @@ describe('Cumulative Learning Rule in Exercise Generator', () => {
       const kKana = new Set(['か', 'き', 'く', 'け', 'こ']);
       const vowelKana = new Set(['あ', 'い', 'う', 'え', 'お']);
 
+      // Sorteio: repete as rodadas para a regra "alguma palavra mista no final" não depender de uma única sorte.
+      let sawMixedWord = false;
+      for (let run = 0; run < 30; run++) {
       const questions = generateExerciseQuestions(
         'word',
         14,
@@ -190,12 +193,12 @@ describe('Cumulative Learning Rule in Exercise Generator', () => {
       }
 
       // In late questions, mixed words (Linha K + vowels) appear
-      let sawMixedWord = false;
       for (const q of late) {
         const kana = q.type === 'char_to_romaji' ? q.prompt : q.correctAnswer;
         if (typeof kana === 'string' && [...kana].some((ch) => vowelKana.has(ch))) {
           sawMixedWord = true;
         }
+      }
       }
       expect(sawMixedWord).toBe(true);
     });

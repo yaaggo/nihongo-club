@@ -14,7 +14,8 @@ const base: ClientQuestion = { id: 'q', format: 'choice', type: 'char_to_romaji'
 
 describe('instrução e direção das questões', () => {
   it('todo tipo de questão tem direção definida', () => {
-    for (const kind of kinds) expect(directionFor(kind), kind).toBeDefined();
+    for (const kind of kinds.filter(kind => kind !== 'word-search')) expect(directionFor(kind), kind).toBeDefined();
+    expect(directionFor('word-search')).toBeUndefined(); // o caça-palavras não converte nada
   });
 
   it('o trecho em destaque existe no enunciado gerado de cada tipo', () => {

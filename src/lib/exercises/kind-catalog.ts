@@ -35,6 +35,7 @@ export const KIND_CATALOG: Record<QuestionKind, KindInfo> = {
   'char-wires': { name: 'Fios: hiragana ↔ romaji', category: 'board', description: 'Ligue 4 hiraganas aos 4 romajis correspondentes.' },
   'word-wires': { name: 'Fios: palavra ↔ romaji', category: 'board', description: 'Ligue 4 palavras às suas 4 leituras em romaji.' },
   'word-meaning-wires': { name: 'Fios: palavra → significado', category: 'board', description: 'Ligue 4 palavras em japonês aos seus significados em português.' },
+  'word-search': { name: 'Caça-palavras 5x5', category: 'board', description: 'Ache 4 palavras escondidas numa grade 5x5, em qualquer direção (horizontal, vertical, diagonal, de frente para trás ou ao contrário).' },
   'meaning-word-wires': { name: 'Fios: significado → palavra', category: 'board', description: 'Ligue 4 significados em português às palavras em japonês.' },
 };
 

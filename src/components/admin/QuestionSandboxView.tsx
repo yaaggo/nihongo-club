@@ -9,7 +9,7 @@ import { DIFFICULTY_LEVELS, QUESTION_DIFFICULTY } from '@/lib/exercises/difficul
 import { isClientAnswerCorrect } from '@/lib/exercises/answers';
 import { KIND_CATALOG, groupedKinds } from '@/lib/exercises/kind-catalog';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
-import { usesBoardLayout } from '@/components/exercises/question-meta';
+import { questionWidthClass } from '@/components/exercises/question-meta';
 
 interface Generated {
   question: ClientQuestion;
@@ -102,7 +102,7 @@ export function QuestionSandboxView({ modules = [], stages = [] }: { modules?: M
       className="rounded-3xl border border-white/10 bg-black/25 px-3 py-6 sm:px-6 min-h-[420px]">
       {error && <p role="alert" className="mx-auto max-w-md rounded-2xl border border-[#ba50654d] bg-[#7c2f4333] p-4 text-sm text-[#f1b2bf]">{error}</p>}
       {!error && !question && <p role="status" className="py-24 text-center text-sm text-[#a6a3aa]">Gerando exercício…</p>}
-      {question && <div className={`w-full ${usesBoardLayout(question) ? 'connections-runner max-w-[940px]' : 'max-w-[660px]'} mx-auto flex flex-col items-center ${loading ? 'opacity-60' : ''}`}>
+      {question && <div className={`w-full ${questionWidthClass(question)} mx-auto flex flex-col items-center ${loading ? 'opacity-60' : ''}`}>
         <QuestionStage key={serial} question={question} srTitle={KIND_CATALOG[data!.kind].name} fitViewport={false}
           onAnswer={onAnswer} onIncorrectAttempt={() => undefined}
           disabled={answered && question.format !== 'connections'}

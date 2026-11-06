@@ -2,7 +2,7 @@ export const DIFFICULTY_LEVELS = {
   1: { title: 'Reconhecimento', description: 'Identificar a leitura ou o significado com alternativas.' },
   2: { title: 'Memória', description: 'Recordar leituras e significados sem alternativas.' },
   3: { title: 'Aplicação', description: 'Combinar caracteres, montar palavras e interpretar o áudio.' },
-  4: { title: 'Domínio', description: 'Transcrever ou montar palavras e sequências ouvindo, sem modelo visual.' },
+  4: { title: 'Domínio', description: 'Transcrever ou montar palavras ouvindo, sem modelo visual, e caçar palavras numa grade.' },
 } as const;
 
 export type DifficultyLevel = keyof typeof DIFFICULTY_LEVELS;
@@ -20,6 +20,8 @@ export const QUESTION_DIFFICULTY = {
   'char-wires': 2, 'word-wires': 2, 'word-meaning-wires': 2,
   // Lembrar a palavra em japonês a partir do português é mais difícil que reconhecer o significado.
   'meaning-word-wires': 3,
+  // Caça-palavras 5x5: exige varrer a grade em todas as direções; é dos mais difíceis.
+  'word-search': 4,
   'audio-type-word': 4, 'audio-tiles-word': 4, 'audio-type-sequence': 4,
 } as const satisfies Record<string, DifficultyLevel>;
 export type QuestionKind = keyof typeof QUESTION_DIFFICULTY;
@@ -36,6 +38,8 @@ export function finalQuestionCount(moduleOrder: number) {
 export function isAudioQuestion(kind?: QuestionKind) {
   return kind?.startsWith('audio-') ?? false;
 }
+
+export const isWordSearchKind = (kind?: QuestionKind) => kind === 'word-search';
 
 /** Exercícios de fios: ligar 4 itens da esquerda a 4 da direita, sem botão de confirmar. */
 export function isWiresKind(kind?: QuestionKind) {

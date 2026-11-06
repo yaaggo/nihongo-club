@@ -3,6 +3,7 @@ import type { GeneratedQuestion } from './generator';
 
 /** Resposta legível para o admin: o texto certo ou, nos tabuleiros, os pares corretos (japonês ↔ outro lado). */
 export function describeAnswer(question: GeneratedQuestion): string {
+  if (question.wordSearch) return question.wordSearch.words.map(word => `${word.kana} (${word.romaji})`).join('   ·   ');
   const board = question.connections;
   if (question.format === 'connections' && board) {
     const pairs = readConnections(question.correctAnswer) ?? [];

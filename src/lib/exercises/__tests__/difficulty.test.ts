@@ -11,7 +11,7 @@ describe('progressive assessments', () => {
     const words = getCumulativeWords(moduleId);
     const questions = generateExerciseQuestions('mixed', exercise.question_count, chars, words, { profile: 'progressive' });
     expect(questions).toHaveLength(moduleId === 'hiragana-vogais' ? 32 : 40);
-    expect(new Set(questions.map((q) => q.kind)).size).toBe(Object.keys(QUESTION_DIFFICULTY).length);
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(Object.keys(QUESTION_DIFFICULTY).length - (moduleId === 'hiragana-vogais' ? 1 : 0)); // vogais não têm palavras suficientes para esconder numa grade
     const levels = questions.map((q) => q.difficulty!);
     expect(levels).toEqual([...levels].sort());
     expect(new Set(levels)).toEqual(new Set([1, 2, 3, 4]));
@@ -31,12 +31,12 @@ describe('progressive assessments', () => {
     }
   });
 
-  it('keeps the words assessment exclusively about vocabulary and covers all thirteen kinds', () => {
+  it('keeps the words assessment exclusively about vocabulary and covers all fourteen kinds', () => {
     // Vinte questões: cinco por nível, o suficiente para o nível mais cheio (cinco tipos).
     const questions = generateExerciseQuestions('word', 20, CHARACTERS, WORDS, { profile: 'progressive', currentModuleId: 'hiragana-linha-r' });
-    expect(new Set(questions.map((q) => q.kind)).size).toBe(13);
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(14);
     expect(questions.every((q) => WORDS.some((word) => q.id.endsWith(`_${word.id}`)))).toBe(true);
-    expect(questions.filter((q) => q.difficulty === 4).every((q) => Boolean(q.audioPrompt) && (q.options.length === 0 || q.kind === 'audio-tiles-word'))).toBe(true);
+    expect(questions.filter((q) => q.difficulty === 4 && q.kind !== 'word-search').every((q) => Boolean(q.audioPrompt) && (q.options.length === 0 || q.kind === 'audio-tiles-word'))).toBe(true);
   });
 
   it('caps future finals and safely supports modules without words', () => {

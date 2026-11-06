@@ -13,7 +13,8 @@ export const SIDE_LABEL: Record<Side, { symbol: string; name: string; lang?: str
   sound: { symbol: '♪', name: 'Som' },
 };
 
-const DIRECTIONS: Record<QuestionKind, Direction> = {
+/** O caça-palavras não converte nada: não tem selo ⇄. */
+const DIRECTIONS: Record<Exclude<QuestionKind, 'word-search'>, Direction> = {
   'char-choice-romaji': { from: 'hiragana', to: 'romaji' },
   'char-type-romaji': { from: 'hiragana', to: 'romaji' },
   'sequence-type-romaji': { from: 'hiragana', to: 'romaji' },
@@ -40,7 +41,7 @@ const DIRECTIONS: Record<QuestionKind, Direction> = {
 };
 
 export function directionFor(kind?: QuestionKind): Direction | undefined {
-  return kind ? DIRECTIONS[kind] : undefined;
+  return kind && kind !== 'word-search' ? DIRECTIONS[kind] : undefined;
 }
 
 /** Trecho do enunciado que diz o que fazer; ele recebe destaque em vermelho e negrito. */
@@ -66,6 +67,7 @@ const EMPHASIS: Partial<Record<QuestionKind, string>> = {
   'word-wires': 'Conecte cada palavra',
   'word-meaning-wires': 'Conecte cada palavra',
   'meaning-word-wires': 'Conecte cada significado',
+  'word-search': 'Encontre as palavras',
 };
 
 export const emphasisFor = (kind?: QuestionKind) => (kind ? EMPHASIS[kind] : undefined);
@@ -82,6 +84,13 @@ export function splitInstruction(text: string, kind?: QuestionKind): [string, st
 /** Fios seguem o layout padrão (instrução + cartão); só as conexões em grade têm layout próprio. */
 export function usesBoardLayout(question: Pick<ClientQuestion, 'format' | 'kind'>): boolean {
   return question.format === 'connections' && !isWiresKind(question.kind);
+}
+
+/** Largura do espaço da pergunta: conexões em grade e caça-palavras (grade ao lado da lista) pedem mais que o padrão. */
+export function questionWidthClass(question?: Pick<ClientQuestion, 'format' | 'kind' | 'wordSearch'> | null): string {
+  if (!question) return 'max-w-[660px]';
+  if (usesBoardLayout(question)) return 'connections-runner max-w-[940px]';
+  return question.wordSearch ? 'max-w-[900px]' : 'max-w-[660px]';
 }
 
 /** Qual tipo de peça fica em cada coluna do exercício de fios. */

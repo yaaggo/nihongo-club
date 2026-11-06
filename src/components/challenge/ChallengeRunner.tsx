@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ChallengeActivityHeader } from './ChallengeActivityHeader';
 import { useChallengeRun } from './useChallengeRun';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
-import { usesBoardLayout } from '@/components/exercises/question-meta';
+import { questionWidthClass } from '@/components/exercises/question-meta';
 import { Flame, Heart, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import { AdminPenButton } from '../admin/AdminPenButton';
 
@@ -138,7 +138,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
   const strikesLeft = Math.max(0, maxErrors - incorrectCount);
 
   return (
-    <div className={`w-full ${currentQuestion && usesBoardLayout(currentQuestion) ? 'connections-runner max-w-[940px]' : 'max-w-[660px]'} mx-auto px-4 py-4 sm:py-6 flex flex-col items-center`}>
+    <div className={`w-full ${questionWidthClass(currentQuestion)} mx-auto px-4 py-4 sm:py-6 flex flex-col items-center`}>
       {isAdmin && (
         <div className="flex items-center gap-2">
           {isEditMode && (

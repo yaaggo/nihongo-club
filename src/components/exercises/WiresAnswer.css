@@ -40,3 +40,4 @@
 .wires-tile:focus-visible,.wires-clear:focus-visible{outline:2px solid #f3a5a8;outline-offset:3px}
 @media(max-width:560px){.wires{gap:84px;padding-inline:4px}.wires-tile{padding:0 14px}.wires-column{gap:10px}}
 @media(prefers-reduced-motion:reduce){.wires-path{animation:none}.wires-tile{transition:none}}
+.wires-exercise[data-words] .wires-tile[data-script=kana]{padding:0 14px;white-space:nowrap;font-size:clamp(18px,3vh,24px)}

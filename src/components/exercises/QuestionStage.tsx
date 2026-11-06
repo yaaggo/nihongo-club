@@ -8,6 +8,7 @@ import { QuestionPrompt } from './QuestionPrompt';
 import { DirectionChip } from './DirectionChip';
 import { QuestionInstruction } from './QuestionInstruction';
 import { usesBoardLayout } from './question-meta';
+import { isWordSearchKind } from '@/lib/exercises/difficulty';
 
 type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disabled' | 'highlight' | 'serverOnly'> & {
   question: ClientQuestion;
@@ -33,7 +34,8 @@ export function QuestionStage({ question, srTitle, invalid = false, between, fit
   const play = (text: string) => { setPlaying(true); playJapaneseText(text); setTimeout(() => setPlaying(false), 900); };
   const standard = !usesBoardLayout(question);
   // Fios: o próprio tabuleiro ocupa o cartão, no mesmo padrão (instrução, selo ⇄ e ícone).
-  const wires = question.format === 'connections' && standard;
+  const search = isWordSearchKind(question.kind) && !!question.wordSearch;
+  const wires = (question.format === 'connections' && standard) || search;
   return <>
     <div className="connection-context flex flex-col items-center justify-center text-center mb-3">
       {srTitle && <span className="sr-only">{srTitle}</span>}
@@ -52,7 +54,7 @@ export function QuestionStage({ question, srTitle, invalid = false, between, fit
       </div>
       {wires ? <>
         <DirectionChip kind={question.kind} />
-        <div className="relative z-10 pt-9">
+        <div className={'relative z-10 ' + (search ? 'pt-1' : 'pt-9')}>
           <QuestionAnswer key={question.id} question={question} fitViewport={fitViewport} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt}
             disabled={disabled} highlight={highlight} serverOnly={serverOnly} />
         </div>

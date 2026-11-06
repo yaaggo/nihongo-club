@@ -1,6 +1,6 @@
 import { CONNECTION_RULES_PREFIX, connectionPairKey, readConnections, validConnectionSelection, type ConnectionBoard } from './connections';
 
-export type QuestionFormat = 'choice' | 'typed' | 'tiles' | 'connections';
+export type QuestionFormat = 'choice' | 'typed' | 'tiles' | 'connections' | 'search';
 
 /** Normaliza texto digitado: sem maiúsculas, acentos, pontuação nem espaços sobrando. */
 export function normalizeAnswer(input: string): string {

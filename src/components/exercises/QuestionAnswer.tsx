@@ -6,7 +6,8 @@ import type { ClientQuestion } from '@/lib/exercises/generator';
 import { ViewportFit } from './ViewportFit';
 import { ConnectionsAnswer } from './ConnectionsAnswer';
 import { WiresAnswer } from './WiresAnswer';
-import { isWiresKind } from '@/lib/exercises/difficulty';
+import { WordSearchAnswer } from './WordSearchAnswer';
+import { isWiresKind, isWordSearchKind } from '@/lib/exercises/difficulty';
 
 export interface QuestionAnswerProps {
   question: ClientQuestion;
@@ -23,6 +24,9 @@ export interface QuestionAnswerProps {
 
 /** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar como teclado virtual. */
 function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport, serverOnly }: QuestionAnswerProps) {
+  if (isWordSearchKind(question.kind) && question.wordSearch) {
+    return <WordSearchAnswer key={question.id} question={question} onAnswer={onAnswer} disabled={disabled} fitViewport={fitViewport} serverOnly={serverOnly} />;
+  }
   if (question.format === 'connections' && question.connections && isWiresKind(question.kind)) {
     return <WiresAnswer key={question.id} question={question} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt} disabled={disabled} fitViewport={fitViewport} serverOnly={serverOnly} />;
   }
@@ -253,6 +257,6 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
 /** Escolha, digitação e montagem encolhem para caber na tela (a página nunca rola); conexões já se ajustam sozinhas. */
 export function QuestionAnswer(props: QuestionAnswerProps) {
   const body = <AnswerBody {...props} />;
-  if (!props.fitViewport || (props.question.format === 'connections' && props.question.connections)) return body;
+  if (!props.fitViewport || (props.question.format === 'connections' && props.question.connections) || props.question.wordSearch) return body;
   return <ViewportFit enabled>{body}</ViewportFit>;
 }

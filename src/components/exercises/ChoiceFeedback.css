@@ -1,0 +1,19 @@
+/* Feedback das alternativas: acerto estoura em verde; erro treme em vermelho e mostra a resposta certa em verde. */
+.choice-option[data-state=correct]{background:linear-gradient(160deg,#2f9d5f,#1f7a46);border:1px solid #6fe3a1;color:#fff;box-shadow:0 0 0 2px rgba(111,227,161,.35),0 0 30px rgba(63,201,120,.65);animation:choice-burst .5s cubic-bezier(.2,.9,.3,1.25)}
+.choice-option[data-state=wrong]{background:linear-gradient(160deg,#c23439,#8f272b);border:1px solid #ff8a8e;color:#fff;box-shadow:0 0 0 2px rgba(255,138,142,.3),0 0 24px rgba(239,68,68,.55);animation:choice-shake .42s ease-in-out}
+.choice-option[data-state=reveal]{background:linear-gradient(160deg,rgba(47,157,95,.34),rgba(31,122,70,.2));border:1px dashed #6fe3a1;color:#fff;box-shadow:0 0 18px rgba(63,201,120,.4);animation:choice-reveal .5s ease-out .18s both}
+.choice-option[data-dim]{opacity:.5}
+.choice-badge{position:absolute;right:10px;top:50%;width:22px;height:22px;transform:translateY(-50%);padding:3px;border-radius:50%;background:rgba(0,0,0,.28)}
+@keyframes choice-burst{0%{transform:scale(.94)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes choice-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes choice-reveal{from{opacity:.2;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.choice-option[data-state]{animation:none}}
+
+/* Celular em pé: alternativas maiores e mais fáceis de tocar (no computador nada muda). */
+@media (max-width:639px) and (orientation:portrait){
+  .choice-grid-chars{gap:10px}
+  .choice-grid-chars .choice-option{height:clamp(76px,11.5vh,100px);font-size:clamp(38px,11vw,50px)}
+  .choice-grid-words .choice-option{min-height:68px;font-size:clamp(18px,5.2vw,22px);line-height:1.25;padding:14px 18px}
+  .choice-grid-words{gap:12px}
+  .question-card{padding-left:14px!important;padding-right:14px!important}
+}

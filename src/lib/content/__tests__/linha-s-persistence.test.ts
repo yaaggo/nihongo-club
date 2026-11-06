@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { STAGES, MODULES, EXERCISES } from '../data';
 import { LINHA_S_CHARACTERS, LINHA_S_WORDS } from '../linha-s';
-import { getJourneySteps } from '@/lib/journey/steps';
+import { getJourneySteps, normalizeJourneyTitles, type JourneyStep } from '@/lib/journey/steps';
 
 const migration = readFileSync('supabase/migrations/20261104123755_hiragana_linha_s.sql', 'utf8');
 const moduleId = 'hiragana-linha-s';
@@ -36,7 +36,7 @@ describe('Linha S publication on PostgreSQL', () => {
     expect((await db.query('select is_available from modules where id=$1',[moduleId])).rows[0]).toEqual({is_available:true});
     expect((await db.query('select * from characters where module_id=$1 order by order_index',[moduleId])).rows).toEqual(LINHA_S_CHARACTERS);
     expect((await db.query('select * from words where module_id=$1 order by id',[moduleId])).rows).toEqual([...LINHA_S_WORDS].sort((a,b) => a.id.localeCompare(b.id)));
-    expect((await db.query<{steps:unknown}>('select steps from module_journey_configs where module_id=$1',[moduleId])).rows[0].steps).toEqual(getJourneySteps(moduleId));
+    expect(normalizeJourneyTitles((await db.query<{steps:unknown}>('select steps from module_journey_configs where module_id=$1',[moduleId])).rows[0].steps as JourneyStep[])).toEqual(getJourneySteps(moduleId));
     expect((await db.query('select fixed_earned from rp_accounts where user_id=$1',[userId])).rows[0]).toEqual({fixed_earned:5});
     expect((await db.query('select * from rp_record_boards where module_id=$1 or exercise_id in(select id from exercises where module_id=$1)',[moduleId])).rows).toHaveLength(5);
     expect((await db.query('select * from rp_record_boards where enabled')).rows).toHaveLength(0);

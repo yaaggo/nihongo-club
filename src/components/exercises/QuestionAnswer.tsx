@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { CornerDownLeft, Delete, Eraser } from 'lucide-react';
+import { Check, CornerDownLeft, Delete, Eraser, X } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { ViewportFit } from './ViewportFit';
 import { ConnectionsAnswer } from './ConnectionsAnswer';
 import { WiresAnswer } from './WiresAnswer';
 import { WordSearchAnswer } from './WordSearchAnswer';
 import { isWiresKind, isWordSearchKind } from '@/lib/exercises/difficulty';
+import { hashAnswer } from '@/lib/exercises/answers';
+import './ChoiceFeedback.css';
 
 export interface QuestionAnswerProps {
   question: ClientQuestion;
@@ -63,28 +65,36 @@ function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highligh
       ? 'text-3xl sm:text-4xl font-bold font-sans-jp h-[68px] sm:h-[76px]'
       : 'text-2xl sm:text-3xl font-semibold font-mono h-[64px] sm:h-[72px]';
 
+  // Depois de responder: o acerto "estoura" em verde; no erro, a escolha errada treme em vermelho e a resposta certa
+  // aparece em verde ao lado dela (só quando o cliente tem os hashes; em duelos a correção fica com o servidor).
+  const answered = !!highlight && highlight.isCorrect !== undefined;
+  const revealed = answered && highlight?.isCorrect === false && question.acceptedHashes
+    ? question.options.find((option) => question.acceptedHashes!.includes(hashAnswer(option, question.format)))
+    : undefined;
+
   return (
-    <div className={gridClass}>
+    <div className={`${gridClass} ${isWordGrid ? "choice-grid-words" : "choice-grid-chars"}`}>
       {question.options.map((option, idx) => {
         const isSelected = highlight?.value === option;
-        let style =
-          'bg-[rgba(18,18,24,0.32)] hover:bg-[rgba(255,255,255,0.08)] backdrop-blur-md border border-white/[0.09] hover:border-white/[0.22] text-white shadow-[0_8px_20px_rgba(0,0,0,0.35)]';
-        if (isSelected) {
-          style =
-            highlight?.isCorrect === false
-              ? 'bg-[#C23439] border-[#EF4444] text-white shadow-[0_0_24px_rgba(239,68,68,0.7)] scale-95 ring-2 ring-[#EF4444]/60'
-              : highlight?.isCorrect === true
-                ? 'bg-[#2E7D32] border-[#4CAF50] text-white shadow-[0_0_24px_rgba(76,175,80,0.7)] scale-95 ring-2 ring-[#4CAF50]/60'
-                : 'bg-[#EF4444] text-white border-[#EF4444] scale-95 shadow-[0_0_18px_rgba(239,68,68,0.6)]';
-        }
+        const isRevealed = !isSelected && revealed === option;
+        let state: 'correct' | 'wrong' | 'reveal' | 'pending' | undefined;
+        if (isSelected) state = highlight?.isCorrect === false ? 'wrong' : highlight?.isCorrect === true ? 'correct' : 'pending';
+        else if (isRevealed) state = 'reveal';
+        const base = 'bg-[rgba(18,18,24,0.32)] hover:bg-[rgba(255,255,255,0.08)] backdrop-blur-md border border-white/[0.09] hover:border-white/[0.22] text-white shadow-[0_8px_20px_rgba(0,0,0,0.35)]';
+        const style = state === 'pending' ? 'bg-[#EF4444] text-white border-[#EF4444] scale-95 shadow-[0_0_18px_rgba(239,68,68,0.6)]' : state ? '' : base;
         return (
           <button
             key={`${option}_${idx}`}
             onClick={() => onAnswer(option)}
             disabled={disabled}
-            className={`rounded-[18px] font-medium transition-all flex items-center justify-center text-center ${textClass} ${style} cursor-pointer active:scale-90 active:border-[#EF4444]`}
+            data-state={state}
+            data-dim={answered && !state ? 'true' : undefined}
+            className={`choice-option rounded-[18px] font-medium transition-all flex items-center justify-center text-center relative ${textClass} ${style} cursor-pointer active:scale-90 active:border-[#EF4444]`}
           >
             <span className="w-full text-center select-none">{option}</span>
+            {state === 'correct' && <Check className="choice-badge" strokeWidth={3.4} aria-label="Resposta certa" />}
+            {state === 'reveal' && <Check className="choice-badge" strokeWidth={3.4} aria-label="Esta era a resposta certa" />}
+            {state === 'wrong' && <X className="choice-badge" strokeWidth={3.4} aria-label="Resposta errada" />}
           </button>
         );
       })}

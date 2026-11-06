@@ -24,7 +24,7 @@ export const JOURNEY_STEPS: JourneyStep[] = [
   { key: 'writing', number: 3, title: 'Caligrafia', description: 'Pratique o traçado de cada caractere.' },
   { key: 'romaji', number: 4, title: 'Romaji', description: 'Exercício inverso: leia o romaji e escolha o caractere.', exerciseId: 'ex-hiragana-vowels-romaji-to-char' },
   { key: 'words', number: 5, title: 'Palavras', description: 'Aprenda e pratique palavras sem cronômetro, com dificuldade crescente.' },
-  { key: 'words_speedrun', number: 6, title: 'Quiz', description: 'Leitura, significado, montagem e audição de palavras valendo tempo.', exerciseId: 'ex-hiragana-vowels-words-speedrun' },
+  { key: 'words_speedrun', number: 6, title: 'Velocidade', description: 'Leitura, significado, montagem e audição de palavras valendo tempo.', exerciseId: 'ex-hiragana-vowels-words-speedrun' },
   { key: 'summit', number: 7, title: 'Desafio final', description: '32 questões de dificuldade crescente: todos os formatos e conteúdos aprendidos.', exerciseId: 'ex-hiragana-vowels-final' },
 ];
 
@@ -34,7 +34,7 @@ export const LINHA_K_JOURNEY_STEPS: JourneyStep[] = [
   { key: 'writing', number: 3, title: 'Caligrafia', description: 'Pratique a ordem e precisão dos traços de cada caractere.' },
   { key: 'romaji', number: 4, title: 'Romaji', description: 'Exercício reverso com teclado virtual contendo Vogais e Linha K.', exerciseId: 'ex-hiragana-k-romaji-char' },
   { key: 'words', number: 5, title: 'Palavras', description: 'Pratique palavras da Linha K e das vogais, sem cronômetro.' },
-  { key: 'words_speedrun', number: 6, title: 'Quiz', description: 'Teste o vocabulário acumulado com cronômetro e sem ajuda.', exerciseId: 'ex-hiragana-k-words-speedrun' },
+  { key: 'words_speedrun', number: 6, title: 'Velocidade', description: 'Teste o vocabulário acumulado com cronômetro e sem ajuda.', exerciseId: 'ex-hiragana-k-words-speedrun' },
   { key: 'summit', number: 7, title: 'Desafio final', description: '40 questões progressivas com palavras, Linha K e vogais acumuladas.', exerciseId: 'ex-hiragana-k-final' },
 ];
 
@@ -44,7 +44,7 @@ export const LINHA_S_JOURNEY_STEPS: JourneyStep[] = [
   { key: 'writing', number: 3, title: 'Caligrafia', description: 'Pratique a ordem e precisão dos traços de cada caractere.' },
   { key: 'romaji', number: 4, title: 'Romaji', description: 'Exercício reverso com teclado virtual contendo Vogais, Linha K e Linha S.', exerciseId: 'ex-hiragana-s-romaji-char' },
   { key: 'words', number: 5, title: 'Palavras', description: 'Pratique palavras das linhas S, K e das vogais, sem cronômetro.' },
-  { key: 'words_speedrun', number: 6, title: 'Quiz', description: 'Teste o vocabulário acumulado com cronômetro e sem ajuda.', exerciseId: 'ex-hiragana-s-words-speedrun' },
+  { key: 'words_speedrun', number: 6, title: 'Velocidade', description: 'Teste o vocabulário acumulado com cronômetro e sem ajuda.', exerciseId: 'ex-hiragana-s-words-speedrun' },
   { key: 'summit', number: 7, title: 'Desafio final', description: '48 questões progressivas com palavras, Linha S, Linha K e vogais acumuladas.', exerciseId: 'ex-hiragana-s-final' },
 ];
 
@@ -57,7 +57,7 @@ export function normalizeJourneyTitles(steps: JourneyStep[]): JourneyStep[] {
     writing: { titles: ['Escrita dos caracteres', 'Caligrafia Linha K', 'Caligrafia Linha S'], title: 'Caligrafia' },
     romaji: { titles: ['Romaji para caractere'], title: 'Romaji' },
     words: { titles: ['Palavras com vogais', 'Palavras Linha K e Vogais', 'Palavras Linha S, Linha K e Vogais'], title: 'Palavras' },
-    words_speedrun: { titles: ['Palavras contra o tempo'], title: 'Quiz' },
+    words_speedrun: { titles: ['Palavras contra o tempo', 'Quiz'], title: 'Velocidade' },
   };
   return steps.map((step) => {
     const mapping = legacy[step.key];

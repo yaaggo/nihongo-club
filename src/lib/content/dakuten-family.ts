@@ -70,7 +70,7 @@ export function dakutenFamilyJourney(groupId: DakutenGroupId): JourneyStep[] {
     { key: 'writing', number: 3, title: 'Caligrafia', description: 'Pratique a escrita dos caracteres.' },
     { key: 'romaji', number: 4, title: 'Romaji', description: 'Identifique os caracteres pela leitura.', exerciseId: `${moduleId}-romaji` },
     { key: 'words', number: 5, title: 'Palavras', description: 'Aprenda as sete palavras desta família.' },
-    { key: 'words_speedrun', number: 6, title: 'Quiz', description: 'Pratique palavras contra o tempo.', exerciseId: `${moduleId}-words` },
+    { key: 'words_speedrun', number: 6, title: 'Velocidade', description: 'Pratique palavras contra o tempo.', exerciseId: `${moduleId}-words` },
     { key: 'summit', number: 7, title: 'Desafio final', description: '30 questões progressivas.', exerciseId: `${moduleId}-final` },
   ];
 }

@@ -56,7 +56,7 @@ export function comboSubJourney(id: ComboGroupId): JourneyStep[] {
     { key: 'writing', number: 3, title: 'Caligrafia', description: 'Pratique a escrita das combinações.' },
     { key: 'romaji', number: 4, title: 'Romaji', description: 'Identifique as combinações pela leitura.', exerciseId: `${moduleId}-romaji` },
     { key: 'words', number: 5, title: 'Palavras', description: 'Aprenda as três palavras deste grupo.' },
-    { key: 'words_speedrun', number: 6, title: 'Quiz', description: 'Pratique palavras contra o tempo.', exerciseId: `${moduleId}-words` },
+    { key: 'words_speedrun', number: 6, title: 'Velocidade', description: 'Pratique palavras contra o tempo.', exerciseId: `${moduleId}-words` },
     { key: 'summit', number: 7, title: 'Desafio final', description: `${COMBO_SUB_FINAL_QUESTIONS} questões progressivas.`, exerciseId: `${moduleId}-final` },
   ];
 }

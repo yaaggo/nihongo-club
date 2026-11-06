@@ -329,3 +329,10 @@ input:autofill {
 .admin-button:disabled { opacity: .5; cursor: wait; }
 .admin-input { display: block; width: 100%; background: #141217; border: 1px solid #ffffff20; border-radius: .65rem; padding: .65rem .8rem; color: #f1f0ed; font-size: .875rem; }
 .admin-input:focus { outline: 2px solid #b8323c; outline-offset: 2px; }
+
+/* Jornada no celular em pé: arte vertical com caminho próprio no lugar da lista de blocos. No computador e nos demais tamanhos nada muda. */
+.journey-mobile { display: none; }
+@media (max-width: 639px) and (orientation: portrait) {
+  .journey-list, .journey-map-svg { display: none; }
+  .journey-mobile { display: block; }
+}

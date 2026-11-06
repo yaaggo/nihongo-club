@@ -31,3 +31,18 @@
 /* Quem manda é a largura do espaço do exercício (não da janela): em containers estreitos, como a prévia do admin, a lista desce para baixo da grade. */
 @container wordsearch (max-width:640px){.wordsearch{grid-template-columns:1fr;justify-items:center}.wordsearch-panel{width:100%}.wordsearch-list li{gap:10px;padding:8px 12px;grid-template-columns:minmax(3em,auto) minmax(3em,auto) minmax(0,1fr) 26px}}
 @container wordsearch (max-width:420px){.wordsearch-list li{grid-template-columns:auto minmax(0,1fr) 26px}.wordsearch-meaning{grid-column:1 / -1;order:5}}
+/* Espaço estreito (celular em pé): a grade ocupa a largura toda, com células grandes para o dedo, e a lista vira 2 colunas compactas. */
+@container wordsearch (max-width:640px){
+  .wordsearch-board{--cell:min(calc((100cqw - 26px) / 5),76px);justify-self:center}
+  .wordsearch-cell::before{inset:3px;border-radius:12px}
+  .wordsearch-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .wordsearch-list li{grid-template-columns:minmax(0,1fr) 24px;grid-template-areas:"k c" "r r" "m m";gap:2px 6px;padding:8px 12px}
+  .wordsearch-kana{grid-area:k;font-size:24px}
+  .wordsearch-check{grid-area:c}
+  .wordsearch-romaji{grid-area:r;font-size:13px}
+  .wordsearch-meaning{grid-area:m;font-size:13px;line-height:1.25}
+  .wordsearch-panel{padding:12px}
+  .wordsearch-heading{margin-bottom:10px;font-size:14px}
+}
+/* O contador fica dentro de uma pílula com borda, como o dos fios. */
+.wordsearch-footer .wordsearch-count{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(18,16,19,.7)}

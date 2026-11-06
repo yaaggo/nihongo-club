@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { Search } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionAnswer, type QuestionAnswerProps } from './QuestionAnswer';
@@ -54,7 +55,10 @@ export function QuestionStage({ question, srTitle, invalid = false, between, fit
       </div>
       {wires ? <>
         <DirectionChip kind={question.kind} />
-        <div className={'relative z-10 ' + (search ? 'pt-1' : 'pt-9')}>
+        {search && <div className="search-chip absolute top-3 left-3 z-20 inline-flex items-center select-none" role="img" aria-label="Caça-palavras">
+          <span className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-[13px] font-bold bg-[#EF4444]/15 border-[#EF4444]/50 text-[#ff9a9d]"><Search className="w-4 h-4" strokeWidth={2.4} aria-hidden />Caça-palavras</span>
+        </div>}
+        <div className={'relative z-10 ' + 'pt-9'}>
           <QuestionAnswer key={question.id} question={question} fitViewport={fitViewport} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt}
             disabled={disabled} highlight={highlight} serverOnly={serverOnly} />
         </div>

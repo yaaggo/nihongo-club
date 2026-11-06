@@ -2,13 +2,15 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, Lock, Trash2, Edit2, Plus, Timer, Play } from 'lucide-react';
+import { Check, Lock, Trash2, Edit2, Plus, Timer, Play, Zap } from 'lucide-react';
 import { JourneyStep, StepState, DEFAULT_ANCHORS } from '@/lib/journey/steps';
-import { FUJI_SUMMIT, JOURNEY_CANVAS_HEIGHT, JOURNEY_CANVAS_WIDTH } from '@/lib/journey/geometry';
+import { FUJI_SUMMIT, JOURNEY_CANVAS_HEIGHT, JOURNEY_CANVAS_WIDTH, JOURNEY_MOBILE_HEIGHT, JOURNEY_MOBILE_WIDTH, MOBILE_ANCHORS } from '@/lib/journey/geometry';
 
 export interface JourneyNode extends JourneyStep {
   state: StepState;
   href: string;
+  /** Pontos de ranking (RP) que a etapa rende; aparece ao passar o mouse sobre o nó. */
+  rp?: number;
 }
 
 const ICONS: Record<string, string> = {
@@ -29,7 +31,8 @@ const CANVAS_W = JOURNEY_CANVAS_WIDTH;
 const CANVAS_H = JOURNEY_CANVAS_HEIGHT;
 const ANCHORS = DEFAULT_ANCHORS;
 
-export function computePoints(count: number): Array<[number, number]> {
+export function computePoints(count: number, anchors: Array<[number, number]> = ANCHORS): Array<[number, number]> {
+  const ANCHORS = anchors;
   if (count <= 1) return [ANCHORS[0]];
   if (count === ANCHORS.length) return ANCHORS;
 
@@ -68,6 +71,9 @@ export function computeSegments(points: Array<[number, number]>): string[] {
 const R = 34;
 const TIMED_R = 26;
 const TIMER_ICON = 'M10 2h4M12 6v2M19 7l1-1M12 11v4l2 1M20 15a8 8 0 1 1-16 0 8 8 0 0 1 16 0';
+// A etapa de velocidade (palavras contra o tempo) ganha um raio, para não parecer outro Quiz.
+const BOLT_ICON = 'M13 2L4 14h7l-1 8 9-12h-7z';
+export const nodeTooltip = (node: Pick<JourneyNode, 'title' | 'rp'>) => node.rp ? `${node.title} · +${node.rp} RP` : node.title;
 
 // Exercise-backed stops use the duration stopwatch; the final keeps its landmark.
 function isTimedStep(node: JourneyNode) {
@@ -161,6 +167,12 @@ export function JourneyMap({
   // The final gate belongs to the landscape, regardless of old saved positions.
   const points = nodes.map((n, i) => i === nodes.length - 1 ? FUJI_SUMMIT : n.coords || defaultAnchors[i] || [470, 770]);
   const segments = computeSegments(points);
+  // Celular em pé: caminho próprio sobre a arte vertical, em curvas suaves de baixo para cima.
+  const mobilePoints = computePoints(nodes.length, MOBILE_ANCHORS);
+  const mobileSegments = mobilePoints.slice(0, -1).map((p, i) => {
+    const q = mobilePoints[i + 1], mid = Math.round((p[1] + q[1]) / 2);
+    return `M${p[0]} ${p[1]} C${p[0]} ${mid} ${q[0]} ${mid} ${q[0]} ${q[1]}`;
+  });
 
   const summitNode = nodes[nodes.length - 1];
 
@@ -554,7 +566,7 @@ export function JourneyMap({
             const timed = isTimedStep(node);
             const r = timed ? TIMED_R : R;
             const st = nodeStyle(node.state, false);
-            const iconPath = timed ? TIMER_ICON : ICONS[node.key] || ICONS.questions;
+            const iconPath = node.key === 'words_speedrun' ? BOLT_ICON : timed ? TIMER_ICON : ICONS[node.key] || ICONS.questions;
 
             const nodeBody = (
               <g
@@ -568,6 +580,7 @@ export function JourneyMap({
                   transform: isDraggingThis ? 'scale(1.15)' : 'scale(1)',
                 }}
               >
+                <title>{nodeTooltip(node)}</title>
                 {/* Halo de edição do nó */}
                 {isEditMode && (
                   <circle
@@ -666,13 +679,13 @@ export function JourneyMap({
                 {/* Rótulo do nó */}
                 <text
                   x={cx}
-                  y={cy + r + 18}
+                  y={cy + r + 22}
                   textAnchor="middle"
-                  fontSize="12.5"
+                  fontSize="16"
                   fontWeight="600"
                   fill={isEditMode ? '#fff' : node.state === 'locked' ? '#8e898a' : '#fff'}
                   letterSpacing="0.01em"
-                  style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.85)', strokeWidth: 3 }}
+                  style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.85)', strokeWidth: 4 }}
                 >
                   {node.title}
                 </text>
@@ -745,17 +758,108 @@ export function JourneyMap({
             }
 
             return interactive ? (
-              <Link key={`node-${node.key}-${i}`} href={node.href} aria-label={`${node.number}. ${node.title}`}>
+              <Link key={`node-${node.key}-${i}`} href={node.href} aria-label={`${node.number}. ${nodeTooltip(node)}`}>
                 {nodeBody}
               </Link>
             ) : (
-              <g key={`node-${node.key}-${i}`} aria-label={`${node.number}. ${node.title} (bloqueado)`}>
+              <g key={`node-${node.key}-${i}`} aria-label={`${node.number}. ${nodeTooltip(node)} (bloqueado)`}>
                 {nodeBody}
               </g>
             );
           })}
         </g>
       </svg>
+
+      {/* Celular em pé: arte vertical de fundo e caminho próprio (some no computador e nos demais tamanhos) */}
+      {!isEditMode && (
+        <svg
+          viewBox={`0 0 ${JOURNEY_MOBILE_WIDTH} ${JOURNEY_MOBILE_HEIGHT}`}
+          preserveAspectRatio="xMidYMid slice"
+          className="journey-mobile fixed inset-0 w-full h-full z-[8] pointer-events-none select-none"
+          fill="none"
+          strokeLinecap="round"
+          role="group"
+          aria-label="Caminho até o topo do Monte Fuji"
+        >
+          <defs>
+            <linearGradient id="mNodeCurrent" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e0484d" /><stop offset="1" stopColor="#8f272b" /></linearGradient>
+            <linearGradient id="mNodeDone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5a2024" /><stop offset="1" stopColor="#301417" /></linearGradient>
+            <linearGradient id="mNodeLocked" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1e1c1f" /><stop offset="1" stopColor="#100f11" /></linearGradient>
+            <radialGradient id="mSummitGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#ff4d4f" stopOpacity="0.7" /><stop offset="100%" stopColor="#801518" stopOpacity="0" /></radialGradient>
+          </defs>
+          <image href="/images/journey-mobile.webp" x="0" y="0" width={JOURNEY_MOBILE_WIDTH} height={JOURNEY_MOBILE_HEIGHT} preserveAspectRatio="none" />
+          <g>
+            {mobileSegments.map((d) => (
+              <g key={d}>
+                <path d={d} stroke="rgba(0,0,0,.6)" strokeWidth="26" style={{ filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.8))' }} />
+                <path d={d} stroke="#e5484d" strokeWidth="9" strokeDasharray="22 22" className="journey-dash" />
+              </g>
+            ))}
+          </g>
+          <g>
+            {nodes.map((node, i) => {
+              const [cx, cy] = mobilePoints[i];
+              const isSummit = i === nodes.length - 1;
+              // O rótulo do cume fica à esquerda do portão, para não bater no nó da etapa de baixo.
+              const labelX = isSummit ? cx - 135 : cx;
+              const labelY = isSummit ? cy + 12 : cy + 96;
+              const anchor = isSummit ? 'end' : 'middle';
+              const label = (
+                <>
+                  <text x={labelX} y={labelY} textAnchor={anchor} fontSize="34" fontWeight="700" fill={node.state === 'locked' && !isSummit ? '#b9b3b5' : '#fff'} style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.9)', strokeWidth: 8 }}>{node.title}</text>
+                </>
+              );
+              if (isSummit) {
+                return (
+                  <g key={`m-${node.key}-${i}`} role="button" tabIndex={0} aria-label="Abrir opções do cume (Portão Torii)" style={{ pointerEvents: 'auto', cursor: 'pointer' }}
+                    onClick={(e) => handleToriiClick(e)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); setMenuAnchor({ x: rect.right, y: rect.bottom }); setNodeMenu(node); } }}>
+                    <circle cx={cx} cy={cy} r="150" fill="url(#mSummitGlow)" />
+                    <image href="/images/torii-summit.png" x={cx - 150} y={cy - 130} width="300" height="200" preserveAspectRatio="xMidYMid meet" />
+                    {label}
+                  </g>
+                );
+              }
+              const timed = isTimedStep(node);
+              const r = timed ? 42 : 50;
+              const st = nodeStyle(node.state, false);
+              const interactive = node.state !== 'locked';
+              const iconPath = node.key === 'words_speedrun' ? BOLT_ICON : timed ? TIMER_ICON : ICONS[node.key] || ICONS.questions;
+              const scale = timed ? 1.55 : 1.8;
+              const body = (
+                <g style={{ pointerEvents: 'auto', cursor: interactive ? 'pointer' : 'not-allowed' }}>
+                  <title>{nodeTooltip(node)}</title>
+                  <circle cx={cx} cy={cy} r={r + 24} fill="transparent" />
+                  {node.state === 'current' && <circle cx={cx} cy={cy} r={r + 12} fill="none" stroke="#EF4444" strokeWidth="4" strokeDasharray="9 9" className="animate-spin-slow" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />}
+                  <circle cx={cx} cy={cy} r={r} fill={st.fill.replace('url(#node', 'url(#mNode')} stroke={st.stroke} strokeWidth="4" style={{ filter: st.glow }} />
+                  {node.key === 'words' ? (
+                    <text x={cx} y={cy} dy=".35em" textAnchor="middle" fontSize="56" className="font-serif-jp" fill={st.icon}>語</text>
+                  ) : !timed && node.state === 'completed' ? (
+                    <path d="M-14 0l8 8 20-20" transform={`translate(${cx} ${cy})`} stroke={st.icon} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                  ) : !timed && node.state === 'locked' ? (
+                    <g transform={`translate(${cx - 18} ${cy - 20})`}>
+                      <rect x="2" y="14" width="30" height="22" rx="4" stroke={st.icon} strokeWidth="3.6" />
+                      <path d="M9 14V9a8 8 0 0 1 16 0v5" stroke={st.icon} strokeWidth="3.6" />
+                    </g>
+                  ) : (
+                    <path d={iconPath} transform={`translate(${cx - 12 * scale} ${cy - 12 * scale}) scale(${scale})`} stroke={st.icon} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  )}
+                  <g transform={`translate(${cx + r - 16} ${cy - r - 4})`}>
+                    <circle cx="18" cy="18" r="18" fill="#15161A" stroke={st.stroke} strokeWidth="3" />
+                    <text x="18" y="25" textAnchor="middle" fontSize="20" fontWeight="bold" fill={st.icon}>{node.number}</text>
+                  </g>
+                  {label}
+                </g>
+              );
+              return interactive ? (
+                <Link key={`m-${node.key}-${i}`} href={node.href} aria-label={`${node.number}. ${nodeTooltip(node)}`}>{body}</Link>
+              ) : (
+                <g key={`m-${node.key}-${i}`} aria-label={`${node.number}. ${nodeTooltip(node)} (bloqueado)`}>{body}</g>
+              );
+            })}
+          </g>
+        </svg>
+      )}
 
       {/* Mobile: lista vertical com suporte ao modo de edição e selo do Portão Torii */}
       <ol className="journey-list space-y-3">
@@ -795,7 +899,7 @@ export function JourneyMap({
                     className={`${timed ? 'w-8 h-8' : 'w-10 h-10'} rounded-full flex items-center justify-center text-sm font-semibold border shrink-0`}
                     style={{ borderColor: nodeStyle(node.state, false).stroke, color: nodeStyle(node.state, false).icon }}
                   >
-                    {timed ? <Timer className="w-5 h-5" aria-label="Exercício com cronômetro"/> : node.key === 'words' ? <span className="font-serif-jp text-2xl" aria-hidden="true">語</span> : node.state === 'completed' && !isEditMode ? <Check className="w-5 h-5" /> : node.state === 'locked' && !isEditMode ? <Lock className="w-4 h-4" /> : node.number}
+                    {node.key === 'words_speedrun' ? <Zap className="w-5 h-5" aria-label="Exercício de velocidade"/> : timed ? <Timer className="w-5 h-5" aria-label="Exercício com cronômetro"/> : node.key === 'words' ? <span className="font-serif-jp text-2xl" aria-hidden="true">語</span> : node.state === 'completed' && !isEditMode ? <Check className="w-5 h-5" /> : node.state === 'locked' && !isEditMode ? <Lock className="w-4 h-4" /> : node.number}
                   </div>
                 )}
                 <div>

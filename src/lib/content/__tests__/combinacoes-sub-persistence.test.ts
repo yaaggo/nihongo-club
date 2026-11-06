@@ -7,7 +7,7 @@ import { COMBO_SUB_CHARACTERS } from '../combinacoes-sub';
 import { COMBO_SUB_ALL_WORDS } from '../combinacoes-sub-words';
 import { COMBO_GROUPS, comboSubModuleId } from '@/lib/journey/combinacoes';
 import { DAKUTEN_GROUPS, dakutenFamilyModuleId } from '@/lib/journey/dakuten';
-import { getJourneySteps } from '@/lib/journey/steps';
+import { getJourneySteps, normalizeJourneyTitles, type JourneyStep } from '@/lib/journey/steps';
 
 const read = (name: string) => readFileSync(`supabase/migrations/${name}`, 'utf8');
 const ids = COMBO_GROUPS.map(group => comboSubModuleId(group.id));
@@ -57,7 +57,7 @@ describe('Submódulos de Combinações em PostgreSQL', () => {
     expect((await db.query('select count(*)::int n from characters where module_id like $1', ['hiragana-combinacoes-%'])).rows[0]).toEqual({ n: COMBO_SUB_CHARACTERS.length });
     expect((await db.query('select count(*)::int n from words where module_id like $1 and example is not null', ['hiragana-combinacoes-%'])).rows[0]).toEqual({ n: COMBO_SUB_ALL_WORDS.length });
     expect(COMBO_SUB_ALL_WORDS).toHaveLength(33);
-    for (const id of ids) expect((await db.query<{ steps: unknown }>('select steps from module_journey_configs where module_id=$1', [id])).rows[0].steps).toEqual(getJourneySteps(id));
+    for (const id of ids) expect(normalizeJourneyTitles((await db.query<{ steps: unknown }>('select steps from module_journey_configs where module_id=$1', [id])).rows[0].steps as JourneyStep[])).toEqual(getJourneySteps(id));
   });
 
   it('distribui 400 RP: 36 por submódulo e 40 no último', async () => {

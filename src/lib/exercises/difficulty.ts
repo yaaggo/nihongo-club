@@ -45,3 +45,19 @@ export const isWordSearchKind = (kind?: QuestionKind) => kind === 'word-search';
 export function isWiresKind(kind?: QuestionKind) {
   return kind === 'char-wires' || kind === 'word-wires' || kind === 'word-meaning-wires' || kind === 'meaning-word-wires';
 }
+
+/**
+ * Modelo de questão: a família do exercício (como o aluno responde), sem contar as variações de cada uma.
+ * É o que o desafio final garante que apareça, rodando por todos os modelos.
+ */
+export const QUESTION_MODELS = ['choice', 'typed', 'tiles', 'audio', 'connections', 'wires', 'search'] as const;
+export type QuestionModel = (typeof QUESTION_MODELS)[number];
+export function questionModel(kind: QuestionKind): QuestionModel {
+  if (kind === 'word-search') return 'search';
+  if (isWiresKind(kind)) return 'wires';
+  if (kind.includes('connections')) return 'connections';
+  if (isAudioQuestion(kind)) return 'audio';
+  if (kind.includes('tiles')) return 'tiles';
+  if (kind.includes('type')) return 'typed';
+  return 'choice';
+}

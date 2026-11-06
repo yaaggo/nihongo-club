@@ -105,13 +105,13 @@ export default async function StagePage({
 
       {/* 3. Layout Desktop Single-Viewport (Sem Scroll na Janela inteira) */}
       <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-5 pb-4 flex flex-col overflow-visible">
-        <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr_300px] xl:grid-cols-[300px_1fr_316px] gap-6 lg:gap-7 items-stretch flex-1 min-h-0 overflow-visible lg:grid-rows-[auto_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)_300px] xl:grid-cols-[300px_minmax(0,1fr)_316px] gap-6 lg:gap-7 items-stretch flex-1 min-h-0 overflow-visible lg:grid-rows-[auto_minmax(0,1fr)]">
 
           {/* ========================================================
               COLUNA ESQUERDA: Sidebar de Etapas
               (Se estende totalmente para baixo se mesclando com o fim da página)
              ======================================================== */}
-          <aside className="lg:col-start-1 lg:row-start-1 lg:row-span-2 w-full h-full rounded-t-[22px] rounded-b-none border border-b-0 border-white/[0.06] bg-gradient-to-b from-[rgba(14,13,15,.6)] via-[rgba(10,9,11,.68)] to-[rgba(5,5,7,.82)] backdrop-blur-[16px] shadow-[0_20px_60px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.05)] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between shrink-0 animate-up">
+          <aside className="max-sm:portrait:hidden lg:col-start-1 lg:row-start-1 lg:row-span-2 w-full h-full rounded-t-[22px] rounded-b-none border border-b-0 border-white/[0.06] bg-gradient-to-b from-[rgba(14,13,15,.6)] via-[rgba(10,9,11,.68)] to-[rgba(5,5,7,.82)] backdrop-blur-[16px] shadow-[0_20px_60px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.05)] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between shrink-0 animate-up">
             {/* Arte sutil no rodapé da sidebar */}
             <div
               className="absolute left-0 right-0 bottom-0 h-[380px] pointer-events-none opacity-60 overflow-hidden"
@@ -202,7 +202,20 @@ export default async function StagePage({
               COLUNA CENTRAL: Cabeçalho da Etapa + Lista Scrollável de Módulos
              ======================================================== */}
             {/* 1. Cabeçalho da Etapa (Hero Header) */}
-            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 shrink-0 overflow-visible">
+            {/* Celular em pé: faixa de etapas no lugar da barra lateral (no computador nada muda). */}
+          <nav aria-label="Etapas" className="hidden max-sm:portrait:flex order-2 items-center gap-2 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none]">
+            <Link href="/stage/hiragana" className="shrink-0 h-11 px-4 rounded-full flex items-center gap-2 text-[14px] font-semibold text-white bg-gradient-to-r from-[rgba(200,58,62,.95)] to-[rgba(95,28,32,.9)] shadow-[inset_0_1px_0_rgba(255,255,255,.28),0_6px_18px_rgba(190,40,45,.3)]">
+              Hiragana <span className="text-[12px] font-mono text-white/80">{completedModulesCount}/{stageModules.length}</span>
+            </Link>
+            {['Katakana', 'Vocabulário', 'Gramática', 'Kanji', 'Compreensão'].map((title) => (
+              <div key={title} aria-disabled="true" className="shrink-0 h-11 px-4 rounded-full flex items-center gap-2 text-[14px] text-[#8e898a] bg-[rgba(14,13,15,.72)] border border-white/[0.07]">
+                <Lock className="w-3.5 h-3.5 stroke-[1.6]" />{title}
+              </div>
+            ))}
+            <SilabarioModalTrigger seenCharacters={seenCharacters} allWords={WORDS} completedModuleIds={learnedWordModuleIds} />
+          </nav>
+
+          <div className="max-sm:portrait:order-1 lg:col-start-2 lg:col-span-2 lg:row-start-1 shrink-0 overflow-visible">
               <div className="flex items-center gap-5 sm:gap-6 mb-3 overflow-visible">
                 <StageEmblem size={114} alt="Hiragana" imageSrc="/images/stage-hiragana-emblem.webp" />
 
@@ -238,9 +251,9 @@ export default async function StagePage({
               </div>
             </div>
 
-          <section className="lg:col-start-2 lg:row-start-2 min-h-0 flex flex-col overflow-visible">
+          <section className="max-sm:portrait:order-3 lg:col-start-2 lg:row-start-2 min-h-0 flex flex-col overflow-visible">
             {/* 2. Seção "Módulos" com Sistema de Rolagem Interna */}
-            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden max-sm:portrait:overflow-visible">
               <div className="flex items-center justify-between shrink-0 mb-2">
                 <h2 className="text-xl sm:text-[22px] font-semibold text-white tracking-tight animate-up">
                   Módulos
@@ -248,7 +261,7 @@ export default async function StagePage({
               </div>
 
               {/* Container de Rolagem dos Módulos (Scroll apenas neste componente) */}
-              <div className="module-fade-list flex-1 min-h-0 max-h-[min(500px,calc(100vh-250px))] overflow-y-auto pr-2 space-y-2.5 modules-scroll py-2 sm:py-4">
+              <div className="module-fade-list flex-1 min-h-0 max-h-[min(500px,calc(100vh-250px))] max-sm:portrait:max-h-none max-sm:portrait:overflow-visible max-sm:portrait:pr-0 overflow-y-auto pr-2 space-y-2.5 modules-scroll py-2 sm:py-4">
                 {modules.map((mod) => {
                   const family = dakutenFamilyGroup(mod.id);
                   const combo = comboSubGroup(mod.id);
@@ -329,7 +342,7 @@ export default async function StagePage({
           {/* ========================================================
               COLUNA DIREITA: Painel "Seu Progresso" e "Seus Recordes"
              ======================================================== */}
-          <aside className="lg:col-start-3 lg:row-start-2 w-full rounded-[18px] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] border border-white/[0.07] shadow-[0_20px_60px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.05)] p-4 sm:p-5 shrink-0 self-start animate-up">
+          <aside className="max-sm:portrait:order-4 lg:col-start-3 lg:row-start-2 w-full rounded-[18px] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] border border-white/[0.07] shadow-[0_20px_60px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.05)] p-4 sm:p-5 shrink-0 self-start animate-up">
             {/* Bloco Superior: Seu Progresso */}
             <div>
               <h3 className="text-[16px] font-semibold text-white tracking-tight">

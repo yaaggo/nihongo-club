@@ -13,7 +13,7 @@ const nodes: JourneyNode[] = [
 describe('activity choices', () => {
   it('opens the two gate choices next to the pointer', () => {
     render(<JourneyMap nodes={nodes.map((node) => ({ ...node, state: 'completed' }))} bonus={{ href: '/challenge/timed', unlocked: true }}/>);
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir opções do cume (Portão Torii)' }), { clientX: 200, clientY: 160, detail: 1 });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Abrir opções do cume (Portão Torii)' })[0], { clientX: 200, clientY: 160, detail: 1 });
     const menu = screen.getByRole('dialog');
     expect(menu.style.left).toBe('208px');
     expect(menu.style.top).toBe('170px');
@@ -34,7 +34,7 @@ describe('activity choices', () => {
   });
   it('links straight to the activity without opening a ranking menu', () => {
     render(<JourneyMap nodes={nodes}/>);
-    const activity = screen.getByRole('link', { name: '2. Leitura' });
+    const activity = screen.getAllByRole('link', { name: '2. Leitura' })[0];
     expect(activity.getAttribute('href')).toBe('/exercise/vowels');
     expect(activity.getAttribute('aria-haspopup')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -42,11 +42,32 @@ describe('activity choices', () => {
 
   it('preserves the final and timed activity choices without ranking links', () => {
     render(<JourneyMap nodes={nodes} bonus={{ href: '/challenge/timed', unlocked: false }}/>);
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir opções do cume (Portão Torii)' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Abrir opções do cume (Portão Torii)' })[0]);
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByRole('link', { name: 'Fazer atividade' })).toBeNull();
     expect(within(dialog).queryByRole('link', { name: /Ranking/ })).toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('jornada no celular em pé', () => {
+  const nodes = [
+    { key: 'learn', number: 1, title: 'Introdução', description: '', href: '/a', state: 'completed' as const, rp: 5 },
+    { key: 'words_speedrun', number: 2, title: 'Velocidade', description: '', exerciseId: 'x', href: '/b', state: 'current' as const, rp: 20 },
+    { key: 'summit', number: 3, title: 'Desafio final', description: '', exerciseId: 'y', href: '/c', state: 'locked' as const, rp: 35 },
+  ];
+  it('tem um caminho próprio sobre a arte vertical, sem RP escrito no mapa', () => {
+    const { container } = render(<JourneyMap nodes={nodes} />);
+    const mobile = container.querySelector('svg.journey-mobile')!;
+    expect(mobile).not.toBeNull();
+    expect(mobile.querySelector('image[href="/images/journey-mobile.webp"]')).not.toBeNull();
+    expect(mobile.textContent).toContain('Velocidade');
+    expect([...mobile.querySelectorAll('text')].some(t => t.textContent?.includes('RP'))).toBe(false);
+  });
+  it('a etapa de velocidade tem tooltip com o RP e ícone próprio (raio)', () => {
+    const { container } = render(<JourneyMap nodes={nodes} />);
+    expect(container.querySelector('svg.journey-map-svg title')?.textContent).toBeTruthy();
+    expect([...container.querySelectorAll('svg.journey-map-svg title')].some(t => t.textContent === 'Velocidade · +20 RP')).toBe(true);
   });
 });

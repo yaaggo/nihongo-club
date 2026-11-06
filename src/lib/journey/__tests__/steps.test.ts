@@ -13,7 +13,7 @@ describe('journey steps', () => {
   it('uses short titles in each default journey and preserves custom saved titles', () => {
     for (const moduleId of ['hiragana-vogais', 'hiragana-linha-k', 'hiragana-linha-s']) {
       expect(getJourneySteps(moduleId).map((step) => step.title)).toEqual([
-        'Introdução', 'Quiz', 'Caligrafia', 'Romaji', 'Palavras', 'Quiz', 'Desafio final',
+        'Introdução', 'Quiz', 'Caligrafia', 'Romaji', 'Palavras', 'Velocidade', 'Desafio final',
       ]);
     }
     const saved = [

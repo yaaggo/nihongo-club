@@ -3,7 +3,7 @@ import { CHARACTERS, WORDS, MODULES } from '@/lib/content/data';
 import type { LearningContent } from '@/lib/content/repository';
 import { ExerciseType, Character, Word, Module } from '@/types';
 import { QuestionFormat, hashAnswer } from './answers';
-import { QUESTION_DIFFICULTY, difficultyAt, isWiresKind, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
+import { QUESTION_DIFFICULTY, difficultyAt, isWiresKind, questionModel, type QuestionModel, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
 import { createConnectionBoard, connectionEntries, shortConnectionWords, meaningConnectionWords } from './connection-generator';
 import type { ConnectionBoard, ConnectionSettings } from './connections';
 import { splitKana } from './kana';
@@ -511,6 +511,26 @@ export function generateExerciseQuestions(
       const alternatives=kinds.filter((other) => !isBoardKind(other) && QUESTION_DIFFICULTY[other]===QUESTION_DIFFICULTY[kind]);
       sequence[i]=pickOne(alternatives.length ? alternatives : kinds.filter((other) => !isBoardKind(other)));
     }
+  }
+
+  // GARANTIA DE COBERTURA POR MODELO: por mais que o sorteio varie, toda rodada com perguntas suficientes (como o desafio
+  // final) traz pelo menos uma questão de CADA modelo disponível (escolha, digitação, peças, áudio, conexões, fios e
+  // caça-palavras). Dentro de cada modelo as variações continuam sorteadas, sem obrigação de aparecerem todas. O modelo
+  // ausente toma o lugar de uma repetição de um modelo que já aparece mais de uma vez, de preferência no mesmo nível.
+  const models: QuestionModel[] = [...new Set(kinds.map(questionModel))];
+  if (count >= models.length) {
+    for (const missing of shuffleArray(models.filter((model) => !sequence.some((kind) => questionModel(kind) === model)))) {
+      const tally = new Map<string, number>();
+      for (const kind of sequence) tally.set(questionModel(kind), (tally.get(questionModel(kind)) ?? 0) + 1);
+      const victims = sequence.map((kind, index) => ({ kind, index })).filter(({ kind }) => (tally.get(questionModel(kind)) ?? 0) > 1);
+      if (!victims.length) break;
+      const victim = victims.sort((x, y) => (tally.get(questionModel(y.kind)) ?? 0) - (tally.get(questionModel(x.kind)) ?? 0) || Math.random() - 0.5)[0];
+      const level = QUESTION_DIFFICULTY[victim.kind];
+      const candidates = kinds.filter((kind) => questionModel(kind) === missing);
+      const nearest = Math.min(...candidates.map((kind) => Math.abs(QUESTION_DIFFICULTY[kind] - level)));
+      sequence[victim.index] = pickOne(candidates.filter((kind) => Math.abs(QUESTION_DIFFICULTY[kind] - level) === nearest));
+    }
+    if (options.profile === 'progressive') sequence.sort((x, y) => QUESTION_DIFFICULTY[x] - QUESTION_DIFFICULTY[y]);
   }
 
   // Balanced runs also save connection hunting for later, without changing their

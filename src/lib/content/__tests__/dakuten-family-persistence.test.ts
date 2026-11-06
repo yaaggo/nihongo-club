@@ -6,7 +6,7 @@ import { STAGES, MODULES, EXERCISES } from '../data';
 import { DAKUTEN_FAMILY_CHARACTERS } from '../dakuten-family';
 import { DAKUTEN_FAMILY_ALL_WORDS } from '../dakuten-family-words';
 import { DAKUTEN_GROUPS, dakutenFamilyModuleId } from '@/lib/journey/dakuten';
-import { getJourneySteps } from '@/lib/journey/steps';
+import { getJourneySteps, normalizeJourneyTitles, type JourneyStep } from '@/lib/journey/steps';
 import { DAKUTEN_FAMILY_BUDGET } from '@/lib/ranking/config';
 
 const migration = readFileSync('supabase/migrations/20261105190000_dakuten_family_submodules.sql', 'utf8');
@@ -57,7 +57,7 @@ describe('Submódulos de Dakuten em PostgreSQL', () => {
     expect((await db.query('select count(*)::int n from characters where module_id like $1', ['hiragana-dakuten-%'])).rows[0]).toEqual({ n: DAKUTEN_FAMILY_CHARACTERS.length });
     expect((await db.query('select count(*)::int n from words where module_id like $1', ['hiragana-dakuten-%'])).rows[0]).toEqual({ n: DAKUTEN_FAMILY_ALL_WORDS.length });
     expect((await db.query('select count(*)::int n from words where module_id like $1 and example is not null', ['hiragana-dakuten-%'])).rows[0]).toEqual({ n: 35 });
-    for (const id of ids) expect((await db.query<{ steps: unknown }>('select steps from module_journey_configs where module_id=$1', [id])).rows[0].steps).toEqual(getJourneySteps(id));
+    for (const id of ids) expect(normalizeJourneyTitles((await db.query<{ steps: unknown }>('select steps from module_journey_configs where module_id=$1', [id])).rows[0].steps as JourneyStep[])).toEqual(getJourneySteps(id));
   });
 
   it('distribui 300 RP: 60 por submódulo, com orçamento validado pelo servidor', async () => {

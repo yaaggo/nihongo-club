@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { useRouter } from 'next/navigation';
@@ -322,7 +322,8 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
   }
 
   return (
-    <div className="max-w-[860px] mx-auto px-4 py-4">
+    <FocusScreen backHref={group ? groupListHref : journeyHref} backLabel={group ? 'Voltar aos subtópicos' : 'Voltar para o módulo'} value={savedPhases} max={characters.length * PHASES.length} progressLabel="Fases de escrita concluídas" right={<FocusCounter current={savedPhases} total={characters.length * PHASES.length} />}>
+    <div className="max-w-[860px] mx-auto px-4">
       {isAdmin && (
         <div className="flex items-center gap-2">
           {isEditMode && (
@@ -360,7 +361,6 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
           />
         </div>
       )}
-      <ActivityHeader backHref={group ? groupListHref : journeyHref} backLabel={group ? 'Voltar aos subtópicos' : undefined} value={savedPhases} max={characters.length * PHASES.length} progressLabel="Fases de escrita concluídas" counter={`${savedPhases} / ${characters.length * PHASES.length} fases`}/>
       <div className="flex items-center justify-center mb-4">
         <div className="flex flex-wrap items-center justify-center gap-2" aria-label={`${doneCount} de ${characters.length} caracteres concluídos`}>
           {characters.map((c, i) => {
@@ -368,7 +368,7 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
             return (
               <span
                 key={c.id}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center text-base font-serif-jp border transition-colors ${
+                className={`min-w-8 h-8 px-1.5 rounded-lg flex items-center justify-center whitespace-nowrap text-base font-serif-jp border transition-colors ${
                   isDone(c, saved) ? 'bg-[#4a2226] border-[#e5484d]/60 text-white' : current ? 'border-[#e5484d]/60 text-white bg-white/[0.06]' : 'border-white/[0.08] text-[#8e898a] bg-white/[0.03]'
                 }`}
               >
@@ -421,6 +421,7 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
         </p>
       )}
     </div>
+    </FocusScreen>
   );
 }
 
@@ -513,7 +514,7 @@ function PhaseScreen({
                 y="150"
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize="230"
+                fontSize={[...char.japanese_character].length > 1 ? 130 : 230}
                 fill="rgba(255,255,255,.09)"
                 style={{ fontFamily: 'var(--font-noto-serif-jp), serif', pointerEvents: 'none' }}
               >
@@ -549,10 +550,10 @@ function PhaseScreen({
         </div>
 
         {/* Painel de referência */}
-        <aside className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] p-4 text-center">
+        <aside className="rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] backdrop-blur-md p-4 text-center">
           <div className="text-[11px] tracking-[.2em] text-[#e5484d] mb-2">{info.numeral} · {info.title.toUpperCase()}</div>
           {phase === 'copy' ? (
-            <div className="mx-auto w-[150px] h-[150px] rounded-2xl bg-gradient-to-br from-[#4a2226] to-[#242126] shadow-[inset_0_1px_0_rgba(255,255,255,.1),0_0_30px_rgba(200,40,45,.3)] flex items-center justify-center text-[92px] font-serif-jp">
+            <div className={`mx-auto w-[150px] h-[150px] rounded-2xl bg-gradient-to-br from-[#4a2226] to-[#242126] shadow-[inset_0_1px_0_rgba(255,255,255,.1),0_0_30px_rgba(200,40,45,.3)] flex items-center justify-center whitespace-nowrap font-serif-jp ${[...char.japanese_character].length > 1 ? 'text-[60px]' : 'text-[92px]'}`}>
               {char.japanese_character}
             </div>
           ) : (
@@ -603,7 +604,7 @@ function Thumb({ paths, label, numeral }: { paths: string[]; label: string; nume
 
 function ReviewScreen({ char, drawings, busy, isLast, onPass, onRedo }: { char: Character; drawings: Partial<Record<WritingPhase, string[]>>; busy: boolean; isLast: boolean; onPass: () => void; onRedo: () => void }) {
   return (
-    <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-5 relative">
+    <div className="rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] backdrop-blur-md p-5 relative">
       <div className="absolute right-5 top-5 w-14 h-14 rounded-lg bg-[#c23439] text-white flex items-center justify-center text-3xl font-serif-jp rotate-6 shadow-[0_0_24px_rgba(229,72,77,.45)]" aria-hidden>
         完
       </div>
@@ -656,7 +657,7 @@ function FinalScreen({
   onFinish: () => void;
 }) {
   return (
-    <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-5 relative">
+    <div className="rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] backdrop-blur-md p-5 relative">
       <div className="absolute right-5 top-5 w-14 h-14 rounded-lg bg-[#c23439] text-white flex items-center justify-center text-3xl font-serif-jp rotate-6 shadow-[0_0_24px_rgba(229,72,77,.45)]" aria-hidden>
         完
       </div>
@@ -667,8 +668,8 @@ function FinalScreen({
       <div className="space-y-3">
         {characters.map((c, i) => (
           <div key={c.id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] border border-white/[0.06] p-2.5">
-            <div className="w-14 shrink-0 text-center">
-              <div className="text-[30px] font-serif-jp leading-none">{c.japanese_character}</div>
+            <div className="w-16 shrink-0 text-center">
+              <div className={`${[...c.japanese_character].length > 1 ? 'text-[24px]' : 'text-[30px]'} whitespace-nowrap font-serif-jp leading-none`}>{c.japanese_character}</div>
               <div className="text-[12px] text-[#b5b0ae] mt-1">{c.romaji}</div>
             </div>
             <div className="grid grid-cols-3 gap-2 flex-1 max-w-[330px]">

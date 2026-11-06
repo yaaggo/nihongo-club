@@ -1,7 +1,15 @@
 import type { Character, Exercise, Module, StageChallenge, Word } from '@/types';
 import words from './combinacoes-words.json';
 export const COMBINACOES_MODULE: Module = {id:'hiragana-combinacoes',stage_id:'hiragana',slug:'combinacoes',title:'Combinações',description:'Sons contraídos com ゃ, ゅ e ょ pequenos.',order_index:12,is_available:true};
-export const COMBINACOES_CHARACTERS: Character[] = [
+const SMALL_KANA: Record<string, string> = { 'ゃ': 'ya', 'ゅ': 'yu', 'ょ': 'yo' };
+const BASE_ROMAJI: Record<string, string> = { 'き': 'ki', 'し': 'shi', 'ち': 'chi', 'に': 'ni', 'ひ': 'hi', 'み': 'mi', 'り': 'ri', 'ぎ': 'gi', 'じ': 'ji', 'び': 'bi', 'ぴ': 'pi' };
+/** Dica de memorização de cada combinação: o par se lê numa batida só, e o kana pequeno vai menor, ao lado, na linha. */
+export function comboMnemonic(kana: string, romaji: string): string {
+  const [base, small] = [...kana];
+  const b = BASE_ROMAJI[base], s = SMALL_KANA[small];
+  return `${base} + ${small} pequeno = ${kana} (${romaji}), numa batida só, não "${b}-${s}". Escreva o ${base} e depois o ${small}, menor e à direita.`;
+}
+const RAW_COMBINACOES_CHARACTERS: Character[] = [
  {id:'hiragana-kya',module_id:COMBINACOES_MODULE.id,japanese_character:'きゃ',romaji:'kya',stroke_count:7,order_index:1,pronunciation:'A combinação kya representa um único som.',mnemonic:'Escreva o primeiro kana e acrescente o kana pequeno.'},
  {id:'hiragana-kyu',module_id:COMBINACOES_MODULE.id,japanese_character:'きゅ',romaji:'kyu',stroke_count:6,order_index:2,pronunciation:'A combinação kyu representa um único som.',mnemonic:'Escreva o primeiro kana e acrescente o kana pequeno.'},
  {id:'hiragana-kyo',module_id:COMBINACOES_MODULE.id,japanese_character:'きょ',romaji:'kyo',stroke_count:6,order_index:3,pronunciation:'A combinação kyo representa um único som.',mnemonic:'Escreva o primeiro kana e acrescente o kana pequeno.'},
@@ -36,6 +44,11 @@ export const COMBINACOES_CHARACTERS: Character[] = [
  {id:'hiragana-pyu',module_id:COMBINACOES_MODULE.id,japanese_character:'ぴゅ',romaji:'pyu',stroke_count:4,order_index:32,pronunciation:'A combinação pyu representa um único som.',mnemonic:'Escreva o primeiro kana e acrescente o kana pequeno.'},
  {id:'hiragana-pyo',module_id:COMBINACOES_MODULE.id,japanese_character:'ぴょ',romaji:'pyo',stroke_count:4,order_index:33,pronunciation:'A combinação pyo representa um único som.',mnemonic:'Escreva o primeiro kana e acrescente o kana pequeno.'},
 ];
+export const COMBINACOES_CHARACTERS: Character[] = RAW_COMBINACOES_CHARACTERS.map(character => ({
+  ...character,
+  pronunciation: `${character.romaji} é um único som, numa só batida.`,
+  mnemonic: comboMnemonic(character.japanese_character, character.romaji),
+}));
 export const COMBINACOES_WORDS: Word[] = words;
 export const COMBINACOES_EXERCISES: Exercise[] = [
  {id:'ex-hiragana-combo-char-romaji',module_id:COMBINACOES_MODULE.id,slug:'leitura-combinacoes',title:'Leitura em Romaji (Combinações)',description:'Pratique leitura e audição dos caracteres das Combinações.',exercise_type:'char_to_romaji',question_count:12,order_index:1,is_available:true},

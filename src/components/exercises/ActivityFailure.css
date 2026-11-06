@@ -109,3 +109,26 @@
   .failure-actions { flex-direction:column; }
   .failure-panel { width:100%; }
 }
+
+/* Padrão atual de design: cartões planos, com tom avermelhado para indicar o fracasso. O selo e os textos continuam iguais. */
+.failure-panel { border: 0; border-radius: 16px; background: rgba(239,68,68,.07); box-shadow: inset 0 0 0 1px rgba(239,68,68,.32); backdrop-filter: blur(10px); }
+.failure-panel h2 svg { color: #f87171; }
+.failure-result-grid { border: 0; border-radius: 12px; background: rgba(239,68,68,.07); box-shadow: inset 0 0 0 1px rgba(239,68,68,.2); }
+.failure-result-icon, .failure-error-icon { border: 0; background: #ef4444; color: #fff; }
+.failure-result-count p, .failure-progress p, .failure-reward span { color: #fca5a5; opacity: .75; }
+.failure-progress, .failure-reward { border-left-color: rgba(239,68,68,.25); }
+.failure-track { background: rgba(239,68,68,.15); }
+.failure-track span { background: #f87171; }
+.failure-reward strong { color: #fca5a5; }
+.failure-error { border: 0; background: rgba(239,68,68,.08); box-shadow: inset 0 0 0 1px rgba(239,68,68,.25); }
+.failure-error small { color: #fca5a5; opacity: .8; }
+.failure-journey-caption { color: #fca5a5; opacity: .75; }
+.failure-journey li:not(:last-child)::after { background: rgba(239,68,68,.2); }
+.failure-journey li.is-done:not(:last-child)::after { background: #ef4444; }
+.failure-node { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #d1d5db; }
+.failure-journey .is-done .failure-node { background: #ef4444; border-color: transparent; color: #fff; }
+.failure-journey .is-attempted:not(.is-done) .failure-node { border-color: #f87171; outline-color: rgba(239,68,68,.35); }
+.failure-actions > * { border: 0; background: rgba(239,68,68,.1); box-shadow: inset 0 0 0 1px rgba(239,68,68,.35); color: #fee2e2; }
+.failure-actions button { background: #ef4444; box-shadow: none; color: #fff; }
+@media(max-width:700px) { .failure-reward { border-top-color: rgba(239,68,68,.25); } }
+@media(max-width:420px) { .failure-progress { border-top-color: rgba(239,68,68,.25); } }

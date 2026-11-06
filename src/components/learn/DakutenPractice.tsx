@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
-import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { dakutenGroup, type DakutenGroupId } from '@/lib/journey/dakuten';
 import './DakutenPractice.css';
 
@@ -23,8 +23,8 @@ export function DakutenPractice({ groupId, backHref, onComplete }: { groupId: Da
     try { await onComplete([...completedAnswers, selected!]); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível salvar. Tente novamente.'); }
     finally { setBusy(false); }
   }
-  return <section className="dakuten-practice" aria-labelledby="dakuten-practice-title">
-    <ActivityHeader backHref={backHref} backLabel="Voltar aos subtópicos" value={index + 1} max={answers.length} progressLabel="Progresso da prática"/>
+  return <FocusScreen backHref={backHref} backLabel="Voltar aos subtópicos" value={index + 1} max={answers.length} progressLabel="Progresso da prática" right={<FocusCounter current={index + 1} total={answers.length} />}>
+  <section className="dakuten-practice" aria-labelledby="dakuten-practice-title">
     <header><p>PRÁTICA · {group.title.toUpperCase()}</p><h1 id="dakuten-practice-title">Transforme o som</h1><span>Escolha o hiragana que aparece ao adicionar {group.id === 'p' ? 'handakuten (゜)' : 'dakuten (゛)'}.</span></header>
     <div className="dakuten-practice-card"><div className="dakuten-practice-prompt"><span lang="ja">{bases[index]}</span><ArrowRight aria-hidden="true"/><span lang="ja">?</span></div>
       <div className="dakuten-practice-options" role="group" aria-label="Escolha o hiragana transformado">{answers.map(answer => <button key={answer} type="button" lang="ja" disabled={busy || correct} className={selected === answer ? correct ? 'is-correct' : 'is-wrong' : ''} onClick={() => setSelected(answer)}>{answer}</button>)}</div>
@@ -32,5 +32,5 @@ export function DakutenPractice({ groupId, backHref, onComplete }: { groupId: Da
       {error && <p className="dakuten-practice-error" role="alert">{error}</p>}
       <div className="dakuten-practice-actions"><Link href={backHref}><ArrowLeft size={16}/> Subtópicos</Link><button type="button" disabled={!correct || busy} onClick={() => void advance()}>{busy ? 'Salvando…' : index === answers.length - 1 ? 'Concluir família' : 'Próxima'}<ArrowRight size={16}/></button></div>
     </div>
-  </section>;
+  </section></FocusScreen>;
 }

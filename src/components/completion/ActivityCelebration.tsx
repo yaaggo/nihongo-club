@@ -38,7 +38,7 @@ function RewardCounter({ value }: { value: number }) {
 
 function ModuleBadge({ character }: { character: string }) {
   return <div className="completion-badge" aria-label={`Emblema do módulo: ${character}`}>
-    <Image src="/images/completion-frame.png" alt="" fill sizes="(max-width: 700px) 240px, 300px" className="completion-badge-art" priority/>
+    <Image src="/images/completion-frame.webp" alt="" fill sizes="(max-width: 700px) 240px, 300px" className="completion-badge-art" priority/>
     <span lang="ja" className="completion-badge-character">{character}</span>
   </div>;
 }

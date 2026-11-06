@@ -339,3 +339,6 @@ input:autofill {
 
 /* Telas de exercício (FocusScreen) ficam sozinhas: a barra do site some enquanto a tela de foco existe. */
 body:has(.focus-screen) .site-navbar{display:none}
+
+/* Combinações (きゃ, しゅ, ちょ…): a fonte reserva uma casa inteira para o kana pequeno; "palt" aproxima os dois e o som lê como uma sílaba só. */
+.kana-tight{font-feature-settings:"palt"}

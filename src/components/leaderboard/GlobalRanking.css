@@ -255,3 +255,29 @@ body:has(.ranking-page) .frost[data-level='medium'] { background-color: rgba(7,7
   .ranking-tiers > div > span:nth-child(2) { line-height: 14px; font-size: 9px; }
   .ranking-tiers small { margin-top: 2px; line-height: 13px; font-size: 8px; }
 }
+
+/* Padrão atual de design: cartões planos (fundo translúcido + contorno fino de 1px, sem gradiente nem borda colorida); o vermelho fica só nos destaques. */
+.ranking-glass { border: 0; border-radius: 16px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(10px); }
+.ranking-heading > p:first-child { color: #9ca3af; }
+.ranking-heading > p:last-child { color: #9ca3af; }
+.global-ranking-table th { color: #9ca3af; }
+.global-ranking-table td { border-top: 1px solid rgba(255,255,255,.06); }
+.global-ranking-table tr[data-podium='1'] td { background: rgba(239,68,68,.12); border-top: 0; border-bottom: 0; box-shadow: inset 0 1px 0 rgba(239,68,68,.45), inset 0 -1px 0 rgba(239,68,68,.45); }
+.global-ranking-table tr[data-podium='1'] td:first-child { border-left: 0; box-shadow: inset 0 1px 0 rgba(239,68,68,.45), inset 0 -1px 0 rgba(239,68,68,.45), inset 1px 0 0 rgba(239,68,68,.45); }
+.global-ranking-table tr[data-podium='1'] td:last-child { border-right: 0; box-shadow: inset 0 1px 0 rgba(239,68,68,.45), inset 0 -1px 0 rgba(239,68,68,.45), inset -1px 0 0 rgba(239,68,68,.45); }
+.ranking-sidebar h2 > svg { color: #ef4444; }
+.ranking-personal-emblem { border-left-color: rgba(255,255,255,.1); }
+[data-state='current'] .ranking-step-points { border-color: transparent; background: rgba(239,68,68,.16); box-shadow: inset 0 0 0 1px rgba(239,68,68,.4); color: #fff; }
+.ranking-notice { border: 0; background: rgba(239,68,68,.1); box-shadow: inset 0 0 0 1px rgba(239,68,68,.3); color: #fca5a5; }
+.ranking-info-dialog { border: 0; border-radius: 16px; background: #131116; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 30px 120px #000b; }
+.ranking-info-tiers button { border: 0; border-radius: 12px; }
+.ranking-info-tiers button[aria-selected='true'] { border: 0; background: color-mix(in srgb, var(--rank-color) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rank-color) 40%, transparent); }
+.ranking-info-divisions > div { border: 0; border-radius: 12px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.ranking-info-rules { border-top-color: rgba(255,255,255,.08); }
+.ranking-requirements { border: 0; border-radius: 12px; background: rgba(239,68,68,.08); box-shadow: inset 0 0 0 1px rgba(239,68,68,.25); }
+
+/* Leitura: o cenário (lua vermelha) fica nítido atrás destas telas, então os cartões precisam de uma base escura e desfoque maior para o texto não se perder. */
+.ranking-glass { background: rgba(14,13,17,.74); backdrop-filter: blur(20px) saturate(.9); -webkit-backdrop-filter: blur(20px) saturate(.9); }
+.ranking-glass .ranking-player small, .ranking-glass .ranking-rank small, .ranking-points small, .ranking-pagination, .ranking-personal-summary { color: #b6bcc7; }
+.ranking-step-label { color: #aab1bd; }
+.ranking-progression-step:not([data-state='current']) strong { color: #c3c8d2; }

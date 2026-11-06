@@ -17,7 +17,7 @@ import {
 import { playJapaneseText } from '@/lib/audio/speech';
 import { getCharacterExamples } from '@/lib/content/examples';
 import './LearnFlashcards.css';
-import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { DAKUTEN_GROUPS, dakutenGroup, type DakutenGroupId } from '@/lib/journey/dakuten';
@@ -183,8 +183,9 @@ export function LearnFlashcards({
   const categoryName = stageSlug.toLowerCase() === 'katakana' ? 'Katakana' : 'Hiragana';
 
   return (
+    <FocusScreen backHref={group ? groupListHref : journeyHref} backLabel={group ? 'Voltar aos subtópicos' : 'Voltar para o módulo'} value={currentIndex + 1} max={characters.length} progressLabel="Progresso dos caracteres"
+      right={<>{isAdmin && <Link href={`/admin?module=${moduleId}`} className="learn-edit" aria-label="Editar conteúdo no painel" title="Editar conteúdo no painel"><Pencil size={16}/></Link>}<FocusCounter current={currentIndex + 1} total={characters.length} /></>}>
     <div className="learn-page">
-      <ActivityHeader backHref={group ? groupListHref : journeyHref} backLabel={group ? 'Voltar aos subtópicos' : undefined} value={currentIndex + 1} max={characters.length} progressLabel="Progresso dos caracteres" actions={isAdmin ? <Link href={`/admin?module=${moduleId}`} className="learn-edit" aria-label="Editar conteúdo no painel" title="Editar conteúdo no painel"><Pencil size={16}/></Link> : undefined}/>
       {contentToast && <p role="status" className="learn-toast">{contentToast}</p>}
       <header className="learn-heading">
         <p>{group ? `${group.title} · ${categoryName}` : categoryName}</p>
@@ -199,7 +200,7 @@ export function LearnFlashcards({
               <path d="M-15 340Q80 287 127 199Q190 102 320 22M30 300Q20 250 35 214M82 260Q135 276 172 251M158 158Q139 103 166 61M210 95Q264 123 303 99M269 48Q267 16 290-8" stroke="currentColor" strokeWidth="3"/>
               {[[12,311],[43,284],[27,239],[73,269],[110,220],[143,251],[157,155],[159,99],[174,68],[211,103],[250,107],[288,101],[264,49],[298,23],[326,11]].map(([x,y],i) => <use key={i} href="#learn-blossom" x={x} y={y} fill="currentColor" transform={`rotate(${i * 29} ${x} ${y})`}/>)}
             </svg>
-            <div className="learn-glyph" lang="ja">{current.japanese_character}</div>
+            <div className="learn-glyph" lang="ja" data-long={[...current.japanese_character].length > 1 ? 'true' : undefined}>{current.japanese_character}</div>
             <p className="learn-romaji">({current.romaji})</p>
           </section>
           <div className="learn-details">
@@ -243,5 +244,6 @@ export function LearnFlashcards({
         </section>
       </div>
     </div>
+    </FocusScreen>
   );
 }

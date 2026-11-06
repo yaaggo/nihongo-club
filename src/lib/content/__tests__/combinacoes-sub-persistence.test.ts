@@ -42,6 +42,7 @@ describe('Submódulos de Combinações em PostgreSQL', () => {
     await db.query("insert into profiles(id,username,display_name) values($1,'s_combo','Aluno C')", [userId]);
     await db.exec(read('20261105190000_dakuten_family_submodules.sql'));
     await db.exec(read('20261105200000_combinacoes_submodules.sql'));
+    await db.exec(read('20261106130000_combinacoes_language_review.sql'));
   }, 90000);
   afterAll(async () => { await db?.close(); });
 
@@ -81,6 +82,7 @@ describe('Submódulos de Combinações em PostgreSQL', () => {
     }
     expect((await db.query('select fixed_earned from rp_accounts where user_id=$1', [userId])).rows[0]).toEqual({ fixed_earned: 36 });
     await db.exec(read('20261105200000_combinacoes_submodules.sql'));
+    await db.exec(read('20261106130000_combinacoes_language_review.sql'));
     expect((await db.query('select fixed_earned from rp_accounts where user_id=$1', [userId])).rows[0]).toEqual({ fixed_earned: 36 });
     expect((await db.query('select * from rp_record_boards where enabled')).rows).toHaveLength(0);
   });

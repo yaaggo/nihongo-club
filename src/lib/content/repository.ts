@@ -5,13 +5,13 @@ import * as defaults from './data';
 import type { Module, Character, Word, Exercise } from '@/types';
 import { learningTitle } from './presentation';
 import { finalQuestionCount } from '@/lib/exercises/difficulty';
+import { createTtlCache } from '@/lib/cache/ttl';
 
 export type LearningContent = Pick<typeof defaults, 'STAGES' | 'MODULES' | 'CHARACTERS' | 'WORDS' | 'EXERCISES' | 'STAGE_CHALLENGES'>;
 const local = structuredClone({ STAGES: defaults.STAGES, MODULES: defaults.MODULES, CHARACTERS: defaults.CHARACTERS,
   WORDS: defaults.WORDS, EXERCISES: defaults.EXERCISES, STAGE_CHALLENGES: defaults.STAGE_CHALLENGES });
 
-// One database snapshot, deduplicated within a server render, never a mutable global cache.
-export const getContent = cache(async (): Promise<LearningContent> => {
+async function loadContent(): Promise<LearningContent> {
   let content: LearningContent;
   if (!supabase) content = structuredClone(local);
   else {
@@ -24,7 +24,21 @@ export const getContent = cache(async (): Promise<LearningContent> => {
     STAGES: content.STAGES.map((s) => ({ ...s, title: learningTitle(s.title) })),
     MODULES: content.MODULES.map((m) => ({ ...m, title: learningTitle(m.title) })),
   };
-});
+}
+
+// O conteúdo do curso (~170 KB) só muda por edição do admin ou migração, mas era baixado inteiro do banco a cada página.
+// Em produção ele fica 30 s na memória do servidor (compartilhado entre requisições) e é descartado na hora em que este
+// processo grava algo; em outras instâncias a edição aparece em até 30 s. Fora de produção e sem Supabase não há cache.
+const SNAPSHOT_TTL_MS = 30_000;
+// Congelado: quem tentar alterar o conteúdo compartilhado recebe um erro claro em vez de contaminar as demais requisições.
+const deepFreeze = <V,>(value: V): V => {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) { Object.freeze(value); Object.values(value as object).forEach(deepFreeze); }
+  return value;
+};
+const snapshot = createTtlCache(async () => deepFreeze(await loadContent()), SNAPSHOT_TTL_MS);
+const sharedSnapshot = process.env.NODE_ENV === 'production' && !!supabase;
+// Deduplicado dentro da renderização; leitores recebem dados compartilhados e não podem alterá-los.
+export const getContent = cache((): Promise<LearningContent> => sharedSnapshot ? snapshot.get() : loadContent());
 
 type Entities = { modules: Module; characters: Character; words: Word; exercises: Exercise };
 const keys = { modules: 'MODULES', characters: 'CHARACTERS', words: 'WORDS', exercises: 'EXERCISES' } as const;
@@ -58,6 +72,9 @@ function validate(table: keyof Entities, row: Record<string, unknown>) {
 }
 
 async function save<T extends keyof Entities>(table: T, id: string, input: Partial<Entities[T]>, create = false): Promise<Entities[T] | null> {
+  try { return await saveRow(table, id, input, create); } finally { snapshot.invalidate(); }
+}
+async function saveRow<T extends keyof Entities>(table: T, id: string, input: Partial<Entities[T]>, create = false): Promise<Entities[T] | null> {
   const row = Object.fromEntries(Object.entries(input).filter(([key]) => (allowed[table] as readonly string[]).includes(key)));
   validate(table, row);
   const content = await getContent();
@@ -93,6 +110,9 @@ async function save<T extends keyof Entities>(table: T, id: string, input: Parti
 }
 
 async function remove<T extends keyof Entities>(table: T, id: string): Promise<boolean> {
+  try { return await removeRow(table, id); } finally { snapshot.invalidate(); }
+}
+async function removeRow<T extends keyof Entities>(table: T, id: string): Promise<boolean> {
   // Modules contain student history. Unpublish them instead of cascading deletes.
   if (table === 'modules') return Boolean(await save('modules', id, { is_available: false }));
   if (supabase) {
@@ -129,6 +149,7 @@ export async function createModule(data: Omit<Module, 'id'>) {
   }));
   if (supabase) {
     const { error } = await supabase.rpc('create_learning_module', { p_module: moduleItem, p_exercises: exercises, p_steps: steps });
+    snapshot.invalidate();
     if (error) throw new Error(error.message);
   } else {
     await save('modules', id, moduleItem, true);

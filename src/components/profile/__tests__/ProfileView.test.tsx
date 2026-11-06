@@ -13,6 +13,7 @@ const data: ProfileOverview = {
   rank: RANKS[10], rp: 2500, position: 12, daysMember: 128, completedModules: 2, totalModules: 120,
   tracks: [{ id: 'hiragana', title: 'Hiragana', completed: 2, total: 12, available: true }],
   stats: { exercises: 42, accuracy: 92, streak: { current: 7, longest: 8, today: true } }, online: true,
+  study: { total: 3725, today: 600 },
 };
 describe('Profile ownership and presentation', () => {
   it('keeps the streak in the identity, excludes it from status, and hides editing on public profiles', () => {
@@ -20,7 +21,8 @@ describe('Profile ownership and presentation', () => {
     expect(screen.queryByRole('button', { name: 'Editar perfil' })).toBeNull();
     expect(screen.getByText('7 dias')).toBeDefined();
     const status = screen.getByRole('heading', { name: 'Status geral' }).closest('section')!;
-    expect(within(status).getAllByRole('term')).toHaveLength(4);
+    expect(within(status).getAllByRole('term')).toHaveLength(5);
+    expect(within(status).getByText('1h 02min').getAttribute('title')).toBe('Hoje: 10 min');
     expect(status.textContent).not.toMatch(/sequência|7 dias/i);
     expect(screen.getAllByText('Em breve')).toHaveLength(2);
     expect(screen.getAllByText('Chūnin II')).toHaveLength(2);

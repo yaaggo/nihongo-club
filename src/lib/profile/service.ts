@@ -7,6 +7,7 @@ import { getCompletedSteps } from '@/lib/journey/service';
 import { getGlobalRanking } from '@/lib/ranking/service';
 import { classify, TRACKS, type Rank } from '@/lib/ranking/config';
 import { activityDay, isRecentlyOnline, streakFromDays } from './daily';
+import { creditedSeconds } from './study';
 
 type ActivityStats = { exercises: number; accuracy: number; streak: { current: number; longest: number; today: boolean } };
 export interface ProfileOverview {
@@ -21,8 +22,11 @@ export interface ProfileOverview {
   stats: ActivityStats;
   online: boolean;
   duelWins?: number;
+  /** Tempo de estudo em segundos (total e hoje). */
+  study?: { total: number; today: number };
 }
-const localPresence = globalThis as typeof globalThis & { __nihongoPresence?: Map<string, string>; __nihongoProfileReviews?: Map<string, { userId: string; completedAt: string; correct: number; total: number }> };
+type LocalStudy = { days: Map<string, number>; lastTick: number | null };
+const localPresence = globalThis as typeof globalThis & { __nihongoStudy?: Map<string, LocalStudy>; __nihongoPresence?: Map<string, string>; __nihongoProfileReviews?: Map<string, { userId: string; completedAt: string; correct: number; total: number }> };
 export async function touchPresence(userId: string) {
   if (supabase) {
     const { error } = await supabase.rpc('touch_profile_presence', { p_user_id: userId });
@@ -34,6 +38,36 @@ export async function profileOnline(userId: string) {
   const { data, error } = await supabase.from('profile_presence').select('last_seen_at').eq('user_id', userId).maybeSingle();
   if (error) throw new Error('Não foi possível verificar a presença.');
   return isRecentlyOnline(data?.last_seen_at);
+}
+/** Soma o tempo de estudo relatado pelo navegador, limitado ao tempo real decorrido. Retorna os segundos creditados. */
+export async function recordStudyTime(userId: string, seconds: number): Promise<number> {
+  if (supabase) {
+    const { data, error } = await supabase.rpc('record_study_time', { p_user_id: userId, p_seconds: Math.max(0, Math.floor(seconds) || 0) });
+    if (error) throw new Error('Não foi possível registrar o tempo de estudo.');
+    return Number(data) || 0;
+  }
+  const store = (localPresence.__nihongoStudy ??= new Map());
+  const entry = store.get(userId) ?? { days: new Map<string, number>(), lastTick: null };
+  const now = Date.now();
+  const credit = creditedSeconds(seconds, entry.lastTick === null ? null : (now - entry.lastTick) / 1000);
+  entry.lastTick = now;
+  if (credit > 0) entry.days.set(activityDay(new Date(now)), (entry.days.get(activityDay(new Date(now))) ?? 0) + credit);
+  store.set(userId, entry);
+  return credit;
+}
+/** Nunca derruba o perfil: sem a migração aplicada (ou com o banco fora do ar) o tempo aparece como zero. */
+export async function getStudySeconds(userId: string): Promise<{ total: number; today: number }> {
+  try {
+    if (supabase) {
+      const { data, error } = await supabase.rpc('get_study_seconds', { p_user_id: userId });
+      if (error || !data) return { total: 0, today: 0 };
+      const value = data as { total?: number; today?: number };
+      return { total: Number(value.total) || 0, today: Number(value.today) || 0 };
+    }
+    const days = localPresence.__nihongoStudy?.get(userId)?.days;
+    if (!days) return { total: 0, today: 0 };
+    return { total: [...days.values()].reduce((sum, value) => sum + value, 0), today: days.get(activityDay(new Date())) ?? 0 };
+  } catch { return { total: 0, today: 0 }; }
 }
 export function recordLocalReviewActivity(userId: string, attemptId: string, completedAt: string, correct: number, total: number) {
   (localPresence.__nihongoProfileReviews ??= new Map()).set(attemptId, { userId, completedAt, correct, total });
@@ -61,7 +95,7 @@ async function activityStats(userId: string): Promise<ActivityStats> {
 export async function getProfileOverview(userId: string): Promise<ProfileOverview | null> {
   const profile = await getProfileById(userId);
   if (!profile) return null;
-  const [content, ranking, stats, online] = await Promise.all([getContent(), getGlobalRanking(userId), activityStats(userId), profileOnline(userId)]);
+  const [content, ranking, stats, online, study] = await Promise.all([getContent(), getGlobalRanking(userId), activityStats(userId), profileOnline(userId), getStudySeconds(userId)]);
   const available = content.MODULES.filter((module) => module.is_available && content.STAGES.some((stage) => stage.id === module.stage_id && stage.is_available));
   const completed = await Promise.all(available.map(async (module) => ({ ...module, completed: (await getCompletedSteps(userId, module.id)).has('summit') })));
   const tracks = TRACKS.map((track) => {
@@ -72,5 +106,5 @@ export async function getProfileOverview(userId: string): Promise<ProfileOvervie
   const daysMember = Math.max(1, Math.floor((Date.parse(`${activityDay(new Date())}T00:00:00Z`) - Date.parse(`${activityDay(profile.created_at)}T00:00:00Z`)) / 86400000) + 1);
   return { profile, rank: classify(personal?.total_rp ?? 0, personal?.education).current, rp: personal?.total_rp ?? 0,
     position: personal?.rank_position ?? null, daysMember, tracks, completedModules: completed.filter((module) => module.completed).length,
-    totalModules: TRACKS.reduce((sum, track) => sum + track.modules, 0), stats, online, duelWins: await duelWins(userId) };
+    totalModules: TRACKS.reduce((sum, track) => sum + track.modules, 0), stats, online, study, duelWins: await duelWins(userId) };
 }

@@ -3,6 +3,10 @@
 .choice-option:not(:disabled):hover{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 .choice-option:not(:disabled):active{box-shadow:inset 0 0 0 1px rgba(239,68,68,.8)}
 .choice-grid-chars .choice-option{color:#fff}
+/* Teclas de caracteres: colunas por variável, última fileira centralizada, nunca esticada para fora do centro. */
+.choice-grid-chars{--g:12px;--c:var(--cols,5);gap:var(--g);max-width:calc(var(--c) * 190px);margin-inline:auto}
+.choice-grid-chars .choice-option{flex:0 0 calc((100% - (var(--c) - 1) * var(--g)) / var(--c))}
+@media(min-width:640px){.choice-grid-chars{--g:14px;--c:var(--cols-sm,var(--cols,5));max-width:none}}
 .choice-index{background:rgba(255,255,255,.08);color:#9ca3af;transition:background .15s,color .15s}
 .choice-option:not(:disabled):hover .choice-index{color:#fff}
 /* Feedback: acerto fica verde; erro fica vermelho e a resposta certa aparece em verde ao lado. */
@@ -27,8 +31,10 @@
 
 /* Celular em pé: alternativas maiores e mais fáceis de tocar (no computador nada muda). */
 @media (max-width:639px) and (orientation:portrait){
-  .choice-grid-chars{gap:10px}
+  .choice-grid-chars{--g:10px}
   .choice-grid-chars .choice-option{height:clamp(76px,11.5vh,100px);font-size:clamp(38px,11vw,50px)}
   .choice-grid-words .choice-option{min-height:68px;font-size:clamp(18px,5.2vw,22px);line-height:1.25;padding:14px 18px}
   .choice-grid-words{gap:12px}
+  .choice-grid-chars[data-wide=kana] .choice-option{font-size:clamp(26px,7.6vw,32px)}
+  .choice-grid-chars[data-wide=romaji] .choice-option{font-size:clamp(18px,5.4vw,24px)}
 }

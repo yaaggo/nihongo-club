@@ -46,18 +46,22 @@ function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highligh
   const isWordGrid = question.options.some((opt) => opt.length > 3 || opt.includes(' ') || opt.includes('/'));
   const isKana = question.options.some((opt) => /[぀-ゟ゠-ヿ]/.test(opt));
   const many = question.options.length > 5;
+  // Combinações (きゃ) e romaji de 3 letras (kya) são mais largos que um caractere: ficam numa linha só, com fonte e colunas ajustadas.
+  const longest = Math.max(...question.options.map((opt) => [...opt].length));
+  const wide = !isWordGrid && longest >= (isKana ? 2 : 3) ? (isKana ? 'kana' : 'romaji') : undefined;
 
   // Palavras: uma ou duas colunas de botões largos, numerados. Caracteres: teclas quadradas em linha (5 colunas quando são muitos).
-  const gridClass = isWordGrid
-    ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5'
-    : question.options.length === 4
-      ? 'grid grid-cols-4 gap-3 sm:gap-3.5'
-      : 'grid grid-cols-5 gap-3 sm:gap-3.5';
+  const gridClass = isWordGrid ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'flex flex-wrap justify-center';
+  // Teclas de caracteres: o número de colunas vem de variáveis CSS e a última fileira (incompleta) fica centralizada.
+  const count = question.options.length;
+  const cols = count <= 3 ? Math.max(1, count) : count === 4 ? 4 : wide === 'kana' ? 4 : 5;
+  const colsSm = count <= 3 ? Math.max(1, count) : count === 4 ? 4 : 5;
+  const gridStyle = isWordGrid ? undefined : ({ '--cols': cols, '--cols-sm': colsSm } as React.CSSProperties);
   const textClass = isWordGrid
     ? 'text-[17px] sm:text-[19px] px-5 min-h-[68px] leading-snug break-words text-left'
     : isKana
-      ? `text-[34px] sm:text-[38px] font-bold font-sans-jp ${many ? 'h-[76px] sm:h-[84px]' : 'h-[84px] sm:h-[96px]'}`
-      : `text-[26px] sm:text-[30px] font-semibold font-mono ${many ? 'h-[72px] sm:h-[84px]' : 'h-[84px] sm:h-[96px]'}`;
+      ? `${wide ? 'text-[30px] sm:text-[36px]' : 'text-[34px] sm:text-[38px]'} font-bold font-sans-jp whitespace-nowrap ${many ? 'h-[76px] sm:h-[84px]' : 'h-[84px] sm:h-[96px]'}`
+      : `${wide ? 'text-[20px] sm:text-[26px]' : 'text-[26px] sm:text-[30px]'} font-semibold font-mono whitespace-nowrap ${many ? 'h-[72px] sm:h-[84px]' : 'h-[84px] sm:h-[96px]'}`;
 
   // Depois de responder: o acerto fica verde; no erro, a escolha errada fica vermelha e a resposta certa aparece em verde
   // (só quando o cliente tem os hashes; em duelos a correção fica com o servidor).
@@ -67,7 +71,7 @@ function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highligh
     : undefined;
 
   return (
-    <div className={`${gridClass} ${isWordGrid ? 'choice-grid-words' : 'choice-grid-chars'} w-full`}>
+    <div className={`${gridClass} ${isWordGrid ? 'choice-grid-words' : 'choice-grid-chars'} w-full`} data-wide={wide} style={gridStyle}>
       {question.options.map((option, idx) => {
         const isSelected = highlight?.value === option;
         const isRevealed = !isSelected && revealed === option;
@@ -141,10 +145,11 @@ function TypedAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
       <button
         type="submit"
         disabled={disabled || value.trim() === ''}
-        className="h-[56px] sm:h-[52px] w-full sm:w-auto px-6 justify-center rounded-xl bg-[#EF4444] hover:brightness-110 active:scale-95 text-white font-semibold inline-flex items-center gap-2 disabled:bg-white/[0.08] disabled:text-[#6B7280] disabled:cursor-not-allowed cursor-pointer transition-all shrink-0"
+        title="Responder (Enter)"
+        className="h-[56px] sm:h-10 w-full sm:w-12 px-6 sm:px-0 justify-center rounded-xl sm:rounded-lg bg-[#EF4444] hover:brightness-110 active:scale-95 text-white font-semibold inline-flex items-center gap-2 disabled:bg-white/[0.08] disabled:text-[#6B7280] disabled:cursor-not-allowed cursor-pointer transition-all shrink-0"
       >
         <CornerDownLeft className="w-4 h-4" />
-        Responder
+        <span className="sm:sr-only">Responder</span>
       </button>
     </form>
   );
@@ -200,7 +205,7 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
           picked.map((ch, idx) => (
             <span
               key={`${ch}_${idx}`}
-              className="min-w-[56px] h-[60px] px-2 grid place-items-center rounded-xl bg-white/[0.08] animate-fade"
+              className="min-w-[56px] h-[60px] px-2 grid place-items-center whitespace-nowrap rounded-xl bg-white/[0.08] animate-fade"
             >
               {ch}
             </span>
@@ -216,7 +221,7 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
             type="button"
             disabled={disabled}
             onClick={() => handleAddChar(tile)}
-            className="h-[68px] sm:w-[84px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] ring-1 ring-white/[0.08] hover:ring-white/[0.2] active:scale-90 active:bg-[#EF4444]/25 text-white text-[30px] sm:text-[32px] font-bold font-sans-jp flex items-center justify-center transition-all cursor-pointer select-none"
+            className={`h-[68px] sm:w-[84px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] ring-1 ring-white/[0.08] hover:ring-white/[0.2] active:scale-90 active:bg-[#EF4444]/25 text-white ${[...tile].length > 1 ? 'text-[22px] sm:text-[28px]' : 'text-[30px] sm:text-[32px]'} font-bold font-sans-jp flex items-center justify-center whitespace-nowrap transition-all cursor-pointer select-none`}
           >
             {tile}
           </button>

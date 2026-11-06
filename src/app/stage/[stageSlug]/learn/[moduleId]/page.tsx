@@ -45,7 +45,7 @@ export default async function LearnPage({
     example: `${familyGroup.base} → ${familyGroup.kana}`,
   } : comboGroupItem ? {
     name: `Combinações — ${comboGroupItem.label}`,
-    explanation: `Cada combinação junta um kana a ゃ, ゅ ou ょ pequenos e forma um único som. Aqui, ${comboGroupItem.base} vira ${comboGroupItem.kana.replaceAll(' ', ', ')} (${comboGroupItem.romaji.replaceAll(' ', ', ')}).`,
+    explanation: `Cada combinação junta um kana a ゃ, ゅ ou ょ pequenos, escritos menores e ao lado, e forma um único som, numa batida só. Aqui, ${comboGroupItem.base} (${comboGroupItem.baseRomaji}) vira ${comboGroupItem.kana.replaceAll(' ', ', ')} (${comboGroupItem.romaji.replaceAll(' ', ', ')}). Compare: ${comboGroupItem.base}や lê-se ${comboGroupItem.baseRomaji}-ya (duas batidas), mas ${comboGroupItem.kana.split(' ')[0]} lê-se ${comboGroupItem.romaji.split(' ')[0]} (uma só).`,
     example: `${comboGroupItem.base} → ${comboGroupItem.kana}`,
   } : undefined;
   if (moduleItem.id === DAKUTEN_MODULE_ID) {

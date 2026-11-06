@@ -6,7 +6,7 @@ import { QuestionFormat, hashAnswer } from './answers';
 import { QUESTION_DIFFICULTY, difficultyAt, isWiresKind, questionModel, type QuestionModel, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
 import { createConnectionBoard, connectionEntries, shortConnectionWords, meaningConnectionWords } from './connection-generator';
 import type { ConnectionBoard, ConnectionSettings } from './connections';
-import { splitKana } from './kana';
+import { romajiVariants, splitKana } from './kana';
 import { createWordSearch, searchableWords, wordSearchAnswer, WORD_SEARCH_WORDS, type WordSearchBoard } from './word-search';
 export type { QuestionKind } from './difficulty';
 
@@ -248,7 +248,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         promptSubtext: 'Digite o romaji deste caractere',
         audioPrompt: char.japanese_character,
         options: [],
-        accepted: char.japanese_character === 'を' ? ['wo', 'o'] : char.japanese_character === 'ぢ' ? ['di', 'ji'] : char.japanese_character === 'づ' ? ['du', 'zu'] : [char.romaji],
+        accepted: char.japanese_character === 'を' ? ['wo', 'o'] : char.japanese_character === 'ぢ' ? ['di', 'ji'] : char.japanese_character === 'づ' ? ['du', 'zu'] : romajiVariants(char.romaji),
         correctAnswer: char.romaji,
       };
     }
@@ -326,7 +326,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return { id, kind, format: 'typed', type: 'char_to_romaji', prompt: kana,
         promptSubtext: kind === 'audio-type-sequence' ? 'Ouça a sequência e digite o romaji, na ordem certa' : 'Digite a leitura completa desta sequência',
         audioPrompt: kind === 'audio-type-sequence' ? kana : undefined,
-        options: [], accepted: [answer], correctAnswer: answer };
+        options: [], accepted: romajiVariants(answer), correctAnswer: answer };
     }
     case 'word-choice-meaning':
     case 'audio-choice-meaning': {
@@ -342,7 +342,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       const word = item as Word;
       return { id, kind, format: 'typed', type: 'char_to_romaji', prompt: word.kana,
         promptSubtext: 'Ouça a palavra e digite a leitura em romaji', audioPrompt: word.kana,
-        options: [], accepted: [word.romaji], correctAnswer: word.romaji };
+        options: [], accepted: romajiVariants(word.romaji), correctAnswer: word.romaji };
     }
     case 'audio-tiles-word': {
       const word = item as Word;
@@ -365,7 +365,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return {
         id, kind, format: 'typed', type: 'char_to_romaji', prompt: word.kana,
         promptSubtext: 'Digite a leitura em romaji',
-        options: [], accepted: [word.romaji], correctAnswer: word.romaji,
+        options: [], accepted: romajiVariants(word.romaji), correctAnswer: word.romaji,
       };
     }
     case 'word-type-meaning': {
@@ -567,7 +567,7 @@ export function generateExerciseQuestions(
   // ~65% inicial focado exclusivamente no módulo ativo; ~35% final misturando com módulos anteriores
   const earlyCutoff = previousChars.length > 0 ? Math.floor(count * 0.65) : count;
 
-  return sequence.map((kind, index) => {
+  const drawnAll = sequence.map((kind, index) => {
     const isEarly = index < earlyCutoff;
     const isWord = isWordKind(kind);
 
@@ -606,6 +606,44 @@ export function generateExerciseQuestions(
         }
       }
     }
+    return { item, second, third };
+  });
+
+  // GARANTIA DE NÃO REPETIÇÃO: duas questões seguidas nunca tratam do mesmo caractere/palavra (nem em formatos diferentes).
+  // O item repetido troca de lugar com o de outra questão compatível (mesma natureza e mesmo formato de encadeamento), então
+  // as cotas de sorteio (palavras recentes, úteis, etc.) e a ordem dos tipos/dificuldades não mudam. Só se aceita a repetição
+  // quando o conteúdo não tem alternativa.
+  // Cada formato só aceita itens que ele mesmo aceitaria sortear (tabuleiros de palavras exigem palavras curtas, com significado, etc.).
+  const accepts = (kind: QuestionKind, item: Character | Word) => {
+    if (isWordKind(kind) !== ('kana' in item)) return false;
+    if (kind === 'word-connections' || kind === 'word-wires') return shortConnectionWords([item as Word]).length > 0;
+    if (kind === 'word-meaning-wires' || kind === 'meaning-word-wires') return meaningConnectionWords([item as Word]).length > 0;
+    if (kind === 'word-search') return searchableWords([item as Word]).length > 0;
+    return true;
+  };
+  const swappable = (a: number, b: number) => (a < earlyCutoff) === (b < earlyCutoff)
+    && accepts(sequence[a], drawnAll[b].item) && accepts(sequence[b], drawnAll[a].item);
+  // Troca só o item principal; as letras extras das sequências ficam onde estão.
+  const swapItems = (a: number, b: number) => { const keep = drawnAll[a].item; drawnAll[a] = { ...drawnAll[a], item: drawnAll[b].item }; drawnAll[b] = { ...drawnAll[b], item: keep }; };
+  const clashes = (index: number) => (index > 0 && drawnAll[index].item.id === drawnAll[index - 1].item.id) || (index < drawnAll.length - 1 && drawnAll[index].item.id === drawnAll[index + 1].item.id);
+  for (let i = 1; i < drawnAll.length; i++) {
+    let fixed = false;
+    // Quem se move é a questão repetida ou a anterior (uma delas pode ser um tabuleiro, que não troca de item).
+    for (const mover of [i, i - 1]) {
+      for (const j of shuffleArray(drawnAll.map((_, index) => index).filter((index) => index !== i && index !== i - 1))) {
+        if (drawnAll[i].item.id !== drawnAll[i - 1].item.id) { fixed = true; break; }
+        if (!swappable(mover, j)) continue;
+        swapItems(mover, j);
+        if (!clashes(mover) && !clashes(j)) { fixed = true; break; }
+        swapItems(mover, j);
+      }
+      if (fixed) break;
+    }
+  }
+
+  return sequence.map((kind, index) => {
+    const isEarly = index < earlyCutoff;
+    const { item, second, third } = drawnAll[index];
 
     let questionSource: Source = isEarly && !recentFinal && !usefulWords
       ? { characters: activeFocusChars, words: pureWords.length > 0 ? pureWords : validWords }

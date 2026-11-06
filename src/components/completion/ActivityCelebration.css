@@ -133,3 +133,24 @@
   .completion-badge { width: 240px; height: 160px; margin: 3px auto; }
   .completion-badge-character { font-size: 41px; }
 }
+
+/* Padrão atual de design: cartões planos (fundo translúcido + contorno fino), botão principal em vermelho liso. O selo e os textos continuam iguais. */
+.completion-rewards, .completion-journey-panel { border: 0; border-radius: 16px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(10px); }
+.completion-reward-row { background: rgba(255,255,255,.04); border: 0; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.completion-rewards h2 svg { color: #ef4444; }
+.completion-rp-coin { background: #ef4444; border: 0; box-shadow: none; }
+.completion-rp p, .completion-progress p { color: #9ca3af; }
+.completion-progress { border-left-color: rgba(255,255,255,.1); }
+.completion-progress-track { background: rgba(255,255,255,.08); }
+.completion-progress-track > span { background: #ef4444; box-shadow: none; }
+.completion-journey-caption { color: #9ca3af; }
+.completion-journey::before { background: rgba(255,255,255,.12); }
+.completion-journey::after { background: #ef4444; box-shadow: none; }
+.completion-node { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #9ca3af; }
+.is-complete .completion-node { background: #ef4444; border-color: transparent; color: #fff; box-shadow: none; }
+.is-current .completion-node { outline-color: rgba(239,68,68,.35); }
+.completion-node-title { color: #9ca3af; }
+.completion-journey li > small { color: #6b7280; }
+.completion-actions > * { border: 0; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #f3f4f6; }
+.completion-actions > .completion-continue { background: #ef4444; box-shadow: none; color: #fff; }
+@media (max-width: 480px) { .completion-progress { border-top-color: rgba(255,255,255,.1); } }

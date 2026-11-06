@@ -36,6 +36,7 @@
 .learn-character { aspect-ratio: .94; width: 100%; min-width: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .learn-blossoms { position: absolute; inset: 0; width: 100%; height: 100%; color: #b7323c; opacity: .17; pointer-events: none; }
 .learn-glyph { position: relative; font-family: var(--font-noto-sans-jp), sans-serif; font-size: calc(240 * var(--unit)); line-height: 1.08; font-weight: 700; color: #f5f4f3; text-shadow: 0 4px 16px #00000020; user-select: none; }
+.learn-glyph[data-long] { font-size: calc(150 * var(--unit)); white-space: nowrap; font-feature-settings: "palt"; }
 .learn-romaji { position: relative; font-size: calc(34 * var(--unit)); color: #a29ca0; margin-top: calc(15 * var(--unit)); line-height: 1.25; }
 .learn-details { display: grid; gap: calc(12 * var(--unit)); min-width: 0; padding-top: calc(5 * var(--unit)); }
 .learn-audio { min-height: calc(94 * var(--unit)); display: flex; align-items: center; gap: calc(17 * var(--unit)); padding: calc(20 * var(--unit)); width: 100%; text-align: left; font-size: calc(20 * var(--unit)); font-weight: 500; cursor: pointer; transition: border-color .2s; }
@@ -58,7 +59,7 @@
 .learn-exampleGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: calc(12 * var(--unit)); }
 .learn-exampleGrid button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; cursor: pointer; padding: 0 8px; color: #aaa4a8; font-size: calc(17 * var(--unit)); }
 .learn-exampleGrid button + button { border-left: 1px solid #ffffff1c; }
-.learn-exampleGrid button > span:first-child { color: #f5f3f4; font-family: var(--font-noto-serif-jp), serif; font-size: calc(27 * var(--unit)); line-height: 1.3; transition: color .2s; }
+.learn-exampleGrid button > span:first-child { white-space: nowrap; color: #f5f3f4; font-family: var(--font-noto-serif-jp), serif; font-size: calc(27 * var(--unit)); line-height: 1.3; transition: color .2s; }
 .learn-exampleGrid button:hover > span:first-child { color: #ff9ca5; }
 .learn-exampleGrid button > span:last-child { margin-top: 4px; color: #c2bcc1; }
 .learn-sideArrow { position: absolute; top: calc(178 * var(--unit)); transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ffffff20; background: #17141880; color: #c7bfc2; backdrop-filter: blur(6px); cursor: pointer; transition: background .2s, color .2s; }
@@ -103,6 +104,7 @@
   .learn-cards { width: 100%; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; align-items: center; }
   .learn-character { width: 100%; height: calc(180 * var(--compact)); aspect-ratio: auto; margin: auto; }
   .learn-glyph { font-size: calc(115 * var(--compact)); }
+  .learn-glyph[data-long] { font-size: calc(76 * var(--compact)); }
   .learn-romaji { font-size: calc(23 * var(--compact)); margin-top: 3px; }
   .learn-details { padding: 0; gap: calc(8 * var(--compact)); }
   .learn-audio { min-height: calc(56 * var(--compact)); gap: 8px; padding: 10px; font-size: max(12px, calc(14 * var(--compact))); }
@@ -117,7 +119,7 @@
   .learn-petal { display: none; }
   .learn-exampleGrid { margin-top: 8px; }
   .learn-exampleGrid button { font-size: max(11px, calc(12 * var(--compact))); padding: 0 3px; }
-  .learn-exampleGrid button > span:first-child { font-size: max(17px, calc(21 * var(--compact))); }
+  .learn-exampleGrid button > span:first-child { font-size: max(15px, calc(19 * var(--compact))); }
   .learn-sideArrow { display: none; }
   .learn-mobileNav { display: flex; justify-content: space-between; gap: 12px; margin-top: calc(14 * var(--compact)); }
   .learn-mobileNav button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-height: 40px; font-size: 13px; border-radius: 12px; background: #282126ad; border: 1px solid #ffffff16; }
@@ -141,13 +143,13 @@
 }
 
 .learn-example-empty { grid-column:1/-1; color:#aaa4a8; font-size:calc(16 * var(--unit)); line-height:1.5; }
-.dakuten-group-completed { width:min(92%,520px); margin:clamp(32px,9vh,90px) auto 0; padding:28px; text-align:center; color:#eee9e9; border:1px solid #a83e4a66; border-radius:22px; background:linear-gradient(145deg,#191316e8,#0c0b0eea); box-shadow:0 22px 60px #0006; }
-.dakuten-group-completed-icon { display:grid; place-items:center; width:56px; height:56px; margin:0 auto 15px; border-radius:50%; color:#f4d6d7; border:1px solid #d56971; background:linear-gradient(145deg,#b5414c,#6f262f); }
+.dakuten-group-completed { width:min(92%,520px); margin:clamp(32px,9vh,90px) auto 0; padding:28px; text-align:center; color:#eee9e9; border-radius:16px; background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter:blur(10px); }
+.dakuten-group-completed-icon { display:grid; place-items:center; width:56px; height:56px; margin:0 auto 15px; border-radius:50%; color:#fff; background:#ef4444; }
 .dakuten-group-completed > p:first-of-type { color:#d8878c; font-size:13px; letter-spacing:.12em; }
 .dakuten-group-completed h1 { margin:8px 0; font-size:24px; font-weight:700; }
 .dakuten-group-completed > p:last-of-type { color:#bdb2b5; font-size:13px; line-height:1.65; }
 .dakuten-group-completed > div { display:flex; justify-content:center; gap:10px; margin-top:22px; }
-.dakuten-group-completed a { display:flex; align-items:center; justify-content:center; gap:6px; flex:1; min-height:44px; padding:10px; border:1px solid #a5475066; border-radius:10px; font-size:12px; }
-.dakuten-group-completed a:last-child { background:linear-gradient(#cf454d,#a02c37); border-color:#d55e64; }
+.dakuten-group-completed a { display:flex; align-items:center; justify-content:center; gap:6px; flex:1; min-height:44px; padding:10px; border-radius:12px; font-size:13px; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px rgba(255,255,255,.1); }
+.dakuten-group-completed a:last-child { background:#ef4444; box-shadow:none; color:#fff; font-weight:600; }
 .dakuten-group-completed a:focus-visible { outline:2px solid #ffc4c2; outline-offset:3px; }
 @media(max-width:450px) { .dakuten-group-completed { padding:22px 16px; } .dakuten-group-completed > div { flex-direction:column; } }

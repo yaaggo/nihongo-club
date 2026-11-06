@@ -145,10 +145,48 @@ const DAKUTEN_EXAMPLES: Record<string, CharacterExample> = {
   'ぽ': { kana:'さんぽ', romaji:'sanpo', meaning:'passeio' },
 };
 
+/** Exemplos das Combinações (きゃ, しゅ…): uma ou duas palavras reais para cada som. Cada uma contém o próprio som. */
+export const COMBO_EXAMPLES: Record<string, CharacterExample[]> = {
+  'きゃ': [{ kana: 'きゃく', romaji: 'kyaku', meaning: 'convidado' }, { kana: 'きゃべつ', romaji: 'kyabetsu', meaning: 'repolho' }],
+  'きゅ': [{ kana: 'きゅう', romaji: 'kyuu', meaning: 'nove' }, { kana: 'きゅうり', romaji: 'kyuuri', meaning: 'pepino' }],
+  'きょ': [{ kana: 'きょう', romaji: 'kyou', meaning: 'hoje' }, { kana: 'きょねん', romaji: 'kyonen', meaning: 'ano passado' }],
+  'しゃ': [{ kana: 'しゃしん', romaji: 'shashin', meaning: 'fotografia' }, { kana: 'しゃかい', romaji: 'shakai', meaning: 'sociedade' }],
+  'しゅ': [{ kana: 'しゅみ', romaji: 'shumi', meaning: 'passatempo' }, { kana: 'しゅくだい', romaji: 'shukudai', meaning: 'lição de casa' }],
+  'しょ': [{ kana: 'しょくじ', romaji: 'shokuji', meaning: 'refeição' }, { kana: 'しょうゆ', romaji: 'shouyu', meaning: 'molho de soja' }],
+  'ちゃ': [{ kana: 'おちゃ', romaji: 'ocha', meaning: 'chá' }, { kana: 'ちゃわん', romaji: 'chawan', meaning: 'tigela de arroz' }],
+  'ちゅ': [{ kana: 'ちゅうい', romaji: 'chuui', meaning: 'atenção' }, { kana: 'ちゅうごく', romaji: 'chuugoku', meaning: 'China' }],
+  'ちょ': [{ kana: 'ちょう', romaji: 'chou', meaning: 'borboleta' }, { kana: 'ちょきん', romaji: 'chokin', meaning: 'poupança' }],
+  'にゃ': [{ kana: 'こんにゃく', romaji: 'konnyaku', meaning: 'konjac' }, { kana: 'にゃんこ', romaji: 'nyanko', meaning: 'gatinho (infantil)' }],
+  'にゅ': [{ kana: 'にゅうがく', romaji: 'nyuugaku', meaning: 'ingresso na escola' }, { kana: 'にゅういん', romaji: 'nyuuin', meaning: 'internação' }],
+  'にょ': [{ kana: 'にょうぼう', romaji: 'nyoubou', meaning: 'esposa' }, { kana: 'にょろにょろ', romaji: 'nyoronyoro', meaning: 'som de algo sinuoso' }],
+  'ひゃ': [{ kana: 'ひゃく', romaji: 'hyaku', meaning: 'cem' }, { kana: 'ひゃくえん', romaji: 'hyakuen', meaning: 'cem ienes' }],
+  'ひゅ': [{ kana: 'ひゅうが', romaji: 'hyuuga', meaning: 'Hyuga (lugar)' }, { kana: 'ひゅうひゅう', romaji: 'hyuuhyuu', meaning: 'som do vento' }],
+  'ひょ': [{ kana: 'ひょう', romaji: 'hyou', meaning: 'leopardo' }, { kana: 'ひょうじ', romaji: 'hyouji', meaning: 'sinalização' }],
+  'みゃ': [{ kana: 'みゃく', romaji: 'myaku', meaning: 'pulso' }, { kana: 'みゃくはく', romaji: 'myakuhaku', meaning: 'pulsação' }],
+  'みゅ': [{ kana: 'みゅうみゅう', romaji: 'myuumyuu', meaning: 'miau miau' }],
+  'みょ': [{ kana: 'みょうじ', romaji: 'myouji', meaning: 'sobrenome' }, { kana: 'みょうにち', romaji: 'myounichi', meaning: 'amanhã (formal)' }],
+  'りゃ': [{ kana: 'りゃく', romaji: 'ryaku', meaning: 'abreviação' }, { kana: 'りゃくご', romaji: 'ryakugo', meaning: 'sigla' }],
+  'りゅ': [{ kana: 'りゅう', romaji: 'ryuu', meaning: 'dragão' }, { kana: 'りゅうがく', romaji: 'ryuugaku', meaning: 'estudar no exterior' }],
+  'りょ': [{ kana: 'りょこう', romaji: 'ryokou', meaning: 'viagem' }, { kana: 'りょうり', romaji: 'ryouri', meaning: 'culinária' }],
+  'ぎゃ': [{ kana: 'ぎゃく', romaji: 'gyaku', meaning: 'oposto' }, { kana: 'ぎゃくに', romaji: 'gyakuni', meaning: 'ao contrário' }],
+  'ぎゅ': [{ kana: 'ぎゅうにゅう', romaji: 'gyuunyuu', meaning: 'leite' }, { kana: 'ぎゅうにく', romaji: 'gyuuniku', meaning: 'carne bovina' }],
+  'ぎょ': [{ kana: 'ぎょうざ', romaji: 'gyouza', meaning: 'guioza' }, { kana: 'ぎょうれつ', romaji: 'gyouretsu', meaning: 'fila' }],
+  'じゃ': [{ kana: 'じゃがいも', romaji: 'jagaimo', meaning: 'batata' }, { kana: 'じゃま', romaji: 'jama', meaning: 'atrapalho' }],
+  'じゅ': [{ kana: 'じゅう', romaji: 'juu', meaning: 'dez' }, { kana: 'じゅぎょう', romaji: 'jugyou', meaning: 'aula' }],
+  'じょ': [{ kana: 'じょうず', romaji: 'jouzu', meaning: 'habilidoso' }, { kana: 'じょせい', romaji: 'josei', meaning: 'mulher' }],
+  'びゃ': [{ kana: 'さんびゃく', romaji: 'sanbyaku', meaning: 'trezentos' }],
+  'びゅ': [{ kana: 'びゅうびゅう', romaji: 'byuubyuu', meaning: 'som do vento forte' }],
+  'びょ': [{ kana: 'びょういん', romaji: 'byouin', meaning: 'hospital' }, { kana: 'びょうき', romaji: 'byouki', meaning: 'doença' }],
+  'ぴゃ': [{ kana: 'ぴゃあぴゃあ', romaji: 'pyaapyaa', meaning: 'pio pio' }, { kana: 'ろっぴゃく', romaji: 'roppyaku', meaning: 'seiscentos' }],
+  'ぴゅ': [{ kana: 'ぴゅうぴゅう', romaji: 'pyuupyuu', meaning: 'assobio do vento' }],
+  'ぴょ': [{ kana: 'ぴょんぴょん', romaji: 'pyonpyon', meaning: 'pulando' }, { kana: 'ぴょこぴょこ', romaji: 'pyokopyoko', meaning: 'saltitando' }],
+};
+
 export function getCharacterExamples(character: { japanese_character: string; romaji: string }): CharacterExample[] {
   if (CHARACTER_EXAMPLES[character.japanese_character]) {
     return CHARACTER_EXAMPLES[character.japanese_character];
   }
+  if (COMBO_EXAMPLES[character.japanese_character]) return COMBO_EXAMPLES[character.japanese_character];
   const example = DAKUTEN_EXAMPLES[character.japanese_character];
   return example ? [example] : [];
 }

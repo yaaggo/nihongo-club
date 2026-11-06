@@ -25,8 +25,7 @@ export default async function DashboardPage() {
     redirect('/login');
   }
 
-  const ranking = await getGlobalRanking(user.id);
-  const [duelUnlocked, liveDuel] = await Promise.all([canDuel(user), activeDuel(user.id)]);
+  const [ranking, duelUnlocked, liveDuel] = await Promise.all([getGlobalRanking(user.id), canDuel(user), activeDuel(user.id)]);
   const personal = ranking.personal;
   const { current: rank } = classify(personal?.total_rp ?? 0, personal?.education);
   const displayName = user.display_name?.trim() || user.username;

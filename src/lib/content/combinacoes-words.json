@@ -297,7 +297,7 @@
     ],
     "kanji": "百",
     "example": {
-      "japanese": "ひゃく えんです。",
+      "japanese": "ひゃくえんです。",
       "romaji": "Hyaku en desu.",
       "translation": "São cem ienes.",
       "vocabulary": [
@@ -396,11 +396,11 @@
     "example": {
       "japanese": "りょうりを つくります。",
       "romaji": "Ryouri o tsukurimasu.",
-      "translation": "Preparo uma refeição.",
+      "translation": "Preparo um prato.",
       "vocabulary": [
         {
           "text": "りょうり",
-          "meaning": "comida, prato"
+          "meaning": "culinária, prato"
         },
         {
           "text": "を",
@@ -425,7 +425,7 @@
     ],
     "kanji": "十",
     "example": {
-      "japanese": "じゅう えんです。",
+      "japanese": "じゅうえんです。",
       "romaji": "Juu en desu.",
       "translation": "São dez ienes.",
       "vocabulary": [

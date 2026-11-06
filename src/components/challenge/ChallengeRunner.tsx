@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChallengeClock } from './ChallengeActivityHeader';
 import { FocusScreen } from '@/components/ui/FocusScreen';
@@ -29,6 +29,12 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
 
   // Sons: acerto/erro a cada resposta e o fecho da partida.
   useEffect(() => { if (feedback) playSfx(feedback.isCorrect ? 'correct' : 'wrong'); }, [feedback]);
+  // No Modo Tempo o acerto segue direto para a próxima questão, sem "feedback": o som acompanha o contador de acertos.
+  const previousCorrect = useRef(0);
+  useEffect(() => {
+    if (timeLimitMs && correctCount > previousCorrect.current) playSfx('correct');
+    previousCorrect.current = correctCount;
+  }, [correctCount, timeLimitMs]);
   useEffect(() => { if (finishedResult) playSfx(finishedResult.timedOut || finishedResult.incorrectCount >= maxErrors ? 'fail' : 'complete'); }, [finishedResult, maxErrors]);
 
   async function handleAdminAutoAnswer() {

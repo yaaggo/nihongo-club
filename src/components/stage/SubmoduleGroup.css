@@ -42,3 +42,12 @@ a.submodule-group:hover { border-color:#d24b5570; background:#25171c; transform:
 .submodule-module-symbol.is-wide { font-size:23px; letter-spacing:-.02em; white-space:nowrap; }
 .submodule-group-symbol.is-wide { font-size:17px; white-space:nowrap; }
 .submodule-module.is-locked .submodule-module-symbol.is-wide { font-size:23px; }
+/* Celular em pé: o grupo bloqueado usa as mesmas medidas das linhas de módulo vizinhas (as regras de bloqueado acima valiam também no celular). */
+@media(max-width:639px) {
+  .submodule-module.is-locked .submodule-module-toggle { min-height:72px; padding:10px 14px; gap:10px; }
+  .submodule-module.is-locked .submodule-module-symbol { width:48px; height:48px; font-size:24px; }
+  .submodule-module.is-locked .submodule-module-symbol.is-wide { font-size:19px; }
+  .submodule-module.is-locked .submodule-module-title strong { font-size:14px; }
+  .submodule-module.is-locked .submodule-module-title small { font-size:11px; }
+  .submodule-module.is-locked .submodule-module-lock { font-size:13px; }
+}

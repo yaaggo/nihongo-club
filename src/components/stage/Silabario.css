@@ -8,7 +8,7 @@
 .syllabary-trigger:hover, .syllabary-trigger:focus-visible { color: #f3d6d6; }
 .syllabary-trigger:focus-visible { outline: 1px solid var(--crimson-soft); outline-offset: 5px; border-radius: 4px; }
 .syllabary-butterfly { position: relative; display: block; width: 42px; height: 32px; perspective: 120px; filter: drop-shadow(0 2px 7px #b83c4535); }
-.syllabary-wing { position: absolute; inset: 0; background: url('/images/syllabary-butterfly.png') center / contain no-repeat; }
+.syllabary-wing { position: absolute; inset: 0; background: url('/images/syllabary-butterfly.webp') center / contain no-repeat; }
 .syllabary-wing-left { clip-path: inset(0 50% 0 0); transform-origin: 50% 50%; }
 .syllabary-wing-right { clip-path: inset(0 0 0 50%); transform-origin: 50% 50%; }
 .syllabary-trigger:is(:hover, :focus-visible) .syllabary-wing-left { animation: syllabary-flap-left .65s ease-in-out 1; }

@@ -78,3 +78,18 @@
   .module-ranking-selector nav a { padding:5px 9px; }
   .module-table-heading { padding-top:1px; }
 }
+
+/* Padrão atual de design (mesmo do ranking global): linhas planas e botão vermelho liso. */
+.module-ranking-selector nav a { border: 0; border-radius: 12px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.module-ranking-selector nav a:hover { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.module-ranking-selector nav a[aria-current] { background: rgba(239,68,68,.14); box-shadow: inset 0 0 0 1px rgba(239,68,68,.5); }
+.module-option-icon { background: rgba(255,255,255,.06); color: #ef4444; }
+.module-personal-result { border-top-color: rgba(255,255,255,.08); }
+.module-ranking-play { border: 0; border-radius: 12px; background: #ef4444; color: #fff; transition: filter .15s; }
+.module-ranking-play:hover { filter: brightness(1.1); }
+
+/* Leitura sobre o cenário nítido: linhas com base escura e textos de apoio mais claros. */
+.module-ranking-selector nav a { background: rgba(255,255,255,.06); }
+.module-ranking-selector nav a:hover { background: rgba(255,255,255,.1); }
+.module-ranking-selector small, .module-ranking-selector>p, .module-ranking-eyebrow, .module-ranking-rules>p, .module-ranking-rules .module-tiebreak, .module-personal-result { color: #b6bcc7; }
+.module-ranking-selector strong { color: #f3f4f6; }

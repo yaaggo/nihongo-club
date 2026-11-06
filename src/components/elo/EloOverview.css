@@ -143,3 +143,35 @@ body:has(.elo-page) .frost[data-level='medium'] { background-color:rgba(7,7,10,.
 /* A lista de revisões ocupa só o espaço que sobra na tela: a página não cresce com revisões acumuladas. */
 @media (min-width:1001px) { .elo-review-list { max-height:max(165px,calc(100svh - 745px)); } }
 @media (min-width:1001px) and (max-height:820px) { .elo-review-list { max-height:max(180px,calc(100svh - 585px)); } }
+
+/* Padrão atual de design: cartões planos (fundo translúcido + contorno fino), botão principal em vermelho liso; o destaque do elo usa só um contorno vermelho. */
+.elo-panel { border: 0; border-radius: 16px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(10px); }
+.elo-hero { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(239,68,68,.4); }
+.elo-hero::after { display: none; }
+.elo-heading > p:first-child { color: #9ca3af; }
+.elo-hero-progress { border-left-color: rgba(255,255,255,.1); }
+.elo-progress-track { background: rgba(255,255,255,.08); }
+.elo-progress-track > span { background: #ef4444; box-shadow: none; }
+.elo-stat > span { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); color: #ef4444; }
+.elo-reviews h2 svg, .elo-objectives h2 svg { color: #ef4444; }
+.elo-review-count { background: #ef4444; }
+.elo-review-row { border: 0; border-radius: 12px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.elo-review-row[data-due] { border: 0; background: rgba(239,68,68,.1); box-shadow: inset 0 0 0 1px rgba(239,68,68,.4); }
+.elo-module-symbol { border: 0; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); font-family: var(--font-noto-sans-jp), sans-serif; font-weight: 700; }
+.elo-review-action { background: #ef4444; box-shadow: none; transition: filter .15s; }
+.elo-review-action:hover:not(:disabled) { filter: brightness(1.1); }
+.elo-review-action:disabled { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); color: #6b7280; }
+.elo-summary > h2 { border-bottom-color: rgba(255,255,255,.08); }
+.elo-donut > span { background: #131116; }
+.elo-score-details { border-top-color: rgba(255,255,255,.07); }
+.elo-explanation > svg { color: #ef4444; }
+.elo-objectives li { border-top-color: rgba(255,255,255,.07); }
+.elo-rank-objectives { border-top-color: rgba(255,255,255,.07); }
+
+/* Leitura: o cenário (lua vermelha) fica nítido atrás desta tela, então os cartões têm base escura e desfoque maior. */
+.elo-panel { background: rgba(14,13,17,.74); backdrop-filter: blur(20px) saturate(.9); -webkit-backdrop-filter: blur(20px) saturate(.9); }
+.elo-hero { background: rgba(14,13,17,.74); }
+.elo-review-row { background: rgba(255,255,255,.05); }
+.elo-stat small, .elo-hero-progress>p, .elo-hero-progress>small, .elo-hero-rank p, .elo-review-description p, .elo-review-time, .elo-reviews>header>span, .elo-reviews>footer, .elo-score-details span, .elo-explanation p, .elo-objectives li small, .elo-rank-objectives p, .elo-empty, .elo-summary dt { color: #b6bcc7; }
+.elo-objectives li, .elo-summary dd, .elo-score-details strong { color: #e5e7eb; }
+.elo-stat em, .elo-review-description small { color: #fca5a5; }

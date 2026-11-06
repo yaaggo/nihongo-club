@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { BookOpen, ChevronLeft, Layers, Lightbulb, Play, Target, Pencil } from 'lucide-react';
-import Link from 'next/link';
+import { FocusScreen } from '@/components/ui/FocusScreen';
 export interface SubmoduleIntro { name: string; explanation: string; example?: string }
 import './ModuleIntroduction.css';
 
@@ -26,18 +26,18 @@ export function ModuleIntroduction({ title, description, stageSlug, moduleId, ch
     topics: ['Reconhecer as duas marcas', 'Conhecer as linhas G, Z, D, B e P', 'Praticar os novos sons em palavras'],
   } : moduleId === 'hiragana-combinacoes-ky' ? {
     title: 'Combinações', symbol: 'ゃ', heading: 'O que são combinações?',
-    explanation: 'Alguns hiraganas podem ser combinados com ゃ, ゅ ou ょ pequenos para formar um único som. Por exemplo, き (ki) com ゃ pequeno forma きゃ (kya).',
-    why: 'Reconhecer os caracteres pequenos ajuda a ler corretamente novos sons e palavras em japonês.',
+    explanation: 'Os hiraganas da coluna do い (き, し, ち, に, ひ, み, り e também ぎ, じ, び, ぴ) podem receber um ゃ, ゅ ou ょ pequeno, escrito menor e ao lado, na mesma linha. O par se lê numa batida só: き + ゃ = きゃ (kya), e não ki-ya.',
+    why: 'O tamanho muda o som e a palavra: ひや (hi-ya, duas batidas) não é ひゃ (hya, uma só). Reconhecer o kana pequeno evita ler errado.',
     topics: ['Reconhecer ゃ, ゅ e ょ pequenos', 'Ler os sons formados pelas combinações', 'Praticar as combinações em palavras'],
   } : undefined;
   const showingConcept = !!concept && !showModule;
   const name = group?.name ?? title;
   const explanation = group?.explanation ?? null;
   const finalExplanation = explanation || description || `Neste módulo, você vai conhecer os caracteres de ${name} e praticar sua leitura e escrita.`;
-  return <div className="module-intro">
-    {concept && showModule ? <button type="button" className="module-intro-back module-intro-back-button" onClick={() => setShowModule(false)}><ChevronLeft size={17}/> Voltar à explicação</button> : <Link className="module-intro-back" href={moduleId === 'hiragana-dakuten' ? `/stage/${stageSlug}?dakuten=1#dakuten-modulo` : `/stage/${stageSlug}/module/${moduleId}`}><ChevronLeft size={17}/> Voltar para a jornada</Link>}
+  return <FocusScreen backHref={moduleId === 'hiragana-dakuten' ? `/stage/${stageSlug}?dakuten=1#dakuten-modulo` : `/stage/${stageSlug}/module/${moduleId}`} backLabel="Voltar para a jornada" value={0} max={1} progress={false} progressLabel="Introdução">
+  <div className="module-intro">
+    {concept && showModule && <button type="button" className="module-intro-back module-intro-back-button" onClick={() => setShowModule(false)}><ChevronLeft size={17}/> Voltar à explicação</button>}
     <header className="module-intro-heading">
-      <span><BookOpen size={17}/> {group ? 'Submódulo' : 'Módulo'} — Introdução</span>
       <h1>{showingConcept ? concept.title : name} <em>— Introdução</em></h1>
       <p>{showingConcept ? 'Conheça esta etapa antes de começar.' : 'Conheça o conteúdo antes de começar a praticar.'}</p>
     </header>
@@ -51,5 +51,5 @@ export function ModuleIntroduction({ title, description, stageSlug, moduleId, ch
         <button className="module-intro-start" onClick={() => showingConcept ? setShowModule(true) : setStarted(true)}><Play size={17} fill="currentColor"/> {showingConcept ? 'Continuar' : 'Iniciar módulo'}</button>
       </div>
     </div>
-  </div>;
+  </div></FocusScreen>;
 }

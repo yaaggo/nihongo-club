@@ -13,7 +13,7 @@
 /* Lista de palavras: só o japonês e o significado, sem moldura em volta. */
 .wordsearch-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;justify-content:center;width:min(300px,100%)}
 .wordsearch-list li{display:grid;grid-template-columns:minmax(3.2em,auto) minmax(0,1fr) 24px;align-items:center;gap:18px;padding:12px 18px;min-height:60px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);background:rgba(255,255,255,.04);transition:box-shadow .2s,background .2s}
-.wordsearch-kana{font-family:var(--font-noto-sans-jp),sans-serif;font-size:clamp(20px,3.4vh,26px);font-weight:600;color:#f2f0ee;line-height:1.1}
+.wordsearch-kana{white-space:nowrap;font-family:var(--font-noto-sans-jp),sans-serif;font-size:clamp(20px,3.4vh,26px);font-weight:600;color:#f2f0ee;line-height:1.1}
 .wordsearch-meaning{font-size:clamp(13px,2.2vh,16px);color:#9ca3af;min-width:0;overflow-wrap:anywhere;text-align:right}
 .wordsearch-check{display:flex;align-items:center;justify-content:center;width:24px;height:24px;color:transparent}
 .wordsearch-list li[data-done]{box-shadow:inset 0 0 0 1px rgba(var(--green),.6);background:rgba(var(--green),.14)}
@@ -25,7 +25,7 @@
   .wordsearch-cell::before{inset:3px;border-radius:12px}
   .wordsearch-list{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .wordsearch-list li{grid-template-columns:minmax(0,1fr) 22px;grid-template-areas:"k c" "m m";gap:2px 6px;padding:10px 14px;min-height:0}
-  .wordsearch-kana{grid-area:k;font-size:24px}
+  .wordsearch-kana{grid-area:k;font-size:clamp(18px,5.4vw,22px)}
   .wordsearch-check{grid-area:c}
   .wordsearch-meaning{grid-area:m;font-size:13px;line-height:1.25;text-align:left}
 }

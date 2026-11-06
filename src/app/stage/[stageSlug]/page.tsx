@@ -6,7 +6,7 @@ import { getAllUserStats, getStoredSteps } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
 import { isModuleUnlocked } from '@/lib/journey/service';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
-import { getUserExerciseBest } from '@/lib/db';
+import { getUserPerfectBests } from '@/lib/db';
 import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
@@ -62,7 +62,7 @@ export default async function StagePage({
       const { steps } = await getPersistedJourneyConfig(mod.id);
       const final = steps.find((s) => s.key === 'summit');
       if (!final?.exerciseId) return false;
-      return (await getUserExerciseBest(user.id, final.exerciseId)) != null;
+      return (await getUserPerfectBests(user.id)).has(final.exerciseId);
     })
   );
   const completedModulesCount = completedModulesList.filter(Boolean).length;

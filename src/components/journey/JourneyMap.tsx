@@ -439,7 +439,7 @@ export function JourneyMap({
 
                   {/* Imagem do Portão Torii Sagrado (Vão limpo e majestoso sem caixa preta ou cadeado visual feio) */}
                   <image
-                    href="/images/torii-summit.png"
+                    href="/images/torii-summit.webp"
                     x={toriiX}
                     y={toriiY}
                     width={TORII_W}
@@ -815,7 +815,7 @@ export function JourneyMap({
                     onClick={(e) => handleToriiClick(e)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); setMenuAnchor({ x: rect.right, y: rect.bottom }); setNodeMenu(node); } }}>
                     <circle cx={cx} cy={cy} r="150" fill="url(#mSummitGlow)" />
-                    <image href="/images/torii-summit.png" x={cx - 150} y={cy - 130} width="300" height="200" preserveAspectRatio="xMidYMid meet" />
+                    <image href="/images/torii-summit.webp" x={cx - 150} y={cy - 130} width="300" height="200" preserveAspectRatio="xMidYMid meet" />
                     {label}
                   </g>
                 );
@@ -889,7 +889,7 @@ export function JourneyMap({
                   <div className="relative w-11 h-11 shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-110">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/torii-summit.png"
+                      src="/images/torii-summit.webp"
                       alt="Portão Torii"
                       className="w-full h-full object-contain filter drop-shadow-[0_0_8px_rgba(239,68,68,0.6)] group-hover:drop-shadow-[0_0_14px_rgba(239,68,68,0.95)] transition-all duration-200"
                     />

@@ -3,22 +3,22 @@
 .dakuten-practice > header p { color:#d8666d; font-size:11px; font-weight:600; letter-spacing:.14em; }
 .dakuten-practice > header h1 { margin:7px 0; font-size:clamp(24px,3vw,34px); font-weight:700; }
 .dakuten-practice > header > span { color:#bcb2b3; font-size:13px; line-height:1.5; }
-.dakuten-practice-card { width:min(100%,620px); margin:auto; padding:22px; border:1px solid #a83f4955; border-radius:20px; background:linear-gradient(125deg,#1d1519ed,#0d0c10ef); box-shadow:0 16px 45px #0006,inset 0 1px #ffffff0a; }
+.dakuten-practice-card { width:min(100%,620px); margin:auto; padding:22px; border-radius:16px; background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter:blur(10px); }
 .dakuten-practice-prompt { display:flex; justify-content:center; align-items:center; gap:24px; color:#e2d7d8; }
 .dakuten-practice-prompt span { display:grid; place-items:center; min-width:80px; height:82px; font-family:var(--font-noto-serif-jp),serif; font-size:56px; }
 .dakuten-practice-prompt span:last-child { color:#d46a73; }
 .dakuten-practice-prompt svg { color:#b85962; }
 .dakuten-practice-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; margin-top:20px; }
-.dakuten-practice-options button { min-height:65px; color:#f4eded; font-family:var(--font-noto-serif-jp),serif; font-size:29px; border:1px solid #ffffff1c; border-radius:12px; background:#ffffff08; cursor:pointer; }
-.dakuten-practice-options button:hover:not(:disabled) { border-color:#db626b; background:#a6384026; }
-.dakuten-practice-options button.is-correct { border-color:#80a994; background:#61897440; }
-.dakuten-practice-options button.is-wrong { border-color:#e06b73; background:#a43e4840; }
+.dakuten-practice-options button { min-height:65px; color:#f4eded; font-family:var(--font-noto-sans-jp),sans-serif; font-weight:700; font-size:29px; border:0; border-radius:14px; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); cursor:pointer; transition:background .15s,box-shadow .15s; }
+.dakuten-practice-options button:hover:not(:disabled) { background:rgba(255,255,255,.09); box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
+.dakuten-practice-options button.is-correct { background:rgba(34,197,94,.16); box-shadow:inset 0 0 0 1px rgba(74,222,128,.8); }
+.dakuten-practice-options button.is-wrong { background:rgba(239,68,68,.18); box-shadow:inset 0 0 0 1px rgba(239,68,68,.8); }
 .dakuten-practice-feedback { display:flex; align-items:center; justify-content:center; gap:7px; margin:15px 0 0; color:#e3969b; font-size:12px; }
 .dakuten-practice-feedback.is-correct { color:#aad3bb; }
 .dakuten-practice-error { color:#eaa1a4; text-align:center; font-size:12px; margin-top:10px; }
 .dakuten-practice-actions { display:flex; justify-content:center; gap:10px; margin-top:20px; }
-.dakuten-practice-actions > * { display:flex; align-items:center; justify-content:center; gap:7px; flex:1; min-height:43px; padding:9px; border:1px solid #a345506b; border-radius:10px; font-size:12px; }
-.dakuten-practice-actions button { background:linear-gradient(#d64a52,#a32d38); cursor:pointer; }
+.dakuten-practice-actions > * { display:flex; align-items:center; justify-content:center; gap:7px; flex:1; min-height:43px; padding:9px; border-radius:12px; font-size:13px; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px rgba(255,255,255,.1); }
+.dakuten-practice-actions button { background:#ef4444; box-shadow:none; color:#fff; font-weight:600; cursor:pointer; }
 .dakuten-practice-actions button:disabled { opacity:.45; cursor:not-allowed; }
 .dakuten-practice :is(a,button):focus-visible { outline:2px solid #ffc3c5; outline-offset:3px; }
 @media(max-width:450px) { .dakuten-practice { padding:0 14px 24px; } .dakuten-practice-card { padding:17px; } .dakuten-practice-options { gap:5px; } .dakuten-practice-options button { min-height:52px; font-size:24px; } .dakuten-practice-prompt span { font-size:48px; height:65px; } }

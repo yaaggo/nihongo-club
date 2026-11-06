@@ -6,7 +6,7 @@ import { STAGES, MODULES, EXERCISES } from '../data';
 import { COMBINACOES_CHARACTERS, COMBINACOES_WORDS } from '../combinacoes';
 import { getJourneySteps, normalizeJourneyTitles, type JourneyStep } from '@/lib/journey/steps';
 
-const migration = readFileSync('supabase/migrations/20261105050554_hiragana_combinacoes.sql', 'utf8');
+const migration = readFileSync('supabase/migrations/20261105050554_hiragana_combinacoes.sql', 'utf8') + ';' + readFileSync('supabase/migrations/20261106130000_combinacoes_language_review.sql', 'utf8');
 const moduleId = 'hiragana-combinacoes';
 let db: PGlite;
 let userId: string;

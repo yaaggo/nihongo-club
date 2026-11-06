@@ -23,10 +23,14 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false
   const handlePlayPromptAudio = onPlay;
   const promptLength = currentQ.prompt?.length ?? 1;
   const promptSizeClass =
-    large && promptLength <= 2
+    large && promptLength === 1
       ? 'text-[clamp(110px,22vh,190px)]'
+      : large && promptLength === 2
+      ? 'text-[clamp(84px,min(18vh,34vw),150px)]'
+      : promptLength >= 7
+      ? 'text-[clamp(30px,min(7vh,13vw),64px)]'
       : promptLength >= 4
-      ? 'text-[clamp(40px,8.5vh,72px)]'
+      ? 'text-[clamp(40px,min(8.5vh,15vw),72px)]'
       : promptLength === 3
       ? 'text-[clamp(48px,10vh,88px)]'
       : promptLength === 2
@@ -55,7 +59,7 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false
   ) : (
     <div data-testid="question-prompt" className="relative z-10 flex flex-col items-center justify-center">
       <div
-        className={`${promptSizeClass} leading-none font-bold font-sans-jp text-white mt-5 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)] break-words text-center`}
+        className={`${promptSizeClass} whitespace-nowrap ${/[ゃゅょ]/.test(currentQ.prompt ?? '') ? 'kana-tight' : ''} leading-none font-bold font-sans-jp text-white mt-5 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)] break-words text-center`}
       >
         {currentQ?.prompt}
       </div>

@@ -3,11 +3,11 @@
 import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
-import { ActivityHeader } from '@/components/ui/ActivityHeader';
+import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { ArrowRight, Check, RotateCcw, Volume2 } from 'lucide-react';
-import { VocabularyCard } from './VocabularyCard';
+import { VocabularyScreen } from './VocabularyCard';
 import type { Character, Word } from '@/types';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
@@ -85,13 +85,22 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
       journeyHref={journeyHref} continueHref={exerciseHref} continueLabel="Palavras contra o tempo"/>;
   }
 
+  const stageLabel = stage === 'present' ? 'Vocabulário' : stage === 'practice' ? 'Pratique com ajuda' : 'Pronto';
   return (
-    <div className={`w-full ${stage === 'present' ? 'max-w-[680px]' : 'max-w-[560px]'} mx-auto px-4 py-4`}>
-      <ActivityHeader backHref={journeyHref} max={stage === 'present' ? words.length : stage === 'practice' ? items.length : 1} value={stage === 'present' ? wordIndex + 1 : stage === 'practice' ? itemIndex + 1 : 1} progressLabel={stage === 'present' ? 'Palavras apresentadas' : stage === 'practice' ? 'Questões de prática' : 'Estudo concluído'} counter={stage === 'present' ? `${wordIndex + 1} / ${words.length} palavras` : stage === 'practice' ? `${itemIndex + 1} / ${items.length} questões` : 'Concluído'}/>
-      <p className="text-center text-[11px] tracking-[.2em] text-[#e5484d] mb-3">{stage === 'present' ? '— VOCABULÁRIO —' : stage === 'practice' ? '二 · PRATIQUE COM AJUDA' : '三 · PRONTO'}</p>
+    <FocusScreen
+      backHref={journeyHref}
+      backLabel="Voltar para o módulo"
+      max={stage === 'present' ? words.length : stage === 'practice' ? items.length : 1}
+      value={stage === 'present' ? wordIndex + 1 : stage === 'practice' ? itemIndex + 1 : 1}
+      progressLabel={stage === 'present' ? 'Palavras apresentadas' : stage === 'practice' ? 'Questões de prática' : 'Estudo concluído'}
+      center={<span className="hidden sm:inline text-[15px] tracking-[.18em] uppercase text-[#e5484d] font-medium">{stageLabel}</span>}
+      right={stage === 'done' ? <span className="text-[15px] font-medium">Concluído</span> : <FocusCounter current={stage === 'present' ? wordIndex + 1 : itemIndex + 1} total={stage === 'present' ? words.length : items.length} />}
+    >
+    <div className={`w-full ${stage === 'present' ? 'max-w-[860px]' : stage === 'practice' ? 'max-w-[1180px]' : 'max-w-[560px]'} mx-auto px-4`}>
 
       {stage === 'present' && (
-        <VocabularyCard
+        <VocabularyScreen
+          onSkip={() => setStage('practice')}
           word={words[wordIndex]}
           characters={characters}
           index={wordIndex}
@@ -106,7 +115,6 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
           item={items[itemIndex]}
           characters={characters}
           index={itemIndex}
-          total={total}
           attempt={attempt}
           feedback={feedback}
           onAnswer={(value) => handleAnswer(items[itemIndex], value)}
@@ -114,7 +122,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
       )}
 
       {stage === 'done' && (
-        <div className="rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-[rgba(18,16,18,.82)] to-[rgba(10,9,11,.88)] backdrop-blur-[14px] p-6 text-center">
+        <div className="rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] backdrop-blur-md p-6 text-center">
           <div className="w-14 h-14 mx-auto mb-4 rounded-lg bg-[#c23439] text-white flex items-center justify-center text-3xl font-serif-jp rotate-6 shadow-[0_0_24px_rgba(229,72,77,.45)]" aria-hidden>
             完
           </div>
@@ -130,6 +138,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
         </div>
       )}
     </div>
+    </FocusScreen>
   );
 }
 
@@ -214,7 +223,6 @@ function PracticeCard({
   item,
   characters,
   index,
-  total,
   attempt,
   feedback,
   onAnswer,
@@ -222,7 +230,6 @@ function PracticeCard({
   item: GuidedItem;
   characters: Character[];
   index: number;
-  total: number;
   attempt: number;
   feedback: 'right' | 'wrong' | null;
   onAnswer: (value: string) => void;
@@ -240,53 +247,47 @@ function PracticeCard({
       ? { id: `b-${index}-${attempt}`, kind: 'meaning-tiles-word', format: 'tiles', type: 'romaji_to_char', prompt: item.word.meaning, promptSubtext: 'Monte a palavra copiando o modelo', options: item.options }
       : { id: `m-${index}-${attempt}`, kind: 'word-choice-meaning', format: 'choice', type: 'char_to_romaji', prompt: item.word.kana, promptSubtext: 'O que esta palavra significa?', options: item.options };
 
-  return (
-    <div>
-      <div className="flex items-center justify-between text-xs text-[#8e898a] mb-1">
-        <span>{item.kind === 'build' ? 'Com o modelo à vista' : 'Pratique sem cronômetro'}</span>
-        <span>{index + 1}/{total}</span>
-      </div>
-
-      {item.kind === 'build' && (
-        <div className="mb-3 rounded-2xl border border-[#e5484d]/25 bg-[#e5484d]/[0.06] p-3 text-center">
-          <div className="text-[11px] tracking-[.2em] text-[#e5484d] mb-1">MODELO</div>
-          <button
-            type="button"
-            onClick={() => playJapaneseText(item.word.kana)}
-            title="Ouvir palavra completa"
-            className="group inline-flex items-center gap-2 mb-2 focus:outline-none px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] transition-colors"
-          >
-            <span className="text-4xl font-serif-jp text-white">{item.word.kana}</span>
-            <Volume2 className="w-4 h-4 text-[#e5484d] opacity-75 group-hover:opacity-100 transition-opacity" />
-            <span className="text-xs text-[#c4bfbd]">Ouvir palavra</span>
-          </button>
-          <div className="text-[11px] text-[#8e898a] mb-1.5">Sons de cada hiragana:</div>
-          <Parts
-            word={item.word}
-            characters={characters}
-            size="sm"
-            playingKana={playingKana}
-            onPlayKana={handlePlayKana}
-          />
-        </div>
-      )}
-
-      <QuestionStage
-        question={question}
-        fitViewport={false}
-        onAnswer={onAnswer}
-        disabled={feedback === 'right'}
-        between={
-        <div role="status" className="h-6 mb-2 text-center text-sm">
+  const build = item.kind === 'build';
+  const stage = (
+    <QuestionStage
+      question={question}
+      fitViewport={false}
+      onAnswer={onAnswer}
+      disabled={feedback === 'right'}
+      between={
+        <div role="status" className="h-6 mt-3 text-center text-sm">
           {feedback === 'right' && (
-            <span className="inline-flex items-center gap-1.5 text-[#6F9B80]">
+            <span className="inline-flex items-center gap-1.5 text-[#4ADE80]">
               <Check className="w-4 h-4" /> Isso mesmo!
             </span>
           )}
           {feedback === 'wrong' && <span className="text-[#ff8a8e]">Quase! Olhe de novo e tente outra vez.</span>}
         </div>
-        }
-      />
+      }
+    />
+  );
+
+  // Com modelo: ele fica à esquerda e a questão continua centralizada na tela (coluna vazia à direita equilibra).
+  if (!build) return <div className="mx-auto w-full max-w-[660px]">{stage}</div>;
+  return (
+    <div className="lg:grid lg:grid-cols-[260px_minmax(0,660px)_260px] lg:justify-center lg:items-center lg:gap-x-10">
+      <aside aria-label="Modelo" className="mb-6 lg:mb-0 rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] p-4 text-center">
+        <div className="text-[11px] tracking-[.2em] text-[#e5484d] mb-2">MODELO</div>
+        <button
+          type="button"
+          onClick={() => playJapaneseText(item.word.kana)}
+          title="Ouvir palavra completa"
+          className="group inline-flex items-center gap-2 mb-3 focus:outline-none px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.1] transition-colors"
+        >
+          <span className="text-4xl font-sans-jp font-bold text-white" lang="ja">{item.word.kana}</span>
+          <Volume2 className="w-4 h-4 text-[#e5484d] opacity-75 group-hover:opacity-100 transition-opacity" />
+          <span className="sr-only">Ouvir palavra</span>
+        </button>
+        <div className="text-[11px] text-[#8e898a] mb-2">Sons de cada hiragana</div>
+        <Parts word={item.word} characters={characters} size="sm" playingKana={playingKana} onPlayKana={handlePlayKana} />
+      </aside>
+      <div>{stage}</div>
+      <div className="hidden lg:block" aria-hidden />
     </div>
   );
 }

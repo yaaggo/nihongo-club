@@ -215,7 +215,7 @@ export async function getUserByUsername(username: string): Promise<User | null> 
   return null;
 }
 
-export async function getUserById(id: string): Promise<User | null> {
+async function fetchUserById(id: string): Promise<User | null> {
   if (supabase) {
     const { data, error } = await supabase
       .from('users')
@@ -229,6 +229,9 @@ export async function getUserById(id: string): Promise<User | null> {
 
   return localDb.users.get(id) || null;
 }
+
+// Deduplica a leitura dentro da mesma renderização do servidor (a jornada pergunta se a pessoa é admin várias vezes).
+export const getUserById = cache(fetchUserById);
 
 /** Troca o hash da senha de um usuário (a verificação da senha atual é feita pela rota). */
 export async function updateUserPassword(id: string, passwordHash: string): Promise<boolean> {
@@ -566,6 +569,35 @@ export async function getUserExerciseBest(userId: string, exerciseId: string): P
     .sort((a,b) => (a.duration_ms ?? Infinity) - (b.duration_ms ?? Infinity) || (a.completed_at ?? '').localeCompare(b.completed_at ?? ''))[0] ?? null;
 }
 
+/** Máximo de linhas por página do PostgREST (padrão do Supabase = 1000). */
+const PAGE_SIZE = 1000;
+const isPerfectAttempt = (a: ExerciseAttempt) => a.is_completed && a.status === 'completed' && a.incorrect_answers === 0 && a.correct_answers > 0;
+const byBestTime = (a: ExerciseAttempt, b: ExerciseAttempt) => (a.duration_ms ?? Infinity) - (b.duration_ms ?? Infinity) || (a.completed_at ?? '').localeCompare(b.completed_at ?? '');
+async function fetchPerfectBests(userId: string): Promise<Map<string, ExerciseAttempt>> {
+  const best = new Map<string, ExerciseAttempt>();
+  if (supabase) {
+    // Uma consulta (paginada) no lugar de uma por exercício: a tela de módulos chegava a fazer mais de 200.
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase.from('exercise_attempts').select('*')
+        .eq('user_id', userId).eq('status', 'completed').eq('is_completed', true).eq('incorrect_answers', 0).gt('correct_answers', 0)
+        .order('duration_ms').order('completed_at').order('id').range(from, from + PAGE_SIZE - 1);
+      if (error) throw new Error(error.message);
+      for (const row of (data ?? []) as ExerciseAttempt[]) if (!best.has(row.exercise_id)) best.set(row.exercise_id, row);
+      if ((data?.length ?? 0) < PAGE_SIZE) break;
+    }
+    return best;
+  }
+  for (const attempt of localDb.exerciseAttempts.values()) {
+    if (attempt.user_id !== userId || !isPerfectAttempt(attempt)) continue;
+    const current = best.get(attempt.exercise_id);
+    if (!current || byBestTime(attempt, current) < 0) best.set(attempt.exercise_id, attempt);
+  }
+  return best;
+}
+/** Melhor tentativa sem erros de cada exercício da pessoa (mesma regra de `getUserExerciseBest`), uma consulta por renderização. */
+export const getUserPerfectBests = cache(fetchPerfectBests);
+
+
 // ==============================================================================
 // STAGE CHALLENGE (3 ERROS) & LEADERBOARD
 // ==============================================================================
@@ -821,12 +853,12 @@ export async function getAllUserStats(userId: string) {
   const { EXERCISES } = await getContent();
   const exIds = EXERCISES.filter((e) => e.is_available).map((e) => e.id);
 
-  const [bests, completions, challengeBest, top1Set] = await Promise.all([
-    Promise.all(exIds.map((exId) => getUserExerciseBest(userId, exId))),
-    Promise.all(exIds.map((exId) => getUserExerciseCompletion(userId, exId))),
+  const [perfectBests, challengeBest, top1Set] = await Promise.all([
+    getUserPerfectBests(userId),
     getUserChallengeBest(userId, 'challenge-hiragana'),
     getUserTop1ExerciseIds(userId),
   ]);
+  const bests = exIds.map((exId) => perfectBests.get(exId) ?? null);
 
   exIds.forEach((exId, i) => {
     const best = bests[i];
@@ -842,7 +874,7 @@ export async function getAllUserStats(userId: string) {
     }
   });
 
-  const completedExerciseIds = exIds.filter((exId, i) => bests[i] != null || completions[i] != null);
+  const completedExerciseIds = exIds.filter((exId, i) => bests[i] != null);
   return {
     exerciseBests,
     completedExerciseIds,
@@ -862,17 +894,22 @@ export async function getAllUserStats(userId: string) {
 // ==============================================================================
 export type ManualStep = 'learn' | 'writing' | 'words' | 'words_tutorial' | string;
 
-export async function getStoredSteps(userId: string, moduleId: string): Promise<ManualStep[]> {
-  if (supabase) {
-    const { data, error } = await supabase
-      .from('module_step_progress')
-      .select('step')
-      .eq('user_id', userId)
-      .eq('module_id', moduleId);
-
-    if (error || !data) return [];
-    return data.map((row) => row.step as ManualStep);
+async function fetchAllStoredSteps(userId: string): Promise<Map<string, ManualStep[]>> {
+  const byModule = new Map<string, ManualStep[]>();
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase!.from('module_step_progress').select('module_id,step').eq('user_id', userId)
+      .order('module_id').order('step').range(from, from + PAGE_SIZE - 1);
+    if (error || !data) return new Map();
+    for (const row of data) byModule.set(row.module_id, [...(byModule.get(row.module_id) ?? []), row.step as ManualStep]);
+    if (data.length < PAGE_SIZE) break;
   }
+  return byModule;
+}
+/** Etapas manuais de todos os módulos da pessoa, uma consulta por renderização (a tela Aprender consultava módulo a módulo). */
+const getAllStoredSteps = cache(fetchAllStoredSteps);
+
+export async function getStoredSteps(userId: string, moduleId: string): Promise<ManualStep[]> {
+  if (supabase) return [...((await getAllStoredSteps(userId)).get(moduleId) ?? [])];
 
   const prefix = `${userId}|${moduleId}|`;
   return [...localDb.stepProgress]

@@ -31,6 +31,9 @@ export async function getCompletedSteps(userId: string, moduleId: string): Promi
 
 export type CompleteResult = { ok: true } | { ok: false; reason: 'locked' | 'not_manual' | 'incomplete' };
 
+/** A caligrafia é livre: não há número de traços exigido, só não vale enviar o quadro em branco. */
+const MIN_STROKES = 1;
+
 async function hasAllDrawings(userId: string, moduleId: string): Promise<boolean> {
   const drawings = await getWritingDrawings(userId, moduleId);
   const strokes = new Map(drawings.map((d) => [`${d.character_id}|${d.phase}`, d.stroke_count]));
@@ -38,7 +41,7 @@ async function hasAllDrawings(userId: string, moduleId: string): Promise<boolean
   const characters = CHARACTERS.filter((c) => c.module_id === moduleId);
   if (!characters.length) return false;
   return characters.filter((c) => c.module_id === moduleId).every((c) =>
-    WRITING_PHASES.every((phase) => (strokes.get(`${c.id}|${phase}`) ?? 0) >= (c.stroke_count ?? 1))
+    WRITING_PHASES.every((phase) => (strokes.get(`${c.id}|${phase}`) ?? 0) >= MIN_STROKES)   // desenho livre: basta ter desenhado algo
   );
 }
 

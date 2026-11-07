@@ -87,12 +87,20 @@ describe('journey service', () => {
       expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: false, reason: 'incomplete' });
     });
 
-    it('refuses writing when a phase has too few strokes', async () => {
-      const id = await readyForWriting('escrita_poucos');
+    it('refuses writing when a phase was saved with an empty board', async () => {
+      const id = await readyForWriting('escrita_vazia');
       await draw(id, 5);
       const first = vowels[0];
-      await saveWritingDrawing(id, MODULE, { character_id: first.id, phase: 'memory', svg: '<svg></svg>', stroke_count: (first.stroke_count ?? 1) - 1 });
+      await saveWritingDrawing(id, MODULE, { character_id: first.id, phase: 'memory', svg: '<svg></svg>', stroke_count: 0 });
       expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: false, reason: 'incomplete' });
+    });
+
+    it('accepts any number of strokes: the drawing is free', async () => {
+      const id = await readyForWriting('escrita_livre');
+      await draw(id, 5);
+      const first = vowels[0];
+      await saveWritingDrawing(id, MODULE, { character_id: first.id, phase: 'memory', svg: '<svg></svg>', stroke_count: 1 });
+      expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: true });
     });
 
     it('accepts writing with all five characters in all three phases', async () => {

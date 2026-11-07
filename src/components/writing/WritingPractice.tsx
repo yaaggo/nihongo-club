@@ -10,7 +10,7 @@ import { DAKUTEN_GROUPS, dakutenGroup, type DakutenGroupId } from '@/lib/journey
 import { Eraser, Redo2, Trash2, Undo2, PenLine, RotateCcw, ArrowRight } from 'lucide-react';
 import { Character } from '@/types';
 import type { WritingDrawing, WritingPhase } from '@/lib/db';
-import { Point, strokeToPath } from '@/lib/writing/brush';
+import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, Point, strokeToPath } from '@/lib/writing/brush';
 import { History, Stroke, addStroke, clearAll, createHistory, eraseStroke, redo, undo } from '@/lib/writing/history';
 import { strokeHitsPoint } from '@/lib/writing/hit';
 import { SVG_SIZE, buildSvg, extractPaths, pathToPoints } from '@/lib/writing/svg';
@@ -38,7 +38,16 @@ const PHASE_INFO: Record<WritingPhase, { numeral: string; title: string; hint: s
 };
 const ERASER_RADIUS = 10;
 
-const need = (c: Character) => c.stroke_count ?? 1;
+/** Desenho livre: qualquer quantidade de traços vale; só não dá para avançar com o quadro em branco. */
+const need = () => 1;
+const BRUSH_SIZE_KEY = 'nihongo-brush-size';
+function readBrushSize(): number {
+  try {
+    const saved = Number(window.localStorage.getItem(BRUSH_SIZE_KEY));
+    if (Number.isFinite(saved) && saved >= BRUSH_MIN && saved <= BRUSH_MAX) return saved;
+  } catch { /* sem armazenamento */ }
+  return BRUSH_DEFAULT;
+}
 const strokePath = (s: Stroke) => s.d ?? strokeToPath(s.points);
 const key = (charId: string, phase: WritingPhase) => `${charId}:${phase}`;
 
@@ -105,17 +114,22 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
   });
 
   const isDone = useCallback(
-    (c: Character, s: SavedPaths) => PHASES.every((p) => (s[c.id]?.[p]?.length ?? 0) >= need(c)),
+    (c: Character, s: SavedPaths) => PHASES.every((p) => (s[c.id]?.[p]?.length ?? 0) >= need()),
     []
   );
 
   const [view, setView] = useState<View>(() => {
     const firstPending = characters.findIndex((c) => !isDone(c, saved));
-    return firstPending === -1 ? { kind: 'final' } : { kind: 'phase', char: firstPending, phase: PHASES.find((p) => (saved[characters[firstPending].id]?.[p]?.length ?? 0) < need(characters[firstPending])) ?? 'trace' };
+    return firstPending === -1 ? { kind: 'final' } : { kind: 'phase', char: firstPending, phase: PHASES.find((p) => (saved[characters[firstPending].id]?.[p]?.length ?? 0) < need()) ?? 'trace' };
   });
 
   const [histories, setHistories] = useState<Record<string, History>>({});
   const [tool, setTool] = useState<Tool>('brush');
+  const [size, setSizeState] = useState<number>(() => readBrushSize());
+  const setSize = (next: number) => {
+    setSizeState(next);
+    try { window.localStorage.setItem(BRUSH_SIZE_KEY, String(next)); } catch { /* sem armazenamento */ }
+  };
   const [isEditMode, setIsEditMode] = useState(false);
   const [simulateStudentView, setSimulateStudentView] = useState(false);
   const [live, setLive] = useState<Point[]>([]);
@@ -219,14 +233,16 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
       const pts = livePoints.current;
       livePoints.current = [];
       setLive([]);
-      if (strokeToPath(pts)) {
+      // O contorno é calculado agora com a espessura escolhida e guardado no traço: mudar o controle depois não altera o que já foi desenhado.
+      const d = strokeToPath(pts, size);
+      if (d) {
         strokeSeq.current += 1;
-        update((h) => addStroke(h, { id: `s${Date.now()}-${strokeSeq.current}`, points: pts }));
+        update((h) => addStroke(h, { id: `s${Date.now()}-${strokeSeq.current}`, points: pts, d }));
       }
     }
   }
 
-  const livePath = useMemo(() => (live.length > 1 ? strokeToPath(live) : ''), [live]);
+  const livePath = useMemo(() => (live.length > 1 ? strokeToPath(live, size) : ''), [live, size]);
   const paths = useMemo(() => history.strokes.map(strokePath).filter(Boolean), [history.strokes]);
 
   async function saveAndAdvance() {
@@ -306,7 +322,7 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
   }
 
   const doneCount = characters.filter((c) => isDone(c, saved)).length;
-  const savedPhases = characters.reduce((count, character) => count + PHASES.filter((phase) => (saved[character.id]?.[phase]?.length ?? 0) >= need(character)).length, 0);
+  const savedPhases = characters.reduce((count, character) => count + PHASES.filter((phase) => (saved[character.id]?.[phase]?.length ?? 0) >= need()).length, 0);
 
   if (completed) {
     if (group && !allGroupsDone) {
@@ -388,12 +404,14 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
           livePath={livePath}
           tool={tool}
           setTool={setTool}
+          size={size}
+          setSize={setSize}
           history={history}
           update={update}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={finishStroke}
-          enough={paths.length >= need(activeChar)}
+          enough={paths.length >= need()}
           busy={busy}
           onNext={saveAndAdvance}
           last={phaseView.phase === 'memory'}
@@ -435,6 +453,8 @@ interface PhaseScreenProps {
   livePath: string;
   tool: Tool;
   setTool: (t: Tool) => void;
+  size: number;
+  setSize: (n: number) => void;
   history: History;
   update: (fn: (h: History) => History) => void;
   onPointerDown: (e: React.PointerEvent) => void;
@@ -454,6 +474,8 @@ function PhaseScreen({
   livePath,
   tool,
   setTool,
+  size,
+  setSize,
   history,
   update,
   onPointerDown,
@@ -540,6 +562,11 @@ function PhaseScreen({
               <Trash2 className="w-4 h-4" />
             </ToolButton>
             <span className="w-px h-6 bg-white/10 mx-1" />
+            <label className="inline-flex items-center gap-2 text-[12px] text-[#b5b0ae]" title="Espessura do traço">
+              <span className="rounded-full bg-white/80" style={{ width: Math.max(3, size), height: Math.max(3, size) }} aria-hidden="true" />
+              <input type="range" min={BRUSH_MIN} max={BRUSH_MAX} step={1} value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label="Espessura do traço" className="w-24 accent-[#e5484d]" />
+            </label>
+            <span className="w-px h-6 bg-white/10 mx-1" />
             <ToolButton onClick={() => update(undo)} disabled={history.past.length === 0} label="Desfazer (Ctrl+Z)">
               <Undo2 className="w-4 h-4" />
             </ToolButton>
@@ -563,9 +590,6 @@ function PhaseScreen({
           )}
           <div className="mt-3 text-[22px] font-semibold">{char.romaji}</div>
           {char.mnemonic ? <p className="mt-1 text-[12px] leading-[17px] text-[#8e898a]">{char.mnemonic}</p> : null}
-          <p className="mt-3 text-[13px] text-[#b5b0ae]">
-            traços: <b className="text-white">{paths.length}</b> / {need(char)}
-          </p>
           <button
             onClick={onNext}
             disabled={!enough || busy}

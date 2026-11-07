@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DuelArena } from '../DuelArena';
 import type { DuelCommand, DuelSnapshot, PublicMatch } from '@/lib/duels/types';
+import { playSfx } from '@/lib/audio/sfx';
+
+vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn() }));
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => nav }));
@@ -17,13 +20,13 @@ function response() {
 beforeEach(() => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-04T12:00:00Z'));
   version = 0; commands = []; queueSince = null;
-  match = { id, createdAt: Date.now() - 10_000, modules: ['hiragana-vogais'], phase: 'playing', me: 0, round: 1, startsAt: Date.now() - 1000, deadlineAt: Date.now() + 59000, answered: 0, question: choice, result: null, stats: [], players: [
+  match = { id, createdAt: Date.now() - 10_000, modules: ['hiragana-vogais'], phase: 'playing', me: 0, round: 1, startsAt: Date.now() - 1000, deadlineAt: Date.now() + 59000, answered: 0, myAnswers: [], question: choice, result: null, stats: [], players: [
     { id: 'a', name: 'Sora', avatar: null, hp: 1000, multiplier: 1, connected: true, ready: true },
     { id: 'b', name: 'Kaito', avatar: null, hp: 1000, multiplier: 1, connected: true, ready: true }
   ] };
   vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => { commands.push(JSON.parse(options.body as string)); return response(); }));
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.mocked(playSfx).mockClear(); });
 async function mount() { await act(async () => { render(<DuelArena eligible matchId={id}/>); }); }
 
 describe('duel arena integration', () => {
@@ -100,5 +103,48 @@ describe('duel arena integration', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(4300); });
     expect(screen.getByText('1.100')).toBeDefined();
     expect(screen.getByRole('meter', { name: 'Vida de Kaito' }).getAttribute('aria-valuenow')).toBe('790');
+  });
+});
+
+describe('feedback de cada resposta no duelo', () => {
+  const answerWith = (correct: boolean) => vi.fn(async (_url: string, options: RequestInit) => {
+    const cmd = JSON.parse(options.body as string) as DuelCommand; commands.push(cmd);
+    if (cmd.action === 'answer') { match!.answered += 1; match!.myAnswers = [...match!.myAnswers, correct]; match!.question = { ...choice, id: 'q' + (match!.answered + 1) }; }
+    return response();
+  });
+  it('mostra "Acertou!", toca o som de acerto e pinta o ponto de progresso de verde', async () => {
+    vi.stubGlobal('fetch', answerWith(true));
+    await mount();
+    expect(playSfx).not.toHaveBeenCalledWith('correct');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^a$/ })); });
+    expect(screen.getByRole('status', { name: '' }).textContent).toContain('Acertou!');
+    expect(playSfx).toHaveBeenLastCalledWith('correct');
+    expect(document.querySelector('.duel-progress i.done.right')).not.toBeNull();
+    expect(document.querySelector('.duel-feedback.is-correct')).not.toBeNull();
+  });
+  it('mostra "Errou", toca o som de erro, pinta o ponto de vermelho e NÃO revela a alternativa certa', async () => {
+    vi.stubGlobal('fetch', answerWith(false));
+    await mount();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^i$/ })); });
+    expect(document.querySelector('.duel-feedback.is-wrong')?.textContent).toContain('Errou');
+    expect(playSfx).toHaveBeenLastCalledWith('wrong');
+    expect(document.querySelector('.duel-progress i.done.wrong')).not.toBeNull();
+    expect(document.querySelector('.choice-option[data-state="correct"]')).toBeNull();
+  });
+  it('o selo some sozinho e não trava a próxima questão', async () => {
+    vi.stubGlobal('fetch', answerWith(true));
+    await mount();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^a$/ })); });
+    expect(screen.getByRole('button', { name: /^a$/ })).toBeDefined();           // a questão seguinte já está na tela, clicável
+    await act(async () => { vi.advanceTimersByTime(1100); });
+    expect(document.querySelector('.duel-feedback')).toBeNull();
+  });
+  it('ao retomar um duelo já em andamento não toca som nem mostra selo (só respostas novas)', async () => {
+    match!.answered = 2; match!.myAnswers = [true, false];
+    await mount();
+    expect(playSfx).not.toHaveBeenCalledWith('correct');
+    expect(playSfx).not.toHaveBeenCalledWith('wrong');
+    expect(document.querySelector('.duel-feedback')).toBeNull();
+    expect(document.querySelectorAll('.duel-progress i.done')).toHaveLength(2);
   });
 });

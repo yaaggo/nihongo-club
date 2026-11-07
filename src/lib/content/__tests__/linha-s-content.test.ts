@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { finalMaxErrors } from '@/lib/journey/pass';
 import { MODULES, CHARACTERS, WORDS, EXERCISES, STAGE_CHALLENGES } from '../data';
 import { CHARACTER_EXAMPLES } from '../examples';
 import { getJourneySteps } from '@/lib/journey/steps';
@@ -57,9 +58,10 @@ describe('Linha S curriculum and access', () => {
     };
     expect(await isModuleUnlocked(user.id, moduleId)).toBe(false);
     await finish('ex-hiragana-vowels-final');
-    await finish('ex-hiragana-k-final', 1);
+    const allowed = finalMaxErrors(EXERCISES.find((e) => e.id === 'ex-hiragana-k-final')!.question_count);   // o final aprova com 90%
+    await finish('ex-hiragana-k-final', allowed + 1);
     expect(await isModuleUnlocked(user.id, moduleId)).toBe(false);
-    await finish('ex-hiragana-k-final');
+    await finish('ex-hiragana-k-final', allowed);
     expect(await isModuleUnlocked(user.id, moduleId)).toBe(true);
     expect(await isExerciseUnlocked(user.id, 'ex-hiragana-s-char-romaji')).toBe(false);
     expect(await completeStep(user.id, moduleId, 'learn')).toEqual({ ok: true });

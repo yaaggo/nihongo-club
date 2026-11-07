@@ -15,6 +15,7 @@ import crypto from 'crypto';
 import { seedDemoLeaderboards } from './demo';
 import { CHARACTERS, EXERCISES, MODULES, STAGE_CHALLENGES } from '@/lib/content/data';
 import { getJourneySteps } from '@/lib/journey/steps';
+import { finalMaxErrors, passesFinal } from '@/lib/journey/pass';
 
 // ==============================================================================
 // IN-MEMORY / PERSISTENT LOCAL FALLBACK STORE (For tests & offline dev)
@@ -598,6 +599,37 @@ async function fetchPerfectBests(userId: string): Promise<Map<string, ExerciseAt
 /** Melhor tentativa sem erros de cada exercício da pessoa (mesma regra de `getUserExerciseBest`), uma consulta por renderização. */
 export const getUserPerfectBests = cache(fetchPerfectBests);
 
+/**
+ * Desafios finais (exercícios do tipo `mixed`) que a pessoa já APROVOU: pelo menos 90% de acerto (`lib/journey/pass.ts`). Inclui as
+ * tentativas perfeitas. Quem passa com erros avança na jornada, mas só tentativas sem erro entram no ranking de tempo
+ * (`getUserPerfectBests`, as views de ranking). Uma consulta (paginada) por renderização.
+ */
+async function fetchPassedFinals(userId: string): Promise<Set<string>> {
+  const { getContent } = await import('@/lib/content/repository');
+  const finals = new Map((await getContent()).EXERCISES.filter((exercise) => exercise.exercise_type === 'mixed').map((exercise) => [exercise.id, exercise.question_count]));
+  const passed = new Set<string>();
+  if (!finals.size) return passed;
+  const maxErrors = Math.max(...[...finals.values()].map(finalMaxErrors));
+  // Sem erros sempre aprova (mesma regra de getUserPerfectBests); com erros, precisa chegar a 90% das questões do exercício.
+  const approved = (attempt: Pick<ExerciseAttempt, 'exercise_id' | 'correct_answers' | 'incorrect_answers'>) => attempt.incorrect_answers === 0 || passesFinal(attempt.correct_answers, finals.get(attempt.exercise_id) ?? 0);
+  if (supabase) {
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase.from('exercise_attempts').select('exercise_id,correct_answers,incorrect_answers')
+        .eq('user_id', userId).eq('status', 'completed').eq('is_completed', true).in('exercise_id', [...finals.keys()])
+        .gt('correct_answers', 0).lte('incorrect_answers', maxErrors).order('id').range(from, from + PAGE_SIZE - 1);
+      if (error) throw new Error(error.message);
+      for (const row of data ?? []) if (approved(row)) passed.add(row.exercise_id);
+      if ((data?.length ?? 0) < PAGE_SIZE) break;
+    }
+    return passed;
+  }
+  for (const attempt of localDb.exerciseAttempts.values()) {
+    if (attempt.user_id === userId && attempt.is_completed && attempt.status === 'completed' && attempt.correct_answers > 0 && finals.has(attempt.exercise_id) && approved(attempt)) passed.add(attempt.exercise_id);
+  }
+  return passed;
+}
+export const getUserPassedFinals = cache(fetchPassedFinals);
+
 
 // ==============================================================================
 // STAGE CHALLENGE (3 ERROS) & LEADERBOARD
@@ -890,6 +922,7 @@ export async function getAllUserStats(userId: string) {
     getUserChallengeBest(userId, 'challenge-hiragana'),
     getUserTop1ExerciseIds(userId),
   ]);
+  const passedFinals = await getUserPassedFinals(userId);
   const bests = exIds.map((exId) => perfectBests.get(exId) ?? null);
 
   exIds.forEach((exId, i) => {
@@ -906,7 +939,7 @@ export async function getAllUserStats(userId: string) {
     }
   });
 
-  const completedExerciseIds = exIds.filter((exId, i) => bests[i] != null);
+  const completedExerciseIds = exIds.filter((exId, i) => bests[i] != null || passedFinals.has(exId));
   return {
     exerciseBests,
     completedExerciseIds,

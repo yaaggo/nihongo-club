@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
+import { playSfx } from '@/lib/audio/sfx';
 import Link from 'next/link';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
@@ -65,6 +66,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
     if (isAnswerCorrect(item.question?.format ?? (item.kind === 'build' ? 'tiles' : 'choice'), value, item.accepted ?? [item.answer])) {
       completedAnswers.current[itemIndex] = value;
       advancing.current = true;
+      playSfx('correct');
       setFeedback('right');
       setTimeout(() => {
         advancing.current = false;
@@ -74,6 +76,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
         else setItemIndex((i) => i + 1);
       }, 700);
     } else {
+      playSfx('wrong');
       setFeedback('wrong');
       setAttempt((a) => a + 1); // reinicia a área de resposta para tentar de novo
     }

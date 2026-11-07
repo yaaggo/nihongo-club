@@ -6,6 +6,7 @@ import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { activeExercises } from '@/lib/exercises/active-sessions';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { captureCompletion, buildCompletion } from '@/lib/journey/completion-service';
+import { FINAL_PASS_PERCENT, finalMinCorrect, passesFinal } from '@/lib/journey/pass';
 
 interface SubmittedAnswer {
   questionId: string;
@@ -93,25 +94,28 @@ export async function POST(
     }
 
     // Fetch personal best and leaderboard (apenas tentativas com 0 erros entram)
+    // Ranking de tempo e recordes: só 100% de acerto, em qualquer etapa.
     const qualifiesForLeaderboard = finishedAttempt.incorrect_answers === 0;
     let stepCompleted = false;
+    // Avançar na jornada: 100% nas etapas de treino; no desafio final basta 90% (`lib/journey/pass.ts`).
+    let passed = qualifiesForLeaderboard && finishedAttempt.correct_answers > 0;
+    let finalRequirement: { percent: number; minCorrect: number } | null = null;
 
-    // Persiste o progresso da etapa e avança na jornada APENAS se não houver erros
-    if (finishedAttempt.is_completed && qualifiesForLeaderboard && finishedAttempt.correct_answers > 0) {
-      try {
-        const { EXERCISES } = await getContent();
-        const currentEx = EXERCISES.find((e) => e.id === exerciseId);
-        if (currentEx) {
-          const { steps } = await getPersistedJourneyConfig(currentEx.module_id);
-          const matchedStep = steps.find((s) => s.exerciseId === exerciseId);
-          if (matchedStep) {
-            await storeStep(user.id, currentEx.module_id, matchedStep.key);
-            stepCompleted = true;
-          }
+    try {
+      if (currentExercise) {
+        const { steps } = await getPersistedJourneyConfig(currentExercise.module_id);
+        const matchedStep = steps.find((s) => s.exerciseId === exerciseId);
+        if (matchedStep?.key === 'summit') {
+          passed = passesFinal(finishedAttempt.correct_answers, currentExercise.question_count);
+          finalRequirement = { percent: FINAL_PASS_PERCENT, minCorrect: finalMinCorrect(currentExercise.question_count) };
         }
-      } catch (err) {
-        console.warn('Erro ao salvar progresso da etapa:', err);
+        if (finishedAttempt.is_completed && passed && matchedStep) {
+          await storeStep(user.id, currentExercise.module_id, matchedStep.key);
+          stepCompleted = true;
+        }
       }
+    } catch (err) {
+      console.warn('Erro ao salvar progresso da etapa:', err);
     }
     const personalBest = await getUserExerciseBest(user.id, exerciseId);
     const leaderboard = await getExerciseLeaderboard(exerciseId);
@@ -127,6 +131,8 @@ export async function POST(
     return NextResponse.json({
       success: true,
       qualifiesForLeaderboard,
+      passed,
+      finalRequirement,
       stepCompleted,
       completion: currentExercise && before ? await buildCompletion(user.id, currentExercise.module_id,
         before.config.steps.find((step) => step.exerciseId === exerciseId)?.key ?? '', before) : null,

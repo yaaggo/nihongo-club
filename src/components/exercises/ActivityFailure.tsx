@@ -19,9 +19,11 @@ function displayAnswer(value: string, question?: ClientQuestion) {
   return pairs.map(pair => pair.map(id => question.connections?.tiles.find(tile => tile.id === id)?.text ?? '?').join(' ↔ ')).join(' · ');
 }
 
-export function ActivityFailure({ activityTitle, completion, feedback, questions, incorrect, correct, journeyHref, onRetry }: {
+export function ActivityFailure({ activityTitle, completion, feedback, questions, incorrect, correct, journeyHref, onRetry, finalRequirement = null }: {
   activityTitle: string; completion: ActivityCompletion | null; feedback: ExerciseFeedback[]; questions: ClientQuestion[];
   incorrect: number; correct: number; journeyHref: string; onRetry: () => void;
+  /** No desafio final a aprovação é por porcentagem (não 100%). */
+  finalRequirement?: { percent: number; minCorrect: number } | null;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
@@ -67,7 +69,7 @@ export function ActivityFailure({ activityTitle, completion, feedback, questions
     <header className="failure-heading">
       <p className="failure-japanese" lang="ja">残念<span>！</span></p>
       <h1 id="failure-title">Exercício não concluído</h1>
-      <p>{repeated ? <>Esta tentativa de <strong>{activityTitle}</strong> teve erros. Seu progresso anterior continua salvo.</> : <>Você precisa acertar todas as questões de <strong>{activityTitle}</strong> para avançar.</>}</p>
+      <p>{repeated ? <>Esta tentativa de <strong>{activityTitle}</strong> teve erros. Seu progresso anterior continua salvo.</> : finalRequirement ? <>Você precisa de pelo menos <strong>{finalRequirement.percent}% de acerto</strong> ({finalRequirement.minCorrect} acertos) em <strong>{activityTitle}</strong> para avançar.</> : <>Você precisa acertar todas as questões de <strong>{activityTitle}</strong> para avançar.</>}</p>
     </header>
     <div className="failure-badge"><Image src="/images/activity-failure.webp" alt="" fill sizes="(max-width: 700px) 220px, 280px" priority /></div>
     <div className="failure-panel failure-result">

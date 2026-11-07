@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { supabase } from '@/lib/db/client';
 import { getContent } from '@/lib/content/repository';
+import { passesFinal } from '@/lib/journey/pass';
 import { KANA_REWARDS, MODULE_COMPLETION_RP, GLOBAL_BONUSES, type Education } from './config';
 
 export interface RankingEntry {
@@ -41,7 +42,9 @@ export const getGlobalRanking = cache(async (userId: string, requestedPage = 1):
       let complete = true;
       for (const [key, reward] of Object.entries(KANA_REWARDS)) {
         const step = steps.find((s) => s.key === key);
-        const attempts = [...localDb.exerciseAttempts.values()].filter((a) => a.user_id === profile.id && a.exercise_id === step?.exerciseId && a.is_completed && a.status === 'completed' && a.incorrect_answers === 0 && a.correct_answers >= (content.EXERCISES.find((e) => e.id === step?.exerciseId)?.question_count ?? Infinity));
+        const questionCount = content.EXERCISES.find((e) => e.id === step?.exerciseId)?.question_count ?? Infinity;
+        // Treino: 100%. Desafio final (summit): basta 90%.
+        const attempts = [...localDb.exerciseAttempts.values()].filter((a) => a.user_id === profile.id && a.exercise_id === step?.exerciseId && a.is_completed && a.status === 'completed' && (key === 'summit' ? passesFinal(a.correct_answers, questionCount) : a.incorrect_answers === 0 && a.correct_answers >= questionCount));
         const done = step?.exerciseId ? attempts.length > 0 : localDb.stepProgress.has(`${profile.id}|${moduleId}|${key}`);
         if (done) {
           fixed += reward;

@@ -142,7 +142,7 @@ export function snapshot(store: DuelStore, userId: string, tab: string, now: num
     const answered = round?.answers[me].length ?? 0;
     view = { id: match.id, createdAt: match.createdAt, modules: match.modules, phase: match.phase, me,
       players: match.players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, hp: p.hp, multiplier: 1 + p.wins * .5, ready: p.ready, connected: now - p.seenAt < 6000 })),
-      round: round?.number ?? 0, startsAt: round?.startsAt ?? 0, deadlineAt: round?.deadlineAt ?? 0, answered,
+      round: round?.number ?? 0, startsAt: round?.startsAt ?? 0, deadlineAt: round?.deadlineAt ?? 0, answered, myAnswers: round?.answers[me].map(a => a.correct) ?? [],
       question: controller && match.phase === 'playing' && round && now >= round.startsAt && now < round.deadlineAt && answered < DUEL.questions ? publicQuestion(round.questions[answered]) : null,
       result: round?.result ?? null, winner: match.winner, reason: match.reason, stats: [statsFor(match, 0, now), statsFor(match, 1, now)] };
     // Stats reveal partial results; only publish them after the entire match.

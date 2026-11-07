@@ -164,3 +164,26 @@ describe('authoritative duel lifecycle', () => {
     const both = match(); reconcile(both.s, 20_000 + DUEL.absenceMs, content); expect(both.m.phase).toBe('cancelled'); expect(both.m.winner).toBeUndefined();
   });
 });
+
+describe('feedback de acerto/erro de cada resposta', () => {
+  it('cada jogador recebe só a correção das próprias respostas, na ordem, sem dados do adversário nem a alternativa certa', () => {
+    const { s, start } = match();
+    present(s, start + 100);
+    answer(s, a, true, start + 500);
+    answer(s, a, false, start + 900);
+    answer(s, b, false, start + 700);
+    const mine = snapshot(s, 'a', tab(a), start + 1000, 1, false).match!;
+    const theirs = snapshot(s, 'b', tab(b), start + 1000, 1, false).match!;
+    expect(mine.myAnswers).toEqual([true, false]);
+    expect(theirs.myAnswers).toEqual([false]);
+    expect(mine.answered).toBe(2);
+    // nada que entregue a alternativa certa
+    expect(JSON.stringify(mine)).not.toMatch(/correctAnswer|accepted|Hashes/);   // as alternativas aparecem como opções, mas nada marca a certa
+    expect(mine.question).not.toHaveProperty('correctAnswer');
+  });
+  it('sem respostas ainda, ou sem rodada, devolve lista vazia', () => {
+    const { s, start } = match();
+    present(s, start + 100);
+    expect(snapshot(s, 'a', tab(a), start + 200, 1, false).match!.myAnswers).toEqual([]);
+  });
+});

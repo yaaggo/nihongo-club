@@ -1,6 +1,8 @@
 import { cleanup,fireEvent,render,screen,waitFor } from '@testing-library/react';
 import { afterEach,describe,expect,it,vi } from 'vitest';
 import { ReviewRunner } from '../ReviewRunner';
+import { playSfx } from '@/lib/audio/sfx';
+vi.mock('@/lib/audio/sfx',()=>({playSfx:vi.fn()}));
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 describe('review test flow',()=>{
   it('submits answers only, then switches a failed short test to full recovery and shows the restored RP',async()=>{
@@ -48,5 +50,22 @@ describe('review question screen',()=>{
     fireEvent.click(screen.getByRole('button',{name:'あい'}));
     await screen.findByText('Qual é a leitura?');
     expect(screen.getByTestId('question-prompt').textContent).toContain('か');
+  });
+});
+
+describe('review sounds',()=>{
+  it('plays the correct or wrong sound for each answer, judged by the question hashes already on the page',async()=>{
+    const { hashAnswer }=await import('@/lib/exercises/answers');
+    const questions=[0,1].map((i)=>({id:`s${i}`,format:'choice',prompt:`Som ${i+1}`,options:['a','i'],type:'char_to_romaji',acceptedHashes:[hashAnswer('a','choice')]}));
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.endsWith('/start')?{ok:true,json:async()=>({attemptId:'x',mode:'short',questions})}:{ok:true,json:async()=>({mode:'short',passed:true,correct_answers:1,total:2,restored_rp:0})}));
+    vi.mocked(playSfx).mockClear();
+    render(<ReviewRunner moduleId="hiragana-vogais" title="Vogais"/>);
+    await screen.findByText('Som 1');
+    fireEvent.click(screen.getByRole('button',{name:/^a$/}));
+    expect(playSfx).toHaveBeenLastCalledWith('correct');
+    await screen.findByText('Som 2');
+    fireEvent.click(screen.getByRole('button',{name:/^i$/}));
+    expect(playSfx).toHaveBeenLastCalledWith('wrong');
+    expect(vi.mocked(playSfx).mock.calls.map(([name])=>name)).toEqual(['correct','wrong']);
   });
 });

@@ -5,6 +5,7 @@ import { AppBackground } from '@/components/ui/AppBackground';
 import { PresenceHeartbeat } from '@/components/profile/PresenceHeartbeat';
 import { RankUpWatcher } from '@/components/leaderboard/RankUpWatcher';
 import { siteUrl } from '@/lib/site-url';
+import { Analytics } from '@vercel/analytics/next';
 
 const inter = Inter({
   variable: '--font-inter',
@@ -58,6 +59,8 @@ export default function RootLayout({
         <PresenceHeartbeat />
         <RankUpWatcher />
         {children}
+        {/* Estatísticas de visitas da Vercel (gratuito, sem cookies). Só carrega na Vercel, de forma assíncrona; se for bloqueado, o site segue igual. */}
+        <Analytics />
       </body>
     </html>
   );

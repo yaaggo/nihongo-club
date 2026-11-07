@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { ArrowLeft, BookOpen, Check, RotateCw, AlertCircle } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
+import { isClientAnswerCorrect } from '@/lib/exercises/answers';
+import { playSfx } from '@/lib/audio/sfx';
 import { questionWidthClass } from '@/components/exercises/question-meta';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import './ReviewRunner.css';
@@ -33,6 +35,9 @@ export function ReviewRunner({moduleId,title}:{moduleId:string;title:string}) {
   }
   function answer(value:string) {
     if(sending.current||answers.length>=questions.length)return;
+    const asked=questions[answers.length];
+    const correct=isClientAnswerCorrect(asked.format,value,asked.acceptedHashes,asked.connections);
+    if(correct!==undefined)playSfx(correct?'correct':'wrong');   // a correção oficial continua sendo a do servidor, ao final
     const completed=[...answers,{questionId:questions[answers.length].id,selectedOption:value}];
     setAnswers(completed);
     if(completed.length===questions.length)void submit(completed);

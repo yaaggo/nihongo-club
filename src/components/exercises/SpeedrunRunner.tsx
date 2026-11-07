@@ -67,6 +67,10 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const [personalBest, setPersonalBest] = useState<PersonalBest | null>(null);
   const [isNewPersonalBest, setIsNewPersonalBest] = useState(false);
   const [rankPosition, setRankPosition] = useState<number | null>(null);
+  // Aprovação e regra do desafio final (90%), vindas do servidor; o ranking de tempo segue exigindo 100%.
+  const [passed, setPassed] = useState<boolean | null>(null);
+  const [qualifiesForRanking, setQualifiesForRanking] = useState(true);
+  const [finalRequirement, setFinalRequirement] = useState<{ percent: number; minCorrect: number } | null>(null);
 
   // Immediate selection feedback & minimalist error alerts
   const [selectedFeedback, setSelectedFeedback] = useState<{ value: string; isCorrect: boolean } | null>(null);
@@ -78,6 +82,8 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     setLoading(true);
     setError(null);
     setResult(null);
+    setPassed(null);
+    setFinalRequirement(null);
     setCompletionReceipt(null);
     setFeedback([]);
     setCurrentIndex(0);
@@ -163,6 +169,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         setPersonalBest(data.personalBest);
         setIsNewPersonalBest(data.isNewPersonalBest);
         setRankPosition(data.rankPosition);
+        setPassed(typeof data.passed === 'boolean' ? data.passed : null);
+        setQualifiesForRanking(data.qualifiesForLeaderboard !== false);
+        setFinalRequirement(data.finalRequirement ?? null);
         setSubmitting(false);
       } catch {
         setError('Erro ao enviar respostas para o servidor.');
@@ -267,11 +276,13 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     );
   }
 
-  if (result && result.incorrect_answers === 0 && result.correct_answers > 0) {
+  if (result && (passed ?? (result.incorrect_answers === 0 && result.correct_answers > 0))) {
+    const accuracy = Math.round(result.correct_answers / Math.max(1, result.correct_answers + result.incorrect_answers) * 100);
     return <ActivityCelebration completion={completionReceipt} title="Exercício concluído!" activityTitle={exerciseTitle}
       character={moduleCharacter} journeyHref={exitHref}>
       <span>Tempo oficial <strong>{formatDuration(result.duration_ms)}</strong></span>
-      <span><strong>{result.correct_answers} acertos · 100% de precisão</strong></span>
+      <span><strong>{result.correct_answers} acertos · {accuracy}% de precisão</strong></span>
+      {!qualifiesForRanking && <span>Você passou! O ranking de tempo só aceita tentativas com <strong>100% de acerto</strong>.</span>}
       {isNewPersonalBest && <span><strong>Novo recorde pessoal!</strong></span>}
       {rankPosition && <span>Posição <strong>#{rankPosition}</strong></span>}
       {personalBest && <span>Melhor tempo <strong>{formatDuration(personalBest.duration_ms)}</strong></span>}
@@ -281,7 +292,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
 
   if (result) {
     return <ActivityFailure activityTitle={exerciseTitle} completion={completionReceipt} feedback={feedback} questions={questions}
-      incorrect={result.incorrect_answers} correct={result.correct_answers} journeyHref={exitHref} onRetry={startSession}/>;
+      incorrect={result.incorrect_answers} correct={result.correct_answers} journeyHref={exitHref} onRetry={startSession} finalRequirement={finalRequirement}/>;
   }
 
   const currentQ = questions[currentIndex];

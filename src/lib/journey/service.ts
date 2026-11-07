@@ -1,7 +1,7 @@
 import { isAdministrator } from '@/lib/auth/admin';
 import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID } from './dakuten';
 import { COMBO_GROUPS, comboSubModuleId } from './combinacoes';
-import { getStoredSteps, storeStep, getUserPerfectBests, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
+import { getStoredSteps, storeStep, getUserPerfectBests, getUserPassedFinals, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
 import { getContent } from '@/lib/content/repository';
 import { getPersistedJourneyConfig, getPersistedJourneyConfigs } from './config';
 import { StepKey, canComplete, computeStepStates } from './steps';
@@ -14,8 +14,9 @@ async function checkIsAdmin(userId: string): Promise<boolean> {
 export async function getCompletedSteps(userId: string, moduleId: string): Promise<Set<StepKey>> {
   const { steps } = await getPersistedJourneyConfig(moduleId);
   const exerciseSteps = steps.filter((s) => s.exerciseId);
-  const [stored, perfectBests] = await Promise.all([getStoredSteps(userId, moduleId), getUserPerfectBests(userId)]);
-  const bests = exerciseSteps.map((s) => perfectBests.get(s.exerciseId!) ?? null);
+  const [stored, perfectBests, passedFinals] = await Promise.all([getStoredSteps(userId, moduleId), getUserPerfectBests(userId), getUserPassedFinals(userId)]);
+  // Etapas de treino exigem 100%; o desafio final (summit) aprova com 90%.
+  const bests = exerciseSteps.map((s) => s.key === 'summit' ? (passedFinals.has(s.exerciseId!) ? true : null) : (perfectBests.get(s.exerciseId!) ?? null));
 
   const nonExerciseStepKeys = new Set(steps.filter((s) => !s.exerciseId).map((s) => s.key));
   const done = new Set<StepKey>();
@@ -128,10 +129,10 @@ export async function isModuleUnlocked(userId: string, moduleId: string): Promis
   const previous = MODULES.filter((m) => m.stage_id === moduleItem.stage_id && m.order_index < moduleItem.order_index);
   if (!previous.length) return true;
   // Uma leitura das jornadas e uma das melhores tentativas, em vez de duas por módulo anterior.
-  const [configs, perfect] = await Promise.all([getPersistedJourneyConfigs(previous.map((m) => m.id)), getUserPerfectBests(userId)]);
+  const [configs, passed] = await Promise.all([getPersistedJourneyConfigs(previous.map((m) => m.id)), getUserPassedFinals(userId)]);
   for (const prerequisite of previous) {
     const final = configs.get(prerequisite.id)!.steps.find((s) => s.key === 'summit');
-    if (!final?.exerciseId || !perfect.has(final.exerciseId)) return false;
+    if (!final?.exerciseId || !passed.has(final.exerciseId)) return false;
   }
   return true;
 }

@@ -8,7 +8,7 @@ export const EXPORT_MARGIN = 56;
 const MAX_SIDE = 4096;
 
 /** Desenha só o conteúdo (com a margem) num canvas. `null` se o quadro está vazio. */
-export function renderContent(items: BoardItem[]): { canvas: HTMLCanvasElement; width: number; height: number } | null {
+export function renderContent(items: readonly BoardItem[]): { canvas: HTMLCanvasElement; width: number; height: number } | null {
   const bounds = unionBounds(items);
   if (!bounds) return null;
   const w = bounds.w + EXPORT_MARGIN * 2, h = bounds.h + EXPORT_MARGIN * 2;
@@ -28,7 +28,7 @@ export function renderContent(items: BoardItem[]): { canvas: HTMLCanvasElement; 
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 
 /** Gera o PDF do conteúdo do quadro e o entrega para download. Devolve `false` se não há nada desenhado. */
-export async function savePdf(items: BoardItem[], name: string): Promise<boolean> {
+export async function savePdf(items: readonly BoardItem[], name: string): Promise<boolean> {
   // as imagens precisam estar carregadas antes de desenhar
   await Promise.all(items.filter((i) => i.type === 'image').map((i) => new Promise<void>((resolve) => { const img = new Image(); img.onload = img.onerror = () => resolve(); img.src = (i as { src: string }).src; })));
   const rendered = renderContent(items);

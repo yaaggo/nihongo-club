@@ -15,14 +15,17 @@ export type HistoryEntry =
 export class BoardDoc {
   private map = new Map<string, BoardItem>();
   private order: string[] = [];
+  /** `items` é lido a cada quadro desenhado e a cada movimento da borracha/seleção: a lista só é refeita quando os itens mudam. */
+  private cached: BoardItem[] | null = null;
   readonly live = new Map<string, { by: string; color: string; size: number; pts: number[] }>();
   version = 0;
   private listeners = new Set<() => void>();
 
   subscribe(fn: () => void) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
-  private touch() { this.version++; this.listeners.forEach((fn) => fn()); }
+  private touch(itemsChanged = true) { if (itemsChanged) this.cached = null; this.version++; this.listeners.forEach((fn) => fn()); }
 
-  get items(): BoardItem[] { return this.order.map((id) => this.map.get(id)!); }
+  /** Itens na ordem de desenho. Não altere a lista devolvida (ela é reaproveitada até a próxima mudança). */
+  get items(): readonly BoardItem[] { return (this.cached ??= this.order.map((id) => this.map.get(id)!)); }
   get(id: string) { return this.map.get(id); }
   has(id: string) { return this.map.has(id); }
   get size() { return this.order.length; }
@@ -55,9 +58,9 @@ export class BoardDoc {
     const current = this.live.get(id);
     if (!current || reset) this.live.set(id, { by, color, size, pts: [...pts] });
     else current.pts.push(...pts);
-    this.touch();
+    this.touch(false);
   }
-  dropLive(id: string) { if (this.live.delete(id)) this.touch(); }
+  dropLive(id: string) { if (this.live.delete(id)) this.touch(false); }
 
   /** Aplica uma mensagem de edição vinda de outra pessoa. */
   applyRemote(message: BoardMessage) {

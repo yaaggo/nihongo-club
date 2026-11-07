@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft, Crown, Download, Eraser, Expand, Hand, ImagePlus, Link2, MoreHorizontal, MousePointer2, PenLine, Plus, Minus,
-  Redo2, ScanSearch, Square, Trash2, Type, Undo2, Users,
+  ArrowLeft, Crown, Download, Eraser, Expand, Eye, Hand, ImagePlus, Link2, MoreHorizontal, MousePointer2, PenLine, Plus, Minus,
+  Redo2, ScanSearch, Square, Trash2, Type, Undo2, Users, X,
 } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { BoardDoc, History, applyHistory, type HistoryEntry } from '@/lib/boards/doc';
@@ -13,13 +13,15 @@ import {
   hitItem, localBounds, normalizeRect, rectsOverlap, screenToWorld, unionBounds, worldBounds, zoomAt, centerOf, clampZoom,
   type Pt, type Rect, type View,
 } from '@/lib/boards/geometry';
-import { boardFontFamily, drawScene, handlePoints } from '@/lib/boards/render';
+import { boardFontFamily, drawScene, handlePoints, pruneRenderCache } from '@/lib/boards/render';
 import { openTransport, type BoardTransport } from '@/lib/boards/transport';
 import { compressImage } from '@/lib/boards/image';
 import { savePdf } from '@/lib/boards/export';
+import { cursorInterval, defaultCursorColor, isCursorColor, resolveCursorColors } from '@/lib/boards/cursors';
 import { romajiToKana, finalizeKana } from '@/lib/exercises/romaji-input';
 import { MAX_PEOPLE, type BoardItem, type BoardMessage, type BoardUser, type ImageItem, type RectItem, type StrokeItem, type TextItem, type Tool, type Transform } from '@/lib/boards/types';
 import { MembersPanel, type Member } from './MembersPanel';
+import { RemoteCursor } from './RemoteCursor';
 import './BoardRoom.css';
 
 interface Props {
@@ -31,6 +33,7 @@ interface Props {
 const COLORS = ['#f4f1ea', '#ff6b6b', '#5aa9ff', '#5ad19a', '#ffd45a'];
 const MAX_IMAGES = 8;
 const ONLINE_MS = 15_000;
+const COLOR_KEY = 'nihongo-board-cursor-color';
 const TOOL_KEYS: Record<string, Tool> = { v: 'select', h: 'hand', p: 'pen', e: 'eraser', t: 'text', r: 'rect' };
 const TOOLS: { id: Tool; label: string; key: string; icon: typeof PenLine }[] = [
   { id: 'select', label: 'Selecionar', key: 'V', icon: MousePointer2 },
@@ -40,6 +43,8 @@ const TOOLS: { id: Tool; label: string; key: string; icon: typeof PenLine }[] = 
   { id: 'text', label: 'Texto', key: 'T', icon: Type },
   { id: 'rect', label: 'Retângulo', key: 'R', icon: Square },
 ];
+/** Ferramentas com painel de opções (cor, espessura...). */
+const PROP_TOOLS = new Set<Tool>(['pen', 'rect', 'text']);
 
 type Gesture =
   | { kind: 'pan'; sx: number; sy: number; view: View }
@@ -53,8 +58,21 @@ type Gesture =
   | { kind: 'rotate'; id: string; center: Pt; a0: number; tf: Transform }
   | { kind: 'marquee'; start: Pt; rect: Rect; additive: boolean };
 
+/** Cursor de outra pessoa: `x`,`y` = onde está desenhado agora (suavizado), `tx`,`ty` = última posição recebida, `sx`,`sy` = último px escrito. */
+interface CursorState { x: number; y: number; tx: number; ty: number; sx: number; sy: number }
+
 const uid = (() => { let n = 0; return (me: string) => `${me.slice(0, 6)}${Date.now().toString(36)}${(n++).toString(36)}`; })();
 const fontSizeFor = (size: number) => Math.round(16 + size * 2.2);
+const r1 = (n: number) => Math.round(n * 10) / 10;
+/** Escreve a posição na tela só quando mudou (no máximo uma escrita de estilo por cursor por quadro, sem passar pelo React). */
+function placeCursor(el: HTMLDivElement, c: CursorState, view: View) {
+  const sx = (c.x - view.x) * view.zoom, sy = (c.y - view.y) * view.zoom;
+  if (Math.abs(sx - c.sx) < 0.05 && Math.abs(sy - c.sy) < 0.05) return;
+  c.sx = sx; c.sy = sy;
+  el.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
+}
+const readStoredColor = () => { try { const c = localStorage.getItem(COLOR_KEY); return isCursorColor(c) ? c : null; } catch { return null; } };
+const watchStoredColor = (onChange: () => void) => { window.addEventListener('storage', onChange); return () => window.removeEventListener('storage', onChange); };
 
 export function BoardRoom({ board, me, backHref }: Props) {
   const router = useRouter();
@@ -66,7 +84,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chalkRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
+  const sizeRef = useRef({ w: 0, h: 0, dpr: 1, left: 0, top: 0 });
   const dirty = useRef(true);
   const viewRef = useRef<View>({ x: -200, y: -120, zoom: 1 });
   const gesture = useRef<Gesture | null>(null);
@@ -76,6 +94,14 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftRect = useRef<RectItem | null>(null);
   const syncTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // Cursores. As posições ficam FORA do React: o laço de desenho as suaviza e escreve direto nos elementos.
+  const cursors = useRef(new Map<string, CursorState>());
+  const cursorEls = useRef(new Map<string, HTMLDivElement>());
+  const myCursor = useRef<{ s: Pt | null; dirty: boolean; sent: number; shown: boolean }>({ s: null, dirty: false, sent: 0, shown: false });
+  const othersRef = useRef(0);
+  const followRef = useRef<{ id: string; snap: boolean } | null>(null);
+  const lastSeen = useRef(new Map<string, number>());
+  const colorsRef = useRef(new Map<string, string>());
 
   const [tool, setToolState] = useState<Tool>('pen');
   const [color, setColorState] = useState(COLORS[0]);
@@ -84,6 +110,14 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const [selection, setSelectionState] = useState<string[]>([]);
   const [zoomPct, setZoomPct] = useState(100);
   const [members, setMembers] = useState<Record<string, Member>>({});
+  // Cor do cursor: a escolhida nesta visita, senão a preferida guardada neste navegador, senão uma derivada do id.
+  // `cs` = desde quando eu peço essa cor (desempate). A preferência é lida como "sistema externo" para o HTML do servidor bater.
+  const storedColor = useSyncExternalStore(watchStoredColor, readStoredColor, () => null);
+  const [claim, setClaim] = useState<{ color: string | null; cs: number }>(() => ({ color: null, cs: Date.now() }));
+  const myColor = claim.color ?? storedColor ?? defaultCursorColor(me.id);
+  const [cursorTools, setCursorTools] = useState<Record<string, Tool>>({});
+  const [following, setFollowing] = useState<string | null>(null);
+  const [propsOpen, setPropsOpen] = useState(true);
   const [muted, setMuted] = useState<Set<string>>(() => new Set(board.muted));
   const [panel, setPanel] = useState<'members' | 'menu' | null>(null);
   const [toast, setToast] = useState('');
@@ -91,6 +125,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const [, bump] = useState(0);
   const [transportKind, setTransportKind] = useState<'supabase' | 'local' | null>(null);
 
+  const meUser = useMemo<BoardUser>(() => ({ ...me, color: myColor, cs: claim.cs }), [me, myColor, claim.cs]);
   const toolRef = useRef(tool);
   const colorRef = useRef(color);
   const sizeValRef = useRef(size);
@@ -98,39 +133,71 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const mutedRef = useRef(muted);
   const textModeRef = useRef(textMode);
   const editorRef = useRef(editor);
+  const meRef = useRef(meUser);
   const canEdit = isOwner || !muted.has(me.id);
   const canEditRef = useRef(canEdit);
   const toastTimer = useRef<number | undefined>(undefined);
   // Os manipuladores de ponteiro/teclado leem estas cópias, para sempre enxergarem o estado mais novo.
   useEffect(() => {
     toolRef.current = tool; colorRef.current = color; sizeValRef.current = size; selRef.current = selection;
-    mutedRef.current = muted; textModeRef.current = textMode; editorRef.current = editor; canEditRef.current = canEdit;
+    mutedRef.current = muted; textModeRef.current = textMode; editorRef.current = editor; canEditRef.current = canEdit; meRef.current = meUser;
   });
 
   const flash = useCallback((text: string) => { setToast(text); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), 2600); }, []);
   const send = useCallback((message: BoardMessage) => transportRef.current?.send(message), []);
   const setSelection = useCallback((ids: string[]) => { selRef.current = ids; setSelectionState(ids); dirty.current = true; }, []);
-  const setView = useCallback((view: View) => { viewRef.current = view; dirty.current = true; setZoomPct(Math.round(view.zoom * 100)); }, []);
-  const setTool = useCallback((next: Tool) => { setToolState(next); if (next !== 'select') setSelection([]); setEditor(null); }, [setSelection]);
+  // a posição do meu cursor NO QUADRO muda quando a visão anda, mesmo com o mouse parado
+  const setView = useCallback((view: View) => { viewRef.current = view; dirty.current = true; myCursor.current.dirty = true; setZoomPct(Math.round(view.zoom * 100)); }, []);
+  const setTool = useCallback((next: Tool) => { toolRef.current = next; setToolState(next); if (next !== 'select') setSelection([]); setEditor(null); myCursor.current.dirty = true; }, [setSelection]);
+  /** Clicar na ferramenta que já está ativa mostra/esconde o painel de opções; trocar de ferramenta sempre o mostra. */
+  const pickTool = useCallback((next: Tool) => {
+    if (next === toolRef.current) { setPropsOpen((open) => !open); return; }
+    setTool(next); setPropsOpen(true);
+  }, [setTool]);
+  const stopFollow = useCallback(() => { if (followRef.current) { followRef.current = null; setFollowing(null); } }, []);
+
+  // ───────── cursores das outras pessoas ─────────
+  const dropCursor = useCallback((id: string) => {
+    cursors.current.delete(id);
+    setCursorTools((prev) => { if (!(id in prev)) return prev; const next = { ...prev }; delete next[id]; return next; });
+  }, []);
+  const moveCursor = useCallback((id: string, x: number, y: number, cursorTool: Tool) => {
+    const c = cursors.current.get(id);
+    if (c) { c.tx = x; c.ty = y; } else cursors.current.set(id, { x, y, tx: x, ty: y, sx: NaN, sy: NaN });
+    // só re-renderiza quando o ícone muda (ou o cursor aparece)
+    setCursorTools((prev) => (prev[id] === cursorTool ? prev : { ...prev, [id]: cursorTool }));
+  }, []);
 
   // ───────── tempo real ─────────
   useEffect(() => {
-    const ownerOnline = () => true;
-    const known = new Map<string, number>();
-    const markSeen = (user: BoardUser) => { known.set(user.id, Date.now()); setMembers((prev) => ({ ...prev, [user.id]: { ...user, seen: Date.now() } })); };
+    // Só re-renderiza a sala quando alguém entra, sai ou muda nome/foto/cor; o "visto por último" de cada ping fica num ref.
+    const markSeen = (user: BoardUser) => {
+      lastSeen.current.set(user.id, Date.now());
+      setMembers((prev) => {
+        const old = prev[user.id];
+        if (old && old.name === user.name && old.avatar === user.avatar && old.color === user.color && old.cs === user.cs) return prev;
+        return { ...prev, [user.id]: user };
+      });
+    };
+    const forget = (id: string) => {
+      lastSeen.current.delete(id); dropCursor(id);
+      if (followRef.current?.id === id) { followRef.current = null; setFollowing(null); }
+      setMembers((prev) => { if (!(id in prev)) return prev; const next = { ...prev }; delete next[id]; return next; });
+    };
     const transport = openTransport(board.id, (message) => {
       switch (message.t) {
         case 'hello':
           markSeen(message.user);
-          setTimeout(() => transport.send({ t: 'ping', user: me }), Math.random() * 300);
+          setTimeout(() => { transport.send({ t: 'ping', user: meRef.current }); myCursor.current.dirty = true; }, Math.random() * 300);
           break;
         case 'ping': markSeen(message.user); break;
-        case 'bye': setMembers((prev) => { const next = { ...prev }; delete next[message.id]; return next; }); break;
+        case 'bye': forget(message.id); break;
         case 'sync-req': {
           if (doc.size === 0 && mutedRef.current.size === 0) break;
           const reply = () => { transport.send({ t: 'sync', to: message.from, items: doc.items, muted: [...mutedRef.current] }); syncTimers.current.delete(message.from); };
           window.clearTimeout(syncTimers.current.get(message.from));
-          syncTimers.current.set(message.from, setTimeout(reply, ownerOnline() && isOwner ? 0 : 150 + Math.random() * 450));
+          // o dono responde na hora; os outros esperam um pouco e desistem se alguém responder antes
+          syncTimers.current.set(message.from, setTimeout(reply, isOwner ? 0 : 150 + Math.random() * 450));
           break;
         }
         case 'sync':
@@ -139,27 +206,48 @@ export function BoardRoom({ board, me, backHref }: Props) {
           setMuted((prev) => new Set([...prev, ...message.muted]));
           break;
         case 'add': if (!mutedRef.current.has(message.item.author)) doc.applyRemote(message); break;
-        case 'upd': case 'del': case 'live': if (!mutedRef.current.has(message.by)) doc.applyRemote(message); break;
+        case 'live': {
+          if (mutedRef.current.has(message.by)) break;
+          doc.applyRemote(message);
+          // quem está desenhando não manda a posição do cursor à parte: o último ponto do traço já diz onde ele está
+          const n = message.pts.length;
+          if (n >= 2) moveCursor(message.by, message.pts[n - 2], message.pts[n - 1], 'pen');
+          break;
+        }
+        case 'upd': case 'del': if (!mutedRef.current.has(message.by)) doc.applyRemote(message); break;
+        case 'cur':
+          if (message.hide) dropCursor(message.by);
+          else if (typeof message.x === 'number' && typeof message.y === 'number') moveCursor(message.by, message.x, message.y, message.tool ?? 'select');
+          break;
         case 'mod': {
           if (message.by !== board.ownerId) break;
           if (message.action === 'mute' && message.userId) setMuted((prev) => new Set(prev).add(message.userId!));
           if (message.action === 'unmute' && message.userId) setMuted((prev) => { const next = new Set(prev); next.delete(message.userId!); return next; });
           if (message.action === 'kick' && message.userId === me.id) { router.replace(`${backHref}?aviso=removido`); }
+          else if (message.action === 'kick' && message.userId) forget(message.userId);
           if (message.action === 'clear') { doc.clear(); history.clear(); setSelection([]); }
           break;
         }
       }
-    }, () => { transport.send({ t: 'hello', user: me }); transport.send({ t: 'sync-req', from: me.id }); });
+    }, () => { transport.send({ t: 'hello', user: meRef.current }); transport.send({ t: 'sync-req', from: me.id }); });
     transportRef.current = transport;
     setTransportKind(transport.kind);
-    const ping = setInterval(() => transport.send({ t: 'ping', user: me }), 5000);
-    const prune = setInterval(() => setMembers((prev) => {
-      const now = Date.now(); const next: Record<string, Member> = {};
-      for (const [id, member] of Object.entries(prev)) if (now - member.seen < ONLINE_MS) next[id] = member;
-      return Object.keys(next).length === Object.keys(prev).length ? prev : next;
-    }), 4000);
-    return () => { clearInterval(ping); clearInterval(prune); transport.send({ t: 'bye', id: me.id }); transport.close(); transportRef.current = null; };
-  }, [board.id, board.ownerId, doc, history, me, isOwner, router, backHref, setSelection]);
+    const ping = setInterval(() => transport.send({ t: 'ping', user: meRef.current }), 5000);
+    // Todos já me MOSTRAM com a cor que a regra me deu; se ela não é a que eu peço (outra pessoa a tinha antes), passo a pedi-la,
+    // com horário novo: assim ela fica minha de verdade e um recém-chegado que peça a mesma cor é quem troca.
+    const adopt = setInterval(() => {
+      const resolved = colorsRef.current.get(me.id);
+      if (resolved && resolved !== meRef.current.color) setClaim({ color: resolved, cs: Date.now() });
+    }, 1000);
+    const prune = setInterval(() => {
+      const now = Date.now();
+      for (const [id, seen] of lastSeen.current) if (now - seen >= ONLINE_MS) forget(id);
+    }, 4000);
+    return () => { clearInterval(ping); clearInterval(prune); clearInterval(adopt); transport.send({ t: 'bye', id: me.id }); transport.close(); transportRef.current = null; };
+  }, [board.id, board.ownerId, doc, history, me.id, isOwner, router, backHref, setSelection, dropCursor, moveCursor]);
+
+  // Avisa a sala na hora quando a minha cor muda (sem esperar o próximo ping).
+  useEffect(() => { transportRef.current?.send({ t: 'ping', user: meUser }); }, [meUser]);
 
   // presença no servidor (lista de quadros, lotação e expulsões)
   useEffect(() => {
@@ -186,23 +274,63 @@ export function BoardRoom({ board, me, backHref }: Props) {
     const resize = () => {
       const rect = container.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      sizeRef.current = { w: rect.width, h: rect.height, dpr };
+      sizeRef.current = { w: rect.width, h: rect.height, dpr, left: rect.left, top: rect.top };
       for (const canvas of [canvasRef.current!, chalkRef.current!]) { canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr); }
       dirty.current = true;
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(container);
-    const unsubscribe = doc.subscribe(() => { dirty.current = true; });
-    let raf = 0;
+    // imagens e contornos de itens apagados saem da memória (com folga, para não varrer a cada traço)
+    let pruneTimer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = doc.subscribe(() => {
+      dirty.current = true;
+      pruneTimer ??= setTimeout(() => { pruneTimer = undefined; pruneRenderCache(new Set(doc.items.map((i) => i.id))); }, 3000);
+    });
+
+    /** Espectar: leva a visão até o cursor da pessoa (salto na primeira vez) e depois a acompanha suavemente. */
+    const stepFollow = (dt: number) => {
+      const follow = followRef.current;
+      const c = follow && cursors.current.get(follow.id);
+      if (!follow || !c) return;
+      const view = viewRef.current, { w, h } = sizeRef.current;
+      const goal = { x: c.x - w / 2 / view.zoom, y: c.y - h / 2 / view.zoom };
+      const k = follow.snap ? 1 : 1 - Math.exp(-dt / 140);
+      follow.snap = false;
+      if (Math.abs(goal.x - view.x) * view.zoom < 0.05 && Math.abs(goal.y - view.y) * view.zoom < 0.05) return;
+      viewRef.current = { zoom: view.zoom, x: view.x + (goal.x - view.x) * k, y: view.y + (goal.y - view.y) * k };
+      dirty.current = true;
+    };
+
+    /** Suaviza os cursores recebidos, posiciona os elementos e envia o meu (no ritmo de `cursorInterval`). */
+    const stepCursors = (dt: number, now: number) => {
+      const interval = cursorInterval(othersRef.current);
+      const k = 1 - Math.exp(-dt / Math.min(110, Math.max(45, interval * 0.5)));
+      for (const [id, c] of cursors.current) {
+        const dx = c.tx - c.x, dy = c.ty - c.y;
+        if (Math.abs(dx) + Math.abs(dy) < 0.01) { c.x = c.tx; c.y = c.ty; } else { c.x += dx * k; c.y += dy * k; }
+        const el = cursorEls.current.get(id);
+        if (el) placeCursor(el, c, viewRef.current);
+      }
+      const mine = myCursor.current;
+      if (!mine.dirty || !mine.s || now - mine.sent < interval || gesture.current?.kind === 'draw') return;
+      const p = screenToWorld(viewRef.current, mine.s.x, mine.s.y);
+      const panning = spaceDown.current || gesture.current?.kind === 'pan';
+      transportRef.current?.send({ t: 'cur', by: me.id, x: r1(p.x), y: r1(p.y), tool: panning ? 'hand' : toolRef.current });
+      mine.dirty = false; mine.sent = now; mine.shown = true;
+    };
+
+    let raf = 0, last = performance.now();
     const font = boardFontFamily();
-    const tick = () => {
+    const tick = (now: number) => {
+      const dt = Math.min(100, Math.max(0, now - last)); last = now;
+      stepFollow(dt);
       if (dirty.current && canvasRef.current && chalkRef.current) {
         dirty.current = false;
         const { w, h, dpr } = sizeRef.current;
-        const live = [...doc.live.values()].map(({ color, size, pts }) => ({ color, size, pts }));
+        const live = [...doc.live].map(([id, { color, size, pts }]) => ({ id, color, size, pts }));
         const g = gesture.current;
-        if (g?.kind === 'draw') live.push({ color: g.color, size: g.size, pts: g.pts });
+        if (g?.kind === 'draw') live.push({ id: g.id, color: g.color, size: g.size, pts: g.pts });
         const items = draftRect.current ? [...doc.items, draftRect.current] : doc.items;
         const selected = selRef.current.map((id) => doc.get(id)).filter((i): i is BoardItem => !!i);
         drawScene(canvasRef.current.getContext('2d')!, {
@@ -210,11 +338,23 @@ export function BoardRoom({ board, me, backHref }: Props) {
           onImageLoad: () => { dirty.current = true; }, selection: selected, marquee: g?.kind === 'marquee' ? g.rect : null,
         });
       }
+      stepCursors(dt, now);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); unsubscribe(); };
-  }, [doc]);
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); unsubscribe(); clearTimeout(pruneTimer); };
+  }, [doc, me.id]);
+
+  const hideMyCursor = useCallback(() => {
+    const mine = myCursor.current;
+    mine.s = null; mine.dirty = false;
+    if (mine.shown) { mine.shown = false; transportRef.current?.send({ t: 'cur', by: me.id, hide: true }); }
+  }, [me.id]);
+  useEffect(() => {
+    const onVisibility = () => { if (document.hidden) hideMyCursor(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [hideMyCursor]);
 
   // ───────── operações de edição (local + envio) ─────────
   const authorId = me.id;
@@ -256,14 +396,10 @@ export function BoardRoom({ board, me, backHref }: Props) {
     history.push({ kind: 'upd', changes });
   }, [doc, history, send, authorId]);
 
-  const changeSize = useCallback((next: number) => {
-    setSizeState(next);
-  }, []);
-
   // ───────── ponteiro ─────────
   const point = (event: { clientX: number; clientY: number }): { s: Pt; w: Pt } => {
-    const rect = containerRef.current!.getBoundingClientRect();
-    const s = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    const { left, top } = sizeRef.current;   // medido no redimensionamento: ler o layout a cada movimento custa caro
+    const s = { x: event.clientX - left, y: event.clientY - top };
     return { s, w: screenToWorld(viewRef.current, s.x, s.y) };
   };
   const hitTop = (w: Pt): BoardItem | null => {
@@ -275,7 +411,9 @@ export function BoardRoom({ board, me, backHref }: Props) {
 
   const onPointerDown = (event: React.PointerEvent) => {
     if (editor) { commitEditor(); }
+    stopFollow();
     const { s, w } = point(event);
+    myCursor.current.s = s; myCursor.current.dirty = true;
     containerRef.current!.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, s);
     const view = viewRef.current;
@@ -344,6 +482,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
 
   const onPointerMove = (event: React.PointerEvent) => {
     const { s, w } = point(event);
+    myCursor.current.s = s; myCursor.current.dirty = true;
     if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, s);
     const g = gesture.current;
     if (!g) return;
@@ -379,16 +518,22 @@ export function BoardRoom({ board, me, backHref }: Props) {
     } else if (g.kind === 'marquee') {
       g.rect = normalizeRect(g.start, w);
       const hits = doc.items.filter((item) => rectsOverlap(g.rect, worldBounds(item))).map((i) => i.id);
-      setSelection(g.additive ? [...new Set([...selRef.current, ...hits])] : hits);
+      const next = g.additive ? [...new Set([...selRef.current, ...hits])] : hits;
+      const cur = selRef.current;
+      // só passa pelo React quando a seleção muda de fato; a moldura em si é desenhada pelo canvas
+      if (next.length !== cur.length || next.some((id, i) => id !== cur[i])) setSelection(next);
+      else dirty.current = true;
     }
   };
 
   const onPointerUp = (event: React.PointerEvent) => {
     pointers.current.delete(event.pointerId);
+    if (event.pointerType === 'touch' && pointers.current.size === 0) hideMyCursor();   // no toque o "cursor" é o dedo: some ao soltar
     const g = gesture.current;
     if (g?.kind === 'pinch') { if (pointers.current.size < 2) gesture.current = null; return; }
     if (!g) return;
     gesture.current = null;
+    myCursor.current.dirty = true;   // ex.: terminou um traço ou um arrasto do quadro: o cursor volta a ser enviado
     if (g.kind === 'draw') {
       const item: StrokeItem = { id: g.id, type: 'stroke', author: authorId, color: g.color, size: g.size, pts: g.pts, tf: { x: 0, y: 0, r: 0, s: 1 } };
       send({ t: 'live', id: g.id, by: authorId, color: g.color, size: g.size, pts: g.pts.slice(Math.max(0, g.sent - 2)), reset: g.sent === 0 });
@@ -416,14 +561,15 @@ export function BoardRoom({ board, me, backHref }: Props) {
     const container = containerRef.current!;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const rect = container.getBoundingClientRect();
+      stopFollow();
+      const { left, top } = sizeRef.current;
       const view = viewRef.current;
-      if (event.ctrlKey || event.metaKey) setView(zoomAt(view, event.clientX - rect.left, event.clientY - rect.top, view.zoom * Math.exp(-event.deltaY * 0.0022)));
+      if (event.ctrlKey || event.metaKey) setView(zoomAt(view, event.clientX - left, event.clientY - top, view.zoom * Math.exp(-event.deltaY * 0.0022)));
       else setView({ ...view, x: view.x + event.deltaX / view.zoom, y: view.y + event.deltaY / view.zoom });
     };
     container.addEventListener('wheel', onWheel, { passive: false });
     return () => container.removeEventListener('wheel', onWheel);
-  }, [setView]);
+  }, [setView, stopFollow]);
 
   const addImageFile = useCallback(async (file: Blob) => {
     if (!canEditRef.current) { flash('Você está sem permissão para desenhar neste quadro.'); return; }
@@ -435,24 +581,24 @@ export function BoardRoom({ board, me, backHref }: Props) {
       const fit = Math.min(1, (vw * 0.5) / image.w / view.zoom, (vh * 0.6) / image.h / view.zoom);
       const w = image.w * fit, h = image.h * fit, center = screenToWorld(view, vw / 2, vh / 2);
       const item: ImageItem = { id: uid(authorId), type: 'image', author: authorId, src: image.src, w, h, tf: { x: center.x - w / 2, y: center.y - h / 2, r: 0, s: 1 } };
-      commitAdd(item); setToolState('select'); setSelection([item.id]); setToast('');
+      commitAdd(item); setTool('select'); setSelection([item.id]); setToast('');
     } catch (error) { flash(error instanceof Error ? error.message : 'Não foi possível adicionar a imagem.'); }
-  }, [doc, commitAdd, flash, authorId, setSelection]);
+  }, [doc, commitAdd, flash, authorId, setSelection, setTool]);
 
   useEffect(() => {
     const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT');
     const onKey = (event: KeyboardEvent) => {
       if (typing(event.target)) return;
       const mod = event.ctrlKey || event.metaKey;
-      if (event.code === 'Space') { spaceDown.current = true; event.preventDefault(); return; }
+      if (event.code === 'Space') { if (!spaceDown.current) myCursor.current.dirty = true; spaceDown.current = true; event.preventDefault(); return; }
       if (mod && event.key.toLowerCase() === 'z') { event.preventDefault(); if (canEditRef.current) runHistory(event.shiftKey ? 'redo' : 'undo'); return; }
       if (mod && event.key.toLowerCase() === 'y') { event.preventDefault(); if (canEditRef.current) runHistory('redo'); return; }
-      if (mod && event.key.toLowerCase() === 'a') { event.preventDefault(); setToolState('select'); setSelection(doc.items.map((i) => i.id)); return; }
+      if (mod && event.key.toLowerCase() === 'a') { event.preventDefault(); setTool('select'); setSelection(doc.items.map((i) => i.id)); return; }
       if ((event.key === 'Delete' || event.key === 'Backspace') && selRef.current.length && canEditRef.current) { event.preventDefault(); removeItems(selRef.current); return; }
-      if (event.key === 'Escape') { setSelection([]); setPanel(null); return; }
-      if (!mod && TOOL_KEYS[event.key.toLowerCase()]) setTool(TOOL_KEYS[event.key.toLowerCase()]);
+      if (event.key === 'Escape') { setSelection([]); setPanel(null); stopFollow(); return; }
+      if (!mod && !event.repeat && TOOL_KEYS[event.key.toLowerCase()]) pickTool(TOOL_KEYS[event.key.toLowerCase()]);
     };
-    const onKeyUp = (event: KeyboardEvent) => { if (event.code === 'Space') spaceDown.current = false; };
+    const onKeyUp = (event: KeyboardEvent) => { if (event.code === 'Space') { spaceDown.current = false; myCursor.current.dirty = true; } };
     const onPaste = (event: ClipboardEvent) => {
       if (typing(event.target)) return;
       const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
@@ -460,7 +606,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
     };
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKeyUp); window.addEventListener('paste', onPaste);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('paste', onPaste); };
-  }, [doc, runHistory, removeItems, setSelection, setTool, addImageFile]);
+  }, [doc, runHistory, removeItems, setSelection, setTool, pickTool, addImageFile, stopFollow]);
 
   // ───────── texto ─────────
   const commitEditor = () => {
@@ -481,12 +627,14 @@ export function BoardRoom({ board, me, backHref }: Props) {
 
   // ───────── barras ─────────
   const fitContent = () => {
+    stopFollow();
     const bounds = unionBounds(doc.items);
     const { w, h } = sizeRef.current;
     if (!bounds) { setView({ x: -w / 2, y: -h / 2, zoom: 1 }); return; }
     const zoom = clampZoom(Math.min((w - 260) / Math.max(1, bounds.w), (h - 140) / Math.max(1, bounds.h), 2));
     setView({ zoom, x: bounds.x + bounds.w / 2 - w / 2 / zoom, y: bounds.y + bounds.h / 2 - h / 2 / zoom });
   };
+  // o zoom mantém o centro; espectando, o centro é a pessoa, então o zoom não precisa interromper
   const zoomBy = (factor: number) => { const { w, h } = sizeRef.current; setView(zoomAt(viewRef.current, w / 2, h / 2, viewRef.current.zoom * factor)); };
 
   const invite = async () => {
@@ -508,7 +656,11 @@ export function BoardRoom({ board, me, backHref }: Props) {
       send({ t: 'mod', by: me.id, action, userId });
       if (action === 'mute') setMuted((prev) => new Set(prev).add(userId));
       if (action === 'unmute') setMuted((prev) => { const next = new Set(prev); next.delete(userId); return next; });
-      if (action === 'kick') setMembers((prev) => { const next = { ...prev }; delete next[userId]; return next; });
+      if (action === 'kick') {
+        lastSeen.current.delete(userId); dropCursor(userId);
+        if (followRef.current?.id === userId) stopFollow();
+        setMembers((prev) => { const next = { ...prev }; delete next[userId]; return next; });
+      }
     } catch { flash('Não foi possível aplicar a ação.'); }
   };
   const clearAll = () => {
@@ -523,17 +675,47 @@ export function BoardRoom({ board, me, backHref }: Props) {
   };
 
   const online = useMemo(() => {
-    const all: Record<string, Member> = { ...members, [me.id]: { ...me, seen: 0 } };
+    const all: Record<string, Member> = { ...members, [me.id]: meUser };
     return Object.values(all).sort((a, b) => (a.id === board.ownerId ? -1 : b.id === board.ownerId ? 1 : a.name.localeCompare(b.name)));
-  }, [members, me, board.ownerId]);
+  }, [members, meUser, me.id, board.ownerId]);
+  /** Cor final de cada um (sem repetição): todos calculam igual a partir do que cada pessoa anunciou. */
+  const colors = useMemo(() => resolveCursorColors(online), [online]);
+  useEffect(() => { colorsRef.current = colors; }, [colors]);
+  useEffect(() => { othersRef.current = online.length - 1; if (online.length > 1) myCursor.current.dirty = true; }, [online.length]);
+  const chooseColor = (next: string) => {
+    if (next === myColor) return;
+    setClaim({ color: next, cs: Date.now() });
+    try { localStorage.setItem(COLOR_KEY, next); } catch { /* sem armazenamento: vale só nesta visita */ }
+  };
+  const spectate = (id: string | null) => {
+    if (!id) { stopFollow(); return; }
+    followRef.current = { id, snap: true }; setFollowing(id); setPanel(null);
+    if (!cursors.current.has(id)) flash(`${members[id]?.name ?? 'A pessoa'} está com o cursor fora do quadro: você vai até ele quando aparecer.`);
+  };
+  const followed = following ? members[following] : undefined;
+
   const selectedItems = selection.map((id) => doc.get(id)).filter((i): i is BoardItem => !!i);
-  const showProps = canEdit && (tool === 'pen' || tool === 'rect' || tool === 'text' || selectedItems.some((i) => 'color' in i));
+  const hasProps = canEdit && (PROP_TOOLS.has(tool) || selectedItems.some((i) => 'color' in i));
+  const showProps = hasProps && propsOpen;
   const cursor = tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'text' ? 'text' : tool === 'eraser' ? 'cell' : 'crosshair';
 
   return <div className="board-room" data-testid="board-room">
     <div ref={containerRef} className="board-stage" style={{ cursor }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+      onPointerLeave={(e) => { if (e.pointerType !== 'touch') hideMyCursor(); }}
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const file = [...e.dataTransfer.files].find((f) => f.type.startsWith('image/')); if (file) void addImageFile(file); }}>
       <canvas ref={canvasRef} className="board-canvas" aria-label="Quadro" />
+      <div className="board-cursors">
+        {Object.entries(cursorTools).map(([id, cursorTool]) => {
+          const member = members[id];
+          if (!member) return null;
+          return <RemoteCursor key={id} name={member.name} color={colors.get(id) ?? '#9ca3af'} tool={cursorTool} ref={(el) => {
+            if (!el) { cursorEls.current.delete(id); return; }
+            cursorEls.current.set(id, el);
+            const c = cursors.current.get(id);
+            if (c) { c.sx = NaN; placeCursor(el, c, viewRef.current); }   // já nasce no lugar certo, sem piscar no canto
+          }} />;
+        })}
+      </div>
       {editor && <textarea className="board-text-editor" autoFocus value={editor.value} lang={textMode === 'kana' ? 'ja' : undefined}
         style={{ left: editor.sx, top: editor.sy, color, fontSize: fontSizeFor(size) * zoomPct / 100 }}
         placeholder={textMode === 'kana' ? 'romaji → ひらがな' : 'Escreva aqui'} rows={1}
@@ -548,7 +730,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
       <div className="board-title"><h1>{board.name}</h1>{transportKind === 'local' && <span className="board-chip" title="Falta a chave pública do tempo real: só abas deste navegador se enxergam.">modo local</span>}</div>
       <div className="board-top-right">
         <button type="button" className="board-people" aria-expanded={panel === 'members'} onClick={() => setPanel(panel === 'members' ? null : 'members')} aria-label={`${online.length} online, ver membros`}>
-          <span className="board-avatars">{online.slice(0, 4).map((m) => <Avatar key={m.id} src={m.avatar} name={m.name} size="sm" className="board-avatar"/>)}</span>
+          <span className="board-avatars">{online.slice(0, 4).map((m) => <span key={m.id} className="board-avatar" style={{ '--cursor': colors.get(m.id) } as React.CSSProperties}><Avatar src={m.avatar} name={m.name} size="sm"/></span>)}</span>
           <Users size={15} aria-hidden="true"/><span>{online.length}<small>/{MAX_PEOPLE}</small></span>
         </button>
         <button type="button" className="board-invite" onClick={invite}><Link2 size={15} aria-hidden="true"/><span className="board-invite-text">Convidar</span></button>
@@ -564,11 +746,23 @@ export function BoardRoom({ board, me, backHref }: Props) {
       </div>
     </header>
 
-    {panel === 'members' && <MembersPanel members={online} ownerId={board.ownerId} meId={me.id} muted={muted} isOwner={isOwner} onModerate={moderate} onClose={() => setPanel(null)} />}
+    {panel === 'members' && <MembersPanel members={online} colors={colors} ownerId={board.ownerId} meId={me.id} muted={muted} isOwner={isOwner}
+      following={following} onModerate={moderate} onSpectate={spectate} onColor={chooseColor} onClose={() => setPanel(null)} />}
+
+    {followed && <div className="board-follow" role="status" style={{ '--cursor': colors.get(followed.id) } as React.CSSProperties}>
+      <Eye size={15} aria-hidden="true"/><span>Espectando <strong>{followed.name}</strong></span>
+      <button type="button" onClick={stopFollow} aria-label="Parar de espectar" title="Parar (Esc)"><X size={14} aria-hidden="true"/></button>
+    </div>}
 
     <aside className="board-tools" aria-label="Ferramentas do quadro">
       <div className="board-toolbar" role="toolbar" aria-orientation="vertical">
-        {TOOLS.map(({ id, label, key, icon: Icon }) => <button key={id} type="button" className={`board-tool ${tool === id ? 'is-active' : ''}`} aria-pressed={tool === id} aria-label={label} title={`${label} (${key})`} onClick={() => setTool(id)}><Icon size={19} aria-hidden="true"/></button>)}
+        {TOOLS.map(({ id, label, key, icon: Icon }) => {
+          const active = tool === id, toggles = active && hasProps;
+          return <button key={id} type="button" className={`board-tool ${active ? 'is-active' : ''} ${toggles && !propsOpen ? 'is-collapsed' : ''}`} aria-pressed={active}
+            aria-expanded={toggles ? propsOpen : undefined} aria-label={label}
+            title={toggles ? `${label} (${key}): clique de novo para ${propsOpen ? 'esconder' : 'mostrar'} as opções` : `${label} (${key})`}
+            onClick={() => pickTool(id)}><Icon size={19} aria-hidden="true"/></button>;
+        })}
         <button type="button" className="board-tool" aria-label="Inserir imagem" title="Inserir imagem (ou cole / arraste)" onClick={() => fileRef.current?.click()} disabled={!canEdit}><ImagePlus size={19} aria-hidden="true"/></button>
         <span className="board-sep" />
         <button type="button" className="board-tool" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" onClick={() => runHistory('undo')} disabled={!canEdit || !history.canUndo}><Undo2 size={19} aria-hidden="true"/></button>
@@ -583,10 +777,10 @@ export function BoardRoom({ board, me, backHref }: Props) {
             <input type="color" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#ffffff'} onChange={(e) => changeColor(e.target.value)} aria-label="Escolher outra cor" />
           </label>
         </div>
-        {(tool === 'pen' || tool === 'rect' || tool === 'text') && <>
+        {PROP_TOOLS.has(tool) && <>
           <p className="board-props-title">{tool === 'text' ? 'Tamanho do texto' : 'Espessura'}</p>
           <div className="board-size"><span className="board-dot" style={{ width: Math.max(3, Math.min(24, size)), height: Math.max(3, Math.min(24, size)), background: color }} aria-hidden="true"/>
-            <input type="range" min={1} max={40} step={1} value={size} onChange={(e) => changeSize(Number(e.target.value))} aria-label={tool === 'text' ? 'Tamanho do texto' : 'Espessura do traço'} /></div>
+            <input type="range" min={1} max={40} step={1} value={size} onChange={(e) => setSizeState(Number(e.target.value))} aria-label={tool === 'text' ? 'Tamanho do texto' : 'Espessura do traço'} /></div>
         </>}
         {tool === 'text' && <>
           <p className="board-props-title">Escrita</p>
@@ -607,6 +801,6 @@ export function BoardRoom({ board, me, backHref }: Props) {
     </div>
 
     {!canEdit && <p className="board-banner" role="status">O dono do quadro silenciou você: você pode olhar, mas não desenhar.</p>}
-    {toast && <p className="board-toast" role="status">{toast}</p>}
+    {toast && <p className={`board-toast ${followed ? 'is-low' : ''}`} role="status">{toast}</p>}
   </div>;
 }

@@ -57,3 +57,17 @@ describe('geometria do quadro', () => {
     expect(zoomAt(view, 0, 0, 0.0001).zoom).toBe(0.1);
   });
 });
+
+describe('limites guardados por item', () => {
+  it('o mesmo objeto devolve o mesmo retângulo; item novo (atualizado) é recalculado', () => {
+    const a = stroke([0, 0, 10, 0]);
+    expect(localBounds(a)).toBe(localBounds(a));
+    const moved = { ...a, pts: [0, 0, 50, 0] };
+    expect(localBounds(moved).w).toBeGreaterThan(localBounds(a).w);
+  });
+  it('acerto fora da caixa do traço é recusado sem testar segmentos', () => {
+    const a = stroke([0, 0, 100, 0]);
+    expect(hitItem(a, { x: 50, y: 1 }, 2)).toBe(true);
+    expect(hitItem(a, { x: 50, y: 40 }, 2)).toBe(false);
+  });
+});

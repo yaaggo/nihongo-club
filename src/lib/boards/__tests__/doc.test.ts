@@ -61,3 +61,17 @@ describe('desfazer e refazer', () => {
     expect(history.canRedo).toBe(false);
   });
 });
+
+describe('caches do quadro', () => {
+  it('items reaproveita a lista até um item mudar (traço ao vivo não invalida)', () => {
+    const doc = new BoardDoc();
+    doc.add(stroke('1'));
+    const first = doc.items;
+    expect(doc.items).toBe(first);
+    doc.liveStroke('z', 'b', '#fff', 4, [0, 0, 1, 1]);
+    expect(doc.items).toBe(first);
+    doc.update('1', { x: 5 });
+    expect(doc.items).not.toBe(first);
+    expect(doc.items[0].tf.x).toBe(5);
+  });
+});

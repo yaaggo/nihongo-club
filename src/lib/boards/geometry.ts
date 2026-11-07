@@ -3,8 +3,18 @@ import type { BoardItem, Transform } from './types';
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Pt { x: number; y: number }
 
-/** Retângulo (no espaço local do item, antes da transformação) que contém o item. */
+/**
+ * Retângulo (no espaço local do item, antes da transformação) que contém o item.
+ * Os itens são imutáveis (mudar = criar outro objeto), então o resultado fica guardado por objeto: sem isso, cada quadro
+ * desenhado percorria todos os pontos de todos os traços só para achar o centro de cada um.
+ */
+const boundsCache = new WeakMap<BoardItem, Rect>();
 export function localBounds(item: BoardItem): Rect {
+  let rect = boundsCache.get(item);
+  if (!rect) { rect = computeLocalBounds(item); boundsCache.set(item, rect); }
+  return rect;
+}
+function computeLocalBounds(item: BoardItem): Rect {
   if (item.type === 'stroke') {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let i = 0; i < item.pts.length; i += 2) {
@@ -50,7 +60,7 @@ export function worldBounds(item: BoardItem): Rect {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
-export function unionBounds(items: BoardItem[]): Rect | null {
+export function unionBounds(items: readonly BoardItem[]): Rect | null {
   if (!items.length) return null;
   const all = items.map(worldBounds);
   const x = Math.min(...all.map((r) => r.x)), y = Math.min(...all.map((r) => r.y));
@@ -68,6 +78,7 @@ export function hitItem(item: BoardItem, point: Pt, slack: number): boolean {
   const b = localBounds(item), c = centerOf(b);
   const p = toLocal(item.tf, c, point);
   const tol = slack / (item.tf.s || 1);
+  if (p.x < b.x - tol || p.x > b.x + b.w + tol || p.y < b.y - tol || p.y > b.y + b.h + tol) return false;   // fora da caixa: nem testa os segmentos
   if (item.type === 'stroke') {
     const reach = item.size / 2 + tol;
     if (item.pts.length === 2) return Math.hypot(p.x - item.pts[0], p.y - item.pts[1]) <= reach;
@@ -76,7 +87,7 @@ export function hitItem(item: BoardItem, point: Pt, slack: number): boolean {
     }
     return false;
   }
-  return p.x >= b.x - tol && p.x <= b.x + b.w + tol && p.y >= b.y - tol && p.y <= b.y + b.h + tol;
+  return true;
 }
 
 /** O retângulo de seleção (marquee) toca o item? Usa o retângulo que contém o item transformado. */

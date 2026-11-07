@@ -19,7 +19,8 @@ export type BoardItem = StrokeItem | TextItem | RectItem | ImageItem;
 
 export type Tool = 'select' | 'hand' | 'pen' | 'eraser' | 'text' | 'rect';
 
-export interface BoardUser { id: string; name: string; avatar: string | null }
+/** `color`/`cs`: cor de cursor pedida e quando foi pedida (desempate; ver `cursors.ts`). */
+export interface BoardUser { id: string; name: string; avatar: string | null; color?: string; cs?: number }
 
 /** Mensagens trocadas entre as pessoas da sala. */
 export type BoardMessage =
@@ -27,12 +28,14 @@ export type BoardMessage =
   | { t: 'ping'; user: BoardUser }
   | { t: 'bye'; id: string }
   | { t: 'sync-req'; from: string }
-  | { t: 'sync'; to: string; items: BoardItem[]; muted: string[] }
+  | { t: 'sync'; to: string; items: readonly BoardItem[]; muted: string[] }
   | { t: 'add'; item: BoardItem }
   | { t: 'upd'; id: string; by: string; patch: Partial<Transform> & { color?: string } }
   | { t: 'del'; ids: string[]; by: string }
   | { t: 'live'; id: string; by: string; color: string; size: number; pts: number[]; reset?: boolean }
-  | { t: 'mod'; by: string; action: 'mute' | 'unmute' | 'kick' | 'clear'; userId?: string };
+  | { t: 'mod'; by: string; action: 'mute' | 'unmute' | 'kick' | 'clear'; userId?: string }
+  /** Cursor de alguém: posição no quadro (não na tela, cada um tem seu zoom) e ferramenta em uso; `hide` quando sai da área. */
+  | { t: 'cur'; by: string; x?: number; y?: number; tool?: Tool; hide?: boolean };
 
 /** Tamanho máximo de uma sala (combina com a regra do servidor). */
 export const MAX_PEOPLE = 10;

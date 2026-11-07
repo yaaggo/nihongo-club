@@ -37,7 +37,11 @@ export function imageFor(id: string, src: string, onLoad: () => void): HTMLImage
   }
   return image.complete && image.naturalWidth > 0 ? image : null;
 }
-export function forgetImages(keep: Set<string>) { for (const id of [...images.keys()]) if (!keep.has(id)) images.delete(id); }
+/** Solta da memória imagens e contornos de itens que não existem mais (apagados, desfeitos, quadro limpo). */
+export function pruneRenderCache(keep: Set<string>) {
+  for (const id of images.keys()) if (!keep.has(id)) images.delete(id);
+  for (const id of strokePaths.keys()) if (!keep.has(id)) strokePaths.delete(id);
+}
 
 let grain: HTMLCanvasElement | null = null;
 /** Textura de giz: ruído com transparência, usado para "comer" parte da tinta e deixar o traço granulado. */
@@ -65,9 +69,9 @@ export interface DrawOptions {
   chalk: HTMLCanvasElement;
   width: number; height: number; dpr: number;
   view: View;
-  items: BoardItem[];
+  items: readonly BoardItem[];
   /** Traços de outras pessoas em andamento e o meu rascunho. */
-  live: { color: string; size: number; pts: number[] }[];
+  live: { id: string; color: string; size: number; pts: number[] }[];
   background?: boolean;
   textFont: string;
   onImageLoad: () => void;
@@ -107,15 +111,26 @@ function drawChalkItem(ctx: CanvasRenderingContext2D, item: BoardItem, font: str
   ctx.restore();
 }
 
+/**
+ * Traços em andamento. O contorno do pincel (perfect-freehand) é caro e refeito do zero a cada ponto novo; fica guardado por
+ * traço + nº de pontos, para que um redesenho causado por OUTRA coisa (outro traço chegando, zoom, seleção) não o recalcule.
+ */
+const livePaths = new Map<string, { n: number; size: number; path: Path2D | null }>();
 function drawLive(ctx: CanvasRenderingContext2D, live: DrawOptions['live']) {
   for (const stroke of live) {
     ctx.fillStyle = stroke.color; ctx.globalAlpha = 0.94;
     if (stroke.pts.length === 2) { drawDot(ctx, stroke.pts[0], stroke.pts[1], stroke.size); continue; }
-    const points: Point[] = [];
-    for (let i = 0; i < stroke.pts.length; i += 2) points.push({ x: stroke.pts[i], y: stroke.pts[i + 1] });
-    const d = strokeToPath(points, stroke.size);
-    if (d) ctx.fill(new Path2D(d));
+    let cached = livePaths.get(stroke.id);
+    if (!cached || cached.n !== stroke.pts.length || cached.size !== stroke.size) {
+      const points: Point[] = [];
+      for (let i = 0; i < stroke.pts.length; i += 2) points.push({ x: stroke.pts[i], y: stroke.pts[i + 1] });
+      const d = strokeToPath(points, stroke.size);
+      cached = { n: stroke.pts.length, size: stroke.size, path: d ? new Path2D(d) : null };
+      livePaths.set(stroke.id, cached);
+    }
+    if (cached.path) ctx.fill(cached.path);
   }
+  if (livePaths.size > live.length) { const keep = new Set(live.map((l) => l.id)); for (const id of livePaths.keys()) if (!keep.has(id)) livePaths.delete(id); }
   ctx.globalAlpha = 1;
 }
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bookmark, Globe, LogIn, PenLine, Plus, Trash2, Users, X } from 'lucide-react';
+import { Bookmark, ChevronDown, Globe, LogIn, PenLine, Plus, Trash2, Users, X } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { MAX_PEOPLE, type BoardKind } from '@/lib/boards/types';
 import type { BoardSummary, SavedBoardSummary } from '@/lib/boards/service';
@@ -44,6 +44,8 @@ export function BoardsLobby({ initial, initialMine, notice }: { initial: BoardSu
   const [boards, setBoards] = useState(initial);
   const [mine, setMine] = useState(initialMine);
   const [creating, setCreating] = useState(false);
+  // Meus quadros começa fechado: a página dá destaque aos quadros ao vivo; abre ao clicar no título.
+  const [mineOpen, setMineOpen] = useState(false);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<BoardKind>('public');
   const [busy, setBusy] = useState(false);
@@ -109,12 +111,18 @@ export function BoardsLobby({ initial, initialMine, notice }: { initial: BoardSu
     </header>
     {notice && NOTICES[notice] && <p className="boards-notice" role="alert">{NOTICES[notice]}</p>}
 
-    <section aria-labelledby="boards-mine-title">
+    <section aria-labelledby="boards-mine-title" className={`boards-mine ${mineOpen ? 'is-open' : ''}`}>
       <div className="boards-bar">
-        <h2 id="boards-mine-title"><Bookmark size={18} aria-hidden="true"/>Meus quadros<span>{mine.length}/{MAX_SAVED}</span></h2>
+        <h2 id="boards-mine-title">
+          <button type="button" className="boards-toggle" aria-expanded={mineOpen} aria-controls="boards-mine-panel" onClick={() => setMineOpen((open) => !open)}>
+            <Bookmark size={18} aria-hidden="true"/>Meus quadros<span>{mine.length}/{MAX_SAVED}</span><ChevronDown size={18} className="boards-toggle-chevron" aria-hidden="true"/>
+          </button>
+        </h2>
         <button type="button" className="boards-create" onClick={() => openCreate('public')}><Plus size={20} aria-hidden="true"/>Criar quadro</button>
       </div>
       {listError && <p className="boards-notice boards-notice-inline" role="alert">{listError}</p>}
+      <div id="boards-mine-panel" className="boards-collapse" inert={!mineOpen}>
+      <div className="boards-collapse-inner">
       {mine.length === 0 && <p className="boards-saved-hint">Quadros salvos guardam o desenho para você continuar depois. Você pode ter até {MAX_SAVED}.</p>}
       {/* Os 4 lugares de quadro salvo: cada quadro leva o kanji e a cor do seu elemento; os lugares livres ficam tracejados. */}
       <ul className="boards-saved" aria-label="Meus quadros">
@@ -138,6 +146,8 @@ export function BoardsLobby({ initial, initialMine, notice }: { initial: BoardSu
           </li>;
         })}
       </ul>
+      </div>
+      </div>
     </section>
 
     <section aria-labelledby="boards-active-title" className="boards-section">

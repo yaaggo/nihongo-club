@@ -121,7 +121,7 @@ export function BoardsLobby({ initial, initialMine, notice }: { initial: BoardSu
         <button type="button" className="boards-create" onClick={() => openCreate('public')}><Plus size={20} aria-hidden="true"/>Criar quadro</button>
       </div>
       {listError && <p className="boards-notice boards-notice-inline" role="alert">{listError}</p>}
-      <div id="boards-mine-panel" className="boards-collapse" inert={!mineOpen}>
+      <div id="boards-mine-panel" className="boards-collapse" hidden={!mineOpen}>
       <div className="boards-collapse-inner">
       {mine.length === 0 && <p className="boards-saved-hint">Quadros salvos guardam o desenho para você continuar depois. Você pode ter até {MAX_SAVED}.</p>}
       {/* Os 4 lugares de quadro salvo: cada quadro leva o kanji e a cor do seu elemento; os lugares livres ficam tracejados. */}

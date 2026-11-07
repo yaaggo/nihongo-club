@@ -41,10 +41,9 @@
 .boards-toggle span { color: #9ca3af; font-weight: 500; }
 .boards-toggle-chevron { color: #9ca3af; transition: transform .25s ease; }
 .boards-mine.is-open .boards-toggle-chevron { transform: rotate(180deg); }
-.boards-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
-.boards-mine.is-open .boards-collapse { grid-template-rows: 1fr; }
-.boards-collapse-inner { min-height: 0; overflow: hidden; }
-.boards-mine.is-open .boards-collapse-inner { padding-bottom: 4px; }
+/* Abre mostrando o painel com um deslize curto (animar a altura não funciona: os quadrados medem a altura pelo aspect-ratio). */
+.boards-collapse:not([hidden]) { animation: boards-reveal .26s ease; }
+@keyframes boards-reveal { from { opacity: 0; transform: translateY(-6px); } }
 .boards-mine:not(.is-open) + .boards-section { margin-top: 0; }
 .boards-mine:not(.is-open) + .boards-section .boards-bar { border-top: 0; }
 .boards-saved-hint { margin: 16px 0 0; color: #aca5a9; font-size: 15px; line-height: 1.5; }
@@ -95,7 +94,7 @@
 .boards-modal-actions .boards-create { height: 50px; font-size: 16px; padding: 0 22px; }
 .boards-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(255,255,255,.06); color: #cbd0d8; cursor: pointer; }
 
-@media (prefers-reduced-motion: reduce) { .boards-card, .boards-card-remove, .boards-collapse, .boards-toggle-chevron { transition: none; } .boards-card:not(.is-free):hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .boards-card, .boards-card-remove, .boards-toggle-chevron { transition: none; } .boards-collapse:not([hidden]) { animation: none; } .boards-card:not(.is-free):hover { transform: none; } }
 
 @media (max-width: 700px) {
   .boards-row { flex-wrap: wrap; gap: 12px 14px; padding: 16px 0; }

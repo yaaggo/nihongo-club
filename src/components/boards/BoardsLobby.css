@@ -39,9 +39,8 @@
 .boards-info .boards-meta + .boards-people { margin-top: 8px; }
 .boards-remove { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #bcb4b9; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .boards-remove:hover { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.5); color: #fca5a5; }
-.boards-empty-compact { grid-template-columns: 1fr auto; place-items: center start; gap: 16px; text-align: left; padding: 22px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.boards-empty-compact { place-items: center start; text-align: left; padding: 22px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
 .boards-empty-compact p { max-width: 560px; font-size: 15px; line-height: 1.5; }
-.boards-empty-compact .boards-enter { justify-self: end; }
 .boards-notice-inline { margin: 14px 0 0; }
 
 /* Tipo do quadro na criação: dois cartões, o escolhido com o contorno vermelho das ferramentas ativas */
@@ -82,7 +81,5 @@
   .boards-tile svg { width: 24px; height: 24px; }
   .boards-remove { width: 46px; height: 46px; }
   .boards-section { margin-top: 32px; }
-  .boards-empty-compact { grid-template-columns: 1fr; }
-  .boards-empty-compact .boards-enter { justify-self: start; }
   .boards-kinds { grid-template-columns: 1fr; }
 }

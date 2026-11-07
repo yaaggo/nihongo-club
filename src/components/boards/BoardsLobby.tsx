@@ -107,7 +107,6 @@ export function BoardsLobby({ initial, initialMine, notice }: { initial: BoardSu
       {listError && <p className="boards-notice boards-notice-inline" role="alert">{listError}</p>}
       {mine.length === 0 ? <div className="boards-empty boards-empty-compact">
         <p>Quadros salvos guardam o desenho para você continuar depois. Você pode ter até {MAX_SAVED}.</p>
-        <button type="button" className="boards-enter" onClick={() => openCreate('saved')}><Bookmark size={18} aria-hidden="true"/>Criar quadro salvo</button>
       </div>
         : <ul className="boards-list" aria-label="Meus quadros">
           {mine.map((board) => <li key={board.id} className="boards-row">

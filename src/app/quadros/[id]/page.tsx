@@ -14,6 +14,6 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
   const board = await getBoard(id).catch(() => null);
   if (!board) redirect('/quadros?aviso=missing');
   if (board.banned.includes(user.id)) redirect('/quadros?aviso=banned');
-  return <BoardRoom key={board.id} board={{ id: board.id, name: board.name, ownerId: board.owner.id, muted: board.muted }}
+  return <BoardRoom key={board.id} board={{ id: board.id, name: board.name, ownerId: board.owner.id, muted: board.muted, kind: board.kind }}
     me={{ id: user.id, name: user.display_name || user.username, avatar: user.avatar_url }} backHref="/quadros" />;
 }

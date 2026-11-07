@@ -17,6 +17,9 @@ export interface RectItem extends Base { type: 'rect'; color: string; size: numb
 export interface ImageItem extends Base { type: 'image'; src: string; w: number; h: number }
 export type BoardItem = StrokeItem | TextItem | RectItem | ImageItem;
 
+/** `public`: aparece na lista e some quando esvazia. `saved`: um dos "Meus quadros", o conteúdo fica guardado. */
+export type BoardKind = 'public' | 'saved';
+
 export type Tool = 'select' | 'hand' | 'pen' | 'eraser' | 'text' | 'rect';
 
 /** `color`/`cs`: cor de cursor pedida e quando foi pedida (desempate; ver `cursors.ts`). */

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft, Crown, Download, Eraser, Expand, Eye, Hand, ImagePlus, Link2, MoreHorizontal, MousePointer2, PenLine, Plus, Minus,
+  ArrowLeft, Cloud, CloudAlert, Crown, Download, Eraser, Expand, Eye, Hand, ImagePlus, Link2, LoaderCircle, MoreHorizontal, MousePointer2, PenLine, Plus, Minus,
   Redo2, ScanSearch, Square, Trash2, Type, Undo2, Users, X,
 } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
@@ -19,13 +19,13 @@ import { compressImage } from '@/lib/boards/image';
 import { savePdf } from '@/lib/boards/export';
 import { cursorInterval, defaultCursorColor, isCursorColor, resolveCursorColors } from '@/lib/boards/cursors';
 import { romajiToKana, finalizeKana } from '@/lib/exercises/romaji-input';
-import { MAX_PEOPLE, type BoardItem, type BoardMessage, type BoardUser, type ImageItem, type ItemPatch, type RectItem, type StrokeItem, type TextItem, type Tool, type Transform } from '@/lib/boards/types';
+import { MAX_PEOPLE, type BoardItem, type BoardKind, type BoardMessage, type BoardUser, type ImageItem, type ItemPatch, type RectItem, type StrokeItem, type TextItem, type Tool, type Transform } from '@/lib/boards/types';
 import { MembersPanel, type Member } from './MembersPanel';
 import { RemoteCursor } from './RemoteCursor';
 import './BoardRoom.css';
 
 interface Props {
-  board: { id: string; name: string; ownerId: string; muted: string[] };
+  board: { id: string; name: string; ownerId: string; muted: string[]; kind: BoardKind };
   me: BoardUser;
   backHref: string;
 }
@@ -71,6 +71,23 @@ interface CursorState { x: number; y: number; tx: number; ty: number; sx: number
 const uid = (() => { let n = 0; return (me: string) => `${me.slice(0, 6)}${Date.now().toString(36)}${(n++).toString(36)}`; })();
 const fontSizeFor = (size: number) => Math.round(16 + size * 2.2);
 const r1 = (n: number) => Math.round(n * 10) / 10;
+/** Pontos do giz com 1 casa decimal: invisível na tela e deixa o quadro ~3× menor (no tempo real e no salvo). */
+const roundPts = (pts: number[]) => pts.map(r1);
+
+/** Quadro salvo: espera tanto depois da última mudança para salvar (e nunca mais que SAVE_MAX_WAIT_MS com mudanças pendentes). */
+const SAVE_DEBOUNCE_MS = 2500;
+const SAVE_MAX_WAIT_MS = 10_000;
+/** Ao abrir, dá esse tempo para alguém da sala mandar o quadro ao vivo antes de usar a cópia salva (que pode estar segundos atrás). */
+const LOAD_WAIT_MS = 1200;
+/** Corpo que o navegador ainda envia ao fechar a aba (limite do `keepalive`). */
+const KEEPALIVE_MAX = 60_000;
+type SaveState = 'loading' | 'saved' | 'pending' | 'saving' | 'error' | 'load-error';
+/** Comprime no navegador antes de enviar (o servidor confere e guarda como veio); sem suporte, manda o JSON puro. */
+async function packForUpload(json: string): Promise<{ body: Blob | string; type: string }> {
+  if (typeof CompressionStream === 'undefined') return { body: json, type: 'application/json' };
+  const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+  return { body: await new Response(stream).blob(), type: 'application/gzip' };
+}
 /** Escreve a posição na tela só quando mudou (no máximo uma escrita de estilo por cursor por quadro, sem passar pelo React). */
 function placeCursor(el: HTMLDivElement, c: CursorState, view: View) {
   const sx = (c.x - view.x) * view.zoom, sy = (c.y - view.y) * view.zoom;
@@ -109,6 +126,12 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const followRef = useRef<{ id: string; snap: boolean } | null>(null);
   const lastSeen = useRef(new Map<string, number>());
   const colorsRef = useRef(new Map<string, string>());
+  // Quadro salvo: nada é salvo antes de a cópia salva ser carregada (senão um quadro vazio apagaria o salvo).
+  const loadedRef = useRef(board.kind !== 'saved');
+  const gotSyncRef = useRef(false);
+  const lastSavedRef = useRef<readonly BoardItem[] | null>(null);
+  const amSaverRef = useRef(false);
+  const saveNow = useRef<() => Promise<boolean>>(async () => true);
 
   const [tool, setToolState] = useState<Tool>('pen');
   const [color, setColorState] = useState(COLORS[0]);
@@ -125,6 +148,9 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const [cursorTools, setCursorTools] = useState<Record<string, Tool>>({});
   const [following, setFollowing] = useState<string | null>(null);
   const [propsOpen, setPropsOpen] = useState(true);
+  const saved = board.kind === 'saved';
+  const [saveState, setSaveState] = useState<SaveState>(saved ? 'loading' : 'saved');
+  const [saveError, setSaveError] = useState('');
   const [muted, setMuted] = useState<Set<string>>(() => new Set(board.muted));
   const [panel, setPanel] = useState<'members' | 'menu' | null>(null);
   const [toast, setToast] = useState('');
@@ -213,6 +239,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
         }
         case 'sync':
           if (message.to !== me.id) { window.clearTimeout(syncTimers.current.get(message.to)); syncTimers.current.delete(message.to); break; }
+          gotSyncRef.current = true;
           for (const item of message.items) if (!doc.has(item.id)) doc.add(item);
           setMuted((prev) => new Set([...prev, ...message.muted]));
           break;
@@ -535,7 +562,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
       const n = g.pts.length;
       if (Math.hypot(w.x - g.pts[n - 2], w.y - g.pts[n - 1]) < 0.8 / view.zoom) return;
       g.pts.push(w.x, w.y); dirty.current = true;
-      if (g.pts.length - g.sent >= 8) { send({ t: 'live', id: g.id, by: authorId, color: g.color, size: g.size, pts: g.pts.slice(Math.max(0, g.sent - 2)), reset: g.sent === 0 }); g.sent = g.pts.length; }
+      if (g.pts.length - g.sent >= 8) { send({ t: 'live', id: g.id, by: authorId, color: g.color, size: g.size, pts: roundPts(g.pts.slice(Math.max(0, g.sent - 2))), reset: g.sent === 0 }); g.sent = g.pts.length; }
     } else if (g.kind === 'erase') eraseAt(w);
     else if (g.kind === 'rect') {
       g.end = w; const r = normalizeRect(g.start, w);
@@ -571,8 +598,8 @@ export function BoardRoom({ board, me, backHref }: Props) {
     gesture.current = null;
     myCursor.current.dirty = true;   // ex.: terminou um traço ou um arrasto do quadro: o cursor volta a ser enviado
     if (g.kind === 'draw') {
-      const item: StrokeItem = { id: g.id, type: 'stroke', author: authorId, color: g.color, size: g.size, pts: g.pts, tf: { x: 0, y: 0, r: 0, s: 1 } };
-      send({ t: 'live', id: g.id, by: authorId, color: g.color, size: g.size, pts: g.pts.slice(Math.max(0, g.sent - 2)), reset: g.sent === 0 });
+      const item: StrokeItem = { id: g.id, type: 'stroke', author: authorId, color: g.color, size: g.size, pts: roundPts(g.pts), tf: { x: 0, y: 0, r: 0, s: 1 } };
+      send({ t: 'live', id: g.id, by: authorId, color: g.color, size: g.size, pts: roundPts(g.pts.slice(Math.max(0, g.sent - 2))), reset: g.sent === 0 });
       commitAdd(item);
     } else if (g.kind === 'erase') {
       if (g.erased.length) { history.push({ kind: 'del', items: g.erased }); setSelection([]); bump((n) => n + 1); }
@@ -797,7 +824,8 @@ export function BoardRoom({ board, me, backHref }: Props) {
     doc.clear(); history.clear(); setSelection([]); send({ t: 'mod', by: me.id, action: 'clear' });
   };
   const closeBoard = async () => {
-    if (!window.confirm('Encerrar o quadro? Todo mundo será desconectado.')) return;
+    if (!window.confirm(saved ? 'Excluir este quadro salvo? O desenho será apagado para sempre e todo mundo sairá.' : 'Encerrar o quadro? Todo mundo será desconectado.')) return;
+    loadedRef.current = false;   // não salva mais nada depois de excluir
     await fetch(`/api/boards/${board.id}`, { method: 'DELETE' }).catch(() => undefined);
     router.replace(backHref);
   };
@@ -821,6 +849,110 @@ export function BoardRoom({ board, me, backHref }: Props) {
     if (!cursors.current.has(id)) flash(`${members[id]?.name ?? 'A pessoa'} está com o cursor fora do quadro: você vai até ele quando aparecer.`);
   };
   const followed = following ? members[following] : undefined;
+
+  // ───────── quadro salvo: carregar e salvar sozinho ─────────
+  // Só UMA pessoa da sala salva: o dono, se estiver, senão quem tem o menor id entre os que podem desenhar
+  // (todo mundo calcula igual). Assim duas pessoas não gravam versões diferentes uma por cima da outra.
+  const saverId = useMemo(() => {
+    if (!saved) return null;
+    if (online.some((m) => m.id === board.ownerId)) return board.ownerId;
+    return online.map((m) => m.id).filter((id) => !muted.has(id)).sort()[0] ?? null;
+  }, [saved, online, muted, board.ownerId]);
+  const amSaver = saverId === me.id;
+  useEffect(() => {
+    amSaverRef.current = amSaver;
+    if (amSaver && loadedRef.current) void saveNow.current();   // virou quem salva: grava o que estiver pendente
+  }, [amSaver]);
+
+  useEffect(() => {
+    if (!saved) return;
+    let cancelled = false, retry: ReturnType<typeof setTimeout> | undefined;
+    const opened = Date.now();
+    const load = async (attempt: number) => {
+      try {
+        const res = await fetch(`/api/boards/${board.id}/content`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || 'Não foi possível abrir o quadro salvo.');
+        const items = await res.json() as BoardItem[];
+        await new Promise((resolve) => setTimeout(resolve, Math.max(0, opened + LOAD_WAIT_MS - Date.now())));
+        if (cancelled) return;
+        // Alguém da sala já mandou o quadro ao vivo: ele é mais novo que a cópia salva.
+        if (!gotSyncRef.current) for (const item of items) if (!doc.has(item.id)) doc.add(item);
+        loadedRef.current = true;
+        lastSavedRef.current = gotSyncRef.current ? null : doc.items;
+        setSaveState('saved');
+        if (amSaverRef.current && doc.items !== lastSavedRef.current) void saveNow.current();
+      } catch (error) {
+        if (cancelled) return;
+        if (attempt < 3) { retry = setTimeout(() => void load(attempt + 1), 1500 * (attempt + 1)); return; }
+        setSaveError(error instanceof Error ? error.message : 'Não foi possível abrir o quadro salvo.');
+        setSaveState('load-error');
+      }
+    };
+    void load(0);
+    return () => { cancelled = true; clearTimeout(retry); };
+  }, [saved, board.id, doc]);
+
+  useEffect(() => {
+    if (!saved) return;
+    let timer: ReturnType<typeof setTimeout> | undefined, firstPending = 0, inFlight = false, again = false, current: SaveState = 'saved';
+    const set = (state: SaveState) => { if (state !== current) { current = state; setSaveState(state); } };
+    const url = `/api/boards/${board.id}/content`;
+    const flush = async (): Promise<boolean> => {
+      clearTimeout(timer); timer = undefined; firstPending = 0;
+      if (!loadedRef.current || !amSaverRef.current) return true;
+      if (inFlight) { again = true; return false; }
+      const items = doc.items;
+      if (items === lastSavedRef.current) { set('saved'); return true; }
+      inFlight = true; set('saving');
+      try {
+        const { body, type } = await packForUpload(JSON.stringify(items));
+        const res = await fetch(url, { method: 'PUT', headers: { 'Content-Type': type }, body });
+        if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || 'Não foi possível salvar o quadro.');
+        lastSavedRef.current = items; setSaveError('');
+        set(doc.items === items ? 'saved' : 'pending');
+        return true;
+      } catch (error) {
+        setSaveError(error instanceof Error ? error.message : 'Não foi possível salvar o quadro.');
+        set('error');
+        timer = setTimeout(() => void flush(), 8000);   // tenta de novo sozinho
+        return false;
+      } finally {
+        inFlight = false;
+        if (again) { again = false; schedule(); }
+      }
+    };
+    const schedule = () => {
+      if (!loadedRef.current || !amSaverRef.current || doc.items === lastSavedRef.current) return;
+      if (current !== 'saving' && current !== 'error') set('pending');
+      const now = Date.now();
+      firstPending ||= now;
+      clearTimeout(timer);
+      timer = setTimeout(() => void flush(), Math.max(0, Math.min(SAVE_DEBOUNCE_MS, firstPending + SAVE_MAX_WAIT_MS - now)));
+    };
+    saveNow.current = flush;
+    const unsubscribe = doc.subscribe(schedule);
+    // Fechando a aba com algo por salvar: um quadro pequeno ainda vai junto; um grande pede confirmação.
+    const onLeave = (event: BeforeUnloadEvent | PageTransitionEvent) => {
+      if (!loadedRef.current || !amSaverRef.current || doc.items === lastSavedRef.current) return;
+      const json = JSON.stringify(doc.items);
+      if (json.length <= KEEPALIVE_MAX) {
+        void fetch(url, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: json }).catch(() => undefined);
+        lastSavedRef.current = doc.items;
+      } else if (event.type === 'beforeunload') event.preventDefault();
+    };
+    window.addEventListener('beforeunload', onLeave); window.addEventListener('pagehide', onLeave);
+    return () => { unsubscribe(); clearTimeout(timer); window.removeEventListener('beforeunload', onLeave); window.removeEventListener('pagehide', onLeave); };
+  }, [saved, board.id, doc]);
+
+  /** Voltar para a lista: quem salva grava antes de sair. */
+  const leaveRoom = async (event: React.MouseEvent) => {
+    if (!saved || !amSaverRef.current || !loadedRef.current || doc.items === lastSavedRef.current) return;
+    event.preventDefault();
+    flash('Salvando o quadro…');
+    if (await saveNow.current() || window.confirm('Não foi possível salvar as últimas mudanças. Sair mesmo assim?')) router.push(backHref);
+  };
+  const saveLabel = !saved ? '' : saveState === 'loading' ? 'Abrindo…' : saveState === 'load-error' ? 'Não abriu'
+    : !amSaver ? 'Salvo automaticamente' : saveState === 'saved' ? 'Salvo' : saveState === 'error' ? 'Não salvou' : 'Salvando…';
 
   const selectedItems = selection.map((id) => doc.get(id)).filter((i): i is BoardItem => !!i);
   const hasProps = canEdit && (PROP_TOOLS.has(tool) || selectedItems.some((i) => 'color' in i));
@@ -862,8 +994,15 @@ export function BoardRoom({ board, me, backHref }: Props) {
     </div>
 
     <header className="board-top">
-      <Link href={backHref} className="board-back" aria-label="Voltar para os quadros" title="Voltar para os quadros"><ArrowLeft size={18} aria-hidden="true"/></Link>
-      <div className="board-title"><h1>{board.name}</h1>{transportKind === 'local' && <span className="board-chip" title="Falta a chave pública do tempo real: só abas deste navegador se enxergam.">modo local</span>}</div>
+      <Link href={backHref} className="board-back" aria-label="Voltar para os quadros" title="Voltar para os quadros" onClick={leaveRoom}><ArrowLeft size={18} aria-hidden="true"/></Link>
+      <div className="board-title"><h1>{board.name}</h1>
+        {saved && <button type="button" className={`board-save ${saveState === 'error' || saveState === 'load-error' ? 'is-error' : ''}`} role="status"
+          title={saveError || (amSaver ? 'O quadro é salvo sozinho a cada mudança.' : 'Quem está com o quadro aberto salva as mudanças sozinho.')}
+          onClick={() => { if (saveState === 'error') void saveNow.current(); else if (saveState === 'load-error') window.location.reload(); }}>
+          {saveState === 'error' || saveState === 'load-error' ? <CloudAlert size={13} aria-hidden="true"/> : saveState === 'saving' || saveState === 'pending' || saveState === 'loading' ? <LoaderCircle size={13} className="board-save-spin" aria-hidden="true"/> : <Cloud size={13} aria-hidden="true"/>}
+          <span>{saveLabel}</span>
+        </button>}
+        {transportKind === 'local' && <span className="board-chip" title="Falta a chave pública do tempo real: só abas deste navegador se enxergam.">modo local</span>}</div>
       <div className="board-top-right">
         <button type="button" className="board-people" aria-expanded={panel === 'members'} onClick={() => setPanel(panel === 'members' ? null : 'members')} aria-label={`${online.length} online, ver membros`}>
           <span className="board-avatars">{online.slice(0, 4).map((m) => <span key={m.id} className="board-avatar" style={{ '--cursor': colors.get(m.id) } as React.CSSProperties}><Avatar src={m.avatar} name={m.name} size="sm"/></span>)}</span>
@@ -876,7 +1015,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
             <button role="menuitem" type="button" onClick={savePdfFile}><Download size={16} aria-hidden="true"/>Salvar como PDF</button>
             <button role="menuitem" type="button" onClick={toggleFullscreen}><Expand size={16} aria-hidden="true"/>Tela cheia</button>
             {isOwner && <button role="menuitem" type="button" onClick={clearAll}><Trash2 size={16} aria-hidden="true"/>Limpar o quadro</button>}
-            {isOwner && <button role="menuitem" type="button" className="is-danger" onClick={closeBoard}><Crown size={16} aria-hidden="true"/>Encerrar o quadro</button>}
+            {isOwner && <button role="menuitem" type="button" className="is-danger" onClick={closeBoard}>{saved ? <><Trash2 size={16} aria-hidden="true"/>Excluir o quadro salvo</> : <><Crown size={16} aria-hidden="true"/>Encerrar o quadro</>}</button>}
           </div>}
         </div>
       </div>

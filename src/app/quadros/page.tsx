@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { listBoards, type BoardSummary } from '@/lib/boards/service';
+import { listBoards, listSavedBoards, type BoardSummary, type SavedBoardSummary } from '@/lib/boards/service';
 import { Navbar } from '@/components/ui/Navbar';
 import { BoardsLobby } from '@/components/boards/BoardsLobby';
 
@@ -12,7 +12,7 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
   const user = await getCurrentUser();
   if (!user) redirect('/login');
   const { aviso } = await searchParams;
-  let boards: BoardSummary[] = [];
-  try { boards = await listBoards(); } catch (error) { console.error('Boards unavailable:', error); }
-  return <div className="text-[#E8E8E8]"><Navbar user={user}/><BoardsLobby initial={boards} notice={aviso}/></div>;
+  let boards: BoardSummary[] = [], mine: SavedBoardSummary[] = [];
+  try { [boards, mine] = await Promise.all([listBoards(), listSavedBoards(user.id)]); } catch (error) { console.error('Boards unavailable:', error); }
+  return <div className="text-[#E8E8E8]"><Navbar user={user}/><BoardsLobby initial={boards} initialMine={mine} notice={aviso}/></div>;
 }

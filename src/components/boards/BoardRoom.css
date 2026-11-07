@@ -21,6 +21,11 @@
 .board-title { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; padding: 0 14px; height: 38px; border-radius: 12px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); backdrop-filter: blur(10px); }
 .board-title h1 { font-size: 15px; font-weight: 600; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(250,204,21,.14); color: #fde68a; white-space: nowrap; }
+/* Quadro salvo: estado do salvamento ao lado do nome (discreto; vermelho só quando falha) */
+.board-save { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 22px; padding: 0 9px; border-radius: 999px; border: 0; background: rgba(255,255,255,.07); color: #aab0b9; font-size: 11.5px; font-weight: 500; white-space: nowrap; cursor: default; }
+.board-save.is-error { background: rgba(239,68,68,.16); color: #fca5a5; cursor: pointer; }
+.board-save-spin { animation: board-spin 1s linear infinite; }
+@keyframes board-spin { to { transform: rotate(360deg); } }
 .board-top-right { display: flex; align-items: center; gap: 8px; }
 .board-people, .board-invite { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 12px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); color: #e5e7eb; border: 0; cursor: pointer; font-size: 14px; font-weight: 600; backdrop-filter: blur(10px); }
 .board-people:hover { background: rgba(255,255,255,.12); }
@@ -110,6 +115,8 @@
   .board-title { flex: 1 1 0; min-width: 0; padding: 0 12px; margin-right: 0; }
   .board-title h1 { max-width: none; min-width: 0; flex: 1; font-size: 14px; }
   .board-chip { display: none; }
+  .board-save span { display: none; }
+  .board-save { padding: 0 6px; }
   .board-top-right { flex: none; gap: 6px; }
   .board-avatars { display: none; }
   .board-people { padding: 0 10px; gap: 6px; }
@@ -125,5 +132,5 @@
   .board-zoom { bottom: 10px; left: 8px; }
   .board-banner { bottom: 70px; }
 }
-@media (prefers-reduced-motion: reduce) { .board-swatch, .board-tool { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .board-swatch, .board-tool { transition: none; } .board-save-spin { animation: none; } }
 .board-toast.is-low { top: 104px; }

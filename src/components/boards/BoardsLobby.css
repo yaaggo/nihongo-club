@@ -32,6 +32,30 @@
 .boards-empty svg { color: #ef4444; }
 .boards-empty h3 { color: #fff; font-size: 20px; font-weight: 600; margin-top: 8px; }
 
+/* Meus quadros (salvos): mesma linha plana; no lugar da foto do dono, um bloco com o marcador */
+.boards-section { margin-top: 44px; }
+.boards-tile { display: grid; place-items: center; flex: none; width: 74px; height: 74px; border-radius: 18px; background: rgba(239,68,68,.1); box-shadow: inset 0 0 0 1px rgba(239,68,68,.32); color: #ff6b70; }
+.boards-meta { margin-top: 6px; color: #8e898f; font-size: 14px; }
+.boards-info .boards-meta + .boards-people { margin-top: 8px; }
+.boards-remove { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #bcb4b9; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.boards-remove:hover { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.5); color: #fca5a5; }
+.boards-empty-compact { grid-template-columns: 1fr auto; place-items: center start; gap: 16px; text-align: left; padding: 22px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.boards-empty-compact p { max-width: 560px; font-size: 15px; line-height: 1.5; }
+.boards-empty-compact .boards-enter { justify-self: end; }
+.boards-notice-inline { margin: 14px 0 0; }
+
+/* Tipo do quadro na criação: dois cartões, o escolhido com o contorno vermelho das ferramentas ativas */
+.boards-kind-label { margin: 18px 0 8px !important; font-size: 13px !important; color: #bcb4b9 !important; }
+.boards-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.boards-kind { display: grid; justify-items: start; align-content: start; gap: 6px; padding: 14px; border-radius: 14px; border: 0; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); color: #cbd0d8; text-align: left; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.boards-kind:hover:not(:disabled) { background: rgba(255,255,255,.08); }
+.boards-kind strong { color: #fff; font-size: 15px; font-weight: 600; }
+.boards-kind small { color: #9ca3af; font-size: 12.5px; line-height: 1.4; }
+.boards-kind svg { color: #9ca3af; }
+.boards-kind.is-active { background: rgba(239,68,68,.12); box-shadow: inset 0 0 0 1.5px rgba(239,68,68,.65); }
+.boards-kind.is-active svg { color: #ff6b70; }
+.boards-kind:disabled { opacity: .45; cursor: not-allowed; }
+
 .boards-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); }
 .boards-modal form { position: relative; width: min(440px, 100%); padding: 26px; border-radius: 20px; background: #1a1b1e; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px rgba(0,0,0,.6); }
 .boards-modal h2 { font-size: 22px; font-weight: 650; }
@@ -54,4 +78,11 @@
   .boards-enter { min-width: 0; flex: 1; max-width: 190px; height: 46px; font-size: 16px; }
   .boards-bar { flex-wrap: wrap; }
   .boards-create { height: 46px; font-size: 16px; padding: 0 20px; }
+  .boards-tile { width: 56px; height: 56px; border-radius: 15px; }
+  .boards-tile svg { width: 24px; height: 24px; }
+  .boards-remove { width: 46px; height: 46px; }
+  .boards-section { margin-top: 32px; }
+  .boards-empty-compact { grid-template-columns: 1fr; }
+  .boards-empty-compact .boards-enter { justify-self: start; }
+  .boards-kinds { grid-template-columns: 1fr; }
 }

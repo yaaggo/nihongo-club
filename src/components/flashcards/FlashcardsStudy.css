@@ -23,6 +23,8 @@
 
 .fc-form { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 8px; }
 .fc-input { width: 100%; height: 64px; padding: 0 22px; border-radius: 22px; border: 1.5px solid rgba(239,68,68,.75); background: rgba(239,68,68,.07); color: #fff; font: 500 22px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; outline: none; text-align: left; transition: border-color .15s, background .15s, box-shadow .15s; }
+.fc-input[data-kana] { font-family: var(--font-noto-sans-jp), var(--font-sans-jp), ui-monospace, sans-serif; font-size: 26px; font-weight: 600; letter-spacing: .08em; caret-color: #f87171; }
+.fc-input[data-kana]::placeholder { font-family: inherit; font-size: 20px; font-weight: 500; letter-spacing: 0; }
 .fc-input::placeholder { color: rgba(255,255,255,.45); }
 .fc-input:focus-visible { box-shadow: 0 0 0 4px rgba(239,68,68,.18); }
 .fc-form[data-state="right"] .fc-input { border-color: rgba(74,222,128,.85); background: rgba(34,197,94,.12); }

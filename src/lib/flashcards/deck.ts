@@ -50,3 +50,28 @@ export function buildRound<W extends { id: string; recency?: number }>(words: W[
 export function reinsertOffset(remaining: number, rng: () => number = Math.random): number {
   return Math.min(Math.max(0, remaining), 3 + Math.floor(rng() * 3));
 }
+
+export interface BothCard<W> { word: W; dir: FlashDirection }
+
+/**
+ * Rodada do modo "os dois": DUAS passagens por todas as palavras, uma em cada direção (japonês → português e português → romaji),
+ * intercaladas um sim, um não (a direção que abre a rodada é sorteada). Cada passagem tem a sua própria ordem aleatória ponderada,
+ * então toda palavra é escrita das duas formas, mas a sequência nunca é a mesma — e a mesma palavra nunca vem em cartas coladas.
+ */
+export function buildBothRound<W extends { id: string; recency?: number }>(words: W[], stats: Record<string, WordStat | undefined>, now: number, rng: () => number = Math.random, avoidFirstId?: string): BothCard<W>[] {
+  const firstDir: FlashDirection = rng() < 0.5 ? 'jp-pt' : 'pt-ro';
+  const otherDir: FlashDirection = firstDir === 'jp-pt' ? 'pt-ro' : 'jp-pt';
+  const a = buildRound(words, stats, now, rng, avoidFirstId);
+  const b = buildRound(words, stats, now, rng);
+  const n = words.length;
+  // b[i] fica entre a[i] e a[i+1]: troca dentro de b até nenhuma palavra encostar nela mesma
+  const clash = (i: number, word: W) => word.id === a[i]?.id || word.id === a[i + 1]?.id;
+  for (let i = 0; i < n; i++) {
+    if (!clash(i, b[i])) continue;
+    const j = b.findIndex((candidate, index) => index !== i && !clash(i, candidate) && !clash(index, b[i]));
+    if (j >= 0) [b[i], b[j]] = [b[j], b[i]];
+  }
+  const round: BothCard<W>[] = [];
+  for (let i = 0; i < n; i++) { round.push({ word: a[i], dir: firstDir }, { word: b[i], dir: otherDir }); }
+  return round;
+}

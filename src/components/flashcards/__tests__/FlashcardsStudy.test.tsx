@@ -112,7 +112,7 @@ describe('flashcards de palavras', () => {
     fireEvent.click(screen.getByRole('button', { name: /Português → Romaji/ }));
     expect(localStorage.getItem('nihongo-flash-mode')).toBe('pt-ro');
     expect(document.querySelector('.fc-pt')).not.toBeNull();
-    expect(screen.getByPlaceholderText('Digite o romaji...')).toBeDefined();
+    expect(screen.getByPlaceholderText('Digite em romaji...')).toBeDefined();
     const word = currentWord();
     await typeAnswer(word.romaji.toUpperCase());
     expect(playSfx).toHaveBeenLastCalledWith('correct');
@@ -206,5 +206,44 @@ describe('ciclo contínuo (interruptor)', () => {
     cleanup();
     await mount();
     expect(loopSwitch().getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('romaji que vira hiragana ao digitar', () => {
+  it('em português → romaji, cada letra digitada aparece como hiragana e o envio confere o hiragana', async () => {
+    localStorage.setItem('nihongo-flash-mode', 'pt-ro');
+    await mount();
+    const word = currentWord();
+    const box = screen.getByRole('textbox') as HTMLInputElement;
+    for (const key of word.romaji) fireEvent.change(box, { target: { value: box.value + key } });
+    expect(box.value).toBe(word.kana);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Verificar/ })); });
+    expect(playSfx).toHaveBeenLastCalledWith('correct');
+  });
+  it('hiragana errado mostra o hiragana certo', async () => {
+    localStorage.setItem('nihongo-flash-mode', 'pt-ro');
+    await mount();
+    const word = currentWord();
+    await typeAnswer('ka');
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('か');
+    expect(screen.getByRole('alert').textContent).toContain(word.kana);
+  });
+});
+
+describe('modo "os dois": duas passagens', () => {
+  it('a rodada tem 2 cartas por palavra, alternando as direções, e cada palavra aparece nas duas', async () => {
+    localStorage.setItem('nihongo-flash-mode', 'both');
+    await mount();
+    expect(screen.getByText('Palavra 1 de 10')).toBeDefined();
+    const seen: string[] = [];
+    for (let i = 0; i < WORDS.length * 2; i++) {
+      const inJapanese = !!document.querySelector('.fc-kana');
+      const word = currentWord();
+      seen.push(`${word.id}:${inJapanese ? 'jp' : 'pt'}`);
+      await typeAnswer(inJapanese ? word.meaning : word.romaji); await settle();
+    }
+    seen.forEach((entry, index) => { if (index) expect(entry.split(':')[1]).not.toBe(seen[index - 1].split(':')[1]); });
+    for (const word of WORDS) { expect(seen).toContain(`${word.id}:jp`); expect(seen).toContain(`${word.id}:pt`); }
+    expect(screen.getByText('10 de 10 de primeira')).toBeDefined();
   });
 });

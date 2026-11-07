@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOX_DELAYS_MS, DAY_MS, MAX_BOX, emptyStat, nextStat, statFromRow, type WordStat } from '../srs';
-import { acceptedAnswers, buildRound, isFlashAnswerCorrect, pickDirection, priority, reinsertOffset, type FlashWord } from '../deck';
+import { acceptedAnswers, buildBothRound, buildRound, isFlashAnswerCorrect, pickDirection, priority, reinsertOffset, type FlashWord } from '../deck';
 
 const NOW = Date.parse('2026-11-07T12:00:00Z');
 const word = (id: string, extra: Partial<FlashWord> = {}): FlashWord => ({ id, kana: 'いぬ', romaji: 'inu', meaning: 'cachorro', aliases: ['o cachorro', 'cão'], ...extra });
@@ -119,5 +119,34 @@ describe('palavras mais recentes pesam mais', () => {
     const words = Array.from({ length: 30 }, (_, i) => word(`w${i}`));
     const same = Array.from({ length: 40 }, (_, seed) => buildRound(words, {}, NOW, seeded(seed + 1)).map((w) => w.id)).filter((ids) => ids.join() === words.map((w) => w.id).join());
     expect(same).toHaveLength(0);
+  });
+});
+
+describe('buildBothRound: duas passagens intercaladas', () => {
+  const words = Array.from({ length: 12 }, (_, i) => ({ ...word(`w${i}`), recency: i / 11 }));
+  it('tem 2 cartas por palavra: uma em cada direção, alternando um sim um não', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const round = buildBothRound(words, {}, NOW, seeded(seed));
+      expect(round).toHaveLength(24);
+      round.forEach((card, index) => expect(card.dir).toBe(index % 2 === 0 ? round[0].dir : round[1].dir));
+      expect(round[0].dir).not.toBe(round[1].dir);
+      for (const dir of ['jp-pt', 'pt-ro'] as const) {
+        const ids = round.filter((card) => card.dir === dir).map((card) => card.word.id);
+        expect(new Set(ids).size).toBe(12);   // todas as palavras, uma vez em cada direção
+      }
+    }
+  });
+  it('a mesma palavra nunca vem em cartas coladas, e a sequência varia (aleatória)', () => {
+    const seen = new Set<string>(); const starts = new Set<string>();
+    for (let seed = 1; seed <= 80; seed++) {
+      const round = buildBothRound(words, {}, NOW, seeded(seed * 100003));
+      for (let i = 1; i < round.length; i++) expect(round[i].word.id).not.toBe(round[i - 1].word.id);
+      seen.add(round.map((card) => card.word.id + card.dir).join()); starts.add(round[0].dir);
+    }
+    expect(seen.size).toBeGreaterThan(70);
+    expect(starts.size).toBe(2);
+  });
+  it('respeita a palavra a evitar na primeira carta', () => {
+    for (let seed = 1; seed <= 60; seed++) expect(buildBothRound(words, {}, NOW, seeded(seed), 'w3')[0].word.id).not.toBe('w3');
   });
 });

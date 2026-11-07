@@ -6,11 +6,12 @@ import { ArrowRight, Check, ChevronDown, SquareStack, RotateCcw, Repeat, Volume2
 import { FocusScreen } from '@/components/ui/FocusScreen';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { playSfx } from '@/lib/audio/sfx';
-import { FLASH_MODES, buildRound, isFlashAnswerCorrect, reinsertOffset, type FlashDirection, type FlashMode, type FlashWord } from '@/lib/flashcards/deck';
+import { finalizeKana, romajiToKana } from '@/lib/exercises/romaji-input';
+import { FLASH_MODES, buildBothRound, buildRound, isFlashAnswerCorrect, reinsertOffset, type FlashDirection, type FlashMode, type FlashWord } from '@/lib/flashcards/deck';
 import { nextStat, type WordStat } from '@/lib/flashcards/srs';
 import './FlashcardsStudy.css';
 
-interface Card { word: FlashWord; repeat: boolean; coin: number }
+interface Card { word: FlashWord; repeat: boolean; coin: number; /** Direção fixa da carta no modo "os dois" (as repetições de erro mantêm a mesma). */ dir?: FlashDirection }
 type Phase = 'asking' | 'right' | 'wrong' | 'summary';
 const MODE_KEY = 'nihongo-flash-mode';
 const VOICE_KEY = 'nihongo-flash-voice';
@@ -28,7 +29,7 @@ const MODE_INFO: Record<FlashMode, { label: string; short: string; hint: string 
 };
 const AUTO_ADVANCE_MS = 850;
 
-const directionOf = (mode: FlashMode, card: Card): FlashDirection => mode === 'both' ? (card.coin < 0.5 ? 'jp-pt' : 'pt-ro') : mode;
+const directionOf = (mode: FlashMode, card: Card): FlashDirection => mode === 'both' ? (card.dir ?? (card.coin < 0.5 ? 'jp-pt' : 'pt-ro')) : mode;
 
 function readMode(): FlashMode {
   try { const saved = localStorage.getItem(MODE_KEY); if (FLASH_MODES.includes(saved as FlashMode)) return saved as FlashMode; } catch { /* sem armazenamento */ }
@@ -82,12 +83,14 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
   const lastWordId = useRef<string | undefined>(undefined);
 
   const total = words.length;
+  // "Os dois" = duas passagens (uma em cada direção), então a rodada tem o dobro de cartas.
+  const cards = mode === 'both' ? total * 2 : total;
   const firstTries = firstRight + missed.length;
   const startRound = useCallback(() => {
-    const round = buildRound(words, stats.current, Date.now(), Math.random, lastWordId.current);
-    setQueue(round.map((word) => ({ word, repeat: false, coin: Math.random() })));
+    if (mode === 'both') setQueue(buildBothRound(words, stats.current, Date.now(), Math.random, lastWordId.current).map(({ word, dir }) => ({ word, dir, repeat: false, coin: Math.random() })));
+    else setQueue(buildRound(words, stats.current, Date.now(), Math.random, lastWordId.current).map((word) => ({ word, repeat: false, coin: Math.random() })));
     setPos(0); setPhase('asking'); setValue(''); setGiven(''); setFirstRight(0); setMissed([]);
-  }, [words]);
+  }, [words, mode]);
 
   useEffect(() => { if (total > 0) startRound(); }, [startRound, total]);
 
@@ -121,8 +124,10 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
 
   function submit() {
     if (!card || phase !== 'asking' || !queue || value.trim() === '') return;
-    const correct = isFlashAnswerCorrect(card.word, direction, value);
-    setGiven(value.trim()); setPhase(correct ? 'right' : 'wrong'); playSfx(correct ? 'correct' : 'wrong');
+    // Português → romaji: o que se digita vira hiragana ao vivo; vale se o hiragana final for o da palavra (ou o romaji bater).
+    const typed = direction === 'pt-ro' ? finalizeKana(value).trim() : value.trim();
+    const correct = direction === 'pt-ro' ? typed === card.word.kana || isFlashAnswerCorrect(card.word, direction, value) : isFlashAnswerCorrect(card.word, direction, value);
+    setGiven(typed); setPhase(correct ? 'right' : 'wrong'); playSfx(correct ? 'correct' : 'wrong');
     if (!card.repeat) {
       stats.current[card.word.id] = nextStat(stats.current[card.word.id], correct, Date.now());
       void fetch('/api/flashcards/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wordId: card.word.id, correct }), keepalive: true }).catch(() => undefined);
@@ -131,7 +136,7 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
     if (!correct) {
       const remaining = queue.length - pos - 1;
       const at = pos + 1 + reinsertOffset(remaining);
-      setQueue((current) => current && [...current.slice(0, at), { word: card.word, repeat: true, coin: Math.random() }, ...current.slice(at)]);
+      setQueue((current) => current && [...current.slice(0, at), { word: card.word, repeat: true, coin: Math.random(), dir: card.dir }, ...current.slice(at)]);
     }
   }
 
@@ -175,13 +180,15 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
   const score = <span className="fc-score" aria-label={`${firstRight} acertos e ${missed.length} erros nesta rodada`}><span className="is-right"><Check size={14} aria-hidden="true"/>{firstRight}</span><span className="is-wrong"><X size={14} aria-hidden="true"/>{missed.length}</span></span>;
 
   if (phase === 'summary') {
-    const hit = total ? Math.round(firstRight / total * 100) : 0;
-    return <FocusScreen {...frame} value={total} max={total} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
+    // No modo "os dois" a mesma palavra pode errar nas duas direções: a lista mostra cada uma uma vez.
+    const missedWords = [...new Map(missed.map((word) => [word.id, word])).values()];
+    const hit = cards ? Math.round(firstRight / cards * 100) : 0;
+    return <FocusScreen {...frame} value={cards} max={cards} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
       <section className="fc-stage fc-summary" aria-labelledby="fc-summary-title">
         <p className="fc-kicker"><span>Rodada completa</span></p>
-        <h1 id="fc-summary-title">{firstRight} de {total} de primeira</h1>
-        <p className="fc-sub">{hit}% de acerto na primeira tentativa. {missed.length ? 'Estas voltam com mais frequência:' : 'Nenhuma palavra errada. Sensacional!'}</p>
-        {missed.length > 0 && <ul className="fc-missed">{missed.slice(0, 8).map((word) => <li key={word.id}><span lang="ja">{word.kana}</span><small>{word.meaning}</small></li>)}{missed.length > 8 && <li className="fc-more">+{missed.length - 8}</li>}</ul>}
+        <h1 id="fc-summary-title">{firstRight} de {cards} de primeira</h1>
+        <p className="fc-sub">{hit}% de acerto na primeira tentativa. {missedWords.length ? 'Estas voltam com mais frequência:' : 'Nenhuma palavra errada. Sensacional!'}</p>
+        {missedWords.length > 0 && <ul className="fc-missed">{missedWords.slice(0, 8).map((word) => <li key={word.id}><span lang="ja">{word.kana}</span><small>{word.meaning}</small></li>)}{missedWords.length > 8 && <li className="fc-more">+{missedWords.length - 8}</li>}</ul>}
         <button type="button" className="fc-primary" onClick={startRound}><RotateCcw size={18} aria-hidden="true"/>Próxima rodada</button>
       </section>
     </FocusScreen>;
@@ -189,21 +196,21 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
 
   const current = card!;
   const jp = direction === 'jp-pt';
-  const answer = jp ? current.word.meaning : current.word.romaji;
+  const answer = jp ? current.word.meaning : current.word.kana;
   const extras = jp ? current.word.aliases.slice(0, 2) : [];
   const state = phase === 'right' ? 'right' : phase === 'wrong' ? 'wrong' : 'idle';
   const answered = phase !== 'asking';
-  return <FocusScreen {...frame} value={Math.min(firstTries, total)} max={total} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
+  return <FocusScreen {...frame} value={Math.min(firstTries, cards)} max={cards} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
     <section className="fc-stage" data-direction={direction} aria-label="Flashcard">
       <p className="fc-kicker"><span>Flashcards</span></p>
-      <p className="fc-meta"><SquareStack size={18} aria-hidden="true"/>{current.repeat ? 'Revendo uma que você errou' : `Palavra ${Math.min(answered ? firstTries : firstTries + 1, total)} de ${total}`}</p>
+      <p className="fc-meta"><SquareStack size={18} aria-hidden="true"/>{current.repeat ? 'Revendo uma que você errou' : `Palavra ${Math.min(answered ? firstTries : firstTries + 1, cards)} de ${cards}`}</p>
       <div className="fc-prompt">
         {jp ? <span className="fc-kana" lang="ja">{current.word.kana}</span> : <span className="fc-pt">{current.word.meaning}</span>}
       </div>
       <button type="button" role="switch" aria-checked={voice} className={`fc-speaker ${voice ? 'is-on' : 'is-off'}`} aria-label="Voz automática" title={voice ? 'Voz ligada: fala cada palavra em japonês' : 'Voz desligada'} onClick={toggleVoice}>{voice ? <Volume2 size={24} aria-hidden="true"/> : <VolumeX size={24} aria-hidden="true"/>}</button>
       <form className="fc-form" data-state={state} onSubmit={(event) => { event.preventDefault(); submit(); }}>
-        <input key={`${queue.length}-${pos}-${direction}`} className="fc-input" value={answered ? given : value} readOnly={answered} onChange={(event) => setValue(event.target.value)}
-          placeholder={jp ? 'Digite a tradução...' : 'Digite o romaji...'} aria-label={jp ? 'Tradução em português' : 'Leitura em romaji'}
+        <input key={`${queue.length}-${pos}-${direction}`} className="fc-input" value={answered ? given : value} readOnly={answered} onChange={(event) => setValue(jp ? event.target.value : romajiToKana(event.target.value))} lang={jp ? undefined : 'ja'} data-kana={jp ? undefined : 'true'}
+          placeholder={jp ? 'Digite a tradução...' : 'Digite em romaji...'} aria-label={jp ? 'Tradução em português' : 'Leitura em romaji'}
           autoFocus autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
         {!answered && <button type="submit" className="fc-verify" disabled={value.trim() === ''}><ArrowRight size={18} aria-hidden="true"/>Verificar</button>}
       </form>
@@ -212,7 +219,7 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
         <p className="fc-result-title"><X size={20} aria-hidden="true"/>Resposta certa</p>
         <p className="fc-answer">{answer}</p>
         {extras.length > 0 && <p className="fc-also">também: {extras.join(' · ')}</p>}
-        <p className="fc-reading"><span lang="ja">{current.word.kana}</span> · {jp ? current.word.romaji : current.word.meaning}
+        <p className="fc-reading"><span lang="ja">{current.word.kana}</span> · {current.word.romaji}
           <button type="button" className="fc-speaker is-small" aria-label={`Ouvir a palavra ${current.word.kana}`} onClick={() => playJapaneseText(current.word.kana)}><Volume2 size={16} aria-hidden="true"/></button></p>
         <p className="fc-typed">Você escreveu: <s>{given}</s></p>
         <button type="button" className="fc-primary" onClick={advance}>Continuar<ArrowRight size={18} aria-hidden="true"/></button>

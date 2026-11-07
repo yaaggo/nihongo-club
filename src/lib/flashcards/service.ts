@@ -17,7 +17,11 @@ export async function learnedWords(user: { id: string; username: string }): Prom
   const modules = content.MODULES.filter((module) => module.is_available && content.STAGES.some((stage) => stage.id === module.stage_id && stage.is_available));
   const finished = await Promise.all(modules.map(async (module) => admin || (await getCompletedSteps(user.id, module.id)).has('words')));
   const open = new Set(modules.filter((_, index) => finished[index]).map((module) => module.id));
-  return content.WORDS.filter((word) => open.has(word.module_id)).map((word) => ({ id: word.id, kana: word.kana, romaji: word.romaji, meaning: word.meaning, aliases: word.aliases ?? [] }));
+  // Ordem de aprendizado (módulo, depois a ordem da palavra dentro dele): as mais recentes ganham mais peso no sorteio da rodada.
+  const moduleOrder = new Map(content.MODULES.map((module) => [module.id, module.order_index]));
+  const learned = content.WORDS.filter((word) => open.has(word.module_id))
+    .sort((a, b) => (moduleOrder.get(a.module_id) ?? 0) - (moduleOrder.get(b.module_id) ?? 0));
+  return learned.map((word, index) => ({ id: word.id, kana: word.kana, romaji: word.romaji, meaning: word.meaning, aliases: word.aliases ?? [], recency: learned.length > 1 ? index / (learned.length - 1) : 1 }));
 }
 
 /** Estatísticas de repetição da pessoa, por palavra. Nunca derruba a tela: sem a migração aplicada, devolve vazio. */

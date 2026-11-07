@@ -100,3 +100,24 @@ describe('prioridade e montagem das rodadas', () => {
     expect(reinsertOffset(0)).toBe(0);
   });
 });
+
+describe('palavras mais recentes pesam mais', () => {
+  it('as últimas aprendidas vêm antes, em média, sem virar ordem fixa', () => {
+    const words = Array.from({ length: 30 }, (_, i) => ({ ...word(`w${i}`), recency: i / 29 }));
+    let newest = 0, oldest = 0; const firsts = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) {
+      const round = buildRound(words, {}, NOW, seeded(seed)).map((w) => Number(w.id.slice(1)));
+      const mean = (items: number[]) => items.reduce((a, b) => a + b, 0) / items.length;
+      newest += mean(round.map((id, pos) => id >= 20 ? pos : -1).filter((p) => p >= 0));
+      oldest += mean(round.map((id, pos) => id < 10 ? pos : -1).filter((p) => p >= 0));
+      firsts.add(String(round[0]));
+    }
+    expect(newest).toBeLessThan(oldest);          // posição média menor = aparece antes
+    expect(firsts.size).toBeGreaterThan(10);      // continua aleatório
+  });
+  it('sem recency a ordem não é enviesada nem alfabética', () => {
+    const words = Array.from({ length: 30 }, (_, i) => word(`w${i}`));
+    const same = Array.from({ length: 40 }, (_, seed) => buildRound(words, {}, NOW, seeded(seed + 1)).map((w) => w.id)).filter((ids) => ids.join() === words.map((w) => w.id).join());
+    expect(same).toHaveLength(0);
+  });
+});

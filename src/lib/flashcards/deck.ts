@@ -2,7 +2,7 @@ import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { romajiVariants } from '@/lib/exercises/kana';
 import { DAY_MS, type WordStat } from './srs';
 
-export interface FlashWord { id: string; kana: string; romaji: string; meaning: string; aliases: string[] }
+export interface FlashWord { id: string; kana: string; romaji: string; meaning: string; aliases: string[]; /** 0 = a primeira palavra aprendida, 1 = a mais recente. */ recency?: number }
 /** jp-pt: vê o hiragana e escreve em português · pt-ro: vê o português e escreve em romaji · both: alterna entre os dois. */
 export type FlashDirection = 'jp-pt' | 'pt-ro';
 export type FlashMode = FlashDirection | 'both';
@@ -31,13 +31,16 @@ export function priority(stat: WordStat | undefined, now: number): number {
   return Math.max(0.25, weight);
 }
 
+/** Quanto a palavra mais recente pesa a mais no sorteio (a mais antiga pesa 1x; a mais nova, 1 + RECENCY_BOOST). */
+export const RECENCY_BOOST = 1.5;
+
 /**
  * Uma rodada = TODAS as palavras, cada uma uma vez, em ordem aleatória enviesada pelo `priority` (sorteio ponderado: as que você mais
  * erra ou treina pouco tendem a vir antes, mas qualquer ordem é possível). `avoidFirstId` evita repetir logo de cara a última palavra
  * da rodada anterior.
  */
-export function buildRound<W extends { id: string }>(words: W[], stats: Record<string, WordStat | undefined>, now: number, rng: () => number = Math.random, avoidFirstId?: string): W[] {
-  const keyed = words.map((word) => ({ word, key: Math.pow(Math.max(rng(), 1e-12), 1 / priority(stats[word.id], now)) }));
+export function buildRound<W extends { id: string; recency?: number }>(words: W[], stats: Record<string, WordStat | undefined>, now: number, rng: () => number = Math.random, avoidFirstId?: string): W[] {
+  const keyed = words.map((word) => ({ word, key: Math.pow(Math.max(rng(), 1e-12), 1 / (priority(stats[word.id], now) * (1 + RECENCY_BOOST * (word.recency ?? 0)))) }));
   const round = keyed.sort((a, b) => b.key - a.key).map((entry) => entry.word);
   if (avoidFirstId && round.length > 1 && round[0].id === avoidFirstId) [round[0], round[1]] = [round[1], round[0]];
   return round;

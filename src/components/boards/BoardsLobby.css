@@ -32,15 +32,29 @@
 .boards-empty svg { color: #ef4444; }
 .boards-empty h3 { color: #fff; font-size: 20px; font-weight: 600; margin-top: 8px; }
 
-/* Meus quadros (salvos): mesma linha plana; no lugar da foto do dono, um bloco com o marcador */
+/* Meus quadros (salvos): 4 quadrados, cada um com o kanji e a cor do seu elemento (火 水 風 地). Mesmo fundo escuro,
+   contorno fino e realce vermelho/colorido das outras telas; o lugar livre fica tracejado. */
+.boards-saved-hint { margin: 16px 0 0; color: #aca5a9; font-size: 15px; line-height: 1.5; }
+.boards-saved { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.boards-card { position: relative; aspect-ratio: 1; border-radius: 20px; background: linear-gradient(160deg, color-mix(in srgb, var(--element) 14%, #1c1d21), #17181b 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--element) 34%, transparent); transition: transform .18s ease, box-shadow .18s ease; }
+.boards-card:not(.is-free):hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--element) 70%, transparent), 0 14px 34px rgba(0,0,0,.45); }
+.boards-card:not(.is-free):active { transform: translateY(-1px) scale(.99); }
+.boards-card-open { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: inherit; padding: 18px; color: inherit; text-decoration: none; outline: none; }
+.boards-card-open:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--element) 55%, transparent); }
+.boards-card-kanji { flex: 1; display: grid; place-items: center; font-family: var(--font-serif-jp), "Noto Serif JP", serif; font-size: clamp(54px, 7vw, 86px); font-weight: 600; line-height: 1; color: var(--element); text-shadow: 0 0 28px color-mix(in srgb, var(--element) 40%, transparent); user-select: none; }
+.boards-card-body { display: grid; gap: 3px; min-width: 0; }
+.boards-card-body strong { font-size: 16px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boards-card-body small { color: #8e898f; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boards-card-live { position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; background: color-mix(in srgb, var(--element) 18%, rgba(0,0,0,.35)); color: var(--element); font-size: 12px; font-weight: 600; }
+.boards-card-remove { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; border: 0; background: rgba(0,0,0,.3); color: #bcb4b9; cursor: pointer; opacity: 0; transition: opacity .15s, background .15s, color .15s; }
+.boards-card:hover .boards-card-remove, .boards-card-remove:focus-visible { opacity: 1; }
+.boards-card-remove:hover { background: rgba(239,68,68,.2); color: #fca5a5; }
+@media (hover: none) { .boards-card-remove { opacity: 1; } }
+.boards-card.is-free { display: flex; flex-direction: column; padding: 18px; background: transparent; box-shadow: none; border: 1.5px dashed rgba(255,255,255,.12); }
+.boards-card.is-free .boards-card-kanji { color: rgba(255,255,255,.1); text-shadow: none; }
+.boards-card.is-free .boards-card-body { justify-items: center; }
+.boards-card.is-free small { color: #6f6a70; }
 .boards-section { margin-top: 44px; }
-.boards-tile { display: grid; place-items: center; flex: none; width: 74px; height: 74px; border-radius: 18px; background: rgba(239,68,68,.1); box-shadow: inset 0 0 0 1px rgba(239,68,68,.32); color: #ff6b70; }
-.boards-meta { margin-top: 6px; color: #8e898f; font-size: 14px; }
-.boards-info .boards-meta + .boards-people { margin-top: 8px; }
-.boards-remove { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #bcb4b9; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
-.boards-remove:hover { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.5); color: #fca5a5; }
-.boards-empty-compact { place-items: center start; text-align: left; padding: 22px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
-.boards-empty-compact p { max-width: 560px; font-size: 15px; line-height: 1.5; }
 .boards-notice-inline { margin: 14px 0 0; }
 
 /* Tipo do quadro na criação: dois cartões, o escolhido com o contorno vermelho das ferramentas ativas */
@@ -68,6 +82,8 @@
 .boards-modal-actions .boards-create { height: 50px; font-size: 16px; padding: 0 22px; }
 .boards-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(255,255,255,.06); color: #cbd0d8; cursor: pointer; }
 
+@media (prefers-reduced-motion: reduce) { .boards-card, .boards-card-remove { transition: none; } .boards-card:not(.is-free):hover { transform: none; } }
+
 @media (max-width: 700px) {
   .boards-row { flex-wrap: wrap; gap: 12px 14px; padding: 16px 0; }
   .boards-row .boards-owner { width: 56px; height: 56px; font-size: 20px; }
@@ -77,9 +93,9 @@
   .boards-enter { min-width: 0; flex: 1; max-width: 190px; height: 46px; font-size: 16px; }
   .boards-bar { flex-wrap: wrap; }
   .boards-create { height: 46px; font-size: 16px; padding: 0 20px; }
-  .boards-tile { width: 56px; height: 56px; border-radius: 15px; }
-  .boards-tile svg { width: 24px; height: 24px; }
-  .boards-remove { width: 46px; height: 46px; }
   .boards-section { margin-top: 32px; }
+  .boards-saved { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .boards-card-open, .boards-card.is-free { padding: 14px; }
+  .boards-card-body strong { font-size: 15px; }
   .boards-kinds { grid-template-columns: 1fr; }
 }

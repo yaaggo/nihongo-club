@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bookmark, Globe, LogIn, PenLine, Plus, Trash2, Users, X } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { MAX_PEOPLE, type BoardKind } from '@/lib/boards/types';
 import type { BoardSummary, SavedBoardSummary } from '@/lib/boards/service';
+import { BOARD_ELEMENTS, elementIndex } from '@/lib/boards/elements';
 import './BoardsLobby.css';
 
 /** Quadros salvos por pessoa (o servidor e o banco também garantem). */
@@ -50,6 +52,14 @@ export function BoardsLobby({ initial, initialMine, notice }: { initial: BoardSu
   const [now, setNow] = useState(() => Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
   const atLimit = mine.length >= MAX_SAVED;
+  // Os quadrados ficam sempre na ordem dos elementos (火 水 風 地): cada quadro mora no lugar do seu elemento e os
+  // lugares livres mostram os elementos que ainda não estão em uso.
+  const used = new Set(mine.map((b) => elementIndex(b.id)));
+  const freeSlots = BOARD_ELEMENTS.map((element, index) => ({ element, index })).filter(({ index }) => !used.has(index)).slice(0, Math.max(0, MAX_SAVED - mine.length));
+  const ordered = [...mine].sort((a, b) => elementIndex(a.id) - elementIndex(b.id));
+  const slots: ({ board: SavedBoardSummary; index: number } | { board: null; index: number })[] = [
+    ...ordered.map((board) => ({ board, index: elementIndex(board.id) })), ...freeSlots.map(({ index }) => ({ board: null, index })),
+  ].sort((a, b) => a.index - b.index);
 
   const refresh = useCallback(async () => {
     try {
@@ -105,23 +115,29 @@ export function BoardsLobby({ initial, initialMine, notice }: { initial: BoardSu
         <button type="button" className="boards-create" onClick={() => openCreate('public')}><Plus size={20} aria-hidden="true"/>Criar quadro</button>
       </div>
       {listError && <p className="boards-notice boards-notice-inline" role="alert">{listError}</p>}
-      {mine.length === 0 ? <div className="boards-empty boards-empty-compact">
-        <p>Quadros salvos guardam o desenho para você continuar depois. Você pode ter até {MAX_SAVED}.</p>
-      </div>
-        : <ul className="boards-list" aria-label="Meus quadros">
-          {mine.map((board) => <li key={board.id} className="boards-row">
-            <span className="boards-tile" aria-hidden="true"><Bookmark size={30}/></span>
-            <div className="boards-info">
-              <h3>{board.name}</h3>
-              <p className="boards-meta">{savedAgo(board.savedAt, now)}{board.bytes > 0 && <> · {formatBytes(board.bytes)}</>}</p>
-              {board.count > 0 && <People members={board.members} count={board.count}/>}
-            </div>
-            <div className="boards-side">
-              <button type="button" className="boards-remove" aria-label={`Excluir o quadro ${board.name}`} title="Excluir" onClick={() => void remove(board)}><Trash2 size={18} aria-hidden="true"/></button>
-              <button type="button" className="boards-enter" onClick={() => router.push(`/quadros/${board.id}`)}><LogIn size={18} aria-hidden="true"/>Abrir</button>
-            </div>
-          </li>)}
-        </ul>}
+      {mine.length === 0 && <p className="boards-saved-hint">Quadros salvos guardam o desenho para você continuar depois. Você pode ter até {MAX_SAVED}.</p>}
+      {/* Os 4 lugares de quadro salvo: cada quadro leva o kanji e a cor do seu elemento; os lugares livres ficam tracejados. */}
+      <ul className="boards-saved" aria-label="Meus quadros">
+        {slots.map((slot, n) => {
+          const element = BOARD_ELEMENTS[slot.index];
+          const board = slot.board;
+          if (!board) return <li key={`free-${slot.index}-${n}`} className="boards-card is-free" style={{ '--element': element.color } as React.CSSProperties} aria-label="Lugar livre">
+            <span className="boards-card-kanji" lang="ja" aria-hidden="true">{element.kanji}</span>
+            <span className="boards-card-body"><small>Livre</small></span>
+          </li>;
+          return <li key={board.id} className="boards-card" style={{ '--element': element.color } as React.CSSProperties}>
+            <Link href={`/quadros/${board.id}`} className="boards-card-open" aria-label={`Abrir o quadro ${board.name} (${element.name})`}>
+              <span className="boards-card-kanji" lang="ja" aria-hidden="true">{element.kanji}</span>
+              <span className="boards-card-body">
+                <strong>{board.name}</strong>
+                <small>{savedAgo(board.savedAt, now)}{board.bytes > 0 && <> · {formatBytes(board.bytes)}</>}</small>
+              </span>
+              {board.count > 0 && <span className="boards-card-live"><Users size={13} aria-hidden="true"/>{board.count}</span>}
+            </Link>
+            <button type="button" className="boards-card-remove" aria-label={`Excluir o quadro ${board.name}`} title="Excluir" onClick={() => void remove(board)}><Trash2 size={15} aria-hidden="true"/></button>
+          </li>;
+        })}
+      </ul>
     </section>
 
     <section aria-labelledby="boards-active-title" className="boards-section">

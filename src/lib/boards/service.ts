@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { supabase } from '@/lib/db/client';
 import { MAX_PEOPLE, type BoardKind, type BoardUser } from './types';
+import { freeElement, withElement } from './elements';
 
 /** Quanto tempo sem sinal até a pessoa deixar de contar como "presente". */
 export const MEMBER_TTL_MS = 45_000;
@@ -58,17 +59,21 @@ async function profilesById(ids: string[]): Promise<Map<string, BoardUser>> {
 /** Cria uma sala. `saved` conta no limite de quadros salvos da pessoa (lança `BoardLimitError`). */
 export async function createBoard(owner: BoardUser, name: string, kind: BoardKind = 'public'): Promise<string> {
   if (!supabase) {
-    if (kind === 'saved' && [...rooms().values()].filter((r) => r.kind === 'saved' && r.owner.id === owner.id).length >= MAX_SAVED_BOARDS) throw new BoardLimitError();
-    const id = randomUUID(), now = Date.now();
+    const mine = [...rooms().values()].filter((r) => r.kind === 'saved' && r.owner.id === owner.id).map((r) => r.id);
+    if (kind === 'saved' && mine.length >= MAX_SAVED_BOARDS) throw new BoardLimitError();
+    const id = kind === 'saved' ? withElement(randomUUID(), freeElement(mine)) : randomUUID(), now = Date.now();
     rooms().set(id, { id, name, owner, banned: [], muted: [], createdAt: now, lastActiveAt: now, members: new Map(), kind });
     return id;
   }
+  let id: string | undefined;
   if (kind === 'saved') {
-    const { count, error } = await supabase.from('boards').select('id', { count: 'exact', head: true }).eq('owner_id', owner.id).eq('kind', 'saved');
+    const { data: mine, error } = await supabase.from('boards').select('id').eq('owner_id', owner.id).eq('kind', 'saved');
     if (error) throw new Error('Não foi possível criar o quadro.');
-    if ((count ?? 0) >= MAX_SAVED_BOARDS) throw new BoardLimitError();
+    if ((mine ?? []).length >= MAX_SAVED_BOARDS) throw new BoardLimitError();
+    // o elemento (火 水 風 地) vai no próprio id: o primeiro livre entre os quadros salvos da pessoa
+    id = withElement(randomUUID(), freeElement((mine ?? []).map((b) => b.id as string)));
   }
-  const { data, error } = await supabase.from('boards').insert({ name, owner_id: owner.id, kind }).select('id').single();
+  const { data, error } = await supabase.from('boards').insert({ ...(id ? { id } : {}), name, owner_id: owner.id, kind }).select('id').single();
   if (error?.message?.includes('saved_board_limit')) throw new BoardLimitError();
   if (error || !data) throw new Error('Não foi possível criar o quadro.');
   return data.id as string;

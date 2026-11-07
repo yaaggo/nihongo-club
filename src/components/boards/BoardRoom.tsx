@@ -10,7 +10,7 @@ import {
 import { Avatar } from '@/components/ui/Avatar';
 import { BoardDoc, History, applyHistory, type HistoryEntry } from '@/lib/boards/doc';
 import {
-  hitItem, localBounds, normalizeRect, rectsOverlap, screenToWorld, unionBounds, worldBounds, zoomAt, centerOf, clampZoom,
+  hitItem, localBounds, normalizeRect, rectsOverlap, screenToWorld, unionBounds, worldBounds, worldCorners, zoomAt, centerOf, clampZoom,
   type Pt, type Rect, type View,
 } from '@/lib/boards/geometry';
 import { boardFontFamily, drawScene, handlePoints, pruneRenderCache } from '@/lib/boards/render';
@@ -19,7 +19,7 @@ import { compressImage } from '@/lib/boards/image';
 import { savePdf } from '@/lib/boards/export';
 import { cursorInterval, defaultCursorColor, isCursorColor, resolveCursorColors } from '@/lib/boards/cursors';
 import { romajiToKana, finalizeKana } from '@/lib/exercises/romaji-input';
-import { MAX_PEOPLE, type BoardItem, type BoardMessage, type BoardUser, type ImageItem, type RectItem, type StrokeItem, type TextItem, type Tool, type Transform } from '@/lib/boards/types';
+import { MAX_PEOPLE, type BoardItem, type BoardMessage, type BoardUser, type ImageItem, type ItemPatch, type RectItem, type StrokeItem, type TextItem, type Tool, type Transform } from '@/lib/boards/types';
 import { MembersPanel, type Member } from './MembersPanel';
 import { RemoteCursor } from './RemoteCursor';
 import './BoardRoom.css';
@@ -45,6 +45,12 @@ const TOOLS: { id: Tool; label: string; key: string; icon: typeof PenLine }[] = 
 ];
 /** Ferramentas com painel de opções (cor, espessura...). */
 const PROP_TOOLS = new Set<Tool>(['pen', 'rect', 'text']);
+/** Cada ferramenta guarda o próprio tamanho: mexer na espessura do giz não muda o tamanho do texto (nem do retângulo). */
+type SizedTool = 'pen' | 'rect' | 'text';
+const DEFAULT_SIZES: Record<SizedTool, number> = { pen: 5, rect: 4, text: 5 };
+const isSized = (tool: Tool): tool is SizedTool => tool === 'pen' || tool === 'rect' || tool === 'text';
+/** Tipo dos itens do quadro na área de transferência (copiar/colar entre quadros e abas). */
+const CLIP_TYPE = 'application/x-nihongo-board';
 
 type Gesture =
   | { kind: 'pan'; sx: number; sy: number; view: View }
@@ -52,13 +58,14 @@ type Gesture =
   | { kind: 'draw'; id: string; pts: number[]; sent: number; color: string; size: number }
   | { kind: 'erase'; erased: BoardItem[] }
   | { kind: 'rect'; start: Pt; end: Pt }
-  | { kind: 'text'; sx: number; sy: number; world: Pt }
+  | { kind: 'text'; sx: number; sy: number; world: Pt; editId?: string }
   | { kind: 'move'; start: Pt; items: { id: string; tf: Transform }[] }
   | { kind: 'scale'; id: string; center: Pt; d0: number; tf: Transform }
   | { kind: 'rotate'; id: string; center: Pt; a0: number; tf: Transform }
   | { kind: 'marquee'; start: Pt; rect: Rect; additive: boolean };
 
 /** Cursor de outra pessoa: `x`,`y` = onde está desenhado agora (suavizado), `tx`,`ty` = última posição recebida, `sx`,`sy` = último px escrito. */
+interface EditorState { sx: number; sy: number; world: Pt; value: string; fontSize: number; scale: number; color: string; editId?: string }
 interface CursorState { x: number; y: number; tx: number; ty: number; sx: number; sy: number }
 
 const uid = (() => { let n = 0; return (me: string) => `${me.slice(0, 6)}${Date.now().toString(36)}${(n++).toString(36)}`; })();
@@ -105,7 +112,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
 
   const [tool, setToolState] = useState<Tool>('pen');
   const [color, setColorState] = useState(COLORS[0]);
-  const [size, setSizeState] = useState(5);
+  const [sizes, setSizes] = useState<Record<SizedTool, number>>(DEFAULT_SIZES);
   const [textMode, setTextMode] = useState<'normal' | 'kana'>('normal');
   const [selection, setSelectionState] = useState<string[]>([]);
   const [zoomPct, setZoomPct] = useState(100);
@@ -121,14 +128,16 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const [muted, setMuted] = useState<Set<string>>(() => new Set(board.muted));
   const [panel, setPanel] = useState<'members' | 'menu' | null>(null);
   const [toast, setToast] = useState('');
-  const [editor, setEditor] = useState<{ sx: number; sy: number; world: Pt; value: string } | null>(null);
+  /** Campo de texto aberto: texto novo (`editId` vazio) ou edição de um texto já colocado (fonte, escala e cor vêm do item). */
+  const [editor, setEditorState] = useState<EditorState | null>(null);
   const [, bump] = useState(0);
   const [transportKind, setTransportKind] = useState<'supabase' | 'local' | null>(null);
 
   const meUser = useMemo<BoardUser>(() => ({ ...me, color: myColor, cs: claim.cs }), [me, myColor, claim.cs]);
   const toolRef = useRef(tool);
   const colorRef = useRef(color);
-  const sizeValRef = useRef(size);
+  const sizesRef = useRef(sizes);
+  const clipboard = useRef<{ items: BoardItem[]; sig: string; pastes: number } | null>(null);
   const selRef = useRef(selection);
   const mutedRef = useRef(muted);
   const textModeRef = useRef(textMode);
@@ -139,16 +148,18 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const toastTimer = useRef<number | undefined>(undefined);
   // Os manipuladores de ponteiro/teclado leem estas cópias, para sempre enxergarem o estado mais novo.
   useEffect(() => {
-    toolRef.current = tool; colorRef.current = color; sizeValRef.current = size; selRef.current = selection;
+    toolRef.current = tool; colorRef.current = color; sizesRef.current = sizes; selRef.current = selection;
     mutedRef.current = muted; textModeRef.current = textMode; editorRef.current = editor; canEditRef.current = canEdit; meRef.current = meUser;
   });
 
+  // O ref muda na hora (o blur depois do Enter não confirma de novo) e o texto em edição some do canvas enquanto o campo está aberto.
+  const setEditor = useCallback((next: EditorState | null) => { editorRef.current = next; setEditorState(next); dirty.current = true; }, []);
   const flash = useCallback((text: string) => { setToast(text); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), 2600); }, []);
   const send = useCallback((message: BoardMessage) => transportRef.current?.send(message), []);
   const setSelection = useCallback((ids: string[]) => { selRef.current = ids; setSelectionState(ids); dirty.current = true; }, []);
   // a posição do meu cursor NO QUADRO muda quando a visão anda, mesmo com o mouse parado
   const setView = useCallback((view: View) => { viewRef.current = view; dirty.current = true; myCursor.current.dirty = true; setZoomPct(Math.round(view.zoom * 100)); }, []);
-  const setTool = useCallback((next: Tool) => { toolRef.current = next; setToolState(next); if (next !== 'select') setSelection([]); setEditor(null); myCursor.current.dirty = true; }, [setSelection]);
+  const setTool = useCallback((next: Tool) => { toolRef.current = next; setToolState(next); if (next !== 'select') setSelection([]); setEditor(null); myCursor.current.dirty = true; }, [setSelection, setEditor]);
   /** Clicar na ferramenta que já está ativa mostra/esconde o painel de opções; trocar de ferramenta sempre o mostra. */
   const pickTool = useCallback((next: Tool) => {
     if (next === toolRef.current) { setPropsOpen((open) => !open); return; }
@@ -332,7 +343,9 @@ export function BoardRoom({ board, me, backHref }: Props) {
         const live = [...doc.live].map(([id, { color, size, pts }]) => ({ id, color, size, pts }));
         const g = gesture.current;
         if (g?.kind === 'draw') live.push({ id: g.id, color: g.color, size: g.size, pts: g.pts });
-        const items = draftRect.current ? [...doc.items, draftRect.current] : doc.items;
+        const editing = editorRef.current?.editId;
+        const base = editing ? doc.items.filter((i) => i.id !== editing) : doc.items;
+        const items = draftRect.current ? [...base, draftRect.current] : base;
         const selected = selRef.current.map((id) => doc.get(id)).filter((i): i is BoardItem => !!i);
         drawScene(canvasRef.current.getContext('2d')!, {
           chalk: chalkRef.current, width: w, height: h, dpr, view: viewRef.current, items, live, textFont: font,
@@ -432,7 +445,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
     if (!canEditRef.current && t !== 'select') { flash('Você está sem permissão para desenhar neste quadro.'); return; }
     if (t === 'pen') {
       const id = uid(authorId);
-      gesture.current = { kind: 'draw', id, pts: [w.x, w.y], sent: 0, color: colorRef.current, size: sizeValRef.current };
+      gesture.current = { kind: 'draw', id, pts: [w.x, w.y], sent: 0, color: colorRef.current, size: sizesRef.current.pen };
       dirty.current = true;
     } else if (t === 'eraser') {
       gesture.current = { kind: 'erase', erased: [] }; eraseAt(w);
@@ -440,7 +453,9 @@ export function BoardRoom({ board, me, backHref }: Props) {
       gesture.current = { kind: 'rect', start: w, end: w };
     } else if (t === 'text') {
       // O campo de texto só abre ao SOLTAR: abrir no clique faria o navegador tirar o foco dele logo em seguida.
-      gesture.current = { kind: 'text', sx: s.x, sy: s.y, world: w };
+      // Clicar num texto que já existe abre ele para editar.
+      const hit = hitTop(w);
+      gesture.current = { kind: 'text', sx: s.x, sy: s.y, world: w, editId: hit?.type === 'text' ? hit.id : undefined };
     } else if (t === 'select') {
       selectDown(w, event.shiftKey);
     }
@@ -524,7 +539,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
     } else if (g.kind === 'erase') eraseAt(w);
     else if (g.kind === 'rect') {
       g.end = w; const r = normalizeRect(g.start, w);
-      draftRect.current = { id: 'draft', type: 'rect', author: authorId, color: colorRef.current, size: sizeValRef.current, w: r.w, h: r.h, tf: { x: r.x, y: r.y, r: 0, s: 1 } };
+      draftRect.current = { id: 'draft', type: 'rect', author: authorId, color: colorRef.current, size: sizesRef.current.rect, w: r.w, h: r.h, tf: { x: r.x, y: r.y, r: 0, s: 1 } };
       dirty.current = true;
     } else if (g.kind === 'move') {
       const dx = w.x - g.start.x, dy = w.y - g.start.y;
@@ -562,10 +577,12 @@ export function BoardRoom({ board, me, backHref }: Props) {
     } else if (g.kind === 'erase') {
       if (g.erased.length) { history.push({ kind: 'del', items: g.erased }); setSelection([]); bump((n) => n + 1); }
     } else if (g.kind === 'text') {
-      setEditor({ sx: g.sx, sy: g.sy, world: g.world, value: '' });
+      const target = g.editId ? doc.get(g.editId) : undefined;
+      if (target?.type === 'text') openTextEditor(target);
+      else setEditor({ sx: g.sx, sy: g.sy, world: g.world, value: '', fontSize: fontSizeFor(sizesRef.current.text), scale: 1, color: colorRef.current });
     } else if (g.kind === 'rect') {
       const r = normalizeRect(g.start, g.end); draftRect.current = null;
-      if (r.w > 3 && r.h > 3) commitAdd({ id: uid(authorId), type: 'rect', author: authorId, color: colorRef.current, size: sizeValRef.current, w: r.w, h: r.h, tf: { x: r.x, y: r.y, r: 0, s: 1 } });
+      if (r.w > 3 && r.h > 3) commitAdd({ id: uid(authorId), type: 'rect', author: authorId, color: colorRef.current, size: sizesRef.current.rect, w: r.w, h: r.h, tf: { x: r.x, y: r.y, r: 0, s: 1 } });
       dirty.current = true;
     } else if (g.kind === 'move' || g.kind === 'scale' || g.kind === 'rotate') {
       flushPending();
@@ -606,6 +623,54 @@ export function BoardRoom({ board, me, backHref }: Props) {
     } catch (error) { flash(error instanceof Error ? error.message : 'Não foi possível adicionar a imagem.'); }
   }, [doc, commitAdd, flash, authorId, setSelection, setTool]);
 
+  /** Mede um texto (largura da linha mais longa e altura) na fonte do quadro. */
+  const measureText = (text: string, fontSize: number) => {
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.font = `500 ${fontSize}px ${boardFontFamily()}`;
+    const lines = text.split('\n');
+    return { w: Math.max(...lines.map((line) => ctx.measureText(line).width), 4), h: lines.length * fontSize * 1.25 };
+  };
+  /** Onde colar: no mouse, se ele está no quadro; senão no centro da tela. */
+  const pastePoint = (): Pt => {
+    const s = myCursor.current.s ?? { x: sizeRef.current.w / 2, y: sizeRef.current.h / 2 };
+    return screenToWorld(viewRef.current, s.x, s.y);
+  };
+
+  /** Cola itens do quadro (deste, de outro quadro ou de outra aba) com ids novos, como uma única ação desfazível. */
+  const pasteItems = (source: BoardItem[]) => {
+    if (!canEditRef.current) { flash('Você está sem permissão para desenhar neste quadro.'); return; }
+    const valid = source.filter((i) => i && typeof i === 'object' && ['stroke', 'text', 'rect', 'image'].includes(i.type) && i.tf);
+    const images = valid.filter((i) => i.type === 'image').length;
+    if (images && doc.items.filter((i) => i.type === 'image').length + images > MAX_IMAGES) { flash(`Limite de ${MAX_IMAGES} imagens por quadro.`); return; }
+    const bounds = unionBounds(valid);
+    if (!bounds) return;
+    // Colar de novo a mesma cópia vai deslocando um pouco; se o original não está na tela, cola onde está o mouse.
+    const view = viewRef.current, { w: vw, h: vh } = sizeRef.current;
+    const visible = rectsOverlap(bounds, { x: view.x, y: view.y, w: vw / view.zoom, h: vh / view.zoom });
+    const clip = clipboard.current;
+    // mesma cópia = mesmos ids (os itens lidos da área de transferência são objetos novos a cada colagem)
+    const sameCopy = !!clip && clip.items.length === source.length && clip.items.every((item, i) => item.id === source[i]?.id);
+    const pastes = sameCopy ? ++clip!.pastes : 1;
+    let dx: number, dy: number;
+    if (visible) { dx = dy = (pastes * 24) / view.zoom; }
+    else { const p = pastePoint(); dx = p.x - (bounds.x + bounds.w / 2); dy = p.y - (bounds.y + bounds.h / 2); }
+    const added = valid.map((item) => ({ ...item, id: uid(authorId), author: authorId, tf: { ...item.tf, x: item.tf.x + dx, y: item.tf.y + dy } }) as BoardItem);
+    for (const item of added) { doc.add(item); send({ t: 'add', item }); }
+    history.push({ kind: 'add', items: added });
+    setTool('select'); setSelection(added.map((i) => i.id)); bump((n) => n + 1);
+  };
+
+  /** Texto de fora (outro site, bloco de notas...) vira um texto do quadro, na cor e no tamanho de texto atuais. */
+  const pasteText = (raw: string) => {
+    if (!canEditRef.current) { flash('Você está sem permissão para desenhar neste quadro.'); return; }
+    const text = raw.replace(/\r\n?/g, '\n').replace(/\s+$/g, '').slice(0, 2000);
+    const fontSize = fontSizeFor(sizesRef.current.text);
+    const { w, h } = measureText(text, fontSize);
+    const p = pastePoint();
+    const item: TextItem = { id: uid(authorId), type: 'text', author: authorId, color: colorRef.current, size: fontSize, text, w, h, tf: { x: p.x, y: p.y, r: 0, s: 1 } };
+    commitAdd(item);
+  };
+
   useEffect(() => {
     const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT');
     const onKey = (event: KeyboardEvent) => {
@@ -620,29 +685,71 @@ export function BoardRoom({ board, me, backHref }: Props) {
       if (!mod && !event.repeat && TOOL_KEYS[event.key.toLowerCase()]) pickTool(TOOL_KEYS[event.key.toLowerCase()]);
     };
     const onKeyUp = (event: KeyboardEvent) => { if (event.code === 'Space') { spaceDown.current = false; myCursor.current.dirty = true; } };
+    // Ctrl+C / Ctrl+X: os itens selecionados vão para a área de transferência (como itens do quadro e, se houver, como texto).
+    const onCopy = (event: ClipboardEvent, cut: boolean) => {
+      if (typing(event.target) || !event.clipboardData) return;
+      const items = selRef.current.map((id) => doc.get(id)).filter((i): i is BoardItem => !!i);
+      if (!items.length) return;
+      event.preventDefault();
+      const texts = items.filter((i): i is TextItem => i.type === 'text').map((i) => i.text);
+      const sig = texts.length ? texts.join('\n') : `[${items.length} ${items.length === 1 ? 'item' : 'itens'} do quadro]`;
+      event.clipboardData.setData('text/plain', sig);
+      try { event.clipboardData.setData(CLIP_TYPE, JSON.stringify(items)); } catch { /* sem tipo próprio: fica a cópia interna */ }
+      clipboard.current = { items, sig, pastes: 0 };
+      if (cut && canEditRef.current) removeItems(items.map((i) => i.id));
+      else flash(items.length === 1 ? 'Copiado.' : `${items.length} itens copiados.`);
+    };
     const onPaste = (event: ClipboardEvent) => {
       if (typing(event.target)) return;
-      const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
-      if (file) { event.preventDefault(); void addImageFile(file); }
+      const data = event.clipboardData;
+      const file = [...(data?.files ?? [])].find((f) => f.type.startsWith('image/'));
+      if (file) { event.preventDefault(); void addImageFile(file); return; }
+      let items: BoardItem[] | null = null;
+      try { const raw = data?.getData(CLIP_TYPE); if (raw) items = JSON.parse(raw) as BoardItem[]; } catch { items = null; }
+      const text = data?.getData('text/plain') ?? '';
+      if (!items?.length && clipboard.current && text === clipboard.current.sig) items = clipboard.current.items;
+      if (items?.length) { event.preventDefault(); pasteItems(items); return; }
+      if (text.trim()) { event.preventDefault(); pasteText(text); }
     };
+    const copy = (e: ClipboardEvent) => onCopy(e, false), cut = (e: ClipboardEvent) => onCopy(e, true);
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKeyUp); window.addEventListener('paste', onPaste);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('paste', onPaste); };
-  }, [doc, runHistory, removeItems, setSelection, setTool, pickTool, addImageFile, stopFollow]);
+    window.addEventListener('copy', copy); window.addEventListener('cut', cut);
+    return () => {
+      window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('paste', onPaste);
+      window.removeEventListener('copy', copy); window.removeEventListener('cut', cut);
+    };
+    // pasteItems/pasteText só leem refs e funções estáveis
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, runHistory, removeItems, setSelection, setTool, pickTool, addImageFile, stopFollow, flash]);
 
   // ───────── texto ─────────
+  /** Abre um texto já colocado para editar, no lugar dele, com a fonte, a cor e a escala dele. */
+  const openTextEditor = (item: TextItem) => {
+    if (!canEditRef.current) { flash('Você está sem permissão para desenhar neste quadro.'); return; }
+    const corner = worldCorners(item)[0], view = viewRef.current;
+    setSelection([]);
+    setEditor({ sx: (corner.x - view.x) * view.zoom, sy: (corner.y - view.y) * view.zoom, world: corner, value: item.text, fontSize: item.size, scale: item.tf.s, color: item.color, editId: item.id });
+  };
+
   const commitEditor = () => {
     const current = editorRef.current;
     if (!current) return;
-    editorRef.current = null;   // o blur que vem depois do Enter não pode confirmar de novo
-    setEditor(null);
+    setEditor(null);   // zera o ref na hora: o blur que vem depois do Enter não pode confirmar de novo
     const text = (textModeRef.current === 'kana' ? finalizeKana(current.value) : current.value).replace(/\s+$/g, '');
+    if (current.editId) {
+      const item = doc.get(current.editId);
+      if (item?.type !== 'text') return;
+      if (!text.trim()) { removeItems([item.id]); return; }   // apagou todo o texto: o item sai
+      if (text === item.text) return;
+      const { w, h } = measureText(text, item.size);
+      const before: ItemPatch = { text: item.text, w: item.w, h: item.h }, after: ItemPatch = { text, w, h };
+      doc.update(item.id, after); send({ t: 'upd', id: item.id, by: authorId, patch: after });
+      history.push({ kind: 'upd', changes: [{ id: item.id, before, after }] }); bump((n) => n + 1);
+      return;
+    }
     if (!text.trim()) return;
-    const fontSize = fontSizeFor(sizeValRef.current);
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    ctx.font = `500 ${fontSize}px ${boardFontFamily()}`;
-    const lines = text.split('\n');
-    const w = Math.max(...lines.map((line) => ctx.measureText(line).width), 4), h = lines.length * fontSize * 1.25;
-    const item: TextItem = { id: uid(authorId), type: 'text', author: authorId, color: colorRef.current, size: fontSize, text, w, h, tf: { x: current.world.x, y: current.world.y, r: 0, s: 1 } };
+    const { w, h } = measureText(text, current.fontSize);
+    const item: TextItem = { id: uid(authorId), type: 'text', author: authorId, color: colorRef.current, size: current.fontSize, text, w, h, tf: { x: current.world.x, y: current.world.y, r: 0, s: 1 } };
     commitAdd(item);
   };
 
@@ -718,11 +825,18 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const selectedItems = selection.map((id) => doc.get(id)).filter((i): i is BoardItem => !!i);
   const hasProps = canEdit && (PROP_TOOLS.has(tool) || selectedItems.some((i) => 'color' in i));
   const showProps = hasProps && propsOpen;
+  const toolSize = isSized(tool) ? sizes[tool] : 0;
   const cursor = tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'text' ? 'text' : tool === 'eraser' ? 'cell' : 'crosshair';
 
   return <div className="board-room" data-testid="board-room">
     <div ref={containerRef} className="board-stage" style={{ cursor }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
       onLostPointerCapture={(e) => { if (pointers.current.has(e.pointerId)) onPointerUp(e); }}
+      onDoubleClick={(e) => {
+        // dois cliques num texto com a seleção também abrem a edição
+        if (toolRef.current !== 'select' || editorRef.current) return;
+        const hit = hitTop(point(e).w);
+        if (hit?.type === 'text') { setTool('text'); openTextEditor(hit); }
+      }}
       onPointerLeave={(e) => { if (e.pointerType !== 'touch') hideMyCursor(); }}
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const file = [...e.dataTransfer.files].find((f) => f.type.startsWith('image/')); if (file) void addImageFile(file); }}>
       <canvas ref={canvasRef} className="board-canvas" aria-label="Quadro" />
@@ -739,7 +853,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
         })}
       </div>
       {editor && <textarea className="board-text-editor" autoFocus value={editor.value} lang={textMode === 'kana' ? 'ja' : undefined}
-        style={{ left: editor.sx, top: editor.sy, color, fontSize: fontSizeFor(size) * zoomPct / 100 }}
+        style={{ left: editor.sx, top: editor.sy, color: editor.editId ? editor.color : color, fontSize: editor.fontSize * editor.scale * zoomPct / 100 }}
         placeholder={textMode === 'kana' ? 'romaji → ひらがな' : 'Escreva aqui'} rows={1}
         onPointerDown={(e) => e.stopPropagation()}
         onChange={(e) => setEditor({ ...editor, value: textMode === 'kana' ? romajiToKana(e.target.value) : e.target.value })}
@@ -801,8 +915,9 @@ export function BoardRoom({ board, me, backHref }: Props) {
         </div>
         {PROP_TOOLS.has(tool) && <>
           <p className="board-props-title">{tool === 'text' ? 'Tamanho do texto' : 'Espessura'}</p>
-          <div className="board-size"><span className="board-dot" style={{ width: Math.max(3, Math.min(24, size)), height: Math.max(3, Math.min(24, size)), background: color }} aria-hidden="true"/>
-            <input type="range" min={1} max={40} step={1} value={size} onChange={(e) => setSizeState(Number(e.target.value))} aria-label={tool === 'text' ? 'Tamanho do texto' : 'Espessura do traço'} /></div>
+          <div className="board-size"><span className="board-dot" style={{ width: Math.max(3, Math.min(24, toolSize)), height: Math.max(3, Math.min(24, toolSize)), background: color }} aria-hidden="true"/>
+            <input type="range" min={1} max={40} step={1} value={toolSize} onChange={(e) => { const value = Number(e.target.value); if (isSized(tool)) setSizes((prev) => ({ ...prev, [tool]: value })); }}
+              aria-label={tool === 'text' ? 'Tamanho do texto' : tool === 'rect' ? 'Espessura do retângulo' : 'Espessura do traço'} /></div>
         </>}
         {tool === 'text' && <>
           <p className="board-props-title">Escrita</p>

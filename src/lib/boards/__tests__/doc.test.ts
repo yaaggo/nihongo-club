@@ -94,3 +94,19 @@ describe('traços em andamento presos', () => {
     expect(doc.live.size).toBe(0);
   });
 });
+
+describe('editar texto já colocado', () => {
+  it('troca texto e medidas do item de texto (e desfazer volta), sem mexer em traços', () => {
+    const doc = new BoardDoc();
+    doc.add({ id: 't', type: 'text', author: 'a', color: '#fff', size: 20, text: 'oi', w: 20, h: 25, tf: { x: 5, y: 5, r: 0, s: 1 } });
+    doc.add(stroke('s'));
+    doc.applyRemote({ t: 'upd', id: 't', by: 'a', patch: { text: 'olá mundo', w: 90, h: 25 } });
+    expect(doc.get('t')).toMatchObject({ text: 'olá mundo', w: 90, tf: { x: 5, y: 5 } });
+    doc.update('s', { text: 'x', w: 1 });
+    expect(doc.get('s')).not.toHaveProperty('text');
+    const history = new History();
+    history.push({ kind: 'upd', changes: [{ id: 't', before: { text: 'oi', w: 20, h: 25 }, after: { text: 'olá mundo', w: 90, h: 25 } }] });
+    applyHistory(doc, history.popUndo()!, 'undo', 'a');
+    expect(doc.get('t')).toMatchObject({ text: 'oi', w: 20 });
+  });
+});

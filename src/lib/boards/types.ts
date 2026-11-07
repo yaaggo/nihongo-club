@@ -22,6 +22,9 @@ export type Tool = 'select' | 'hand' | 'pen' | 'eraser' | 'text' | 'rect';
 /** `color`/`cs`: cor de cursor pedida e quando foi pedida (desempate; ver `cursors.ts`). */
 export interface BoardUser { id: string; name: string; avatar: string | null; color?: string; cs?: number }
 
+/** O que pode mudar num item já colocado: transformação, cor e (só no texto) o conteúdo e o tamanho medido. */
+export type ItemPatch = Partial<Transform> & { color?: string; text?: string; w?: number; h?: number };
+
 /** Mensagens trocadas entre as pessoas da sala. */
 export type BoardMessage =
   | { t: 'hello'; user: BoardUser }
@@ -30,7 +33,7 @@ export type BoardMessage =
   | { t: 'sync-req'; from: string }
   | { t: 'sync'; to: string; items: readonly BoardItem[]; muted: string[] }
   | { t: 'add'; item: BoardItem }
-  | { t: 'upd'; id: string; by: string; patch: Partial<Transform> & { color?: string } }
+  | { t: 'upd'; id: string; by: string; patch: ItemPatch }
   | { t: 'del'; ids: string[]; by: string }
   | { t: 'live'; id: string; by: string; color: string; size: number; pts: number[]; reset?: boolean }
   | { t: 'mod'; by: string; action: 'mute' | 'unmute' | 'kick' | 'clear'; userId?: string }

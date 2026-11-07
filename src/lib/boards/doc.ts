@@ -1,6 +1,6 @@
-import type { BoardItem, BoardMessage, Transform } from './types';
+import type { BoardItem, BoardMessage, ItemPatch } from './types';
 
-type UpdatePatch = Partial<Transform> & { color?: string };
+type UpdatePatch = ItemPatch;
 
 /** Entrada do desfazer/refazer de UMA pessoa: o que ela fez, para poder voltar atrás só no que é dela. */
 export type HistoryEntry =
@@ -40,9 +40,14 @@ export class BoardDoc {
   update(id: string, patch: UpdatePatch) {
     const item = this.map.get(id);
     if (!item) return;
-    const { color, ...tf } = patch;
+    const { color, text, w, h, ...tf } = patch;
     const next = { ...item, tf: { ...item.tf, ...tf } } as BoardItem;
     if (color !== undefined && 'color' in next) (next as { color: string }).color = color;
+    if (next.type === 'text') {
+      if (typeof text === 'string') next.text = text;
+      if (typeof w === 'number') next.w = w;
+      if (typeof h === 'number') next.h = h;
+    }
     this.map.set(id, next);
     this.touch();
   }

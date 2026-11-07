@@ -408,6 +408,16 @@ function makeDrawer<T>(items: T[]) {
   };
 }
 
+/** Conteúdos em que 440 tentativas já provaram que o tabuleiro não cabe (ex.: poucas palavras compatíveis): não repete o esforço a cada rodada. */
+const wordSearchImpossible = new Set<string>();
+function patientWordSearch(words: { kana: string; romaji: string; meaning: string }[], letters: string[], count: number) {
+  const key = `${count}|${words.map((word) => word.kana).join(',')}|${letters.length}`;
+  if (wordSearchImpossible.has(key)) return null;
+  const board = createWordSearch(words, letters, undefined, 400, count);
+  if (!board) wordSearchImpossible.add(key);
+  return board;
+}
+
 export function generateExerciseQuestions(
   exerciseType: ExerciseType,
   count = 5,
@@ -462,7 +472,8 @@ export function generateExerciseQuestions(
   const searchCount = typeof options.wordSearch === 'object' ? options.wordSearch.words : WORD_SEARCH_WORDS;
   // Um tabuleiro já montado prova que o conteúdo comporta o caça-palavras; serve também de reserva se o sorteio da questão falhar.
   const searchTrial = options.connections !== false && options.wordSearch !== false && (!options.onlyKind || options.onlyKind === 'word-search')
-    ? createWordSearch(searchWords, searchLetters, undefined, options.onlyKind ? 250 : 40, searchCount) : null;
+    // Se as 40 tentativas rápidas não montarem o tabuleiro (raro), tenta com mais calma antes de desistir do caça-palavras da rodada.
+    ? (createWordSearch(searchWords, searchLetters, undefined, options.onlyKind ? 250 : 40, searchCount) ?? (options.onlyKind ? null : patientWordSearch(searchWords, searchLetters, searchCount))) : null;
   const kinds = (KINDS_BY_EXERCISE[exerciseType] ?? ALL_KINDS).filter((kind) => {
     if (options.onlyKind && kind !== options.onlyKind) return false;
     if (kind === 'char-connections') return options.connections !== false && connectionEntries(connectionChars).length >= requiredPairs;
@@ -614,15 +625,18 @@ export function generateExerciseQuestions(
   // as cotas de sorteio (palavras recentes, úteis, etc.) e a ordem dos tipos/dificuldades não mudam. Só se aceita a repetição
   // quando o conteúdo não tem alternativa.
   // Cada formato só aceita itens que ele mesmo aceitaria sortear (tabuleiros de palavras exigem palavras curtas, com significado, etc.).
-  const accepts = (kind: QuestionKind, item: Character | Word) => {
+  const earlyWords = new Set<Word>(pureWords.length > 0 ? pureWords : validWords), earlyChars = new Set<Character>(activeFocusChars);
+  const accepts = (kind: QuestionKind, item: Character | Word, index: number) => {
     if (isWordKind(kind) !== ('kana' in item)) return false;
+    // Na primeira parte da rodada, questões comuns só aceitam conteúdo do módulo ativo (os tabuleiros têm regras próprias).
+    if (index < earlyCutoff && !recentFinal && !usefulWords && !isBoardKind(kind) && !(('kana' in item) ? earlyWords.has(item as Word) : earlyChars.has(item as Character))) return false;
     if (kind === 'word-connections' || kind === 'word-wires') return shortConnectionWords([item as Word]).length > 0;
     if (kind === 'word-meaning-wires' || kind === 'meaning-word-wires') return meaningConnectionWords([item as Word]).length > 0;
     if (kind === 'word-search') return searchableWords([item as Word]).length > 0;
     return true;
   };
   const swappable = (a: number, b: number) => (a < earlyCutoff) === (b < earlyCutoff)
-    && accepts(sequence[a], drawnAll[b].item) && accepts(sequence[b], drawnAll[a].item);
+    && accepts(sequence[a], drawnAll[b].item, a) && accepts(sequence[b], drawnAll[a].item, b);
   // Troca só o item principal; as letras extras das sequências ficam onde estão.
   const swapItems = (a: number, b: number) => { const keep = drawnAll[a].item; drawnAll[a] = { ...drawnAll[a], item: drawnAll[b].item }; drawnAll[b] = { ...drawnAll[b], item: keep }; };
   const clashes = (index: number) => (index > 0 && drawnAll[index].item.id === drawnAll[index - 1].item.id) || (index < drawnAll.length - 1 && drawnAll[index].item.id === drawnAll[index + 1].item.id);

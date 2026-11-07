@@ -1,4 +1,5 @@
 'use client';
+import { playJapaneseText } from '@/lib/audio/speech';
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -90,10 +91,7 @@ export function StudentDrawingsView({ onBack }: StudentDrawingsViewProps = {}) {
 
   function playAudio(text: string) {
     if (typeof window === 'undefined') return;
-    try {
-      const audio = new Audio(`/api/audio/tts?text=${encodeURIComponent(text)}`);
-      audio.play().catch(() => {});
-    } catch {}
+    playJapaneseText(text);
   }
 
   function formatDate(iso: string) {

@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PasswordChange, SoundSettings } from '../AccountSettings';
 import { getSfxSettings, resetSfxCache } from '@/lib/audio/sfx';
+import { getVoiceSettings, resetVoiceCache } from "@/lib/audio/voice-settings";
 
-beforeEach(() => { localStorage.clear(); resetSfxCache(); });
+beforeEach(() => { localStorage.clear(); resetSfxCache(); resetVoiceCache(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -49,13 +50,30 @@ describe('trocar senha no editar perfil', () => {
 describe('sons no editar perfil', () => {
   it('liga/desliga e muda o volume na hora, guardando só neste aparelho', () => {
     render(<SoundSettings/>);
-    const toggle = screen.getByRole('switch') as HTMLInputElement;
+    const toggle = screen.getByRole('switch', { name: /Efeitos sonoros/ }) as HTMLInputElement;
     expect(toggle.checked).toBe(true);
     fireEvent.click(toggle);
     expect(getSfxSettings().enabled).toBe(false);
-    expect((screen.getByLabelText('Volume dos sons') as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Volume dos efeitos sonoros') as HTMLInputElement).disabled).toBe(true);
     fireEvent.click(toggle);
-    fireEvent.change(screen.getByLabelText('Volume dos sons'), { target: { value: '30' } });
+    fireEvent.change(screen.getByLabelText('Volume dos efeitos sonoros'), { target: { value: '30' } });
     expect(getSfxSettings().volume).toBe(0.3);
+  });
+  it('voz japonesa tem liga/desliga e volume próprios, sem mexer nos efeitos', () => {
+    vi.stubGlobal('speechSynthesis', undefined);
+    vi.stubGlobal('Audio', undefined);
+    render(<SoundSettings/>);
+    const voiceToggle = screen.getByRole('switch', { name: /Voz que pronuncia/ }) as HTMLInputElement;
+    expect(voiceToggle.checked).toBe(true);
+    fireEvent.change(screen.getByLabelText('Volume da voz japonesa'), { target: { value: '40' } });
+    expect(getVoiceSettings().volume).toBe(0.4);
+    expect(getSfxSettings().volume).toBe(0.6);
+    fireEvent.change(screen.getByLabelText('Volume dos efeitos sonoros'), { target: { value: '20' } });
+    expect(getVoiceSettings().volume).toBe(0.4);
+    fireEvent.click(voiceToggle);
+    expect(getVoiceSettings().enabled).toBe(false);
+    expect(getSfxSettings().enabled).toBe(true);
+    expect((screen.getByLabelText('Volume da voz japonesa') as HTMLInputElement).disabled).toBe(true);
+    expect(JSON.parse(localStorage.getItem('nihongo-voice')!)).toEqual({ enabled: false, volume: 0.4 });
   });
 });

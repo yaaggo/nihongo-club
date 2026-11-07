@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana, stopJapaneseAudio, SPEECH_START_TIMEOUT_MS } from '../speech';
+import { resetVoiceCache, setVoiceSettings } from '../voice-settings';
 
 const JA_VOICES = [{ lang: 'ja-JP', name: 'Kyoko Japanese' }];
 
@@ -20,6 +21,8 @@ function stubAudio() {
 describe('Web Speech API Audio Utility', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
+    resetVoiceCache();
   });
 
   afterEach(() => {
@@ -180,5 +183,27 @@ describe('Web Speech API Audio Utility', () => {
     const result = playJapaneseText('   ');
     expect(result).toBe(false);
     expect(speakMock).not.toHaveBeenCalled();
+  });
+  it('applies the voice volume to native speech and server audio, independent of the effects', () => {
+    setVoiceSettings({ volume: 0.5 });
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
+    playJapaneseText('あ');
+    expect(speak.mock.calls[0][0].volume).toBeCloseTo(0.5);
+
+    vi.stubGlobal('speechSynthesis', undefined);
+    const audios = stubAudio() as (FakeAudioInstance & { volume?: number })[];
+    playJapaneseText('い', { volume: 0.8 });
+    expect(audios[0].volume).toBeCloseTo(0.4);
+  });
+
+  it('stays silent when the voice is turned off, without reporting a browser failure', () => {
+    setVoiceSettings({ enabled: false });
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
+    const audios = stubAudio();
+    expect(playJapaneseText('あ')).toBe(true);
+    expect(speak).not.toHaveBeenCalled();
+    expect(audios).toHaveLength(0);
   });
 });

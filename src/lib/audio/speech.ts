@@ -6,6 +6,7 @@
  */
 
 import { ttsUrl } from './tts-text';
+import { voiceVolume } from './voice-settings';
 
 export interface SpeechOptions {
   rate?: number;
@@ -214,12 +215,13 @@ function canPlayRemote(): boolean {
 }
 
 /** Toca a pronúncia pelo áudio do servidor (`/api/audio/tts`). */
-export function playRemoteJapanese(kanaText: string, rate = 1): boolean {
+export function playRemoteJapanese(kanaText: string, rate = 1, volume = voiceVolume()): boolean {
   if (!canPlayRemote()) return false;
   try {
     if (remoteAudio) { try { remoteAudio.pause(); } catch {} }
     const audio = new window.Audio(ttsUrl(kanaText));
     audio.playbackRate = Math.min(1, Math.max(0.5, rate));
+    audio.volume = Math.min(1, Math.max(0, volume));
     remoteAudio = audio;
     const played = audio.play();
     if (played && typeof played.catch === 'function') {
@@ -251,12 +253,16 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
   // Converte para kana fonético se for romaji
   const phoneticText = sanitizeToJapaneseKana(trimmed);
   const rate = options.rate ?? 0.85;
+  // Volume da voz escolhido no perfil (separado dos efeitos), multiplicado pelo pedido da tela.
+  const volume = Math.min(1, Math.max(0, (options.volume ?? 1) * voiceVolume()));
 
   stopJapaneseAudio();
+  // Voz desligada (ou no zero): fica em silêncio de propósito; não é falha do navegador.
+  if (volume <= 0) return true;
 
   const voice = getBestJapaneseVoice();
   // Sem voz japonesa o navegador lê o kana com a voz padrão (portuguesa/inglesa), que fica muda.
-  if (!isSpeechSupported() || !voice) return playRemoteJapanese(phoneticText, rate);
+  if (!isSpeechSupported() || !voice) return playRemoteJapanese(phoneticText, rate, volume);
 
   try {
     // Em JSDOM ou testes sem construtor completo
@@ -281,7 +287,7 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
     utterance.lang = 'ja-JP';
     utterance.rate = rate;
     utterance.pitch = options.pitch ?? 1.0;
-    utterance.volume = options.volume ?? 1.0;
+    utterance.volume = volume;
     utterance.voice = voice;
 
     let started = false;
@@ -291,7 +297,7 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
       fellBack = true;
       clearWatchdog();
       try { window.speechSynthesis.cancel(); } catch {}
-      playRemoteJapanese(phoneticText, rate);
+      playRemoteJapanese(phoneticText, rate, volume);
     };
     utterance.onstart = () => { started = true; clearWatchdog(); };
     utterance.onerror = (event: { error?: string }) => {
@@ -306,6 +312,6 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
   } catch (err) {
     console.warn('[Audio] Falha ao reproduzir fala via Web Speech API:', err);
     clearWatchdog();
-    return playRemoteJapanese(phoneticText, rate);
+    return playRemoteJapanese(phoneticText, rate, volume);
   }
 }

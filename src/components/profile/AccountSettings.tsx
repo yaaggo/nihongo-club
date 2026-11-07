@@ -2,21 +2,33 @@
 import { useState, useSyncExternalStore } from 'react';
 import { KeyRound, Volume2, VolumeX } from 'lucide-react';
 import { getSfxSettings, playSfx, setSfxSettings, subscribeSfx } from '@/lib/audio/sfx';
+import { playJapaneseText } from '@/lib/audio/speech';
+import { getVoiceSettings, setVoiceSettings, subscribeVoice, VOICE_DEFAULTS } from '@/lib/audio/voice-settings';
 
 const SERVER_SFX = { enabled: true, volume: 0.6 };
 
-/** Sons deste aparelho: liga/desliga, volume e um botão para ouvir. Salva na hora (não depende do botão Salvar). */
+const VOICE_SAMPLE = 'こんにちは';
+
+/** Sons deste aparelho: efeitos e voz japonesa, cada um com liga/desliga, volume e botão para ouvir. Salva na hora (não depende do botão Salvar). */
 export function SoundSettings() {
   const settings = useSyncExternalStore(subscribeSfx, getSfxSettings, () => SERVER_SFX);
+  const voice = useSyncExternalStore(subscribeVoice, getVoiceSettings, () => VOICE_DEFAULTS);
+  const anyOn = settings.enabled || voice.enabled;
   return <section className="profile-editor-section" aria-labelledby="sound-settings-title">
-    <h3 id="sound-settings-title">{settings.enabled ? <Volume2 size={15}/> : <VolumeX size={15}/>}Sons</h3>
+    <h3 id="sound-settings-title">{anyOn ? <Volume2 size={15}/> : <VolumeX size={15}/>}Sons</h3>
     <label className="profile-switch"><input type="checkbox" role="switch" checked={settings.enabled} onChange={(event) => { setSfxSettings({ enabled: event.target.checked }); if (event.target.checked) playSfx('correct', { force: true }); }}/><span>Efeitos sonoros nos exercícios e duelos</span></label>
     <label className="profile-volume">Volume
-      <input type="range" min={0} max={100} step={5} value={Math.round(settings.volume * 100)} disabled={!settings.enabled} aria-label="Volume dos sons"
+      <input type="range" min={0} max={100} step={5} value={Math.round(settings.volume * 100)} disabled={!settings.enabled} aria-label="Volume dos efeitos sonoros"
         onChange={(event) => setSfxSettings({ volume: Number(event.target.value) / 100 })} onPointerUp={() => playSfx('correct')} onKeyUp={() => playSfx('correct')}/>
     </label>
     <div className="profile-sound-tests">{([['correct', 'Acerto'], ['wrong', 'Erro'], ['complete', 'Conclusão'], ['rankup', 'Subida de elo']] as const).map(([name, label]) =>
       <button key={name} type="button" className="profile-text-button" onClick={() => playSfx(name, { force: true })}>Ouvir: {label}</button>)}</div>
+    <label className="profile-switch profile-switch-voice"><input type="checkbox" role="switch" checked={voice.enabled} onChange={(event) => { setVoiceSettings({ enabled: event.target.checked }); if (event.target.checked) playJapaneseText(VOICE_SAMPLE); }}/><span>Voz que pronuncia o japonês</span></label>
+    <label className="profile-volume">Volume
+      <input type="range" min={0} max={100} step={5} value={Math.round(voice.volume * 100)} disabled={!voice.enabled} aria-label="Volume da voz japonesa"
+        onChange={(event) => setVoiceSettings({ volume: Number(event.target.value) / 100 })} onPointerUp={() => playJapaneseText(VOICE_SAMPLE)} onKeyUp={() => playJapaneseText(VOICE_SAMPLE)}/>
+    </label>
+    <div className="profile-sound-tests"><button type="button" className="profile-text-button" disabled={!voice.enabled} onClick={() => playJapaneseText(VOICE_SAMPLE)}>Ouvir: Voz</button></div>
     <p className="profile-editor-hint">Valem só para este aparelho.</p>
   </section>;
 }

@@ -1,5 +1,21 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana } from '../speech';
+import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana, stopJapaneseAudio, SPEECH_START_TIMEOUT_MS } from '../speech';
+
+const JA_VOICES = [{ lang: 'ja-JP', name: 'Kyoko Japanese' }];
+
+type FakeAudioInstance = { src: string; playbackRate: number; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn> };
+function stubAudio() {
+  const created: FakeAudioInstance[] = [];
+  class FakeAudio {
+    src: string;
+    playbackRate = 1;
+    play = vi.fn(() => Promise.resolve());
+    pause = vi.fn();
+    constructor(src: string) { this.src = src; created.push(this); }
+  }
+  vi.stubGlobal('Audio', FakeAudio);
+  return created;
+}
 
 describe('Web Speech API Audio Utility', () => {
   beforeEach(() => {
@@ -7,6 +23,8 @@ describe('Web Speech API Audio Utility', () => {
   });
 
   afterEach(() => {
+    stopJapaneseAudio();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -23,16 +41,83 @@ describe('Web Speech API Audio Utility', () => {
 
   it('speaks ooi as a single word using the normal TTS settings', () => {
     const speak = vi.fn();
-    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => [] });
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
     expect(sanitizeToJapaneseKana('ooi')).toBe('おおい');
     expect(playJapaneseText('おおい')).toBe(true);
     expect(speak).toHaveBeenCalledOnce();
     expect(speak.mock.calls[0][0]).toMatchObject({ text: 'おおい', lang: 'ja-JP', rate: 0.85 });
   });
 
-  it('returns false when speech synthesis is unavailable', () => {
+  it('returns false when neither speech synthesis nor audio playback is available', () => {
     vi.stubGlobal('speechSynthesis', undefined);
+    vi.stubGlobal('Audio', undefined);
     expect(playJapaneseText('おおい')).toBe(false);
+  });
+
+  it('plays server audio when speech synthesis does not exist', () => {
+    vi.stubGlobal('speechSynthesis', undefined);
+    const audios = stubAudio();
+    expect(playJapaneseText('ka')).toBe(true);
+    expect(audios).toHaveLength(1);
+    expect(audios[0].src).toBe(`/api/audio/tts?text=${encodeURIComponent('か')}`);
+    expect(audios[0].play).toHaveBeenCalledOnce();
+  });
+
+  it('plays server audio instead of the silent default voice when there is no Japanese voice (Brave/Opera)', () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', {
+      cancel: vi.fn(),
+      speak,
+      getVoices: () => [{ lang: 'pt-BR', name: 'Microsoft Maria' }, { lang: 'en-US', name: 'Microsoft Zira' }],
+    });
+    const audios = stubAudio();
+    expect(playJapaneseText('おおい')).toBe(true);
+    expect(speak).not.toHaveBeenCalled();
+    expect(audios[0].src).toContain(encodeURIComponent('おおい'));
+  });
+
+  it('plays server audio when the voice list is empty (blocked by fingerprinting protection)', () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => [] });
+    const audios = stubAudio();
+    playJapaneseText('あ');
+    expect(speak).not.toHaveBeenCalled();
+    expect(audios).toHaveLength(1);
+  });
+
+  it('falls back to server audio when native speech errors', () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
+    const audios = stubAudio();
+    playJapaneseText('あ');
+    speak.mock.calls[0][0].onerror({ error: 'synthesis-failed' });
+    expect(audios).toHaveLength(1);
+  });
+
+  it('ignores the interruption caused by starting another sound', () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
+    const audios = stubAudio();
+    playJapaneseText('あ');
+    speak.mock.calls[0][0].onerror({ error: 'interrupted' });
+    expect(audios).toHaveLength(0);
+  });
+
+  it('falls back to server audio when native speech never starts, but not when it does', () => {
+    vi.useFakeTimers();
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
+    const audios = stubAudio();
+
+    playJapaneseText('い');
+    speak.mock.calls[0][0].onstart();
+    vi.advanceTimersByTime(SPEECH_START_TIMEOUT_MS + 100);
+    expect(audios).toHaveLength(0);
+
+    playJapaneseText('う');
+    vi.advanceTimersByTime(SPEECH_START_TIMEOUT_MS + 100);
+    expect(audios).toHaveLength(1);
+    expect(audios[0].src).toContain(encodeURIComponent('う'));
   });
 
   it('cancels pending speech and speaks Japanese text with ja-JP lang', () => {
@@ -52,7 +137,7 @@ describe('Web Speech API Audio Utility', () => {
     const result = playJapaneseText('あ');
 
     expect(result).toBe(true);
-    expect(cancelMock).toHaveBeenCalledTimes(1);
+    expect(cancelMock).toHaveBeenCalled();
     expect(speakMock).toHaveBeenCalledTimes(1);
 
     const utterance = speakMock.mock.calls[0][0];

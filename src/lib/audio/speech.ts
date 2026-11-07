@@ -5,6 +5,8 @@
  * e sanitização fonética para evitar falhas de pronúncia de romaji.
  */
 
+import { ttsUrl } from './tts-text';
+
 export interface SpeechOptions {
   rate?: number;
   pitch?: number;
@@ -113,7 +115,7 @@ export function getBestJapaneseVoice(): SpeechSynthesisVoice | null {
   try {
     const voices = window.speechSynthesis.getVoices();
     if (!voices || voices.length === 0) {
-      return cachedVoice;
+      return null;
     }
 
     // Filtra todas as vozes com tag japonesa
@@ -124,7 +126,7 @@ export function getBestJapaneseVoice(): SpeechSynthesisVoice | null {
     });
 
     if (jaVoices.length === 0) {
-      return cachedVoice;
+      return null;
     }
 
     // 1. Prioridade absoluta: Vozes Naturais Online do Edge (Nanami, Keita, etc.)
@@ -185,25 +187,78 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   } catch {}
 }
 
+// Áudio gerado no servidor: usado quando o navegador não tem voz japonesa (Brave, Opera, Firefox
+// num Windows sem o pacote de voz japonês) ou quando a fala nativa falha / nunca começa.
+let remoteAudio: HTMLAudioElement | null = null;
+let speechWatchdog: ReturnType<typeof setTimeout> | null = null;
+/** Tempo máximo para a fala nativa começar antes de trocar pelo áudio do servidor. */
+export const SPEECH_START_TIMEOUT_MS = 1500;
+
+function clearWatchdog() {
+  if (speechWatchdog) clearTimeout(speechWatchdog);
+  speechWatchdog = null;
+}
+
+/** Para qualquer pronúncia em andamento (fala nativa e áudio do servidor). */
+export function stopJapaneseAudio(): void {
+  clearWatchdog();
+  try { if (isSpeechSupported()) window.speechSynthesis.cancel(); } catch {}
+  if (remoteAudio) {
+    try { remoteAudio.pause(); } catch {}
+    remoteAudio = null;
+  }
+}
+
+function canPlayRemote(): boolean {
+  return typeof window !== 'undefined' && typeof window.Audio === 'function';
+}
+
+/** Toca a pronúncia pelo áudio do servidor (`/api/audio/tts`). */
+export function playRemoteJapanese(kanaText: string, rate = 1): boolean {
+  if (!canPlayRemote()) return false;
+  try {
+    if (remoteAudio) { try { remoteAudio.pause(); } catch {} }
+    const audio = new window.Audio(ttsUrl(kanaText));
+    audio.playbackRate = Math.min(1, Math.max(0.5, rate));
+    remoteAudio = audio;
+    const played = audio.play();
+    if (played && typeof played.catch === 'function') {
+      played.catch((err: unknown) => console.warn('[Audio] Falha ao tocar o áudio do servidor:', err));
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Audio] Falha ao tocar o áudio do servidor:', err);
+    return false;
+  }
+}
+
 /**
  * Reproduz o texto em japonês com velocidade calibrada para aprendizagem.
  * Cancela qualquer fala anterior imediatamente para evitar filas de áudio indesejadas.
+ * Usa a voz japonesa do navegador quando existe; sem ela (ou se a fala falhar ou não começar),
+ * toca o áudio gerado no servidor.
  *
  * @param text Caractere ou palavra em japonês a ser vocalizada.
  * @param options Taxa de fala (rate, padrão 0.85), tom (pitch, padrão 1.0) e volume.
  * @returns boolean indicando se a reprodução foi iniciada.
  */
 export function playJapaneseText(text: string, options: SpeechOptions = {}): boolean {
-  if (!isSpeechSupported() || typeof text !== 'string') return false;
+  if (typeof text !== 'string') return false;
 
   const trimmed = text.trim();
   if (!trimmed) return false;
 
   // Converte para kana fonético se for romaji
   const phoneticText = sanitizeToJapaneseKana(trimmed);
+  const rate = options.rate ?? 0.85;
+
+  stopJapaneseAudio();
+
+  const voice = getBestJapaneseVoice();
+  // Sem voz japonesa o navegador lê o kana com a voz padrão (portuguesa/inglesa), que fica muda.
+  if (!isSpeechSupported() || !voice) return playRemoteJapanese(phoneticText, rate);
 
   try {
-    window.speechSynthesis.cancel();
     // Em JSDOM ou testes sem construtor completo
     const UtteranceConstructor =
       typeof window.SpeechSynthesisUtterance !== 'undefined'
@@ -215,23 +270,42 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
             pitch = 1;
             volume = 1;
             voice: SpeechSynthesisVoice | null = null;
+            onstart: (() => void) | null = null;
+            onerror: ((e: { error?: string }) => void) | null = null;
             constructor(t?: string) {
               if (t) this.text = t;
             }
           };
 
-    const voice = getBestJapaneseVoice();
     const utterance = new UtteranceConstructor(phoneticText);
     utterance.lang = 'ja-JP';
-    utterance.rate = options.rate ?? 0.85;
+    utterance.rate = rate;
     utterance.pitch = options.pitch ?? 1.0;
     utterance.volume = options.volume ?? 1.0;
-    if (voice) utterance.voice = voice;
+    utterance.voice = voice;
+
+    let started = false;
+    let fellBack = false;
+    const fallBack = () => {
+      if (started || fellBack) return;
+      fellBack = true;
+      clearWatchdog();
+      try { window.speechSynthesis.cancel(); } catch {}
+      playRemoteJapanese(phoneticText, rate);
+    };
+    utterance.onstart = () => { started = true; clearWatchdog(); };
+    utterance.onerror = (event: { error?: string }) => {
+      // "interrupted"/"canceled" vêm do nosso próprio cancel() ao tocar outro som.
+      if (event?.error === 'interrupted' || event?.error === 'canceled') return;
+      fallBack();
+    };
+    speechWatchdog = setTimeout(fallBack, SPEECH_START_TIMEOUT_MS);
 
     window.speechSynthesis.speak(utterance as unknown as SpeechSynthesisUtterance);
     return true;
   } catch (err) {
     console.warn('[Audio] Falha ao reproduzir fala via Web Speech API:', err);
-    return false;
+    clearWatchdog();
+    return playRemoteJapanese(phoneticText, rate);
   }
 }

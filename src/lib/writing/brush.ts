@@ -35,7 +35,8 @@ export function strokeToPath(points: Point[], size: number = BRUSH_DEFAULT): str
   );
   if (outline.length < 3) return '';
   // Pincel fino gera quase o dobro de pontos no contorno; pega um sim, um não (a curva é suavizada depois) para o traço continuar leve.
-  const kept = size <= 10 ? outline.filter((_, i) => i % 2 === 0 || i === outline.length - 1) : outline;
+  // Só nos traços longos: num traço curto ou rápido (poucos pontos) tirar pontos juntaria os dois lados do contorno e o traço sumiria.
+  const kept = size <= 10 && outline.length > 60 ? outline.filter((_, i) => i % 2 === 0 || i === outline.length - 1) : outline;
 
   const parts: string[] = [`M ${r1(kept[0][0])} ${r1(kept[0][1])} Q`];
   for (let i = 0; i < kept.length; i++) {

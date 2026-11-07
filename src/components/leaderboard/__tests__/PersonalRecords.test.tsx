@@ -15,10 +15,10 @@ const mockCharacters: Character[] = [
 ];
 
 const mockExercises: Exercise[] = [
-  { id: 'ex-vowels-read', module_id: 'hiragana-vogais', slug: 'read', title: 'Leitura de Vogais', exercise_type: 'char_to_romaji', question_count: 5, is_available: true, description: '', order_index: 1 },
+  { id: 'ex-vowels-read', module_id: 'hiragana-vogais', slug: 'read', title: 'Quiz', exercise_type: 'char_to_romaji', question_count: 5, is_available: true, description: '', order_index: 1 },
   { id: 'ex-vowels-write', module_id: 'hiragana-vogais', slug: 'write', title: 'Reconhecimento', exercise_type: 'romaji_to_char', question_count: 5, is_available: true, description: '', order_index: 2 },
-  { id: 'ex-vowels-speed', module_id: 'hiragana-vogais', slug: 'speed', title: 'Palavras', exercise_type: 'word', question_count: 5, is_available: true, description: '', order_index: 3 },
-  { id: 'ex-k-read', module_id: 'hiragana-linha-k', slug: 'k-read', title: 'Leitura Linha K', exercise_type: 'char_to_romaji', question_count: 5, is_available: true, description: '', order_index: 4 },
+  { id: 'ex-vowels-speed', module_id: 'hiragana-vogais', slug: 'speed', title: 'Velocidade', exercise_type: 'word', question_count: 5, is_available: true, description: '', order_index: 3 },
+  { id: 'ex-k-read', module_id: 'hiragana-linha-k', slug: 'k-read', title: 'Quiz', exercise_type: 'char_to_romaji', question_count: 5, is_available: true, description: '', order_index: 4 },
 ];
 
 describe('PersonalRecords Component', () => {
@@ -42,10 +42,9 @@ describe('PersonalRecords Component', () => {
     );
 
     // Only ex-vowels-read and ex-vowels-speed should appear
-    expect(screen.getByText('Leitura de Vogais')).toBeDefined();
-    expect(screen.getByText('Palavras')).toBeDefined();
-    expect(screen.queryByText('Reconhecimento')).toBeNull();
-    expect(screen.queryByText('Leitura Linha K')).toBeNull();
+    expect(screen.getAllByText('Quiz')).toHaveLength(1);
+    expect(screen.getByText('Velocidade')).toBeDefined();
+    expect(screen.queryByText('Romaji')).toBeNull();
 
     // Check counter and badge
     expect(screen.getByText('2 recordes')).toBeDefined();
@@ -69,8 +68,8 @@ describe('PersonalRecords Component', () => {
       />
     );
 
-    expect(screen.getByText('Leitura de Vogais')).toBeDefined();
-    expect(screen.getByText('Reconhecimento')).toBeDefined();
+    expect(screen.getAllByText('Quiz')).toHaveLength(1);
+    expect(screen.getByText('Romaji')).toBeDefined();
     expect(screen.getByText('Seus recordes')).toBeDefined();
   });
 

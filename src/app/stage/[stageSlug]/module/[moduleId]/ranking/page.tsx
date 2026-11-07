@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
-import { learningTitle } from '@/lib/content/presentation';
+import { rankingExerciseTitle, stepForExercise } from '@/lib/leaderboard/exercise-title';
 import { getExerciseLeaderboard, getStageChallengeLeaderboard } from '@/lib/db';
 import { supabase } from '@/lib/db/client';
 import { moduleRankingHref, moduleTimedChallenge } from '@/lib/leaderboard/module';
@@ -9,19 +9,17 @@ import { Navbar } from '@/components/ui/Navbar';
 import type { LeaderboardRow } from '@/components/leaderboard/LeaderboardTable';
 import { ModuleRanking, type ModuleRankingKind } from '@/components/leaderboard/ModuleRanking';
 
-function rankingExerciseTitle(exercise: { exercise_type?: string; title: string }): string {
-  if (exercise.exercise_type === 'char_to_romaji') return 'Romaji';
-  if (exercise.exercise_type === 'romaji_to_char') return 'Reconhecimento';
-  if (exercise.exercise_type === 'word') return 'Palavras';
-  if (exercise.exercise_type === 'mixed') return 'Desafio final';
-  return learningTitle(exercise.title);
-}
-
-function exerciseRankingKind(exercise_type?: string): ModuleRankingKind {
-  if (exercise_type === 'char_to_romaji') return 'romaji';
-  if (exercise_type === 'romaji_to_char') return 'recognition';
-  if (exercise_type === 'word') return 'word';
-  if (exercise_type === 'mixed') return 'final';
+function exerciseRankingKind(exercise: { id: string; exercise_type?: string }, moduleId: string): ModuleRankingKind {
+  const key = stepForExercise(exercise, moduleId)?.key;
+  if (key === 'questions') return 'recognition';
+  if (key === 'romaji') return 'romaji';
+  if (key === 'words_speedrun' || key === 'words') return 'word';
+  if (key === 'summit') return 'final';
+  const type = exercise.exercise_type;
+  if (type === 'char_to_romaji') return 'recognition';
+  if (type === 'romaji_to_char') return 'romaji';
+  if (type === 'word') return 'word';
+  if (type === 'mixed') return 'final';
   return 'recognition';
 }
 
@@ -68,17 +66,17 @@ export default async function ModuleRankingPage({ params, searchParams }: {
     <Navbar user={user}/>
     <ModuleRanking
       moduleTitle={moduleItem.title} stageTitle={stage.title} journeyHref={`/stage/${stage.slug}/module/${moduleItem.id}`}
-      title={exercise ? rankingExerciseTitle(exercise) : 'Modo Tempo'}
+      title={exercise ? rankingExerciseTitle(exercise, moduleItem.id) : 'Modo Tempo'}
       playHref={exercise ? `/stage/${stage.slug}/exercise/${exercise.id}` : challenge ? `/stage/${stage.slug}/challenge/${challenge.id}` : undefined}
       options={[
         ...(challenge ? [{ id: challenge.id, title: 'Modo Tempo', href: baseHref, timed: true, selected: !exercise, kind: 'timed' as const }] : []),
         ...exercises.map((item) => ({
           id: item.id,
-          title: rankingExerciseTitle(item),
+          title: rankingExerciseTitle(item, moduleItem.id),
           href: moduleRankingHref(stage.slug, moduleItem.id, item.id),
           timed: false,
           selected: exercise?.id === item.id,
-          kind: exerciseRankingKind(item.exercise_type),
+          kind: exerciseRankingKind(item, moduleItem.id),
         })),
       ]}
       rows={rows} currentUserId={user.id} timed={!exercise} page={page}

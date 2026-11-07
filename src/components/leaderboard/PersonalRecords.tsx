@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Crown } from 'lucide-react';
 import type { Exercise, Module, Character } from '@/types';
-import { learningTitle } from '@/lib/content/presentation';
+import { rankingExerciseTitle } from '@/lib/leaderboard/exercise-title';
 import { moduleRankingHref } from '@/lib/leaderboard/module';
 import './PersonalRecords.css';
 
@@ -82,7 +82,7 @@ export function PersonalRecords({
                 key={exercise.id}
                 href={moduleRankingHref(stageSlug, moduleItem.id, exercise.id)}
                 className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.05] hover:border-[#d64045]/40 transition-all group"
-                title={`Ver tabela de classificação: ${learningTitle(exercise.title)}`}
+                title={`Ver tabela de classificação: ${rankingExerciseTitle(exercise, moduleItem.id)}`}
               >
                 <div
                   className="w-7 h-7 rounded-lg bg-[#d64045]/15 border border-[#d64045]/30 flex items-center justify-center shrink-0 group-hover:bg-[#d64045]/25 transition-colors"
@@ -94,7 +94,7 @@ export function PersonalRecords({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium text-white/95 truncate leading-tight group-hover:text-white transition-colors">
-                    {learningTitle(exercise.title)}
+                    {rankingExerciseTitle(exercise, moduleItem.id)}
                   </p>
                   <p className="text-[11px] text-[#8e898a] truncate leading-tight mt-0.5">
                     {moduleItem.title}

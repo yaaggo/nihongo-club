@@ -2,7 +2,7 @@ import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { romajiVariants } from '@/lib/exercises/kana';
 import { DAY_MS, type WordStat } from './srs';
 
-export interface FlashWord { id: string; kana: string; romaji: string; meaning: string; aliases: string[]; /** 0 = a primeira palavra aprendida, 1 = a mais recente. */ recency?: number }
+export interface FlashWord { id: string; kana: string; romaji: string; meaning: string; aliases: string[]; /** Módulo de onde a palavra vem (seletor de módulos). */ moduleId?: string; /** 0 = a primeira palavra aprendida, 1 = a mais recente. */ recency?: number }
 /** jp-pt: vê o hiragana e escreve em português · pt-ro: vê o português e escreve em romaji · both: alterna entre os dois. */
 export type FlashDirection = 'jp-pt' | 'pt-ro';
 export type FlashMode = FlashDirection | 'both';

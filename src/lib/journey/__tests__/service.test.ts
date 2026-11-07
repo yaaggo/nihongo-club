@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createUser, startExerciseAttempt, finishExerciseAttempt, saveWritingDrawing, getWritingDrawings, deleteWritingDrawings } from '@/lib/db';
+import { createUser, getStoredSteps, startExerciseAttempt, finishExerciseAttempt, saveWritingDrawing, getWritingDrawings, deleteWritingDrawings } from '@/lib/db';
 import { CHARACTERS } from '@/lib/content/data';
 import { getCompletedSteps, completeStep, isExerciseUnlocked, isChallengeUnlocked } from '../service';
 
@@ -101,6 +101,17 @@ describe('journey service', () => {
       const first = vowels[0];
       await saveWritingDrawing(id, MODULE, { character_id: first.id, phase: 'memory', svg: '<svg></svg>', stroke_count: 1 });
       expect(await completeStep(id, MODULE, 'writing')).toEqual({ ok: true });
+    });
+
+    it('words_tutorial (chegou à prática com ajuda) só grava quando o nível Palavras está aberto', async () => {
+      const id = await readyForWriting('palavras_vistas');
+      expect(await completeStep(id, MODULE, 'words_tutorial')).toEqual({ ok: false, reason: 'locked' });
+      await draw(id, 5);
+      await completeStep(id, MODULE, 'writing');
+      await finishExercise(id, 'ex-hiragana-vowels-romaji-to-char', 0);
+      expect(await completeStep(id, MODULE, 'words_tutorial')).toEqual({ ok: true });
+      expect(await getStoredSteps(id, MODULE)).toContain('words_tutorial');
+      expect((await getCompletedSteps(id, MODULE)).has('words')).toBe(false);
     });
 
     it('accepts writing with all five characters in all three phases', async () => {

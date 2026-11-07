@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, ChevronDown, SquareStack, RotateCcw, Repeat, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Layers, Lock, SquareStack, RotateCcw, Repeat, Volume2, VolumeX, X } from 'lucide-react';
 import { FocusScreen } from '@/components/ui/FocusScreen';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { playSfx } from '@/lib/audio/sfx';
 import { finalizeKana, romajiToKana } from '@/lib/exercises/romaji-input';
 import { FLASH_MODES, buildBothRound, buildRound, isFlashAnswerCorrect, reinsertOffset, type FlashDirection, type FlashMode, type FlashWord } from '@/lib/flashcards/deck';
 import { nextStat, type WordStat } from '@/lib/flashcards/srs';
+import { FLASH_MODULES_KEY, filterWordsByModules, sanitizeModuleSelection, type FlashModule } from '@/lib/flashcards/modules';
 import './FlashcardsStudy.css';
 
 interface Card { word: FlashWord; repeat: boolean; coin: number; /** Direção fixa da carta no modo "os dois" (as repetições de erro mantêm a mesma). */ dir?: FlashDirection }
@@ -60,18 +61,59 @@ function ModeMenu({ mode, onChange }: { mode: FlashMode; onChange: (mode: FlashM
   </div>;
 }
 
+function readModules(modules: readonly FlashModule[]): string[] {
+  try { return sanitizeModuleSelection(JSON.parse(localStorage.getItem(FLASH_MODULES_KEY) ?? '[]'), modules); } catch { return []; }
+}
+
+/** Seletor de módulos ao lado do modo: marque de quais módulos quer as palavras. Nada marcado = todos. */
+function ModuleMenu({ modules, selected, onChange }: { modules: readonly FlashModule[]; selected: readonly string[]; onChange: (selected: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => { if (event instanceof KeyboardEvent ? event.key === 'Escape' : !root.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', close); document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
+  }, [open]);
+  const chosen = new Set(selected);
+  const label = selected.length === 0 ? 'Todos' : selected.length === 1 ? (modules.find((module) => module.id === selected[0])?.title ?? '1') : `${selected.length} selecionados`;
+  const toggle = (id: string) => onChange(chosen.has(id) ? selected.filter((item) => item !== id) : [...selected, id]);
+  return <div className="fc-mode fc-modules" ref={root}>
+    <button type="button" className="fc-mode-button" aria-haspopup="true" aria-expanded={open} aria-label={`Módulos das palavras: ${label}. Alterar`} onClick={() => setOpen((value) => !value)}>
+      <Layers size={16} aria-hidden="true" className="fc-modules-icon"/><span className="fc-mode-prefix">Módulos:</span><span className="fc-modules-label">{label}</span><span className="fc-mode-short">{selected.length || 'Todos'}</span><ChevronDown size={16} aria-hidden="true"/>
+    </button>
+    {open && <div className="fc-mode-list fc-modules-list" role="group" aria-label="Módulos das palavras">
+      <p className="fc-modules-head">De quais módulos você quer as palavras?</p>
+      <ul>
+        {modules.map((module) => <li key={module.id}>
+          <label className={module.unlocked ? undefined : 'is-locked'} title={module.unlocked ? undefined : 'Chegue à prática com ajuda do nível Palavras deste módulo para liberar'}>
+            <input type="checkbox" checked={chosen.has(module.id)} disabled={!module.unlocked} onChange={() => toggle(module.id)}/>
+            <span className="fc-modules-kana" lang="ja" aria-hidden="true">{module.kana}</span>
+            <span className="fc-modules-text"><strong>{module.title}</strong><small>{module.unlocked ? `${module.words} palavras` : 'Chegue à prática com ajuda para liberar'}</small></span>
+            <span className="fc-modules-box" aria-hidden="true">{module.unlocked ? chosen.has(module.id) && <Check size={14}/> : <Lock size={13}/>}</span>
+          </label>
+        </li>)}
+      </ul>
+      <button type="button" className="fc-modules-all" disabled={selected.length === 0} onClick={() => onChange([])}>Usar todos os módulos</button>
+    </div>}
+  </div>;
+}
+
 /**
- * Flashcards de palavras: um laço sem fim de rodadas. Cada rodada traz TODAS as palavras aprendidas (nível Palavras concluído), em
+ * Flashcards de palavras: um laço sem fim de rodadas. Cada rodada traz TODAS as palavras já vistas (chegou à prática com ajuda do nível Palavras) dos módulos escolhidos no seletor, em
  * ordem aleatória enviesada pelas que você mais erra ou treina pouco (`lib/flashcards/deck.ts`). Errou: mostra a resposta certa e
  * espera o toque; a palavra volta de 3 a 5 cartas depois. Só a primeira tentativa de cada palavra na rodada atualiza a repetição espaçada.
  */
-export function FlashcardsStudy({ words, initialStats, backHref }: { words: FlashWord[]; initialStats: Record<string, WordStat>; backHref: string }) {
+export function FlashcardsStudy({ words: allWords, modules = [], initialStats, backHref }: { words: FlashWord[]; modules?: FlashModule[]; initialStats: Record<string, WordStat>; backHref: string }) {
   // O modo lembrado só aparece depois que as cartas são montadas no navegador (antes disso a tela mostra "Preparando"), então não há descompasso na hidratação.
   const [mode, setModeState] = useState<FlashMode>(() => (typeof window === 'undefined' ? 'jp-pt' : readMode()));
   // Voz automática (interruptor): ligada, a palavra em hiragana é falada sozinha sempre que aparece. Lembrada entre visitas.
   const [voice, setVoice] = useState<boolean>(() => (typeof window === 'undefined' ? true : readVoice()));
   // Ciclo contínuo (interruptor no canto superior direito): ligado, ao fim da rodada já começa a próxima, sem tela de resumo nem Enter.
   const [loop, setLoop] = useState<boolean>(() => (typeof window === 'undefined' ? false : readLoop()));
+  // Módulos escolhidos no seletor (vazio = todos), lembrados no navegador. Só as palavras deles entram nas rodadas.
+  const [selectedModules, setSelectedModules] = useState<string[]>(() => (typeof window === 'undefined' ? [] : readModules(modules)));
+  const words = useMemo(() => filterWordsByModules(allWords, selectedModules), [allWords, selectedModules]);
   const stats = useRef<Record<string, WordStat>>({ ...initialStats });
   const [queue, setQueue] = useState<Card[] | null>(null);
   const [pos, setPos] = useState(0);
@@ -102,6 +144,11 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
 
   const card = queue && phase !== 'summary' ? queue[pos] : null;
   const direction = card ? directionOf(mode, card) : 'jp-pt';
+
+  function changeModules(next: string[]) {
+    setSelectedModules(next);
+    try { localStorage.setItem(FLASH_MODULES_KEY, JSON.stringify(next)); } catch { /* ignora */ }
+  }
 
   function toggleLoop() {
     const next = !loop;
@@ -169,13 +216,13 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
   if (total === 0) {
     return <FocusScreen {...frame} value={0} max={1} progress={false}>
       <section className="fc-stage fc-empty"><SquareStack size={34} aria-hidden="true"/><h1>Seus flashcards ainda estão vazios</h1>
-        <p>Eles usam as palavras dos módulos em que você já concluiu o nível <strong>Palavras</strong>. Conclua esse nível em algum módulo e volte aqui para treinar.</p>
+        <p>Eles usam as palavras dos módulos que você já viu: chegue à <strong>prática com ajuda</strong> do nível Palavras de algum módulo e volte aqui para treinar.</p>
         <Link className="fc-primary" href={backHref}>Voltar para a jornada</Link></section>
     </FocusScreen>;
   }
   if (!queue) return <FocusScreen {...frame} value={0} max={total} progress={false}><div role="status" className="fc-stage fc-loading">Preparando as cartas…</div></FocusScreen>;
 
-  const header = <ModeMenu mode={mode} onChange={changeMode}/>;
+  const header = <div className="fc-controls"><ModeMenu mode={mode} onChange={changeMode}/>{modules.length > 0 && <ModuleMenu modules={modules} selected={selectedModules} onChange={changeModules}/>}</div>;
   const loopSwitch = <button type="button" role="switch" aria-checked={loop} className={`fc-loop ${loop ? 'is-on' : 'is-off'}`} aria-label="Repetir sem parar" title={loop ? 'Ciclo contínuo ligado: recomeça sozinho ao terminar' : 'Ciclo contínuo desligado'} onClick={toggleLoop}><Repeat size={18} aria-hidden="true"/></button>;
   const score = <span className="fc-score" aria-label={`${firstRight} acertos e ${missed.length} erros nesta rodada`}><span className="is-right"><Check size={14} aria-hidden="true"/>{firstRight}</span><span className="is-wrong"><X size={14} aria-hidden="true"/>{missed.length}</span></span>;
 

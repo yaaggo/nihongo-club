@@ -223,4 +223,19 @@ describe('WordsTutorial Component', () => {
     fireEvent.click(iButton);
     expect(playSpy).toHaveBeenCalledWith('い');
   });
+
+  it('ao chegar à prática com ajuda grava words_tutorial uma vez (as palavras já entram nos flashcards)', () => {
+    const request = vi.fn(() => Promise.resolve({ ok: true } as Response));
+    vi.stubGlobal('fetch', request);
+    try {
+      render(<WordsTutorial moduleId="hiragana-vogais" words={mockWords} characters={mockCharacters}
+        items={buildGuidedItems(mockWords, mockCharacters)} exerciseHref="/timed" journeyHref="/module"/>);
+      expect(request).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: /Praticar/i }));
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledWith('/api/modules/hiragana-vogais/steps/words_tutorial/complete', expect.objectContaining({ method: 'POST' }));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

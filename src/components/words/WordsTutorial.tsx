@@ -40,6 +40,14 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
   const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
 
   const total = items.length;
+  const seenSaved = useRef(false);
+
+  // Chegou à prática com ajuda: as palavras do módulo já entram nos flashcards (sem esperar concluir o nível). Falha em silêncio.
+  useEffect(() => {
+    if (stage !== 'practice' || !moduleId || seenSaved.current) return;
+    seenSaved.current = true;
+    void fetch(`/api/modules/${moduleId}/steps/words_tutorial/complete`, { method: 'POST', keepalive: true }).catch(() => undefined);
+  }, [stage, moduleId]);
 
   useEffect(() => {
     if (stage !== 'done' || !moduleId) return;

@@ -1,27 +1,47 @@
 import { supabase } from '@/lib/db/client';
 import { getContent } from '@/lib/content/repository';
 import { getCompletedSteps } from '@/lib/journey/service';
+import { getStoredSteps } from '@/lib/db';
 import { isAdministrator } from '@/lib/auth/admin';
 import { nextStat, statFromRow, type WordStat } from './srs';
 import type { FlashWord } from './deck';
+import { knowsModuleWords, type FlashModule } from './modules';
 
 const local = globalThis as typeof globalThis & { __nihongoFlashcards?: Map<string, WordStat> };
 
 /**
- * Palavras que entram nos flashcards: só as dos módulos em que a pessoa já concluiu o nível **Palavras**
- * (a conta administrativa vê todas as dos módulos publicados).
+ * Baralho dos flashcards: as palavras dos módulos que a pessoa já conhece (chegou à prática com ajuda do nível Palavras ou o concluiu,
+ * `knowsModuleWords`) e a lista de módulos com palavras para o seletor (os ainda não vistos vêm com `unlocked: false`).
+ * A conta administrativa vê todas as dos módulos publicados.
  */
-export async function learnedWords(user: { id: string; username: string }): Promise<FlashWord[]> {
+export async function flashcardDeck(user: { id: string; username: string }): Promise<{ words: FlashWord[]; modules: FlashModule[] }> {
   const content = await getContent();
   const admin = isAdministrator(user);
-  const modules = content.MODULES.filter((module) => module.is_available && content.STAGES.some((stage) => stage.id === module.stage_id && stage.is_available));
-  const finished = await Promise.all(modules.map(async (module) => admin || (await getCompletedSteps(user.id, module.id)).has('words')));
-  const open = new Set(modules.filter((_, index) => finished[index]).map((module) => module.id));
+  const modules = content.MODULES.filter((module) => module.is_available && content.STAGES.some((stage) => stage.id === module.stage_id && stage.is_available)
+    && content.WORDS.some((word) => word.module_id === module.id))
+    .sort((a, b) => a.order_index - b.order_index);
+  const known = await Promise.all(modules.map(async (module) => {
+    if (admin) return true;
+    const [completed, stored] = await Promise.all([getCompletedSteps(user.id, module.id), getStoredSteps(user.id, module.id)]);
+    return knowsModuleWords(completed, stored);
+  }));
+  const open = new Set(modules.filter((_, index) => known[index]).map((module) => module.id));
   // Ordem de aprendizado (módulo, depois a ordem da palavra dentro dele): as mais recentes ganham mais peso no sorteio da rodada.
   const moduleOrder = new Map(content.MODULES.map((module) => [module.id, module.order_index]));
   const learned = content.WORDS.filter((word) => open.has(word.module_id))
     .sort((a, b) => (moduleOrder.get(a.module_id) ?? 0) - (moduleOrder.get(b.module_id) ?? 0));
-  return learned.map((word, index) => ({ id: word.id, kana: word.kana, romaji: word.romaji, meaning: word.meaning, aliases: word.aliases ?? [], recency: learned.length > 1 ? index / (learned.length - 1) : 1 }));
+  const words = learned.map((word, index) => ({ id: word.id, kana: word.kana, romaji: word.romaji, meaning: word.meaning, aliases: word.aliases ?? [], moduleId: word.module_id, recency: learned.length > 1 ? index / (learned.length - 1) : 1 }));
+  return {
+    words,
+    modules: modules.map((module) => ({ id: module.id, title: module.title, unlocked: open.has(module.id),
+      kana: content.CHARACTERS.find((character) => character.module_id === module.id)?.japanese_character ?? '学',
+      words: content.WORDS.filter((word) => word.module_id === module.id).length })),
+  };
+}
+
+/** Palavras que entram nos flashcards (todas as dos módulos já vistos; ver `flashcardDeck`). */
+export async function learnedWords(user: { id: string; username: string }): Promise<FlashWord[]> {
+  return (await flashcardDeck(user)).words;
 }
 
 /** Estatísticas de repetição da pessoa, por palavra. Nunca derruba a tela: sem a migração aplicada, devolve vazio. */

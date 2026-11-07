@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { localDb } from '@/lib/db';
 import { WORDS } from '@/lib/content/data';
-import { flashcardStats, learnedWords, recordFlashcardReview } from '../service';
+import { flashcardDeck, flashcardStats, learnedWords, recordFlashcardReview } from '../service';
 
 const now = '2026-11-07T12:00:00.000Z';
 let n = 0;
@@ -28,7 +28,26 @@ describe('palavras dos flashcards (modo local)', () => {
     localDb.stepProgress.add(`${user.id}|hiragana-linha-k|words`);
     expect((await learnedWords(user)).length).toBe(wordsOf('hiragana-vogais').length + wordsOf('hiragana-linha-k').length);
   });
-  it('estudar só o tutorial (outra etapa) não libera as palavras', async () => {
+  it('chegar à prática com ajuda (words_tutorial) já libera as palavras do módulo, sem concluir o nível', async () => {
+    const user = player();
+    localDb.stepProgress.add(`${user.id}|hiragana-vogais|learn`);
+    localDb.stepProgress.add(`${user.id}|hiragana-vogais|words_tutorial`);
+    const learned = await learnedWords(user);
+    expect(learned.map((word) => word.id).sort()).toEqual(wordsOf('hiragana-vogais').map((word) => word.id).sort());
+    expect(learned.every((word) => word.moduleId === 'hiragana-vogais')).toBe(true);
+  });
+  it('o seletor lista os módulos com palavras, liberados só os já vistos', async () => {
+    const user = player();
+    localDb.stepProgress.add(`${user.id}|hiragana-linha-k|words_tutorial`);
+    const { modules, words } = await flashcardDeck(user);
+    const vogais = modules.find((module) => module.id === 'hiragana-vogais')!;
+    const linhaK = modules.find((module) => module.id === 'hiragana-linha-k')!;
+    expect(vogais).toMatchObject({ unlocked: false, words: wordsOf('hiragana-vogais').length });
+    expect(linhaK).toMatchObject({ unlocked: true, words: wordsOf('hiragana-linha-k').length, title: expect.any(String), kana: expect.any(String) });
+    expect(modules.every((module) => module.words > 0)).toBe(true);
+    expect(words.every((word) => word.moduleId === 'hiragana-linha-k')).toBe(true);
+  });
+  it('estudar só a introdução (outra etapa) não libera as palavras', async () => {
     const user = player();
     localDb.stepProgress.add(`${user.id}|hiragana-vogais|learn`);
     expect(await learnedWords(user)).toEqual([]);

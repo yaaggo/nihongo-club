@@ -246,4 +246,47 @@ describe('modo "os dois": duas passagens', () => {
     for (const word of WORDS) { expect(seen).toContain(`${word.id}:jp`); expect(seen).toContain(`${word.id}:pt`); }
     expect(screen.getByText('10 de 10 de primeira')).toBeDefined();
   });
+
+  describe('seletor de módulos', () => {
+    const MIXED: FlashWord[] = WORDS.map((word, index) => ({ ...word, moduleId: index < 3 ? 'vogais' : 'linha-k' }));
+    const MODULES = [
+      { id: 'vogais', title: 'Vogais', kana: 'あ', words: 3, unlocked: true },
+      { id: 'linha-k', title: 'Linha K', kana: 'か', words: 2, unlocked: true },
+      { id: 'linha-s', title: 'Linha S', kana: 'さ', words: 4, unlocked: false },
+    ];
+    const mountMixed = () => act(async () => { render(<FlashcardsStudy words={MIXED} modules={MODULES} initialStats={{}} backHref="/stage/hiragana"/>); });
+    const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Módulos das palavras/ }));
+
+    it('fica ao lado do modo, começa em "Todos" e lista os módulos (bloqueado desabilitado com explicação)', async () => {
+      await mountMixed();
+      const controls = document.querySelector('.fc-controls')!;
+      expect(controls.contains(screen.getByRole('button', { name: /Modo dos flashcards/ }))).toBe(true);
+      expect(controls.contains(screen.getByRole('button', { name: /Módulos das palavras: Todos/ }))).toBe(true);
+      expect(screen.getByText('Palavra 1 de 5')).toBeDefined();
+      openMenu();
+      expect((screen.getByRole('checkbox', { name: /Vogais/ }) as HTMLInputElement).disabled).toBe(false);
+      const locked = screen.getByRole('checkbox', { name: /Linha S/ }) as HTMLInputElement;
+      expect(locked.disabled).toBe(true);
+      expect(screen.getByText('Chegue à prática com ajuda para liberar')).toBeDefined();
+    });
+    it('marcar um módulo deixa só as palavras dele na rodada e lembra a escolha', async () => {
+      await mountMixed();
+      openMenu();
+      await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: /Linha K/ })); });
+      expect(screen.getByText('Palavra 1 de 2')).toBeDefined();
+      expect(['あお', 'おい']).toContain(prompt());
+      expect(JSON.parse(localStorage.getItem('nihongo-flash-modules')!)).toEqual(['linha-k']);
+      await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: /Vogais/ })); });
+      expect(screen.getByText('Palavra 1 de 5')).toBeDefined();
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Usar todos os módulos' })); });
+      expect(JSON.parse(localStorage.getItem('nihongo-flash-modules')!)).toEqual([]);
+    });
+    it('abre com a escolha salva, ignorando módulos bloqueados', async () => {
+      localStorage.setItem('nihongo-flash-modules', JSON.stringify(['vogais', 'linha-s']));
+      await mountMixed();
+      expect(screen.getByRole('button', { name: /Módulos das palavras: Vogais/ })).toBeDefined();
+      expect(screen.getByText('Palavra 1 de 3')).toBeDefined();
+      expect(['あい', 'いえ', 'うえ']).toContain(prompt());
+    });
+  });
 });

@@ -52,7 +52,8 @@ export async function completeStep(userId: string, moduleId: string, step: StepK
   const isAdmin = await checkIsAdmin(userId);
   const done = await getCompletedSteps(userId, moduleId);
   const { steps } = await getPersistedJourneyConfig(moduleId);
-  if (!canComplete(done, step, isAdmin, steps)) return { ok: false, reason: 'locked' };
+  // Chegar à prática com ajuda das palavras (tutorial) vale assim que o nível Palavras está aberto: libera as palavras nos flashcards.
+  if (!canComplete(done, step === 'words_tutorial' ? 'words' : step, isAdmin, steps)) return { ok: false, reason: 'locked' };
 
   if (!isAdmin && moduleId === DAKUTEN_MODULE_ID && step === 'learn') {
     const stored = await getStoredSteps(userId, moduleId);

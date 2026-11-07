@@ -17,7 +17,8 @@ export class BoardDoc {
   private order: string[] = [];
   /** `items` é lido a cada quadro desenhado e a cada movimento da borracha/seleção: a lista só é refeita quando os itens mudam. */
   private cached: BoardItem[] | null = null;
-  readonly live = new Map<string, { by: string; color: string; size: number; pts: number[] }>();
+  /** `at` = quando chegou o último pedaço (para descartar traços cujo fim nunca chegou). */
+  readonly live = new Map<string, { by: string; color: string; size: number; pts: number[]; at: number }>();
   version = 0;
   private listeners = new Set<() => void>();
 
@@ -45,10 +46,12 @@ export class BoardDoc {
     this.map.set(id, next);
     this.touch();
   }
+  /** Apaga itens e também traços ainda em andamento com o mesmo id (um traço cancelado chega como `del`). */
   remove(ids: string[]) {
-    let changed = false;
-    for (const id of ids) if (this.map.delete(id)) { changed = true; }
+    let changed = false, liveChanged = false;
+    for (const id of ids) { if (this.map.delete(id)) changed = true; if (this.live.delete(id)) liveChanged = true; }
     if (changed) { this.order = this.order.filter((id) => this.map.has(id)); this.touch(); }
+    else if (liveChanged) this.touch(false);
   }
   clear() { this.map.clear(); this.order = []; this.live.clear(); this.touch(); }
   replaceAll(items: BoardItem[]) { this.map.clear(); this.order = []; for (const item of items) { this.map.set(item.id, item); this.order.push(item.id); } this.touch(); }
@@ -56,11 +59,20 @@ export class BoardDoc {
   /** Traço de outra pessoa ainda sendo desenhado. */
   liveStroke(id: string, by: string, color: string, size: number, pts: number[], reset?: boolean) {
     const current = this.live.get(id);
-    if (!current || reset) this.live.set(id, { by, color, size, pts: [...pts] });
-    else current.pts.push(...pts);
+    if (!current || reset) this.live.set(id, { by, color, size, pts: [...pts], at: Date.now() });
+    else { current.pts.push(...pts); current.at = Date.now(); }
     this.touch(false);
   }
   dropLive(id: string) { if (this.live.delete(id)) this.touch(false); }
+  /**
+   * Descarta traços em andamento parados há mais de `maxAge` ms ou de quem saiu (`by`): o fim deles nunca vai chegar
+   * (mensagem perdida, pessoa caiu no meio do traço) e eles ficariam na tela para sempre, sem poder ser apagados.
+   */
+  pruneLive(maxAge: number, by?: string) {
+    const now = Date.now(); let changed = false;
+    for (const [id, stroke] of this.live) if ((by !== undefined && stroke.by === by) || now - stroke.at > maxAge) { this.live.delete(id); changed = true; }
+    if (changed) this.touch(false);
+  }
 
   /** Aplica uma mensagem de edição vinda de outra pessoa. */
   applyRemote(message: BoardMessage) {

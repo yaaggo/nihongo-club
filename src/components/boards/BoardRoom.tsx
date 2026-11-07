@@ -48,7 +48,7 @@ const PROP_TOOLS = new Set<Tool>(['pen', 'rect', 'text']);
 
 type Gesture =
   | { kind: 'pan'; sx: number; sy: number; view: View }
-  | { kind: 'pinch'; dist: number; zoom: number; mid: Pt }
+  | { kind: 'pinch'; dist: number; mid: Pt; view: View }
   | { kind: 'draw'; id: string; pts: number[]; sent: number; color: string; size: number }
   | { kind: 'erase'; erased: BoardItem[] }
   | { kind: 'rect'; start: Pt; end: Pt }
@@ -180,7 +180,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
       });
     };
     const forget = (id: string) => {
-      lastSeen.current.delete(id); dropCursor(id);
+      lastSeen.current.delete(id); dropCursor(id); doc.pruneLive(Infinity, id);
       if (followRef.current?.id === id) { followRef.current = null; setFollowing(null); }
       setMembers((prev) => { if (!(id in prev)) return prev; const next = { ...prev }; delete next[id]; return next; });
     };
@@ -240,6 +240,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
       if (resolved && resolved !== meRef.current.color) setClaim({ color: resolved, cs: Date.now() });
     }, 1000);
     const prune = setInterval(() => {
+      doc.pruneLive(8000);   // traço "em andamento" sem novidade há 8 s: o fim se perdeu
       const now = Date.now();
       for (const [id, seen] of lastSeen.current) if (now - seen >= ONLINE_MS) forget(id);
     }, 4000);
@@ -418,10 +419,10 @@ export function BoardRoom({ board, me, backHref }: Props) {
     pointers.current.set(event.pointerId, s);
     const view = viewRef.current;
     // dois dedos: zoom e movimento do quadro
-    if (pointers.current.size === 2) {
-      gesture.current = null; draftRect.current = null;
+    if (pointers.current.size >= 2) {
+      abandonGesture();
       const [a, b] = [...pointers.current.values()];
-      gesture.current = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: view.zoom, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+      gesture.current = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, view };
       return;
     }
     const panning = event.button === 1 || spaceDown.current || toolRef.current === 'hand';
@@ -442,6 +443,22 @@ export function BoardRoom({ board, me, backHref }: Props) {
       gesture.current = { kind: 'text', sx: s.x, sy: s.y, world: w };
     } else if (t === 'select') {
       selectDown(w, event.shiftKey);
+    }
+  };
+
+  /**
+   * O primeiro dedo de uma pinça já tinha começado um gesto: desfaz o que não deve ficar. O traço começado já foi
+   * mandado aos outros em pedaços; sem o aviso de cancelamento ele ficava preso na tela deles, sem poder ser apagado.
+   */
+  const abandonGesture = () => {
+    const g = gesture.current;
+    gesture.current = null; draftRect.current = null; dirty.current = true;
+    if (g?.kind === 'draw' && g.sent > 0) send({ t: 'del', ids: [g.id], by: authorId });
+    else if (g?.kind === 'erase' && g.erased.length) { history.push({ kind: 'del', items: g.erased }); bump((n) => n + 1); }
+    else if (g?.kind === 'move' || g?.kind === 'scale' || g?.kind === 'rotate') {
+      flushPending();
+      const before = g.kind === 'move' ? g.items : [{ id: g.id, tf: g.tf }];
+      for (const { id, tf } of before) { doc.update(id, tf); send({ t: 'upd', id, by: authorId, patch: tf }); }
     }
   };
 
@@ -487,11 +504,15 @@ export function BoardRoom({ board, me, backHref }: Props) {
     const g = gesture.current;
     if (!g) return;
     const view = viewRef.current;
-    if (g.kind === 'pinch' && pointers.current.size >= 2) {
+    if (g.kind === 'pinch') {
+      if (pointers.current.size < 2) return;
+      // Pinça natural: o ponto do quadro que estava entre os dedos no começo continua entre os dedos.
+      // Tudo é calculado a partir da visão do INÍCIO do gesto (somar sobre a visão atual acumulava o deslocamento).
       const [a, b] = [...pointers.current.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const zoomed = zoomAt(view, g.mid.x, g.mid.y, g.zoom * dist / Math.max(1, g.dist));
-      setView({ ...zoomed, x: zoomed.x - (mid.x - g.mid.x) / zoomed.zoom, y: zoomed.y - (mid.y - g.mid.y) / zoomed.zoom });
+      const anchor = screenToWorld(g.view, g.mid.x, g.mid.y);
+      const zoom = clampZoom(g.view.zoom * dist / Math.max(1, g.dist));
+      setView({ zoom, x: anchor.x - mid.x / zoom, y: anchor.y - mid.y / zoom });
       return;
     }
     if (g.kind === 'pan') { setView({ ...g.view, x: g.view.x - (s.x - g.sx) / g.view.zoom, y: g.view.y - (s.y - g.sy) / g.view.zoom }); return; }
@@ -701,6 +722,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
 
   return <div className="board-room" data-testid="board-room">
     <div ref={containerRef} className="board-stage" style={{ cursor }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+      onLostPointerCapture={(e) => { if (pointers.current.has(e.pointerId)) onPointerUp(e); }}
       onPointerLeave={(e) => { if (e.pointerType !== 'touch') hideMyCursor(); }}
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const file = [...e.dataTransfer.files].find((f) => f.type.startsWith('image/')); if (file) void addImageFile(file); }}>
       <canvas ref={canvasRef} className="board-canvas" aria-label="Quadro" />

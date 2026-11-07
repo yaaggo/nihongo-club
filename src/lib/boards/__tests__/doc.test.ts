@@ -75,3 +75,22 @@ describe('caches do quadro', () => {
     expect(doc.items[0].tf.x).toBe(5);
   });
 });
+
+describe('traços em andamento presos', () => {
+  it('um del com o id do traço em andamento o tira da tela (traço cancelado no meio)', () => {
+    const doc = new BoardDoc();
+    doc.applyRemote({ t: 'live', id: 'x', by: 'b', color: '#fff', size: 4, pts: [0, 0, 1, 1], reset: true });
+    doc.applyRemote({ t: 'del', ids: ['x'], by: 'b' });
+    expect(doc.live.size).toBe(0);
+  });
+  it('descarta traços parados há muito tempo e os de quem saiu', () => {
+    const doc = new BoardDoc();
+    doc.applyRemote({ t: 'live', id: 'old', by: 'a', color: '#fff', size: 4, pts: [0, 0, 1, 1], reset: true });
+    doc.applyRemote({ t: 'live', id: 'mine', by: 'b', color: '#fff', size: 4, pts: [0, 0, 1, 1], reset: true });
+    doc.live.get('old')!.at -= 10_000;
+    doc.pruneLive(8000);
+    expect([...doc.live.keys()]).toEqual(['mine']);
+    doc.pruneLive(Infinity, 'b');
+    expect(doc.live.size).toBe(0);
+  });
+});

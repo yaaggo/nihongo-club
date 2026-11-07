@@ -112,39 +112,46 @@ describe('feedback de cada resposta no duelo', () => {
     if (cmd.action === 'answer') { match!.answered += 1; match!.myAnswers = [...match!.myAnswers, correct]; match!.question = { ...choice, id: 'q' + (match!.answered + 1) }; }
     return response();
   });
-  it('mostra "Acertou!", toca o som de acerto e pinta o ponto de progresso de verde', async () => {
+  it('acende as bordas de verde (sem nada sobre o enunciado), anuncia "acertou", toca o som e pinta o ponto de verde', async () => {
     vi.stubGlobal('fetch', answerWith(true));
     await mount();
     expect(playSfx).not.toHaveBeenCalledWith('correct');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^a$/ })); });
-    expect(screen.getByRole('status', { name: '' }).textContent).toContain('Acertou!');
+    expect(screen.getByTestId('duel-answer-status').textContent).toBe('Questão 1: acertou!');
+    expect(screen.getByTestId('duel-answer-status').getAttribute('aria-live')).toBe('polite');
     expect(playSfx).toHaveBeenLastCalledWith('correct');
     expect(document.querySelector('.duel-progress i.done.right')).not.toBeNull();
-    expect(document.querySelector('.duel-feedback.is-correct')).not.toBeNull();
+    const edge = document.querySelector('.duel-edge.is-correct');
+    expect(edge).not.toBeNull();
+    expect(edge!.getAttribute('aria-hidden')).toBe('true');
+    expect(edge!.textContent).toBe('');                                     // só cor nas bordas, sem texto por cima da questão
+    expect(document.querySelector('.duel-feedback')).toBeNull();
   });
-  it('mostra "Errou", toca o som de erro, pinta o ponto de vermelho e NÃO revela a alternativa certa', async () => {
+  it('acende as bordas de vermelho, anuncia "errou", toca o som de erro, pinta o ponto de vermelho e NÃO revela a alternativa certa', async () => {
     vi.stubGlobal('fetch', answerWith(false));
     await mount();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^i$/ })); });
-    expect(document.querySelector('.duel-feedback.is-wrong')?.textContent).toContain('Errou');
+    expect(document.querySelector('.duel-edge.is-wrong')).not.toBeNull();
+    expect(screen.getByTestId('duel-answer-status').textContent).toBe('Questão 1: errou.');
     expect(playSfx).toHaveBeenLastCalledWith('wrong');
     expect(document.querySelector('.duel-progress i.done.wrong')).not.toBeNull();
     expect(document.querySelector('.choice-option[data-state="correct"]')).toBeNull();
   });
-  it('o selo some sozinho e não trava a próxima questão', async () => {
+  it('o brilho das bordas some sozinho e não trava a próxima questão', async () => {
     vi.stubGlobal('fetch', answerWith(true));
     await mount();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^a$/ })); });
     expect(screen.getByRole('button', { name: /^a$/ })).toBeDefined();           // a questão seguinte já está na tela, clicável
-    await act(async () => { vi.advanceTimersByTime(1100); });
-    expect(document.querySelector('.duel-feedback')).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(900); });
+    expect(document.querySelector('.duel-edge')).toBeNull();
+    expect(screen.getByTestId('duel-answer-status').textContent).toBe('');
   });
-  it('ao retomar um duelo já em andamento não toca som nem mostra selo (só respostas novas)', async () => {
+  it('ao retomar um duelo já em andamento não toca som nem acende as bordas (só respostas novas)', async () => {
     match!.answered = 2; match!.myAnswers = [true, false];
     await mount();
     expect(playSfx).not.toHaveBeenCalledWith('correct');
     expect(playSfx).not.toHaveBeenCalledWith('wrong');
-    expect(document.querySelector('.duel-feedback')).toBeNull();
+    expect(document.querySelector('.duel-edge')).toBeNull();
     expect(document.querySelectorAll('.duel-progress i.done')).toHaveLength(2);
   });
 });

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Check, Heart, LoaderCircle, LockKeyhole, Shield, Swords, Timer, Trophy, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, Heart, LoaderCircle, LockKeyhole, Shield, Swords, Timer, Trophy, WifiOff } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { DUEL, type DuelCommand, type DuelSnapshot } from '@/lib/duels/types';
@@ -190,10 +190,11 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
   const remaining = match ? Math.max(0, Math.ceil((match.deadlineAt - now) / 1000)) : 60;
   const q = match?.question;
   // Feedback de cada resposta (o servidor devolve só se a SUA resposta estava certa; nunca a alternativa correta nem dados do adversário).
-  // Aparece sem atrasar a próxima questão, porque o tempo de resposta vale pontos.
+  // Aparece sem atrasar a próxima questão, porque o tempo de resposta vale pontos: um brilho verde/vermelho nas bordas da tela,
+  // fora da área de leitura, e o anúncio em texto para leitores de tela (a cor sozinha não basta).
   const myAnswers = match?.myAnswers ?? [];
   const seenAnswers = useRef<{ round: number; count: number } | null>(null);
-  const [flash, setFlash] = useState<{ correct: boolean; key: number } | null>(null);
+  const [flash, setFlash] = useState<{ correct: boolean; key: number; n: number } | null>(null);
   useEffect(() => {
     if (!match) { seenAnswers.current = null; return; }
     const previous = seenAnswers.current;
@@ -201,13 +202,13 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
     if (previous && previous.round === match.round && myAnswers.length > previous.count) {
       const correct = myAnswers[myAnswers.length - 1];
       playSfx(correct ? 'correct' : 'wrong');
-      setFlash({ correct, key: Date.now() });
+      setFlash({ correct, key: Date.now(), n: myAnswers.length });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match?.round, myAnswers.length, !!match]);
   useEffect(() => {
     if (!flash) return;
-    const timer = setTimeout(() => setFlash(null), 1000);
+    const timer = setTimeout(() => setFlash(null), 850);
     return () => clearTimeout(timer);
   }, [flash]);
   const stats = match?.stats[me];
@@ -259,7 +260,8 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
       </div>
       : <div className="duel-panel duel-message"><Shield size={40}/><small>{match.answered === 5 ? 'CINCO QUESTÕES CONCLUÍDAS' : 'TEMPO ENCERRADO'}</small><h2>Aguardando o adversário</h2><p>A apuração começa assim que os dois terminarem ou o tempo acabar.</p></div>}
     </section>
-    {flash && <div key={flash.key} className={`duel-feedback ${flash.correct ? 'is-correct' : 'is-wrong'}`} role="status">{flash.correct ? <Check size={26}/> : <X size={26}/>}<strong>{flash.correct ? 'Acertou!' : 'Errou'}</strong></div>}
+    {flash && <div key={flash.key} className={`duel-edge ${flash.correct ? 'is-correct' : 'is-wrong'}`} aria-hidden="true"/>}
+    <span className="sr-only" role="status" aria-live="polite" data-testid="duel-answer-status">{flash ? `Questão ${flash.n}: ${flash.correct ? 'acertou!' : 'errou.'}` : ''}</span>
     {match && <footer className="duel-huds">{hud(me, true)}<strong className="duel-vs">VS</strong>{hud(opponent, false)}</footer>}
     {error && <div className="duel-error" role="alert"><WifiOff size={16}/>{error}</div>}
     {data?.local && <span className="duel-local">Desenvolvimento local · memória deste servidor</span>}

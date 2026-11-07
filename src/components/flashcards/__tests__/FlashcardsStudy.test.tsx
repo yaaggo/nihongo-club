@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FlashcardsStudy } from '../FlashcardsStudy';
 import { playSfx } from '@/lib/audio/sfx';
+import { playJapaneseText } from '@/lib/audio/speech';
 import type { FlashWord } from '@/lib/flashcards/deck';
 
 vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn() }));
@@ -30,7 +31,7 @@ beforeEach(() => {
   vi.useFakeTimers(); seed(42); fetchMock.mockReset().mockResolvedValue({ ok: true, json: async () => ({}) });
   vi.stubGlobal('fetch', fetchMock); localStorage.clear();
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.mocked(playSfx).mockClear(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.mocked(playSfx).mockClear(); vi.mocked(playJapaneseText).mockClear(); });
 
 describe('flashcards de palavras', () => {
   it('mostra o hiragana, o contador e o seletor de modo, e começa em japonês → português', async () => {
@@ -147,5 +148,63 @@ describe('flashcards de palavras', () => {
   it('não aceita resposta vazia', async () => {
     await mount();
     expect((screen.getByRole('button', { name: /Verificar/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('voz automática (interruptor)', () => {
+  const voiceSwitch = () => screen.getByRole('switch', { name: 'Voz automática' });
+  it('começa ligada (vermelha) e fala cada palavra em hiragana que aparece', async () => {
+    await mount();
+    expect(voiceSwitch().getAttribute('aria-checked')).toBe('true');
+    expect(voiceSwitch().className).toContain('is-on');
+    expect(playJapaneseText).toHaveBeenLastCalledWith(currentWord().kana);
+    const before = vi.mocked(playJapaneseText).mock.calls.length;
+    await typeAnswer(currentWord().meaning);
+    await settle();
+    expect(vi.mocked(playJapaneseText).mock.calls.length).toBe(before + 1);   // a próxima palavra falou uma vez
+  });
+  it('desligado (cinza), não fala nada e a escolha fica lembrada', async () => {
+    await mount();
+    vi.mocked(playJapaneseText).mockClear();
+    fireEvent.click(voiceSwitch());
+    expect(voiceSwitch().getAttribute('aria-checked')).toBe('false');
+    expect(voiceSwitch().className).toContain('is-off');
+    await typeAnswer(currentWord().meaning); await settle();
+    expect(playJapaneseText).not.toHaveBeenCalled();
+    cleanup();
+    await mount();
+    expect(voiceSwitch().getAttribute('aria-checked')).toBe('false');
+  });
+  it('em português → romaji, fala o hiragana quando a resposta o revela', async () => {
+    localStorage.setItem('nihongo-flash-mode', 'pt-ro');
+    await mount();
+    expect(playJapaneseText).not.toHaveBeenCalled();
+    const word = currentWord();
+    await typeAnswer(word.romaji);
+    expect(playJapaneseText).toHaveBeenLastCalledWith(word.kana);
+  });
+});
+
+describe('ciclo contínuo (interruptor)', () => {
+  const loopSwitch = () => screen.getByRole('switch', { name: 'Repetir sem parar' });
+  const finishRound = async () => { for (let i = 0; i < WORDS.length; i++) { await typeAnswer(currentWord().meaning); await settle(); } };
+  it('começa desligado (cinza) e o fim da rodada mostra o resumo', async () => {
+    await mount();
+    expect(loopSwitch().getAttribute('aria-checked')).toBe('false');
+    expect(loopSwitch().className).toContain('is-off');
+    await finishRound();
+    expect(screen.getByText(/de primeira/)).toBeDefined();
+  });
+  it('ligado (vermelho), recomeça sozinho sem resumo nem Enter, e a escolha fica lembrada', async () => {
+    await mount();
+    fireEvent.click(loopSwitch());
+    expect(loopSwitch().className).toContain('is-on');
+    await finishRound();
+    expect(screen.queryByText(/de primeira/)).toBeNull();
+    expect(screen.getByText('Palavra 1 de 5')).toBeDefined();
+    expect(screen.getByRole('textbox')).toBeDefined();
+    cleanup();
+    await mount();
+    expect(loopSwitch().getAttribute('aria-checked')).toBe('true');
   });
 });

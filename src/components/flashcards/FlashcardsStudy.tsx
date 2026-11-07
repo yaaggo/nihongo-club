@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, ChevronDown, SquareStack, RotateCcw, Volume2, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, SquareStack, RotateCcw, Repeat, Volume2, VolumeX, X } from 'lucide-react';
 import { FocusScreen } from '@/components/ui/FocusScreen';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { playSfx } from '@/lib/audio/sfx';
@@ -13,6 +13,14 @@ import './FlashcardsStudy.css';
 interface Card { word: FlashWord; repeat: boolean; coin: number }
 type Phase = 'asking' | 'right' | 'wrong' | 'summary';
 const MODE_KEY = 'nihongo-flash-mode';
+const VOICE_KEY = 'nihongo-flash-voice';
+const LOOP_KEY = 'nihongo-flash-loop';
+function readLoop(): boolean {
+  try { return localStorage.getItem(LOOP_KEY) === 'on'; } catch { return false; }
+}
+function readVoice(): boolean {
+  try { return localStorage.getItem(VOICE_KEY) !== 'off'; } catch { return true; }
+}
 const MODE_INFO: Record<FlashMode, { label: string; short: string; hint: string }> = {
   'jp-pt': { label: 'Japonês → Português', short: '日 → PT', hint: 'Veja o hiragana e escreva em português' },
   'pt-ro': { label: 'Português → Romaji', short: 'PT → Ro', hint: 'Veja em português e escreva em romaji' },
@@ -59,6 +67,10 @@ function ModeMenu({ mode, onChange }: { mode: FlashMode; onChange: (mode: FlashM
 export function FlashcardsStudy({ words, initialStats, backHref }: { words: FlashWord[]; initialStats: Record<string, WordStat>; backHref: string }) {
   // O modo lembrado só aparece depois que as cartas são montadas no navegador (antes disso a tela mostra "Preparando"), então não há descompasso na hidratação.
   const [mode, setModeState] = useState<FlashMode>(() => (typeof window === 'undefined' ? 'jp-pt' : readMode()));
+  // Voz automática (interruptor): ligada, a palavra em hiragana é falada sozinha sempre que aparece. Lembrada entre visitas.
+  const [voice, setVoice] = useState<boolean>(() => (typeof window === 'undefined' ? true : readVoice()));
+  // Ciclo contínuo (interruptor no canto superior direito): ligado, ao fim da rodada já começa a próxima, sem tela de resumo nem Enter.
+  const [loop, setLoop] = useState<boolean>(() => (typeof window === 'undefined' ? false : readLoop()));
   const stats = useRef<Record<string, WordStat>>({ ...initialStats });
   const [queue, setQueue] = useState<Card[] | null>(null);
   const [pos, setPos] = useState(0);
@@ -87,6 +99,25 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
 
   const card = queue && phase !== 'summary' ? queue[pos] : null;
   const direction = card ? directionOf(mode, card) : 'jp-pt';
+
+  function toggleLoop() {
+    const next = !loop;
+    setLoop(next);
+    try { localStorage.setItem(LOOP_KEY, next ? 'on' : 'off'); } catch { /* ignora */ }
+  }
+  useEffect(() => { if (loop && phase === 'summary') startRound(); }, [loop, phase, startRound]);
+
+  function toggleVoice() {
+    const next = !voice;
+    setVoice(next);
+    try { localStorage.setItem(VOICE_KEY, next ? 'on' : 'off'); } catch { /* ignora */ }
+  }
+  // Fala a palavra quando o hiragana aparece: na pergunta (hiragana → português) ou, na outra direção, quando a resposta o revela.
+  useEffect(() => {
+    if (!voice || !card) return;
+    const showsKana = direction === 'jp-pt' ? phase === 'asking' : phase === 'right' || phase === 'wrong';
+    if (showsKana) playJapaneseText(card.word.kana);
+  }, [voice, card, phase, direction]);
 
   function submit() {
     if (!card || phase !== 'asking' || !queue || value.trim() === '') return;
@@ -140,18 +171,18 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
   if (!queue) return <FocusScreen {...frame} value={0} max={total} progress={false}><div role="status" className="fc-stage fc-loading">Preparando as cartas…</div></FocusScreen>;
 
   const header = <ModeMenu mode={mode} onChange={changeMode}/>;
+  const loopSwitch = <button type="button" role="switch" aria-checked={loop} className={`fc-loop ${loop ? 'is-on' : 'is-off'}`} aria-label="Repetir sem parar" title={loop ? 'Ciclo contínuo ligado: recomeça sozinho ao terminar' : 'Ciclo contínuo desligado'} onClick={toggleLoop}><Repeat size={18} aria-hidden="true"/></button>;
   const score = <span className="fc-score" aria-label={`${firstRight} acertos e ${missed.length} erros nesta rodada`}><span className="is-right"><Check size={14} aria-hidden="true"/>{firstRight}</span><span className="is-wrong"><X size={14} aria-hidden="true"/>{missed.length}</span></span>;
 
   if (phase === 'summary') {
     const hit = total ? Math.round(firstRight / total * 100) : 0;
-    return <FocusScreen {...frame} value={total} max={total} center={header} right={score}>
+    return <FocusScreen {...frame} value={total} max={total} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
       <section className="fc-stage fc-summary" aria-labelledby="fc-summary-title">
         <p className="fc-kicker"><span>Rodada completa</span></p>
         <h1 id="fc-summary-title">{firstRight} de {total} de primeira</h1>
         <p className="fc-sub">{hit}% de acerto na primeira tentativa. {missed.length ? 'Estas voltam com mais frequência:' : 'Nenhuma palavra errada. Sensacional!'}</p>
         {missed.length > 0 && <ul className="fc-missed">{missed.slice(0, 8).map((word) => <li key={word.id}><span lang="ja">{word.kana}</span><small>{word.meaning}</small></li>)}{missed.length > 8 && <li className="fc-more">+{missed.length - 8}</li>}</ul>}
         <button type="button" className="fc-primary" onClick={startRound}><RotateCcw size={18} aria-hidden="true"/>Próxima rodada</button>
-        <p className="fc-hint">Todas as {total} palavras, em nova ordem. Enter também continua.</p>
       </section>
     </FocusScreen>;
   }
@@ -162,14 +193,14 @@ export function FlashcardsStudy({ words, initialStats, backHref }: { words: Flas
   const extras = jp ? current.word.aliases.slice(0, 2) : [];
   const state = phase === 'right' ? 'right' : phase === 'wrong' ? 'wrong' : 'idle';
   const answered = phase !== 'asking';
-  return <FocusScreen {...frame} value={Math.min(firstTries, total)} max={total} center={header} right={score}>
+  return <FocusScreen {...frame} value={Math.min(firstTries, total)} max={total} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
     <section className="fc-stage" data-direction={direction} aria-label="Flashcard">
       <p className="fc-kicker"><span>Flashcards</span></p>
       <p className="fc-meta"><SquareStack size={18} aria-hidden="true"/>{current.repeat ? 'Revendo uma que você errou' : `Palavra ${Math.min(answered ? firstTries : firstTries + 1, total)} de ${total}`}</p>
       <div className="fc-prompt">
         {jp ? <span className="fc-kana" lang="ja">{current.word.kana}</span> : <span className="fc-pt">{current.word.meaning}</span>}
       </div>
-      {jp && <button type="button" className="fc-speaker" aria-label={`Ouvir a palavra ${current.word.kana}`} title="Ouvir" onClick={() => playJapaneseText(current.word.kana)}><Volume2 size={24} aria-hidden="true"/></button>}
+      <button type="button" role="switch" aria-checked={voice} className={`fc-speaker ${voice ? 'is-on' : 'is-off'}`} aria-label="Voz automática" title={voice ? 'Voz ligada: fala cada palavra em japonês' : 'Voz desligada'} onClick={toggleVoice}>{voice ? <Volume2 size={24} aria-hidden="true"/> : <VolumeX size={24} aria-hidden="true"/>}</button>
       <form className="fc-form" data-state={state} onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <input key={`${queue.length}-${pos}-${direction}`} className="fc-input" value={answered ? given : value} readOnly={answered} onChange={(event) => setValue(event.target.value)}
           placeholder={jp ? 'Digite a tradução...' : 'Digite o romaji...'} aria-label={jp ? 'Tradução em português' : 'Leitura em romaji'}

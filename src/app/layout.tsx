@@ -4,6 +4,7 @@ import './globals.css';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { PresenceHeartbeat } from '@/components/profile/PresenceHeartbeat';
 import { RankUpWatcher } from '@/components/leaderboard/RankUpWatcher';
+import { siteUrl } from '@/lib/site-url';
 
 const inter = Inter({
   variable: '--font-inter',
@@ -25,21 +26,13 @@ const notoSansJP = Noto_Sans_JP({
   preload: false,
 });
 
-/** Endereço público do site (usado para montar o link absoluto da imagem de compartilhamento). */
-function siteUrl() {
-  const configured = process.env.NEXT_PUBLIC_APP_URL;
-  if (configured && !/localhost|127.0.0.1/.test(configured)) return configured;
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  return process.env.NODE_ENV === 'production' ? 'https://nihongo-club.vercel.app' : 'http://localhost:3000';
-}
-
 const TITLE = 'NihongoClimb — 日本語の頂へ';
 const DESCRIPTION = 'Escale o japonês até a fluência. Estude hiragana, suba de elo e desafie seus amigos.';
 const SHARE_IMAGE = { url: '/images/og-image.png', width: 1200, height: 630, alt: 'NihongoClimb — Escale o japonês até a fluência' };
 
 // Pré-visualização do link (Discord, WhatsApp, Telegram, X...): imagem 1200x630 com a logo e a identidade do app.
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
+  metadataBase: siteUrl(),
   title: TITLE,
   description: DESCRIPTION,
   applicationName: 'NihongoClimb',

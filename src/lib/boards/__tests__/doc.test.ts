@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { BoardDoc, History, applyHistory } from '../doc';
+import type { BoardItem, StrokeItem } from '../types';
+
+const stroke = (id: string, extra: Partial<StrokeItem> = {}): StrokeItem => ({ id, type: 'stroke', author: 'a', color: '#fff', size: 4, pts: [0, 0, 10, 10], tf: { x: 0, y: 0, r: 0, s: 1 }, ...extra });
+
+describe('BoardDoc', () => {
+  it('guarda a ordem de desenho, atualiza transformação e cor e remove', () => {
+    const doc = new BoardDoc();
+    doc.add(stroke('1')); doc.add(stroke('2'));
+    expect(doc.items.map((i) => i.id)).toEqual(['1', '2']);
+    doc.update('1', { x: 40, color: '#f00' });
+    expect(doc.get('1')).toMatchObject({ color: '#f00', tf: { x: 40, y: 0, r: 0, s: 1 } });
+    doc.remove(['1']);
+    expect(doc.items.map((i) => i.id)).toEqual(['2']);
+    doc.update('zzz', { x: 1 });
+  });
+  it('traço em andamento de outra pessoa cresce por pedaços e some quando o traço final chega', () => {
+    const doc = new BoardDoc();
+    doc.applyRemote({ t: 'live', id: 'x', by: 'b', color: '#fff', size: 4, pts: [0, 0, 1, 1] });
+    doc.applyRemote({ t: 'live', id: 'x', by: 'b', color: '#fff', size: 4, pts: [2, 2] });
+    expect(doc.live.get('x')?.pts).toEqual([0, 0, 1, 1, 2, 2]);
+    doc.applyRemote({ t: 'add', item: stroke('x') });
+    expect(doc.live.size).toBe(0);
+    expect(doc.has('x')).toBe(true);
+  });
+  it('notifica quem assina a cada mudança', () => {
+    const doc = new BoardDoc(); let calls = 0;
+    const off = doc.subscribe(() => { calls++; });
+    doc.add(stroke('1')); doc.remove(['1']); off(); doc.add(stroke('2'));
+    expect(calls).toBe(2);
+  });
+});
+
+describe('desfazer e refazer', () => {
+  it('desfaz e refaz adição e movimento, devolvendo as mensagens para os outros', () => {
+    const doc = new BoardDoc(), history = new History();
+    const a = stroke('a');
+    doc.add(a); history.push({ kind: 'add', items: [a] });
+    doc.update('a', { x: 50 }); history.push({ kind: 'upd', changes: [{ id: 'a', before: { x: 0 }, after: { x: 50 } }] });
+
+    let out = applyHistory(doc, history.popUndo()!, 'undo', 'me');
+    expect(doc.get('a')?.tf.x).toBe(0);
+    expect(out).toEqual([{ t: 'upd', id: 'a', by: 'me', patch: { x: 0 } }]);
+    out = applyHistory(doc, history.popUndo()!, 'undo', 'me');
+    expect(doc.has('a')).toBe(false);
+    expect(out).toEqual([{ t: 'del', ids: ['a'], by: 'me' }]);
+    expect(history.canUndo).toBe(false);
+    expect(history.canRedo).toBe(true);
+    applyHistory(doc, history.popRedo()!, 'redo', 'me');
+    expect(doc.has('a')).toBe(true);
+  });
+  it('desfazer uma remoção traz o item de volta; uma nova ação limpa o refazer', () => {
+    const doc = new BoardDoc(), history = new History();
+    const a: BoardItem = stroke('a');
+    history.push({ kind: 'del', items: [a] });
+    applyHistory(doc, history.popUndo()!, 'undo', 'me');
+    expect(doc.has('a')).toBe(true);
+    expect(history.canRedo).toBe(true);
+    history.push({ kind: 'add', items: [a] });
+    expect(history.canRedo).toBe(false);
+  });
+});

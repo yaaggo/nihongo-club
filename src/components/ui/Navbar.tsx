@@ -16,6 +16,7 @@ import {
   LogOut,
   ShieldCheck,
   Layers3,
+  PenTool,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -52,6 +53,7 @@ export function Navbar({ user }: NavbarProps) {
   const navItems = [
     { href: '/dashboard', label: 'Início', icon: House, isHome: true },
     { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen },
+    { href: '/quadros', label: 'Quadros', icon: PenTool },
     { href: '/leaderboard', label: 'Rankings', icon: Trophy },
     { href: '/elo', label: 'Elo', icon: Layers3 },
     { href: '/profile', label: 'Perfil', icon: User },

@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, Check, Gift, Play, Star } from 'lucide-react';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { playSfx } from '@/lib/audio/sfx';
+import { useCompletionFit } from './use-completion-fit';
 import './ActivityCelebration.css';
 
 interface Props {
@@ -48,39 +49,7 @@ export function ActivityCelebration({ completion, activityTitle, title = 'Ativid
   const contentRef = useRef<HTMLElement>(null);
   // Concluir pode ter feito a pessoa subir de elo: pede ao vigia de elo (layout) para conferir.
   useEffect(() => { playSfx('complete'); window.dispatchEvent(new Event('nihongo:rank-check')); }, []);
-  useLayoutEffect(() => {
-    const viewport = viewportRef.current;
-    const content = contentRef.current;
-    if (!viewport || !content) return;
-    let frame = 0;
-    function fit() {
-      if (!viewport || !content) return;
-      const parentTopPadding = parseFloat(getComputedStyle(viewport.parentElement ?? viewport).paddingTop) || 0;
-      viewport.style.marginTop = `${-Math.min(20, parentTopPadding)}px`;
-      if (window.innerWidth <= 700) {
-        viewport.style.height = 'auto';
-        viewport.style.setProperty('--completion-scale', '1');
-        return;
-      }
-      let bottomSpace = 8;
-      for (let parent = viewport.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        bottomSpace += (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.marginBottom) || 0);
-      }
-      const height = Math.max(1, window.innerHeight - viewport.getBoundingClientRect().top - bottomSpace);
-      viewport.style.height = `${height}px`;
-      const scale = Math.min(1, height / Math.max(1, content.offsetHeight), viewport.clientWidth / Math.max(1, content.offsetWidth));
-      viewport.style.setProperty('--completion-scale', String(scale));
-      viewport.style.setProperty('--completion-center-y', `${content.offsetHeight * scale / 2}px`);
-    }
-    function scheduleFit() { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); }
-    fit();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleFit);
-    observer?.observe(content);
-    observer?.observe(viewport);
-    window.addEventListener('resize', scheduleFit);
-    return () => { observer?.disconnect(); window.removeEventListener('resize', scheduleFit); cancelAnimationFrame(frame); };
-  }, []);
+  useCompletionFit(viewportRef, contentRef);
   const steps = completion?.steps ?? [];
   const before = steps.filter((step) => step.wasCompleted).length;
   const after = steps.filter((step) => step.completed).length;

@@ -7,6 +7,7 @@ import { ViewportFit } from './ViewportFit';
 import { ConnectionsAnswer } from './ConnectionsAnswer';
 import { WiresAnswer } from './WiresAnswer';
 import { WordSearchAnswer } from './WordSearchAnswer';
+import { usePointerTap } from './use-pointer-tap';
 import { isWiresKind, isWordSearchKind } from '@/lib/exercises/difficulty';
 import { hashAnswer } from '@/lib/exercises/answers';
 import './ChoiceFeedback.css';
@@ -163,7 +164,6 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
   // Teclas únicas ordenadas/disponíveis como teclado virtual
   const uniqueKeys = Array.from(new Set(question.options));
   const built = picked.join('');
-
   function handleAddChar(ch: string) {
     if (disabled || sent.current) return;
     setPicked((prev) => [...prev, ch]);
@@ -184,6 +184,9 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
     sent.current = true;
     onAnswer(built);
   }
+
+  // Toques rápidos no teclado nunca se perdem, mesmo com a tecla encolhendo ao apertar (ver use-pointer-tap.ts).
+  const tap = usePointerTap((index) => handleAddChar(uniqueKeys[Number(index)]), !disabled);
 
   const state = highlight?.isCorrect === false ? 'wrong' : highlight?.isCorrect === true ? 'correct' : 'idle';
   const strip = state === 'wrong' ? 'ring-[#EF4444]/80 bg-[#EF4444]/[0.16]' : state === 'correct' ? 'ring-[#4ADE80]/80 bg-[#22C55E]/[0.14]' : 'ring-white/[0.1] bg-white/[0.04]';
@@ -214,13 +217,14 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
       </div>
 
       {/* Teclado virtual: as teclas não somem nem dão dica, só reagem ao toque */}
-      <div className="mt-5 w-full grid grid-cols-5 sm:flex sm:flex-wrap sm:justify-center gap-3">
+      <div className="mt-5 w-full grid grid-cols-5 sm:flex sm:flex-wrap sm:justify-center gap-3" {...tap.containerProps}>
         {uniqueKeys.map((tile, i) => (
           <button
             key={`${tile}_${i}`}
             type="button"
             disabled={disabled}
-            onClick={() => handleAddChar(tile)}
+            data-tap={String(i)}
+            onClick={() => tap.click(String(i))}
             className={`h-[68px] sm:w-[84px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] ring-1 ring-white/[0.08] hover:ring-white/[0.2] active:scale-90 active:bg-[#EF4444]/25 text-white ${[...tile].length > 1 ? 'text-[22px] sm:text-[28px]' : 'text-[30px] sm:text-[32px]'} font-bold font-sans-jp flex items-center justify-center whitespace-nowrap transition-all cursor-pointer select-none`}
           >
             {tile}

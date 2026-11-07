@@ -24,8 +24,8 @@ describe('Tentar novamente in the timed game',()=>{
     render(<ChallengeRunner challengeId="timed" challengeTitle="Modo Tempo" stageSlug="hiragana"/>);
     await act(async()=>{vi.advanceTimersByTime(0);});
     await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'i'}));});
-    expect(screen.getByText('Errou — partida encerrada')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button',{name:'Tentar Novamente'}));
+    expect(screen.getByText('Partida encerrada!')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Jogar novamente'}));
     expect(screen.getByText('Preparando a partida...')).toBeTruthy();
     await act(async()=>{vi.advanceTimersByTime(61000);});
     expect(fetch).toHaveBeenCalledTimes(3);

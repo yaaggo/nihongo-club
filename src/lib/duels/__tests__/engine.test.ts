@@ -178,7 +178,8 @@ describe('feedback de acerto/erro de cada resposta', () => {
     expect(theirs.myAnswers).toEqual([false]);
     expect(mine.answered).toBe(2);
     // nada que entregue a alternativa certa
-    expect(JSON.stringify(mine)).not.toMatch(/correctAnswer|accepted|Hashes/);   // as alternativas aparecem como opções, mas nada marca a certa
+    expect(JSON.stringify(mine)).not.toMatch(/correctAnswer|accepted/);   // as alternativas aparecem como opções, mas nada marca a certa
+    if (mine.question?.connections) expect(mine.question.connections.pairHashes).toEqual([]);   // tabuleiros: chaves sempre vazias
     expect(mine.question).not.toHaveProperty('correctAnswer');
   });
   it('sem respostas ainda, ou sem rodada, devolve lista vazia', () => {

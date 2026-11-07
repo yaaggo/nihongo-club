@@ -18,6 +18,7 @@ import {
   Lock,
   ChevronRight,
   Play,
+  SquareStack,
 } from 'lucide-react';
 
 interface HiraganaModuleItem {
@@ -215,7 +216,8 @@ export default async function StagePage({
             <SilabarioModalTrigger seenCharacters={seenCharacters} allWords={WORDS} completedModuleIds={learnedWordModuleIds} />
           </nav>
 
-          <div className="max-sm:portrait:order-1 lg:col-start-2 lg:col-span-2 lg:row-start-1 shrink-0 overflow-visible">
+          <div className="max-sm:portrait:order-1 lg:col-start-2 lg:col-span-2 lg:row-start-1 shrink-0 overflow-visible lg:grid lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_316px] lg:gap-7">
+            <div className="min-w-0 overflow-visible">
               <div className="flex items-center gap-5 sm:gap-6 mb-3 overflow-visible">
                 <StageEmblem size={114} alt="Hiragana" imageSrc="/images/stage-hiragana-emblem.webp" />
 
@@ -226,9 +228,15 @@ export default async function StagePage({
                     Etapa {stage.order_index}
                   </span>
 
-                  <h1 className="text-3xl sm:text-[40px] font-bold text-white tracking-tight mt-0.5 leading-tight animate-up">
-                    {stage.title}
-                  </h1>
+                  <div className="flex items-center justify-between gap-3">
+                    <h1 className="text-3xl sm:text-[40px] font-bold text-white tracking-tight mt-0.5 leading-tight animate-up">
+                      {stage.title}
+                    </h1>
+                    <Link href="/flashcards" aria-label="Flashcards de palavras" title="Flashcards de palavras"
+                      className="grid place-items-center w-11 h-11 shrink-0 mr-[17px] sm:mr-[29px] rounded-full bg-white/[0.05] ring-1 ring-white/[0.12] text-[#d1d5db] hover:text-white hover:bg-[#ef4444]/20 hover:ring-[#ef4444]/50 transition-colors animate-up">
+                      <SquareStack size={21} aria-hidden="true" />
+                    </Link>
+                  </div>
 
                   <p className="text-sm sm:text-[16px] text-[#d0cbc9] mt-0.5 leading-snug animate-up">
                     O primeiro passo para ler e escrever em japonês.
@@ -250,6 +258,7 @@ export default async function StagePage({
                 />
               </div>
             </div>
+          </div>
 
           <section className="max-sm:portrait:order-3 lg:col-start-2 lg:row-start-2 min-h-0 flex flex-col overflow-visible">
             {/* 2. Seção "Módulos" com Sistema de Rolagem Interna */}

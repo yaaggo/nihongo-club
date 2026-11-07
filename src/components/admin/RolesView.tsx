@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GraduationCap, UserRound } from 'lucide-react';
 import { isAdministrator } from '@/lib/auth/admin';
 import { ROLE_LABEL } from '@/lib/auth/roles';
@@ -12,15 +12,18 @@ export function RolesView() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch('/api/admin/roles', { cache: 'no-store' });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Não foi possível listar as contas.');
-      setAccounts(data.accounts); setError('');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Falha de conexão.'); }
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const response = await fetch('/api/admin/roles', { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Não foi possível listar as contas.');
+        if (alive) { setAccounts(data.accounts); setError(''); }
+      } catch (err) { if (alive) setError(err instanceof Error ? err.message : 'Falha de conexão.'); }
+    })();
+    return () => { alive = false; };
   }, []);
-  useEffect(() => { void load(); }, [load]);
 
   async function change(account: AccountRole, role: UserRole) {
     setSaving(account.id); setError('');

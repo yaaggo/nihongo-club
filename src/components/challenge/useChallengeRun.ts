@@ -10,6 +10,9 @@ export interface ChallengeFinishedResult {
   incorrectCount: number;
   duration_ms: number;
   personalBest: { correct_answers: number; duration_ms: number } | null;
+  /** Melhor resultado anterior a esta partida e se esta o superou (Modo Tempo). */
+  previousBest?: { correct_answers: number; duration_ms: number } | null;
+  isNewRecord?: boolean;
   rankPosition: number | null;
 }
 interface RunState {
@@ -55,7 +58,7 @@ export function useChallengeRun(challengeId: string) {
         if (!res.ok) throw new Error(data.error || 'Erro ao enviar resposta.');
         if (data.isFinished) {
           live.stopped = true; live.pending = []; live.expired = false;
-          setState(current=>({...current,submitting:false,feedback:null,finishedResult:{correctCount:data.correctCount,incorrectCount:data.incorrectCount,duration_ms:data.duration_ms,personalBest:data.personalBest,rankPosition:data.rankPosition,timedOut:data.timedOut},correctCount:data.correctCount,incorrectCount:data.incorrectCount}));
+          setState(current=>({...current,submitting:false,feedback:null,finishedResult:{correctCount:data.correctCount,incorrectCount:data.incorrectCount,duration_ms:data.duration_ms,personalBest:data.personalBest,previousBest:data.previousBest ?? null,isNewRecord:data.isNewRecord === true,rankPosition:data.rankPosition,timedOut:data.timedOut},correctCount:data.correctCount,incorrectCount:data.incorrectCount}));
           return;
         }
         const frontier: ClientQuestion[] = [data.nextQuestion,...(data.upcomingQuestions ?? [])].filter(Boolean);

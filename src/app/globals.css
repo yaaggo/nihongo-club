@@ -342,3 +342,6 @@ body:has(.focus-screen) .site-navbar{display:none}
 
 /* Combinações (きゃ, しゅ, ちょ…): a fonte reserva uma casa inteira para o kana pequeno; "palt" aproxima os dois e o som lê como uma sílaba só. */
 .kana-tight{font-feature-settings:"palt"}
+
+/* Toques rápidos em botões e links nunca viram "zoom de toque duplo" no celular: o segundo toque não é engolido nem atrasado. */
+button, [role="button"], a, label, summary, select, input[type="range"] { touch-action: manipulation; }

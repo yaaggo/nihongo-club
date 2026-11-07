@@ -43,8 +43,15 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
 
   const container = useRef<HTMLDivElement>(null);
   const tiles = useRef(new Map<string, HTMLElement>());
-  const start = useRef<{ id: string; x: number; y: number } | null>(null);
+  const start = useRef<{ id: string; x: number; y: number; canDrag: boolean } | null>(null);
   const moved = useRef(false);
+  // O que a lógica lê vive em refs, atualizadas na hora junto com o estado: dois toques muito seguidos nunca enxergam o fio ou a
+  // seleção "de antes" (antes, o segundo clique podia ler o estado do primeiro e um dos dois se perdia).
+  const wiresRef = useRef<Wire[]>([]);
+  const pendingRef = useRef<string | null>(null);
+  const handledByPointer = useRef<{ id: string; at: number } | null>(null);
+  const setWiresNow = (next: Wire[]) => { wiresRef.current = next; setWires(next); };
+  const setPendingNow = (id: string | null) => { pendingRef.current = id; setPending(id); };
   const locked = useRef(false);
   const firstMistake = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -71,6 +78,7 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
 
   const isCorrect = (wire: Wire) => board.pairHashes.includes(hashAnswer(connectionPairKey([wire.left, wire.right])));
   const wireOf = (id: string) => wires.find(wire => wire.left === id || wire.right === id);
+  const wireOfNow = (id: string) => wiresRef.current.find(wire => wire.left === id || wire.right === id);
   const inactive = !!disabled || phase !== 'playing';
 
   function evaluate(next: Wire[]) {
@@ -95,7 +103,7 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
     setMessage(`${wrong.length === 1 ? 'Um fio incorreto' : `${wrong.length} fios incorretos`}. Só os fios certos ficam; refaça os outros.`);
     if (firstMistake.current === null) { firstMistake.current = value; onIncorrectAttempt?.(value); }
     timer.current = setTimeout(() => {
-      setWires(next.filter(isCorrect));
+      setWiresNow(next.filter(isCorrect));
       setWrongLeft([]);
       setPhase('playing');
       setMessage('Os fios corretos foram mantidos. Refaça os que sobraram.');
@@ -104,31 +112,32 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
   }
 
   function connect(a: string, b: string) {
-    if (sideOf(a) === sideOf(b)) { setPending(b); return; }
+    if (sideOf(a) === sideOf(b)) { setPendingNow(b); return; }
     const [l, r] = sideOf(a) === 'left' ? [a, b] : [b, a];
-    const next = [...wires.filter(wire => wire.left !== l && wire.right !== r), { left: l, right: r }];
-    setWires(next);
-    setPending(null);
+    const next = [...wiresRef.current.filter(wire => wire.left !== l && wire.right !== r), { left: l, right: r }];
+    setWiresNow(next);
+    setPendingNow(null);
     playSfx('link');
     setMessage(next.length === required ? 'Conferindo…' : `${next.length} de ${required} fios ligados.`);
     if (next.length === required) evaluate(next);
   }
 
-  function click(id: string) {
+  /** Toque, clique ou Enter num item: escolhe, liga ou desfaz. Sempre lê o estado mais recente (refs). */
+  function activate(id: string) {
     if (inactive || locked.current) return;
-    if (moved.current) { moved.current = false; return; }
+    const chosen = pendingRef.current;
     // Com um item escolhido, ligar a um item do outro lado (mesmo já ligado) troca o fio; sem escolha, clicar desfaz.
-    if (pending && sideOf(pending) !== sideOf(id)) { connect(pending, id); return; }
-    const existing = wireOf(id);
+    if (chosen && sideOf(chosen) !== sideOf(id)) { connect(chosen, id); return; }
+    const existing = wireOfNow(id);
     if (existing) {
-      setWires(current => current.filter(wire => wire !== existing));
-      setPending(null);
+      setWiresNow(wiresRef.current.filter(wire => wire !== existing));
+      setPendingNow(null);
       setMessage('Fio desfeito. Os dois itens estão livres.');
       return;
     }
-    if (pending === id) { setPending(null); return; }
-    if (!pending) { setPending(id); setMessage('Agora escolha o item correspondente do outro lado.'); return; }
-    connect(pending, id);
+    if (chosen === id) { setPendingNow(null); return; }
+    if (!chosen) { setPendingNow(id); setMessage('Agora escolha o item correspondente do outro lado.'); return; }
+    connect(chosen, id);
   }
 
   const toLayout = (clientX: number, clientY: number): Point => {
@@ -136,38 +145,61 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
     const scale = rect.width / Math.max(1, container.current!.offsetWidth);
     return { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale };
   };
+  const tileUnder = (event: { clientX: number; clientY: number; target: EventTarget | null }) => {
+    const hit = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(event.clientX, event.clientY) : null;
+    return ((hit ?? event.target) as HTMLElement | null)?.closest?.<HTMLElement>('[data-tile]') ?? null;
+  };
+  /**
+   * Mouse e toque são tratados aqui, ao SOLTAR o ponteiro, e não pelo "click" do navegador: com a mão tremendo num toque
+   * rápido o navegador deixava de gerar o clique (ou o antigo limite de 6 px o tratava como arrasto e o engolia), e o primeiro
+   * toque se perdia. Soltar sobre o mesmo item em que apertou é sempre um toque, mesmo "tremido"; arrastar até um item do
+   * outro lado liga os dois. O Enter/Espaço (clique sem ponteiro) continua funcionando pelo onClick.
+   */
   function down(event: ReactPointerEvent<HTMLDivElement>) {
     if (inactive || locked.current) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     const tile = (event.target as HTMLElement).closest<HTMLElement>('[data-tile]');
-    if (!tile || wireOf(tile.dataset.tile!)) return;
-    start.current = { id: tile.dataset.tile!, x: event.clientX, y: event.clientY };
+    if (!tile) return;
+    start.current = { id: tile.dataset.tile!, x: event.clientX, y: event.clientY, canDrag: !wireOfNow(tile.dataset.tile!) };
     moved.current = false;
+    try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* sem captura: o arrasto continua dentro do quadro */ }
   }
   function move(event: ReactPointerEvent<HTMLDivElement>) {
     const origin = start.current;
-    if (!origin) return;
-    if (!moved.current && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) < 6) return;
+    if (!origin || !origin.canDrag) return;
+    if (!moved.current && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) < 12) return;
     moved.current = true;
-    setPending(null);
+    // (a escolha feita antes continua valendo: um toque tremido no 2º item não pode apagá-la)
     setDrag({ from: origin.id, to: toLayout(event.clientX, event.clientY) });
   }
   function up(event: ReactPointerEvent<HTMLDivElement>) {
     const origin = start.current;
     start.current = null;
-    if (!origin) return;
+    try { event.currentTarget.releasePointerCapture?.(event.pointerId); } catch { /* ignora */ }
     setDrag(null);
-    if (!moved.current) return;
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-tile]');
-    if (target && target.dataset.tile !== origin.id && sideOf(target.dataset.tile!) !== sideOf(origin.id)) connect(origin.id, target.dataset.tile!);
-    // O clique que o navegador gera depois do arrasto é ignorado.
-    setTimeout(() => { moved.current = false; }, 0);
+    const dragged = moved.current;
+    moved.current = false;
+    if (!origin) return;
+    const target = tileUnder(event);
+    if (target && target.dataset.tile === origin.id) {
+      handledByPointer.current = { id: origin.id, at: event.timeStamp };   // o "click" que o navegador gera em seguida não conta de novo
+      activate(origin.id);
+      return;
+    }
+    if (dragged && target && sideOf(target.dataset.tile!) !== sideOf(origin.id)) connect(origin.id, target.dataset.tile!);
   }
   function cancel() { start.current = null; setDrag(null); moved.current = false; }
+  function tileClick(id: string, at: number) {
+    const handled = handledByPointer.current;
+    handledByPointer.current = null;
+    if (handled && handled.id === id && Math.abs(at - handled.at) < 600) return;
+    activate(id);
+  }
 
   function clear() {
-    if (inactive || locked.current || !wires.length) return;
-    setWires([]);
-    setPending(null);
+    if (inactive || locked.current || !wiresRef.current.length) return;
+    setWiresNow([]);
+    setPendingNow(null);
     setMessage('Todos os fios foram removidos.');
   }
 
@@ -179,7 +211,7 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
       data-pending={pending === tile.id ? 'true' : undefined}
       aria-pressed={!!wire || pending === tile.id} disabled={inactive}
       ref={el => { if (el) tiles.current.set(tile.id, el); else tiles.current.delete(tile.id); }}
-      className="wires-tile" onClick={() => click(tile.id)}>
+      className="wires-tile" onClick={(event) => tileClick(tile.id, event.timeStamp)}>
       <span lang={tile.script === 'kana' ? 'ja' : undefined}>{tile.text}</span>
       <i className="wires-port" aria-hidden />
     </button>;

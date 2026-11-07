@@ -7,6 +7,7 @@ import { getContent } from '@/lib/content/repository';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
 import { fillTimeQuestionBuffer } from '@/lib/exercises/challenge-buffer';
 import { CHALLENGE_UNLOCKS } from '@/lib/journey/service';
+import { beatsRecord } from '@/lib/challenges/record';
 
 type Answer = { questionId: string; selectedOption: string };
 
@@ -53,11 +54,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
     const isFinished = timedOut || session.incorrectAnswers >= challenge.max_errors;
     if (isFinished) {
+      // O melhor resultado ANTES desta partida (depois de gravar ela já entra na conta): serve para saber se é um novo recorde.
+      const previous = await getUserChallengeBest(user.id, challengeId);
       const completed = await activeChallenges.commitChallenge(session, previousQuestionId, true);
       if (!completed) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
       const [personalBest, leaderboard] = await Promise.all([getUserChallengeBest(user.id, challengeId), getStageChallengeLeaderboard(challengeId)]);
+      const previousBest = previous ? { correct_answers: previous.correct_answers, duration_ms: previous.duration_ms ?? 0 } : null;
       return NextResponse.json({ success: true, isCorrect, correctOption, timedOut, isFinished: true,
         correctCount: session.correctAnswers, incorrectCount: session.incorrectAnswers, duration_ms: completed.duration_ms || 0,
+        previousBest, isNewRecord: beatsRecord({ correct_answers: session.correctAnswers, duration_ms: completed.duration_ms || 0 }, previousBest),
         personalBest: personalBest ? { correct_answers: personalBest.correct_answers, duration_ms: personalBest.duration_ms } : null,
         rankPosition: leaderboard.find(e => e.user_id === user.id)?.rank_position || null });
     }

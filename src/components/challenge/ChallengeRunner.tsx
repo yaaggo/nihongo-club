@@ -10,6 +10,7 @@ import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { questionWidthClass } from '@/components/exercises/question-meta';
 import { Flame, Heart, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import { AdminPenButton } from '../admin/AdminPenButton';
+import { ChallengeResult } from './ChallengeResult';
 
 interface ChallengeRunnerProps {
   challengeId: string;
@@ -35,7 +36,12 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
     if (timeLimitMs && correctCount > previousCorrect.current) playSfx('correct');
     previousCorrect.current = correctCount;
   }, [correctCount, timeLimitMs]);
-  useEffect(() => { if (finishedResult) playSfx(finishedResult.timedOut || finishedResult.incorrectCount >= maxErrors ? 'fail' : 'complete'); }, [finishedResult, maxErrors]);
+  useEffect(() => {
+    if (!finishedResult) return;
+    // Modo Tempo: acabar o relógio ou bater o recorde é conquista; errar sem recorde soa como derrota.
+    const good = timeLimitMs ? finishedResult.timedOut || finishedResult.isNewRecord : !finishedResult.timedOut && finishedResult.incorrectCount < maxErrors;
+    playSfx(good ? 'complete' : 'fail');
+  }, [finishedResult, maxErrors, timeLimitMs]);
 
   async function handleAdminAutoAnswer() {
     if (!attemptId || !currentQuestion) return;
@@ -67,6 +73,9 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
   }
 
   if (error) return <div role="alert" className="max-w-md mx-auto py-12 text-center"><p className="text-red-300 mb-4">{error}</p><button className="admin-button" onClick={startChallenge}>Recomeçar desafio</button><Link href={exitHref} className="admin-button ml-2">Voltar</Link></div>;
+  if (finishedResult && timeLimitMs) {
+    return <ChallengeResult result={finishedResult} challengeTitle={challengeTitle} timeLimitMs={timeLimitMs} exitHref={exitHref} leaderboardHref={`/leaderboard?challenge=${encodeURIComponent(challengeId)}`} onRetry={startChallenge}/>;
+  }
   if (finishedResult) {
 
     return (

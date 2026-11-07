@@ -56,7 +56,7 @@ export function BoardsLobby({ initial, notice }: { initial: BoardSummary[]; noti
     <header className="boards-heading">
       <p lang="ja">デジタル黒板<i aria-hidden="true"/></p>
       <h1>Quadros</h1>
-      <p>Salas de quadro ao vivo para desenhar, escrever e praticar junto com outras pessoas. Os desenhos não ficam guardados: salve em PDF o que quiser levar.</p>
+      <p>Salas de quadro ao vivo para desenhar, escrever e praticar junto com outras pessoas.</p>
     </header>
     {notice && NOTICES[notice] && <p className="boards-notice" role="alert">{NOTICES[notice]}</p>}
     <div className="boards-bar">

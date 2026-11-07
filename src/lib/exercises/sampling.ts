@@ -3,7 +3,7 @@ import type { Module, Word } from '@/types';
 // Editorial usefulness for the existing beginner vocabulary, not corpus statistics.
 // References and maintenance rules: docs/DIFFICULTY.md.
 const EVERYDAY = new Set(['いえ','うえ','いい','あう','きく','ここ','かく','かお','えき','こえ','あかい','おおきい','あさ','あし','いす','かさ','しお','すき','そこ','すこし','おいしい']);
-const SPECIALIZED = new Set(['おい','こけ','しそ','すそ','すす']);
+const SPECIALIZED = new Set(['おい','こけ','すす']);
 
 export function wordUsefulness(word: Word): number {
   return EVERYDAY.has(word.kana) ? 4 : SPECIALIZED.has(word.kana) ? 1 : 2;

@@ -25,8 +25,6 @@ export const LINHA_S_CHARACTERS: Character[] = [
 
 export const LINHA_S_WORDS: Word[] = [
   ['sushi', 'すし', 'sushi', 'sushi', ['comida japonesa']],
-  ['shiso', 'しそ', 'shiso', 'shiso', ['erva aromática', 'perila']],
-  ['suso', 'すそ', 'suso', 'barra de roupa', ['barra', 'bainha']],
   ['susu', 'すす', 'susu', 'fuligem', ['a fuligem']],
   ['asa', 'あさ', 'asa', 'manhã', ['a manhã']],
   ['ashi', 'あし', 'ashi', 'pé', ['perna', 'o pé']],

@@ -29,6 +29,7 @@ describe('Linha S publication on PostgreSQL', () => {
     await db.query("insert into profiles(id,username,display_name) values($1,'s_persistence','Aluno S')", [userId]);
     await db.query("insert into module_step_progress(user_id,module_id,step) values($1,'hiragana-vogais','learn')", [userId]);
     await db.exec(migration);
+    await db.exec(readFileSync('supabase/migrations/20261107020000_remove_linha_s_words.sql', 'utf8'));
   }, 60000);
   afterAll(async () => { await db?.close(); });
 

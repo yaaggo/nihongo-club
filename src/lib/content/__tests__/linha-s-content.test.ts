@@ -26,9 +26,9 @@ describe('Linha S curriculum and access', () => {
       }
     }
   });
-  it('adds 20 words, including four pure S words and repeated kana, without future characters', () => {
-    expect(words).toHaveLength(20);
-    expect(words.filter((w) => /^[さしすせそ]+$/.test(w.kana))).toHaveLength(4);
+  it('adds 18 words, including two pure S words and repeated kana, without future characters', () => {
+    expect(words).toHaveLength(18);
+    expect(words.filter((w) => /^[さしすせそ]+$/.test(w.kana))).toHaveLength(2);
     for (const word of words) {
       expect(word.kana).toMatch(/^[あいうえおかきくけこさしすせそ]+$/);
       expect(word.kana).toMatch(/[さしすせそ]/);
@@ -36,7 +36,7 @@ describe('Linha S curriculum and access', () => {
     }
     expect(words.find((w) => w.romaji === 'oishii')?.kana).toBe('おいしい');
     expect(getCumulativeCharacters(moduleId)).toHaveLength(15);
-    expect(getCumulativeWords(moduleId)).toHaveLength(42);
+    expect(getCumulativeWords(moduleId)).toHaveLength(40);
     expect(getCumulativeCharacters('hiragana-linha-k')).toHaveLength(10);
   });
   it('connects seven steps, progressive 48-question final and 60-second bonus mode', () => {

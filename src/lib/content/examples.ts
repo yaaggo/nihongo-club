@@ -66,7 +66,7 @@ export const CHARACTER_EXAMPLES: Record<string, [CharacterExample, CharacterExam
   ],
   'そ': [
     { kana: 'そこ', romaji: 'soko', meaning: 'ali' },
-    { kana: 'すそ', romaji: 'suso', meaning: 'barra de roupa' },
+    { kana: 'あそこ', romaji: 'asoko', meaning: 'lá' },
   ],
   // Hiragana Linha T — somente caracteres ensinados até este módulo
   'た': [{ kana: 'たこ', romaji: 'tako', meaning: 'polvo' }, { kana: 'たけ', romaji: 'take', meaning: 'bambu' }],

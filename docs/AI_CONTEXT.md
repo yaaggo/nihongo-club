@@ -71,7 +71,7 @@ Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe 
 Os módulos restantes de Hiragana foram implementados localmente com 15 palavras por módulo e finais de 56 questões. A migração `20261105040306_hiragana_linha_t.sql` precisa ser aplicada no banco antes de publicar a Linha T. Supabase CLI integrado: `npm run db:push` (ou GitHub Actions `.github/workflows/supabase-migration.yml`) aplica migrações e seed automaticamente (`20261102120300_initial_schema.sql`, `20261102120500_module_step_progress.sql`, `20261102152600_writing_drawings.sql` e `20261102153800_writing_drawings_phase.sql`).
 
 ## Linha S
-- Ativada em `20261104123755_hiragana_linha_s.sql`: さ・し・す・せ・そ, 20 palavras, 12/12/24/48 questões e Modo Tempo de 60 segundos.
+- Ativada em `20261104123755_hiragana_linha_s.sql`: さ・し・す・せ・そ, 18 palavras (shiso e suso removidas em `20261107020000_remove_linha_s_words.sql`), 12/12/24/48 questões e Modo Tempo de 60 segundos.
 - Mesmos sete níveis, escrita trace/copy/memory, desbloqueio após os finais de Vogais e Linha K, orçamento de 150 RP.
 - As migrações de revisões e de recordes contestados foram aplicadas com sucesso no Supabase.
 

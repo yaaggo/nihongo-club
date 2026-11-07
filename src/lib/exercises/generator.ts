@@ -418,6 +418,9 @@ function patientWordSearch(words: { kana: string; romaji: string; meaning: strin
   return board;
 }
 
+/** Menos palavras puras que isso e o treino do módulo passa a sortear qualquer palavra com a sílaba nova. */
+const MIN_PURE_WORDS = 3;
+
 export function generateExerciseQuestions(
   exerciseType: ExerciseType,
   count = 5,
@@ -458,6 +461,8 @@ export function generateExerciseQuestions(
   const pureWords = validWords.filter((w) =>
     splitKana(w.kana, [...focusKanaSet, ...previousKanaSet]).every((k) => focusKanaSet.has(k))
   );
+  // Com poucas palavras puras (1–2), a parte inicial da rodada repetiria a mesma palavra; nesse caso usa todas as do módulo.
+  const purePool = pureWords.length >= MIN_PURE_WORDS ? pureWords : validWords;
   const mixedWords = validWords.filter((w) =>
     splitKana(w.kana, [...focusKanaSet, ...previousKanaSet]).some((k) => previousKanaSet.has(k))
   );
@@ -563,7 +568,7 @@ export function generateExerciseQuestions(
   const nextFocusChar = makeDrawer(activeFocusChars);
   const nextAllChar = makeDrawer(availableCharacters);
 
-  const nextPureWord = pureWords.length > 0 ? makeDrawer(pureWords) : makeDrawer(validWords);
+  const nextPureWord = makeDrawer(purePool);
   const nextMixedWord = mixedWords.length > 0 ? makeDrawer(mixedWords) : makeDrawer(validWords);
   const nextShortWord = makeDrawer(shortWords);
   const nextMeaningWord = makeDrawer(meaningWords);
@@ -625,7 +630,7 @@ export function generateExerciseQuestions(
   // as cotas de sorteio (palavras recentes, úteis, etc.) e a ordem dos tipos/dificuldades não mudam. Só se aceita a repetição
   // quando o conteúdo não tem alternativa.
   // Cada formato só aceita itens que ele mesmo aceitaria sortear (tabuleiros de palavras exigem palavras curtas, com significado, etc.).
-  const earlyWords = new Set<Word>(pureWords.length > 0 ? pureWords : validWords), earlyChars = new Set<Character>(activeFocusChars);
+  const earlyWords = new Set<Word>(purePool), earlyChars = new Set<Character>(activeFocusChars);
   const accepts = (kind: QuestionKind, item: Character | Word, index: number) => {
     if (isWordKind(kind) !== ('kana' in item)) return false;
     // Na primeira parte da rodada, questões comuns só aceitam conteúdo do módulo ativo (os tabuleiros têm regras próprias).
@@ -660,7 +665,7 @@ export function generateExerciseQuestions(
     const { item, second, third } = drawnAll[index];
 
     let questionSource: Source = isEarly && !recentFinal && !usefulWords
-      ? { characters: activeFocusChars, words: pureWords.length > 0 ? pureWords : validWords }
+      ? { characters: activeFocusChars, words: purePool }
       : { characters: availableCharacters, words: validWords };
 
     if (isBoardKind(kind)) questionSource = {characters:availableCharacters,words:validWords,connectionSettings,wordSearchWords:searchCount,wordSearchFallback:searchTrial};

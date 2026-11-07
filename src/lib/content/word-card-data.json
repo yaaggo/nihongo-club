@@ -580,60 +580,6 @@
       "tip": "Com すき, が marca aquilo de que se gosta."
     }
   },
-  "word-s-shiso": {
-    "kanji": "紫蘇",
-    "example": {
-      "japanese": "しそは おいしいです。",
-      "romaji": "Shiso wa oishii desu.",
-      "translation": "Shiso é gostoso.",
-      "vocabulary": [
-        {
-          "text": "しそ",
-          "meaning": "shiso"
-        },
-        {
-          "text": "は",
-          "meaning": "marca o tópico"
-        },
-        {
-          "text": "おいしい",
-          "meaning": "gostoso"
-        },
-        {
-          "text": "です",
-          "meaning": "forma educada"
-        }
-      ],
-      "tip": "しそ é uma erva aromática também chamada perila."
-    }
-  },
-  "word-s-suso": {
-    "kanji": "裾",
-    "example": {
-      "japanese": "すそが ながいです。",
-      "romaji": "Suso ga nagai desu.",
-      "translation": "A barra da roupa é comprida.",
-      "vocabulary": [
-        {
-          "text": "すそ",
-          "meaning": "barra de roupa"
-        },
-        {
-          "text": "が",
-          "meaning": "marca o sujeito"
-        },
-        {
-          "text": "ながい",
-          "meaning": "comprido"
-        },
-        {
-          "text": "です",
-          "meaning": "forma educada"
-        }
-      ],
-      "tip": "すそ é a parte inferior de uma peça de roupa."
-    }
-  },
   "word-s-susu": {
     "kanji": "煤",
     "example": {

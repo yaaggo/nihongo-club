@@ -12,6 +12,7 @@ import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
 import { SilabarioModalTrigger } from '@/components/stage/SilabarioModalTrigger';
 import { SubmoduleGroup, type SubmoduleItem } from '@/components/stage/SubmoduleGroup';
+import { ScrollToCurrentModule } from '@/components/stage/ScrollToCurrentModule';
 import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID, dakutenFamilyGroup, dakutenFamilyModuleId } from '@/lib/journey/dakuten';
 import { COMBO_GROUPS, COMBO_LEGACY_MODULE_ID, comboSubGroup, comboSubModuleId } from '@/lib/journey/combinacoes';
 import {
@@ -275,6 +276,11 @@ export default async function StagePage({
 
               {/* Container de Rolagem dos Módulos (Scroll apenas neste componente) */}
               <div className="module-fade-list flex-1 min-h-0 max-h-[min(500px,calc(100vh-250px))] max-sm:portrait:max-h-none max-sm:portrait:overflow-visible max-sm:portrait:pr-0 overflow-y-auto pr-2 space-y-2.5 modules-scroll py-2 sm:py-4">
+                <ScrollToCurrentModule targetId={
+                  dakutenSubmodules.some((item) => item.id === currentModuleId) ? 'dakuten-modulo'
+                    : comboSubmodules.some((item) => item.id === currentModuleId) ? 'combinacoes-modulo'
+                    : currentModuleId
+                } />
                 {modules.map((mod) => {
                   const family = dakutenFamilyGroup(mod.id);
                   const combo = comboSubGroup(mod.id);
@@ -286,6 +292,7 @@ export default async function StagePage({
                     return (
                       <Link
                         key={mod.id}
+                        data-module-id={mod.id}
                         href={`/stage/${stage.slug}/module/${mod.id}`}
                         className="module-fade-item min-h-[88px] sm:h-[96px] rounded-[14px] bg-gradient-to-r from-[rgba(60,22,26,.55)] to-[rgba(22,20,22,.82)] backdrop-blur-[10px] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.05)] px-4 sm:px-5 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e5484d]/50 group cursor-pointer"
                       >

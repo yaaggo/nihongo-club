@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Heart, LoaderCircle, LockKeyhole, Shield, Swords, Timer, Trophy, WifiOff } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
-import { DUEL, type DuelCommand, type DuelSnapshot } from '@/lib/duels/types';
+import { DUEL, type DuelCommand, type DuelMode, type DuelSnapshot, type TypingProgress } from '@/lib/duels/types';
+import { KanaClimbArena } from './typing/KanaClimbArena';
 import { playSfx } from '@/lib/audio/sfx';
 import './DuelArena.css';
 
@@ -14,7 +15,8 @@ type DuelWindow = Window & { __nihongoDuelTab?: string };
 const number = (n: number) => Math.round(n).toLocaleString('pt-BR');
 const multi = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) + '×';
 
-export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: string }) {
+/** `mode`: o que procurar ao entrar na fila (vem do seletor de modos). Numa partida em andamento quem manda é a própria partida. */
+export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: boolean; matchId?: string; mode?: DuelMode }) {
   const router = useRouter();
   const [data, setData] = useState<DuelSnapshot | null>(null);
   const [error, setError] = useState('');
@@ -27,6 +29,9 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
   const pending = useRef<Extract<DuelCommand, { action: 'answer' }> | null>(null);
   const sending = useRef(false);
   const autoSearch = useRef(!matchId);
+  // KanaClimb: posição do seu cursor, enviada junto da consulta periódica (o adversário vê onde você está digitando)
+  const typingProgress = useRef<TypingProgress | null>(null);
+  const setTypingProgress = useCallback((progress: TypingProgress | null) => { typingProgress.current = progress; }, []);
   const leftHud = useRef<HTMLDivElement>(null), rightHud = useRef<HTMLDivElement>(null), damageNode = useRef<HTMLDivElement>(null);
   const [trajectory, setTrajectory] = useState({ x: 0, y: 160 });
 
@@ -59,16 +64,17 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
     let disposed = false, timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const state = await send({ action: 'sync', tab: tab.current, matchId });
+        const state = await send({ action: 'sync', tab: tab.current, matchId, ...(typingProgress.current ? { progress: typingProgress.current } : {}) });
         if (disposed) return;
-        if (!matchId && !state.match && state.queueSince === null && autoSearch.current) await send({ action: 'join', tab: tab.current });
+        if (!matchId && !state.match && !state.typing && state.queueSince === null && autoSearch.current) await send({ action: 'join', tab: tab.current, mode });
       } catch (e) { if (!disposed) setError(e instanceof Error ? e.message : 'Falha de conexão.'); }
-      if (!disposed) timer = setTimeout(() => void poll(), 900);
+      // na corrida de digitação a consulta é mais frequente, para o cursor e a bandeira do adversário andarem com fluidez
+      if (!disposed) timer = setTimeout(() => void poll(), current.current?.typing?.phase === 'playing' ? 450 : 900);
     }
     void poll();
     const tick = setInterval(() => setNow(Date.now() + offset.current), 50);
     return () => { disposed = true; clearTimeout(timer); clearInterval(tick); };
-  }, [eligible, matchId, send]);
+  }, [eligible, matchId, send, mode]);
 
   const match = data?.match;
   const me = match?.me ?? 0, opponent = 1 - me;
@@ -79,9 +85,10 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
   const resultElapsed = result ? now - result.at : -1;
   const showingResult = !!result && (match?.phase === 'results' || match?.phase === 'finished') && resultElapsed < DUEL.resultMs;
 
+  const liveId = match?.id ?? data?.typing?.id;
   useEffect(() => {
-    if (match && !matchId) router.replace(`/duels/${match.id}`);
-  }, [match, matchId, router]);
+    if (liveId && !matchId) router.replace(`/duels/${liveId}`);
+  }, [liveId, matchId, router]);
 
   useEffect(() => {
     if (!match || match.phase !== 'preparing' || match.players[me].ready || !data?.controller || intro) return;
@@ -143,9 +150,9 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
     if (action === 'join') autoSearch.current = true;
     setBusy(true);
     try {
-      const state = await send({ action, tab: tab.current, ...(action === 'leave' ? { matchId: match?.id } : {}) });
-      if (action === 'cancel' && !state.match) router.push('/dashboard');
-      if (action === 'join') router.push('/duels');
+      const state = await send({ action, tab: tab.current, ...(action === 'leave' ? { matchId: match?.id } : {}), ...(action === 'join' ? { mode } : {}) });
+      if (action === 'cancel' && !state.match && !state.typing) router.push('/duels');
+      if (action === 'join') router.push(`/duels/buscar?modo=${mode}`);
       setConfirmExit(false);
     } catch (e) { setError(e instanceof Error ? e.message : 'Falha de conexão.'); }
     finally { setBusy(false); }
@@ -227,8 +234,10 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
   const damageProgress = Math.max(0, Math.min(1, (resultElapsed - 2900) / 500));
   const damageStyle = { '--flight-x': `${trajectory.x * damageProgress}px`, '--flight-y': `${trajectory.y * damageProgress}px`, '--boost': resultElapsed >= 2400 && resultElapsed < 2750 ? '1.22' : '1' } as CSSProperties;
 
+  if (data?.typing) return <KanaClimbArena data={data} race={data.typing} now={now} tab={tab.current} send={send} onProgress={setTypingProgress} error={error} />;
+
   return <main className={`duel-arena ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>
-    <header className="duel-header"><button type="button" className="duel-exit" onClick={() => data && !data.controller ? router.push('/dashboard') : match && !terminal ? setConfirmExit(true) : data?.queueSince ? void action('cancel') : router.push('/dashboard')}><ArrowLeft size={21}/><span>{match ? 'Duelo ao vivo' : 'Voltar'}</span></button>
+    <header className="duel-header"><button type="button" className="duel-exit" onClick={() => data && !data.controller ? router.push('/duels') : match && !terminal ? setConfirmExit(true) : data?.queueSince ? void action('cancel') : router.push('/duels')}><ArrowLeft size={21}/><span>{match ? 'Duelo ao vivo' : 'Voltar'}</span></button>
       <div className="duel-title"><h1><Swords size={25}/> Duelo</h1><p>{match?.round ? `Rodada ${match.round}` : 'NihongoClimb'}</p>
         {match && <div className="duel-progress" aria-label={`${match.answered} de 5 questões respondidas`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < match.answered ? `done ${myAnswers[i] === true ? 'right' : myAnswers[i] === false ? 'wrong' : ''}` : i === match.answered ? 'current' : ''}/>)}</div>}
       </div>
@@ -238,7 +247,7 @@ export function DuelArena({ eligible, matchId }: { eligible: boolean; matchId?: 
     <section className="duel-center">
       {!eligible ? <div className="duel-panel duel-message"><LockKeyhole/><small>ARENA BLOQUEADA</small><h2>O primeiro passo vem antes do duelo.</h2><p>Conclua todas as atividades do primeiro módulo de Hiragana para enfrentar seus amigos.</p><Link href="/dashboard" className="duel-button">Voltar à jornada</Link></div>
       : !match && data && !data.controller ? <div className="duel-panel duel-message"><Shield/><h2>Busca aberta em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
-      : !match ? <div className="duel-panel duel-message"><div className="duel-search-symbol"><Swords size={60}/><span/></div><small>ENCONTRE SEU ADVERSÁRIO</small><h2>{data?.queueSince !== null && data ? 'Procurando adversário...' : matchId ? 'Recuperando duelo...' : 'Preparando a busca...'}</h2><p>Conhecimento, precisão e um pouco de velocidade.</p>
+      : !match ? <div className="duel-panel duel-message"><div className="duel-search-symbol"><Swords size={60}/><span/></div><small>{(data?.queueMode ?? mode) === 'typing' ? 'KANACLIMB · CORRIDA DE DIGITAÇÃO' : 'ENCONTRE SEU ADVERSÁRIO'}</small><h2>{data?.queueSince !== null && data ? 'Procurando adversário...' : matchId ? 'Recuperando duelo...' : 'Preparando a busca...'}</h2><p>{(data?.queueMode ?? mode) === 'typing' ? 'Quem chegar primeiro em mais checkpoints vence a subida.' : 'Conhecimento, precisão e um pouco de velocidade.'}</p>
         {data?.queueSince !== null && data && <><strong className="duel-search-time">{Math.max(0, Math.floor((now - data.queueSince) / 1000))}s</strong><button className="duel-button secondary" disabled={busy} onClick={() => void action('cancel')}>Cancelar busca</button></>}
         {error && (matchId ? <Link className="duel-button" href="/dashboard">Voltar ao início</Link> : <button className="duel-button" disabled={busy} onClick={() => void action('join')}>Tentar novamente</button>)}
       </div>

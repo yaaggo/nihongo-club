@@ -1,0 +1,115 @@
+/* KanaClimb — corrida de digitação. Usa a moldura do duelo (.duel-arena: barra superior, placares embaixo) e acrescenta
+   a escalada (trilha com checkpoints e bandeiras), o texto com os cursores e o campo que vira hiragana. */
+.kc-arena { --me: #ef4444; --rival: #5aa9ff; }
+.kc-center { align-items: stretch; }
+.kc-board { width: min(100%, 1100px); margin: 0 auto; height: 100%; display: grid; grid-template-rows: minmax(110px, 26%) minmax(0, 1fr); gap: clamp(8px, 2vh, 20px); }
+
+/* Trilha da subida */
+.kc-track { position: relative; min-height: 0; }
+.kc-track-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kc-mountain { fill: rgba(255, 255, 255, .025); }
+.kc-segment { stroke: rgba(255, 255, 255, .16); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 7; transition: stroke .5s ease; }
+.kc-segment.is-current { stroke: rgba(255, 255, 255, .34); stroke-dasharray: none; }
+.kc-segment.is-won { stroke-dasharray: none; stroke-width: 4; filter: drop-shadow(0 0 6px currentColor); }
+.kc-segment.is-tie { stroke: #8e898f; stroke-dasharray: none; }
+.kc-node { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #17171b; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22); color: #9a949b; transition: background .4s ease, box-shadow .4s ease, transform .4s cubic-bezier(.2, 1.4, .4, 1); }
+.kc-node small { font-size: 10px; font-weight: 700; }
+.kc-node.is-base { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: rgba(255, 255, 255, .3); box-shadow: none; }
+.kc-node.is-summit { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+.kc-node.is-summit b { font-family: var(--font-serif-jp), serif; font-size: 16px; color: #e8e2e6; }
+.kc-node.is-next { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); animation: kc-pulse 1.6s ease-in-out infinite; }
+.kc-node.is-won { background: var(--owner); box-shadow: 0 0 0 4px color-mix(in srgb, var(--owner) 25%, transparent), 0 0 18px color-mix(in srgb, var(--owner) 60%, transparent); color: #111; transform: scale(1.12); animation: kc-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.kc-node.is-won b { color: #111; }
+.kc-node.is-tie { background: #3a383d; color: #ddd; }
+.kc-flag { position: absolute; z-index: 2; display: grid; justify-items: center; transform: translate(calc(-4px + var(--shift)), -100%); color: #e8e2e6; transition: left .45s cubic-bezier(.25, .8, .3, 1), top .45s cubic-bezier(.25, .8, .3, 1); filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .5)); }
+.kc-flag svg { display: block; }
+.kc-flag svg path:last-child { animation: kc-wave 1.2s ease-in-out infinite; transform-origin: 5px 8px; }
+.kc-flag i { position: absolute; bottom: calc(100% + 2px); left: 4px; transform: translateY(var(--lift, 0px)); padding: 1px 7px; border-radius: 6px; background: var(--flag); color: #fff; font-size: 11px; font-style: normal; font-weight: 650; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.kc-flag.is-ghost { opacity: .55; }
+.kc-flag.is-ghost i { background: rgba(255, 255, 255, .18); }
+
+/* Fase: texto e campo */
+.kc-stage { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.2vh, 22px); }
+.kc-kind { color: #9a949b; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.kc-typing { width: 100%; display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 3vh, 28px); }
+.kc-text { max-width: 980px; display: flex; flex-wrap: wrap; justify-content: center; row-gap: .35em; font-family: var(--font-sans-jp), var(--font-noto-sans-jp), sans-serif; font-size: clamp(30px, 5.2vh, 52px); font-weight: 500; line-height: 1.35; letter-spacing: .04em; cursor: text; user-select: none; }
+.kc-space { display: inline-block; width: .7em; }
+.kc-word { position: relative; display: inline-flex; border-radius: 8px; padding: 0 .06em; transition: background .25s ease, color .25s ease; }
+.kc-word.is-active { background: rgba(255, 255, 255, .04); }
+.kc-word.is-missed { text-decoration: underline wavy rgba(239, 68, 68, .7); text-underline-offset: .22em; text-decoration-thickness: 2px; }
+.kc-char { position: relative; transition: color .12s ease; }
+.kc-char.is-todo { color: #66616a; }
+.kc-char.is-ok { color: #f4f1ee; }
+.kc-word.is-done .kc-char { color: #cfcad0; }
+.kc-char.is-wrong { color: #ff6b6b; }
+.kc-word.is-missed .kc-char { color: #ff8a8a; }
+.kc-char.is-extra { color: #ff6b6b; opacity: .8; }
+/* cursores: barra fina antes do próximo kana (o seu) e o do adversário com o nome em cima */
+.kc-caret { position: absolute; left: -2px; top: .14em; bottom: .14em; width: 3px; border-radius: 2px; pointer-events: none; }
+.kc-caret.is-end { position: relative; display: inline-block; left: 0; height: 1em; align-self: center; margin-left: 1px; }
+.kc-caret.is-me { background: var(--me); box-shadow: 0 0 10px color-mix(in srgb, var(--me) 70%, transparent); animation: kc-blink 1s steps(1) infinite; }
+.kc-caret.is-rival { background: var(--rival); opacity: .9; }
+.kc-caret.is-rival i { position: absolute; bottom: calc(100% + 2px); left: -2px; padding: 1px 6px; border-radius: 5px; background: var(--rival); color: #fff; font: 600 11px/1.4 var(--font-inter), sans-serif; letter-spacing: 0; white-space: nowrap; }
+.kc-input { position: relative; display: flex; align-items: center; width: min(100%, 560px); height: 62px; padding: 0 18px; border-radius: 16px; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: box-shadow .15s ease, background .15s ease; }
+.kc-input:focus-within { box-shadow: inset 0 0 0 1.5px var(--me), 0 0 0 4px color-mix(in srgb, var(--me) 16%, transparent); }
+.kc-input.is-wrong { box-shadow: inset 0 0 0 1.5px #ff6b6b, 0 0 0 4px rgba(255, 107, 107, .14); background: rgba(255, 107, 107, .06); animation: kc-nudge .18s ease; }
+.kc-input.is-disabled { opacity: .5; }
+.kc-input input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: #fff; font: 500 26px/1 var(--font-sans-jp), var(--font-noto-sans-jp), sans-serif; letter-spacing: .05em; }
+.kc-input.is-wrong input { color: #ff8a8a; }
+.kc-input-preview { color: #77727a; font-size: 13px; font-variant-numeric: tabular-nums; }
+.kc-hint { color: #8e898f; font-size: 12.5px; }
+.kc-hint kbd { padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, .08); font: inherit; color: #cfcad0; }
+.kc-waiting { color: #cfcad0; font-size: 14px; }
+.kc-penalty { position: absolute; right: max(4%, calc(50% - 330px)); bottom: 32%; color: #ff6b6b; font-weight: 700; font-size: 18px; pointer-events: none; animation: kc-float .9s ease-out forwards; }
+
+/* Pausa entre fases e contagem */
+.kc-countdown strong { color: #ec6979; }
+.kc-break { display: grid; justify-items: center; gap: 10px; text-align: center; animation: kc-rise .4s ease-out; }
+.kc-break small { font-size: 11px; letter-spacing: .2em; color: #b69ba2; }
+.kc-break h2 { font-size: clamp(24px, 4vh, 34px); font-weight: 650; }
+.kc-break.is-me h2 { color: #ff7d86; }
+.kc-break.is-rival h2 { color: #8ec5ff; }
+.kc-break-times { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.kc-break-times span { display: grid; gap: 2px; min-width: 150px; padding: 10px 16px; border-radius: 14px; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--flag) 45%, transparent); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kc-break-times b { color: var(--flag); font-size: 12px; font-weight: 600; }
+.kc-break-times em { color: #ff8a8a; font-size: 12px; font-style: normal; font-weight: 500; }
+.kc-break p { color: #aaa1ad; font-size: 14px; }
+.kc-break p strong { display: inline-block; color: #fff; font-size: 18px; animation: kc-pop .4s ease; }
+
+/* Placares (rodapé do duelo) */
+.kc-hud { border-left-color: var(--flag) !important; }
+.kc-hud.is-enemy { border-left-color: #ffffff22 !important; border-right-color: var(--flag) !important; }
+.kc-hud-flags { display: flex; gap: 4px; margin: 6px 0 4px; color: #4a464d; }
+.kc-hud-flags .is-won { color: var(--flag); filter: drop-shadow(0 0 4px var(--flag)); }
+.kc-hud-speed { display: inline-flex; align-items: center; gap: 5px; color: #aaa1ad; font-size: 12px; font-variant-numeric: tabular-nums; }
+.kc-progress i { transition: background .4s ease, box-shadow .4s ease; }
+.kc-final .duel-final-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@keyframes kc-blink { 50% { opacity: 0; } }
+@keyframes kc-pulse { 50% { transform: scale(1.18); } }
+@keyframes kc-pop { from { transform: scale(.6); } }
+@keyframes kc-wave { 50% { transform: skewY(-6deg) scaleX(.94); } }
+@keyframes kc-nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes kc-float { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-34px); } }
+@keyframes kc-rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* Celular em pé: trilha mais baixa, texto menor, placares compactos */
+@media (max-width: 700px) {
+  .kc-board { grid-template-rows: 96px minmax(0, 1fr); gap: 6px; }
+  .kc-text { font-size: clamp(22px, 6.6vw, 30px); }
+  .kc-input { height: 54px; padding: 0 14px; }
+  .kc-input input { font-size: 22px; }
+  .kc-flag i { font-size: 10px; max-width: 80px; }
+  .kc-node { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+  .kc-node.is-summit { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+  .kc-hint { font-size: 11.5px; text-align: center; }
+  .kc-hud-flags svg { width: 12px; height: 12px; }
+  .kc-final .duel-final-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kc-break-times span { min-width: 130px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-flag, .kc-node, .kc-segment { transition: none; }
+  .kc-flag svg path:last-child, .kc-node.is-next, .kc-caret.is-me, .kc-break, .kc-penalty, .kc-input.is-wrong { animation: none; }
+}
+.kc-hud-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--flag) 14%, #141317); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--flag) 45%, transparent); color: var(--flag); }
+@media (max-width: 700px) { .kc-hud-icon { width: 29px; height: 29px; } .kc-hud-icon svg { width: 15px; height: 15px; } }

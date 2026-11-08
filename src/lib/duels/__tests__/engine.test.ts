@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as content from '@/lib/content/data';
 import { generateExerciseQuestions } from '@/lib/exercises/generator';
 import { applyCommand, reconcile, snapshot, type DuelActor } from '../engine';
-import { DUEL, type DuelStore, type DuelCommand } from '../types';
+import { DUEL, type DuelStore, type DuelCommand, type DuelMatch } from '../types';
 import { makeQuestions, publicQuestion, questionIdentity, scoreAnswer, statsFor } from '../rules';
 
 const a: DuelActor = { id: 'a', name: 'A', avatar: null, modules: ['hiragana-vogais', 'hiragana-linha-s'] };
@@ -15,12 +15,12 @@ function command(s: DuelStore, actor: DuelActor, action: DuelCommand['action'], 
 function match() {
   const s: DuelStore = { queue: [], matches: [] };
   command(s, a, 'join', 1000); command(s, b, 'join', 1100);
-  const m = s.matches[0];
+  const m = s.matches[0] as DuelMatch;
   command(s, a, 'ready', 1200, { matchId: m.id }); command(s, b, 'ready', 1200, { matchId: m.id });
   return { s, m, start: m.rounds[0].startsAt };
 }
 function answer(s: DuelStore, actor: DuelActor, correct: boolean, now: number, requestId = crypto.randomUUID()) {
-  const m = s.matches[0], r = m.rounds.at(-1)!, index = m.players.findIndex(p => p.id === actor.id), q = r.questions[r.answers[index].length];
+  const m = s.matches[0] as DuelMatch, r = m.rounds.at(-1)!, index = m.players.findIndex(p => p.id === actor.id), q = r.questions[r.answers[index].length];
   const extra = { matchId: m.id, round: r.number, questionId: q.id, requestId, value: correct ? q.correctAnswer : '__wrong__' };
   command(s, actor, 'answer', now, extra);
   return extra;

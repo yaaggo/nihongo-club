@@ -6,7 +6,8 @@ import { isAdministrator } from '@/lib/auth/admin';
 import { getUserById } from '@/lib/db';
 import type { SessionUser } from '@/types';
 import { applyCommand, reconcile, DuelError, snapshot, type DuelActor } from './engine';
-import type { DuelCommand, DuelMatch, DuelStore } from './types';
+import { makeTypingStages } from './typing';
+import type { DuelCommand, DuelMatch, DuelStore, TypingMatch } from './types';
 
 const memory = globalThis as typeof globalThis & { __nihongoDuels?: { version: number; state: DuelStore } };
 function localStore() { return memory.__nihongoDuels ??= { version: 0, state: { queue: [], matches: [] } }; }
@@ -95,7 +96,7 @@ export async function duelWins(userId: string): Promise<number> {
 }
 
 /** Duelo ainda em andamento do jogador (para voltar a ele pelo início). Nunca derruba a página se o banco falhar. */
-export async function activeDuel(userId: string): Promise<{ id: string; opponent: string; phase: DuelMatch['phase'] } | null> {
+export async function activeDuel(userId: string): Promise<{ id: string; opponent: string; phase: DuelMatch['phase'] | TypingMatch['phase'] } | null> {
   try {
     const content = await getContent();
     let state: DuelStore, now: number;
@@ -109,4 +110,14 @@ export async function activeDuel(userId: string): Promise<{ id: string; opponent
     if (!match) return null;
     return { id: match.id, opponent: match.players.find(p => p.id !== userId)?.name ?? 'adversário', phase: match.phase };
   } catch { return null; }
+}
+
+/** Treino do KanaClimb (sozinho): as cinco fases montadas com os módulos que a PRÓPRIA pessoa concluiu. */
+export async function typingPractice(user: SessionUser) {
+  if (user.role === 'teacher' || (isAdministrator(user) && !localTestPlayer(user))) throw new DuelError('Esta conta não participa de duelos.', 403);
+  const content = await getContent();
+  const modules = localTestPlayer(user) ? availableModules(content) : await completedDuelModules(user.id, content);
+  if (!modules.includes('hiragana-vogais')) throw new DuelError('Conclua todas as atividades do primeiro módulo de Hiragana para treinar.', 403);
+  try { return { stages: makeTypingStages(content, modules) }; }
+  catch (error) { throw new DuelError(error instanceof Error ? error.message : 'Não foi possível montar o treino.'); }
 }

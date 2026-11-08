@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import type { LearningContent } from '@/lib/content/repository';
 import { makeQuestions, publicQuestion, questionIdentity, scoreAnswer, statsFor } from './rules';
-import { DUEL, type DuelStore, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch } from './types';
+import { DUEL, type DuelStore, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch, type TypingMatch, type PublicTyping } from './types';
+import { commitWord, endTyping, isTyping, newTypingMatch, publicTyping, reconcileTyping, TypingError, updateProgress } from './typing';
 
 export class DuelError extends Error { constructor(message: string, public status = 409) { super(message); } }
 export interface DuelActor extends DuelIdentity { modules: string[] }
-const terminal = (m: DuelMatch) => m.phase === 'finished' || m.phase === 'cancelled';
+const terminal = (m: DuelMatch | TypingMatch) => m.phase === 'finished' || m.phase === 'cancelled';
 
 function end(match: DuelMatch, now: number, winner: number | null, reason: DuelMatch['reason']) {
   match.phase = winner === null ? 'cancelled' : 'finished'; match.winner = winner === null ? undefined : match.players[winner].id;
@@ -26,6 +27,7 @@ export function reconcile(store: DuelStore, now: number, content: LearningConten
   store.queue = store.queue.filter(q => now - q.seenAt <= DUEL.queueMs);
   for (const match of store.matches) {
     if (terminal(match)) continue;
+    if (isTyping(match)) { reconcileTyping(match, now); continue; }
     if (match.phase === 'preparing') {
       if (now - match.createdAt >= DUEL.preparationMs) { end(match, now, null, 'preparation'); continue; }
       if (match.players.every(p => p.ready)) nextRound(match, now, content);
@@ -72,16 +74,26 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     if (active) return;
     if (!actor.modules.includes('hiragana-vogais')) throw new DuelError('Conclua todas as atividades do primeiro módulo de Hiragana para desbloquear os duelos.', 403);
     if (queue && queue.tab !== cmd.tab && now - queue.leaseAt < DUEL.leaseMs) throw new DuelError('A busca está aberta em outra aba.');
-    if (!queue) store.queue.push({ ...actor, joinedAt: now, seenAt: now, tab: cmd.tab, leaseAt: now });
-    else { queue.modules = actor.modules; queue.tab = cmd.tab; queue.seenAt = now; queue.leaseAt = now; }
+    const mode = cmd.mode === 'typing' ? 'typing' : 'quiz';
+    if (!queue) store.queue.push({ ...actor, joinedAt: now, seenAt: now, tab: cmd.tab, leaseAt: now, mode });
+    // trocar de modo recomeça a espera (a pessoa entra no fim da fila do novo modo)
+    else { if ((queue.mode ?? 'quiz') !== mode) queue.joinedAt = now; queue.modules = actor.modules; queue.tab = cmd.tab; queue.seenAt = now; queue.leaseAt = now; queue.mode = mode; }
     const own = store.queue.find(q => q.id === actor.id)!;
-    const opponent = store.queue.filter(q => q.id !== actor.id && q.modules.includes('hiragana-vogais')).sort((a, b) => a.joinedAt - b.joinedAt)[0];
+    // só forma par com quem procura o MESMO modo
+    const opponent = store.queue.filter(q => q.id !== actor.id && (q.mode ?? 'quiz') === mode && q.modules.includes('hiragana-vogais')).sort((a, b) => a.joinedAt - b.joinedAt)[0];
     if (opponent) {
       const modules = actor.modules.filter(m => opponent.modules.includes(m));
-      makeQuestions(content, modules); // fail before removing either queued player
-      const players = [own, opponent].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, hp: DUEL.hp, wins: 0, ready: false, seenAt: now, tab: p.tab, leaseAt: now }));
-      store.matches.push({ id: randomUUID(), createdAt: now, modules, players, phase: 'preparing', rounds: [] });
-      store.queue = store.queue.filter(q => !players.some(p => p.id === q.id));
+      if (mode === 'typing') {
+        let match: TypingMatch;
+        try { match = newTypingMatch([own, opponent], modules, content, now); }   // falha antes de tirar alguém da fila
+        catch (error) { throw new DuelError(error instanceof Error ? error.message : 'Não foi possível montar a corrida.'); }
+        store.matches.push(match);
+      } else {
+        makeQuestions(content, modules); // fail before removing either queued player
+        const players = [own, opponent].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, hp: DUEL.hp, wins: 0, ready: false, seenAt: now, tab: p.tab, leaseAt: now }));
+        store.matches.push({ id: randomUUID(), createdAt: now, modules, players, phase: 'preparing', rounds: [] });
+      }
+      store.queue = store.queue.filter(q => q.id !== own.id && q.id !== opponent.id);
     }
     return;
   }
@@ -95,7 +107,8 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     const previous = store.matches.find(m => m.id === cmd.matchId && m.players.some(p => p.id === actor.id));
     if (!previous) throw new DuelError('Duelo não encontrado.', 404);
     if (cmd.action === 'sync') return;
-    if (cmd.action === 'answer' && previous.rounds.some(r => r.answers[previous.players.findIndex(p => p.id === actor.id)].some(v => v.requestId === cmd.requestId && v.questionId === cmd.questionId && v.value === cmd.value))) return;
+    if (cmd.action === 'type' && isTyping(previous) && previous.stages.some(s => s.commits[previous.players.findIndex(p => p.id === actor.id)].some(c => c.requestId === cmd.requestId))) return;
+    if (cmd.action === 'answer' && !isTyping(previous) && previous.rounds.some(r => r.answers[previous.players.findIndex(p => p.id === actor.id)].some(v => v.requestId === cmd.requestId && v.questionId === cmd.questionId && v.value === cmd.value))) return;
     throw new DuelError('Esta partida já foi encerrada.');
   }
   if (!active) {
@@ -109,6 +122,19 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     throw new DuelError('O duelo está sendo controlado em outra aba.');
   }
   player.tab = cmd.tab; player.leaseAt = now; player.seenAt = now;
+  if (isTyping(active)) {
+    if (cmd.action === 'leave') { endTyping(active, now, active.phase === 'preparing' ? null : 1 - index, active.phase === 'preparing' ? 'preparation' : 'surrender'); return; }
+    if (cmd.action === 'ready' && active.phase === 'preparing') active.players[index].ready = true;
+    if (cmd.action === 'sync') updateProgress(active, index, cmd.progress, now);
+    if (cmd.action === 'type') {
+      try { commitWord(active, index, cmd, now); }
+      catch (error) { if (error instanceof TypingError) throw new DuelError(error.message, error.status); throw error; }
+    }
+    if (cmd.action === 'answer') throw new DuelError('Esta partida é uma corrida de digitação.');
+    reconcileTyping(active, now);
+    return;
+  }
+  if (cmd.action === 'type') throw new DuelError('Esta partida é de perguntas e respostas.');
   if (cmd.action === 'leave') { if (active.phase === 'results' && active.players.some(p => p.hp === 0)) return; end(active, now, active.phase === 'preparing' ? null : 1 - index, active.phase === 'preparing' ? 'preparation' : 'surrender'); return; }
   if (cmd.action === 'ready' && active.phase === 'preparing') player.ready = true;
   if (cmd.action === 'answer') {
@@ -134,9 +160,13 @@ export function snapshot(store: DuelStore, userId: string, tab: string, now: num
   const own = store.queue.find(q => q.id === userId);
   const matches = store.matches.filter(m => m.players.some(p => p.id === userId));
   const match = matchId ? matches.find(m => m.id === matchId) : matches.find(m => !terminal(m));
-  let view: PublicMatch | null = null;
+  let view: PublicMatch | null = null, typing: PublicTyping | null = null;
   let controller = !own || own.tab === tab || now - own.leaseAt >= DUEL.leaseMs;
-  if (match) {
+  if (match && isTyping(match)) {
+    const me = match.players.findIndex(p => p.id === userId);
+    controller = match.players[me].tab === tab || now - match.players[me].leaseAt >= DUEL.leaseMs;
+    typing = publicTyping(match, me, now, controller);
+  } else if (match) {
     const me = match.players.findIndex(p => p.id === userId), round = match.rounds.at(-1);
     controller = match.players[me].tab === tab || now - match.players[me].leaseAt >= DUEL.leaseMs;
     const answered = round?.answers[me].length ?? 0;
@@ -148,5 +178,5 @@ export function snapshot(store: DuelStore, userId: string, tab: string, now: num
     // Stats reveal partial results; only publish them after the entire match.
     if (!terminal(match)) view.stats = [];
   }
-  return { serverNow: now, version, local, queueSince: own?.joinedAt ?? null, match: view, controller };
+  return { serverNow: now, version, local, queueSince: own?.joinedAt ?? null, queueMode: own ? own.mode ?? 'quiz' : undefined, match: view, typing, controller };
 }

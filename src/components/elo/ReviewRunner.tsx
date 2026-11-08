@@ -45,10 +45,11 @@ export function ReviewRunner({moduleId,title}:{moduleId:string;title:string}) {
   function restart() {setResult(null);setAnswers([]);setQuestions([]);setLoading(true);setError(null);setReload((n)=>n+1);}
   const current=questions[answers.length];
   const modeText=mode==='full'?'Acerte todas as questões para recuperar os 55 RP.':'Versão simplificada, sem cronômetro. Acerte 80% ou mais para recuperar 35 RP.';
-  if(!loading&&!result&&current)return <FocusScreen backHref="/elo" backLabel="Voltar ao Elo" value={answers.length+1} max={questions.length} progressLabel="Progresso da revisão" right={<FocusCounter current={answers.length+1} total={questions.length}/>}>
+  if(!loading&&!result&&current)return <FocusScreen backHref="/elo" backLabel="Voltar ao Elo" value={answers.length+1} max={questions.length} progressLabel="Progresso da revisão"
+    center={<h1 className="review-focus-title flex items-center gap-2 min-w-0 font-semibold leading-tight whitespace-nowrap text-[17px] sm:text-[22px] lg:text-[26px]"><span className="text-white">{mode==='full'?'Recuperação':'Revisão'}</span><span className="text-[#8e898a]" aria-hidden="true">·</span><span className="text-[#e64c60] truncate max-w-[40vw] sm:max-w-[320px]">{title}</span></h1>}
+    right={<FocusCounter current={answers.length+1} total={questions.length}/>}>
   <div className={`review-question w-full ${questionWidthClass(current)} mx-auto px-4 flex flex-col items-center`}>
     {error&&<div className="review-error w-full" role="alert"><AlertCircle size={18}/>{error}</div>}
-    <p className="mb-2 text-center text-[11px] text-[#8e898a]">{title} · {mode==='full'?'Recuperação':'Revisão'} · {modeText}</p>
     <QuestionStage question={current} onAnswer={answer} disabled={submitting}/>
   </div></FocusScreen>;
   return <main className="review-runner"><Link href="/elo" className="review-back"><ArrowLeft size={16}/>Voltar ao Elo</Link><header><p><BookOpen size={17}/>{mode==='full'?'Recuperação · teste completo':'Revisão de memorização'}</p><h1>{title}</h1><span>{modeText}</span></header>

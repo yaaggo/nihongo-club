@@ -69,3 +69,15 @@ describe('review sounds',()=>{
     expect(vi.mocked(playSfx).mock.calls.map(([name])=>name)).toEqual(['correct','wrong']);
   });
 });
+
+describe('review title',()=>{
+  it('shows only "Revisão · módulo" at the top, without the long explanation',async()=>{
+    const questions=[{id:'t1',format:'choice',prompt:'Título',options:['a','i'],type:'char_to_romaji'}];
+    vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,json:async()=>({attemptId:'x',mode:'short',questions})})));
+    render(<ReviewRunner moduleId="hiragana-vogais" title="Vogais"/>);
+    await screen.findByText('Título');
+    const heading=screen.getByRole('heading',{level:1});
+    expect(heading.textContent).toBe('Revisão·Vogais');
+    expect(screen.queryByText(/Versão simplificada|para recuperar/)).toBeNull();
+  });
+});

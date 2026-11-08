@@ -29,6 +29,7 @@ interface HiraganaModuleItem {
   desc: string;
   charCount?: number;
   isUnlocked: boolean;
+  done?: boolean;
 }
 
 export default async function StagePage({
@@ -87,7 +88,10 @@ export default async function StagePage({
     kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
     charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
     isUnlocked: mod.is_available && await isModuleUnlocked(user.id, mod.id),
+    done: completedModulesList[stageModules.indexOf(mod)] === true,
   })));
+  // Só o primeiro módulo liberado e ainda não concluído é o "atual" e recebe o botão de destaque.
+  const currentModuleId = modules.find((mod) => mod.isUnlocked && !mod.done)?.id;
   const submoduleItems = (groups: readonly { id: string; kana: string }[], moduleIdOf: (id: never) => string, symbolOf: (kana: string) => string): SubmoduleItem[] => groups.flatMap((group) => {
     const item = modules.find((mod) => mod.id === moduleIdOf(group.id as never));
     if (!item) return [];
@@ -305,14 +309,21 @@ export default async function StagePage({
                         </div>
 
                         {/* Direita: Botão CTA "Continuar" com Pulsação e Brilho Fluído */}
-                        <div
-                          className="w-full sm:w-[145px] h-[46px] sm:h-[50px] rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] overflow-hidden flex items-center justify-center gap-2 text-sm sm:text-[15px] font-semibold text-white relative animate-pulse-btn group-hover:scale-[1.03] transition-transform duration-150 shadow-lg shrink-0 pointer-events-none"
-                        >
-                          {/* Brilho Animado Contínuo sem congelamentos */}
-                          <div className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none" />
-                          <Play className="w-4 h-4 fill-white" />
-                          <span>Continuar</span>
-                        </div>
+                        {mod.id === currentModuleId || !mod.done ? (
+                          <div
+                            className="w-full sm:w-[145px] h-[46px] sm:h-[50px] rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] overflow-hidden flex items-center justify-center gap-2 text-sm sm:text-[15px] font-semibold text-white relative animate-pulse-btn group-hover:scale-[1.03] transition-transform duration-150 shadow-lg shrink-0 pointer-events-none"
+                          >
+                            {/* Brilho Animado Contínuo sem congelamentos */}
+                            <div className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none" />
+                            <Play className="w-4 h-4 fill-white" />
+                            <span>Continuar</span>
+                          </div>
+                        ) : (
+                          <div className="w-full sm:w-[145px] h-[46px] sm:h-[50px] rounded-[10px] bg-white/[0.06] border border-white/[0.14] flex items-center justify-center gap-2 text-sm sm:text-[15px] font-medium text-[#e4dfdd] shrink-0 group-hover:bg-[#e5484d]/15 group-hover:border-[#e5484d]/50 group-hover:text-white transition-colors duration-150 pointer-events-none">
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                            <span>Revisar</span>
+                          </div>
+                        )}
                       </Link>
                     );
                   }

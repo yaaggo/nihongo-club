@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isClientAnswerCorrect } from '@/lib/exercises/answers';
+import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 
 export interface ChallengeFinishedResult {
@@ -30,6 +30,8 @@ interface LiveRun {
   flushing: boolean; serialPending: boolean; stopped: boolean; expired: boolean;
   correct: number; incorrect: number;
   blockedQuestionId?: string;
+  /** Erro de digitação: a resposta certa fica na tela até este instante antes de seguir. */
+  holdUntil?: number;
 }
 const initialState = (): RunState => ({ loading:true,error:null,attemptId:null,currentQuestion:null,correctCount:0,incorrectCount:0,maxErrors:3,timeLimitMs:null,deadline:null,feedback:null,finishedResult:null,submitting:false });
 
@@ -55,6 +57,9 @@ export function useChallengeRun(challengeId: string) {
         });
         const data = await res.json();
         if (!isCurrent(live)) return;
+        const hold = (live.holdUntil ?? 0) - Date.now();
+        live.holdUntil = undefined;
+        if (hold > 0) { await new Promise((resolve) => setTimeout(resolve, hold)); if (!isCurrent(live)) return; }
         if (!res.ok) throw new Error(data.error || 'Erro ao enviar resposta.');
         if (data.isFinished) {
           live.stopped = true; live.pending = []; live.expired = false;
@@ -134,6 +139,7 @@ export function useChallengeRun(challengeId: string) {
       setState(current=>({...current,currentQuestion:live.questions[0] ?? question,correctCount:live.correct,submitting:!live.questions.length,feedback:null}));
     } else {
       live.serialPending = true;
+      if (correct === false && revealsTypedAnswer(question)) live.holdUntil = Date.now()+TYPED_REVEAL_MS;
       if (live.timed && correct === false) {live.stopped=true;live.incorrect++;live.blockedQuestionId=question.id;}
       setState(current=>({...current,submitting:true,incorrectCount:live.incorrect,feedback:correct === undefined ? null : {selected:value,isCorrect:correct}}));
     }

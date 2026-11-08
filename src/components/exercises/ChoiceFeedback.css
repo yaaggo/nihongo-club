@@ -25,9 +25,19 @@
 @keyframes choice-burst{0%{transform:scale(.96)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes choice-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 @keyframes choice-reveal{from{opacity:.2;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+/* Digitação errada: o que foi escrito fica riscado em vermelho e a resposta certa surge em verde logo abaixo. */
+.typed-form[data-state=wrong]{animation:choice-shake .42s ease-in-out}
+.typed-given{text-decoration:line-through;text-decoration-color:rgba(248,113,113,.9);text-decoration-thickness:2px;color:#fca5a5}
+.typed-mark{width:40px;height:40px;place-items:center;flex-shrink:0;color:#f87171}
+.typed-mark svg{width:22px;height:22px}
+.typed-reveal{position:relative;margin-top:12px;min-height:64px;padding:8px 52px 8px 22px;border-radius:16px;display:flex;flex-direction:column;justify-content:center;gap:2px;
+  background:rgba(34,197,94,.16);box-shadow:inset 0 0 0 1px rgba(74,222,128,.8),0 0 28px rgba(74,222,128,.18);animation:choice-reveal .5s ease-out .18s both}
+.typed-reveal-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:#86efac}
+.typed-reveal-value{font-family:var(--font-mono,ui-monospace),monospace;font-size:22px;line-height:1.2;color:#fff;font-weight:600;overflow-wrap:anywhere}
+.typed-reveal-check{position:absolute;right:18px;top:50%;width:22px;height:22px;transform:translateY(-50%);color:#4ade80}
 /* Resposta errada em tabuleiros: o enunciado treme. */
 .question-stage[data-invalid]{animation:choice-shake .42s ease-in-out}
-@media(prefers-reduced-motion:reduce){.choice-option[data-state],.question-stage[data-invalid]{animation:none}}
+@media(prefers-reduced-motion:reduce){.choice-option[data-state],.question-stage[data-invalid],.typed-form[data-state],.typed-reveal{animation:none}}
 
 /* Celular em pé: alternativas maiores e mais fáceis de tocar (no computador nada muda). */
 @media (max-width:639px) and (orientation:portrait){

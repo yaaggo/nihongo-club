@@ -9,7 +9,7 @@ import { WiresAnswer } from './WiresAnswer';
 import { WordSearchAnswer } from './WordSearchAnswer';
 import { usePointerTap } from './use-pointer-tap';
 import { isWiresKind, isWordSearchKind } from '@/lib/exercises/difficulty';
-import { hashAnswer } from '@/lib/exercises/answers';
+import { hashAnswer, openSealedAnswer } from '@/lib/exercises/answers';
 import './ChoiceFeedback.css';
 
 export interface QuestionAnswerProps {
@@ -111,6 +111,9 @@ function TypedAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
   }
 
   const state = highlight?.isCorrect === false ? 'wrong' : highlight?.isCorrect === true ? 'correct' : 'idle';
+  // Erro com gabarito disponível: o que a pessoa escreveu fica riscado em vermelho e a resposta certa aparece em verde logo abaixo
+  // (mesmo padrão das alternativas). Em duelos não há gabarito no cliente, então só a cor muda.
+  const reveal = state === 'wrong' ? openSealedAnswer(question.revealSealed) : undefined;
   // No computador o botão fica dentro do campo (uma peça só); no celular o campo ocupa a linha e o botão vem abaixo.
   // Classes literais (o Tailwind só gera o que encontra escrito por inteiro).
   const form = {
@@ -124,35 +127,50 @@ function TypedAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
     correct: 'max-sm:ring-[#4ADE80]/80 max-sm:bg-[#22C55E]/[0.14]',
   }[state];
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-      className={`typed-form flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0 w-full sm:h-[68px] sm:rounded-2xl sm:ring-1 sm:pr-2 transition-shadow ${form}`}
-    >
-      <input
-        key={question.id}
-        autoFocus
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        disabled={disabled}
-        autoComplete="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        aria-label="Sua resposta"
-        className={`flex-none sm:flex-1 min-w-0 h-[64px] sm:h-full px-5 sm:px-6 rounded-2xl sm:rounded-none outline-none text-[22px] font-mono text-white placeholder:text-[#6B7280] max-sm:ring-1 sm:bg-transparent ${field}`}
-      />
-      <button
-        type="submit"
-        disabled={disabled || value.trim() === ''}
-        title="Responder (Enter)"
-        className="h-[56px] sm:h-10 w-full sm:w-12 px-6 sm:px-0 justify-center rounded-xl sm:rounded-lg bg-[#EF4444] hover:brightness-110 active:scale-95 text-white font-semibold inline-flex items-center gap-2 disabled:bg-white/[0.08] disabled:text-[#6B7280] disabled:cursor-not-allowed cursor-pointer transition-all shrink-0"
+    <div className="w-full">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        data-state={reveal ? 'wrong' : undefined}
+        className={`typed-form flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0 w-full sm:h-[68px] sm:rounded-2xl sm:ring-1 sm:pr-2 transition-shadow ${form}`}
       >
-        <CornerDownLeft className="w-4 h-4" />
-        <span className="sm:sr-only">Responder</span>
-      </button>
-    </form>
+        <input
+          key={question.id}
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={disabled}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          aria-label="Sua resposta"
+          className={`flex-none sm:flex-1 min-w-0 h-[64px] sm:h-full px-5 sm:px-6 rounded-2xl sm:rounded-none outline-none text-[22px] font-mono text-white placeholder:text-[#6B7280] max-sm:ring-1 sm:bg-transparent ${reveal ? 'typed-given' : ''} ${field}`}
+        />
+        {reveal ? (
+          <span className="typed-mark hidden sm:grid" aria-hidden><X strokeWidth={3.4} /></span>
+        ) : (
+          <button
+            type="submit"
+            disabled={disabled || value.trim() === ''}
+            title="Responder (Enter)"
+            className="h-[56px] sm:h-10 w-full sm:w-12 px-6 sm:px-0 justify-center rounded-xl sm:rounded-lg bg-[#EF4444] hover:brightness-110 active:scale-95 text-white font-semibold inline-flex items-center gap-2 disabled:bg-white/[0.08] disabled:text-[#6B7280] disabled:cursor-not-allowed cursor-pointer transition-all shrink-0"
+          >
+            <CornerDownLeft className="w-4 h-4" />
+            <span className="sm:sr-only">Responder</span>
+          </button>
+        )}
+      </form>
+      {reveal && (
+        <div className="typed-reveal" role="status">
+          <span className="typed-reveal-label">Resposta certa</span>
+          <span className="typed-reveal-value">{reveal}</span>
+          <Check className="typed-reveal-check" strokeWidth={3.4} aria-hidden />
+          <span className="sr-only">. Você escreveu {highlight?.value ?? value}.</span>
+        </div>
+      )}
+    </div>
   );
 }
 

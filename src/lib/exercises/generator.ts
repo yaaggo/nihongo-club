@@ -2,7 +2,7 @@ import { makeRecentDrawer, makeWeightedDrawer, wordUsefulness } from './sampling
 import { CHARACTERS, WORDS, MODULES } from '@/lib/content/data';
 import type { LearningContent } from '@/lib/content/repository';
 import { ExerciseType, Character, Word, Module } from '@/types';
-import { QuestionFormat, hashAnswer } from './answers';
+import { QuestionFormat, hashAnswer, sealAnswer } from './answers';
 import { QUESTION_DIFFICULTY, difficultyAt, isWiresKind, questionModel, type QuestionModel, type DifficultyLevel, type DifficultyProfile, type QuestionKind } from './difficulty';
 import { createConnectionBoard, connectionEntries, shortConnectionWords, meaningConnectionWords } from './connection-generator';
 import type { ConnectionBoard, ConnectionSettings } from './connections';
@@ -71,6 +71,8 @@ export interface ClientQuestion {
   audioPrompt?: string;
   options: string[];
   acceptedHashes?: string[];
+  /** Só em digitação: a resposta principal embaralhada, revelada na tela depois de um erro (ver sealAnswer). */
+  revealSealed?: string;
   connections?: ConnectionBoard;
   wordSearch?: WordSearchBoard;
 }
@@ -87,6 +89,7 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
     audioPrompt: q.audioPrompt,
     options: q.options,
     acceptedHashes: q.format === 'connections' ? undefined : q.accepted?.map((ans) => hashAnswer(ans, q.format)),
+    ...(q.format === 'typed' && q.correctAnswer ? { revealSealed: sealAnswer(q.correctAnswer) } : {}),
     connections: q.connections,
     wordSearch: q.wordSearch,
   };

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, BookOpen, Check, RotateCw, AlertCircle } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
-import { isClientAnswerCorrect } from '@/lib/exercises/answers';
+import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
 import { playSfx } from '@/lib/audio/sfx';
 import { questionWidthClass } from '@/components/exercises/question-meta';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
@@ -16,6 +16,8 @@ export function ReviewRunner({moduleId,title}:{moduleId:string;title:string}) {
   const [answers,setAnswers]=useState<{questionId:string;selectedOption:string}[]>([]),[result,setResult]=useState<Result|null>(null);
   const [loading,setLoading]=useState(true),[submitting,setSubmitting]=useState(false),[error,setError]=useState<string|null>(null),[reload,setReload]=useState(0);
   const sending=useRef(false);
+  // Erro de digitação: mostra o que foi escrito e a resposta certa por um instante antes da próxima questão.
+  const [reveal,setReveal]=useState<string|null>(null);
   useEffect(()=>{
     const controller=new AbortController();
     fetch(`/api/reviews/${encodeURIComponent(moduleId)}/start`,{method:'POST',signal:controller.signal})
@@ -34,13 +36,14 @@ export function ReviewRunner({moduleId,title}:{moduleId:string;title:string}) {
     finally{sending.current=false;setSubmitting(false);}
   }
   function answer(value:string) {
-    if(sending.current||answers.length>=questions.length)return;
+    if(sending.current||reveal!==null||answers.length>=questions.length)return;
     const asked=questions[answers.length];
     const correct=isClientAnswerCorrect(asked.format,value,asked.acceptedHashes,asked.connections);
     if(correct!==undefined)playSfx(correct?'correct':'wrong');   // a correção oficial continua sendo a do servidor, ao final
     const completed=[...answers,{questionId:questions[answers.length].id,selectedOption:value}];
-    setAnswers(completed);
-    if(completed.length===questions.length)void submit(completed);
+    const advance=()=>{setReveal(null);setAnswers(completed);if(completed.length===questions.length)void submit(completed);};
+    if(correct===false&&revealsTypedAnswer(asked)){setReveal(value);setTimeout(advance,TYPED_REVEAL_MS);}
+    else advance();
   }
   function restart() {setResult(null);setAnswers([]);setQuestions([]);setLoading(true);setError(null);setReload((n)=>n+1);}
   const current=questions[answers.length];
@@ -50,7 +53,7 @@ export function ReviewRunner({moduleId,title}:{moduleId:string;title:string}) {
     right={<FocusCounter current={answers.length+1} total={questions.length}/>}>
   <div className={`review-question w-full ${questionWidthClass(current)} mx-auto px-4 flex flex-col items-center`}>
     {error&&<div className="review-error w-full" role="alert"><AlertCircle size={18}/>{error}</div>}
-    <QuestionStage question={current} onAnswer={answer} disabled={submitting}/>
+    <QuestionStage question={current} onAnswer={answer} disabled={submitting||reveal!==null} highlight={reveal!==null?{value:reveal,isCorrect:false}:null}/>
   </div></FocusScreen>;
   return <main className="review-runner"><Link href="/elo" className="review-back"><ArrowLeft size={16}/>Voltar ao Elo</Link><header><p><BookOpen size={17}/>{mode==='full'?'Recuperação · teste completo':'Revisão de memorização'}</p><h1>{title}</h1><span>{modeText}</span></header>
     {error&&<div className="review-error" role="alert"><AlertCircle size={18}/>{error}</div>}

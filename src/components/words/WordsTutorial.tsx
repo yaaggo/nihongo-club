@@ -3,7 +3,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { playSfx } from '@/lib/audio/sfx';
 import Link from 'next/link';
-import { isAnswerCorrect } from '@/lib/exercises/answers';
+import { isAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import type { ActivityCompletion } from '@/lib/journey/completion';
@@ -33,6 +33,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
   const [itemIndex, setItemIndex] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [feedback, setFeedback] = useState<'right' | 'wrong' | null>(null);
+  const [wrongTyped, setWrongTyped] = useState<string | null>(null);
   const advancing = useRef(false);
   const completedAnswers = useRef<string[]>([]);
   const [completion, setCompletion] = useState<'pending' | 'saved' | 'error'>('pending');
@@ -86,7 +87,12 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
     } else {
       playSfx('wrong');
       setFeedback('wrong');
-      setAttempt((a) => a + 1); // reinicia a área de resposta para tentar de novo
+      if (item.question && revealsTypedAnswer(item.question)) {
+        // Digitação: mostra o que foi escrito e a resposta certa por um instante; depois a pessoa tenta de novo.
+        advancing.current = true;
+        setWrongTyped(value);
+        setTimeout(() => { advancing.current = false; setWrongTyped(null); setAttempt((a) => a + 1); }, TYPED_REVEAL_MS);
+      } else setAttempt((a) => a + 1); // reinicia a área de resposta para tentar de novo
     }
   }
 
@@ -128,6 +134,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
           index={itemIndex}
           attempt={attempt}
           feedback={feedback}
+          wrongTyped={wrongTyped}
           onAnswer={(value) => handleAnswer(items[itemIndex], value)}
         />
       )}
@@ -236,6 +243,7 @@ function PracticeCard({
   index,
   attempt,
   feedback,
+  wrongTyped,
   onAnswer,
 }: {
   item: GuidedItem;
@@ -243,6 +251,7 @@ function PracticeCard({
   index: number;
   attempt: number;
   feedback: 'right' | 'wrong' | null;
+  wrongTyped: string | null;
   onAnswer: (value: string) => void;
 }) {
   const [playingKana, setPlayingKana] = useState<string | null>(null);
@@ -264,7 +273,8 @@ function PracticeCard({
       question={question}
       fitViewport={false}
       onAnswer={onAnswer}
-      disabled={feedback === 'right'}
+      disabled={feedback === 'right' || wrongTyped !== null}
+      highlight={wrongTyped !== null ? { value: wrongTyped, isCorrect: false } : null}
       between={
         <div role="status" className="h-6 mt-3 text-center text-sm">
           {feedback === 'right' && (
@@ -272,7 +282,7 @@ function PracticeCard({
               <Check className="w-4 h-4" /> Isso mesmo!
             </span>
           )}
-          {feedback === 'wrong' && <span className="text-[#ff8a8e]">Quase! Olhe de novo e tente outra vez.</span>}
+          {feedback === 'wrong' && <span className="text-[#ff8a8e]">{wrongTyped !== null ? 'Quase! Veja a resposta certa e tente outra vez.' : 'Quase! Olhe de novo e tente outra vez.'}</span>}
         </div>
       }
     />

@@ -42,6 +42,29 @@ export function hashAnswer(text: string, format?: QuestionFormat): string {
   return (hash >>> 0).toString(36);
 }
 
+/**
+ * Gabarito das questões de digitar, embaralhado (não é segurança, só não fica legível no JSON nem no DevTools),
+ * para a tela mostrar "a resposta certa era…" depois de um erro. Os hashes acima já são fáceis de reverter.
+ */
+const SEAL_KEY = 'nihongo-climb';
+function xorSeal(text: string): string {
+  return Array.from(text, (ch, i) => String.fromCharCode(ch.charCodeAt(0) ^ SEAL_KEY.charCodeAt(i % SEAL_KEY.length))).join('');
+}
+export function sealAnswer(text: string): string {
+  return btoa(xorSeal(encodeURIComponent(text)));
+}
+export function openSealedAnswer(sealed?: string): string | undefined {
+  if (!sealed) return undefined;
+  try { return decodeURIComponent(xorSeal(atob(sealed))); } catch { return undefined; }
+}
+
+/** Tempo que a resposta certa fica na tela depois de um erro de digitação, antes da próxima questão. */
+export const TYPED_REVEAL_MS = 2200;
+/** A questão é de digitar e o cliente tem o gabarito para mostrar depois de um erro. */
+export function revealsTypedAnswer(question: { format: QuestionFormat; revealSealed?: string }): boolean {
+  return question.format === 'typed' && !!question.revealSealed;
+}
+
 /** Valida no cliente se a opção escolhida ou digitada é correta através dos hashes das respostas aceitas */
 export function isClientAnswerCorrect(
   format: QuestionFormat,

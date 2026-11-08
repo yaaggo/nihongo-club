@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { isClientAnswerCorrect } from '@/lib/exercises/answers';
+import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { playSfx } from '@/lib/audio/sfx';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
@@ -200,7 +200,8 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
 
     // Se acertar: transição ágil (180ms) sem travar a velocidade.
     // Se errar: pausa de 650ms para aviso minimalista e percepção clara do erro.
-    const delay = isCorrect ? 180 : 650;
+    // Errou uma digitação: tempo para ler o que escreveu e a resposta certa.
+    const delay = isCorrect ? 180 : revealsTypedAnswer(currentQ) ? TYPED_REVEAL_MS : 650;
 
     setTimeout(() => {
       setSelectedFeedback(null);

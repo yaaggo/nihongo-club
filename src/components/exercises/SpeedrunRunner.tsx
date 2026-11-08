@@ -316,19 +316,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       </>}
     >
     <div className={`w-full ${questionWidthClass(currentQ)} mx-auto px-4 flex flex-col items-center`}>
-      {/* Aviso minimalista flutuante de resposta incorreta */}
-      {showErrorNotice && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[rgba(26,10,12,0.95)] backdrop-blur-xl border border-[#EF4444]/60 shadow-[0_8px_30px_rgba(239,68,68,0.4)] flex items-center gap-2.5 text-[#ff8a8e] text-xs sm:text-sm font-medium animate-in fade-in zoom-in-95 pointer-events-none"
-        >
-          <div className="w-5 h-5 rounded-full bg-[#EF4444]/25 border border-[#EF4444]/70 flex items-center justify-center shrink-0">
-            <X className="w-3.5 h-3.5 text-[#ff8a8e]" />
-          </div>
-          <span>Resposta incorreta</span>
-        </div>
-      )}
+      {/* Sem aviso no topo: o próprio feedback da questão (vermelho/verde) já mostra se acertou. */}
 
       {/* 0. Barra Admin Superpower (God Mode) */}
       {isAdmin && (

@@ -8,6 +8,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { DUEL, type DuelCommand, type DuelMode, type DuelSnapshot, type TypingProgress } from '@/lib/duels/types';
 import { KanaClimbArena } from './typing/KanaClimbArena';
+import { DuelPlayerCard, DuelVersus } from './DuelPlayerCard';
 import { playSfx } from '@/lib/audio/sfx';
 import './DuelArena.css';
 
@@ -183,15 +184,16 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
     }
     const hit = showingResult && result?.winner === 1 - index && resultElapsed >= 3400 && resultElapsed < 4150;
     const multiplier = showingResult && result?.winner === index && resultElapsed < 4400 ? Math.max(1, p.multiplier - .5) : p.multiplier;
-    return <div ref={own ? leftHud : rightHud} className={`duel-hud ${own ? '' : 'is-enemy'} ${hit ? 'is-hit' : ''}`}>
-      <Avatar src={p.avatar} name={p.name} size="lg" />
-      <div className="duel-hud-info"><div className="duel-hud-name"><strong>{own ? 'Você' : p.name}</strong><span className="duel-multiplier">DMG {multi(multiplier)}</span></div>
-        <div className="duel-hp-label"><Heart size={14} fill="currentColor"/><span>{number(hp)} / 1.000 HP</span>{!p.connected && <WifiOff size={14} aria-label="Reconectando"/>}</div>
+    return <DuelPlayerCard ref={own ? leftHud : rightHud} name={own ? 'Você' : p.name} avatar={p.avatar} side={own ? 'me' : 'rival'} connected={p.connected}
+      className={hit ? 'is-hit' : ''} aside={<span className="duel-multiplier">DMG {multi(multiplier)}</span>}
+      overlay={hit ? <b className="duel-hit-label">−{number(result!.effective)} HP</b> : null}>
+      <div className="duel-card-hp">
+        <div className="duel-hp-label"><Heart size={13} fill="currentColor"/><span>{number(hp)} / 1.000 HP</span></div>
         <div className="duel-hp-track" role="meter" aria-label={`Vida de ${p.name}`} aria-valuemin={0} aria-valuemax={1000} aria-valuenow={hp}>
           <i className="duel-hp-residual" style={{ width: `${(showingResult && result ? result.hpBefore[index] : hp) / 10}%`, opacity: hit ? 1 : 0 }}/><i style={{ width: `${hp / 10}%` }}/>
         </div>
-      </div>{hit && <b className="duel-hit-label">−{number(result!.effective)} HP</b>}
-    </div>;
+      </div>
+    </DuelPlayerCard>;
   }
 
   const remaining = match ? Math.max(0, Math.ceil((match.deadlineAt - now) / 1000)) : 60;
@@ -236,13 +238,15 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
 
   if (data?.typing) return <KanaClimbArena data={data} race={data.typing} now={now} tab={tab.current} send={send} onProgress={setTypingProgress} error={error} />;
 
-  return <main className={`duel-arena ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>
+  return <main className={`duel-arena ${match ? 'has-players' : ''} ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>
     <header className="duel-header"><button type="button" className="duel-exit" onClick={() => data && !data.controller ? router.push('/duels') : match && !terminal ? setConfirmExit(true) : data?.queueSince ? void action('cancel') : router.push('/duels')}><ArrowLeft size={21}/><span>{match ? 'Duelo ao vivo' : 'Voltar'}</span></button>
       <div className="duel-title"><h1><Swords size={25}/> Duelo</h1><p>{match?.round ? `Rodada ${match.round}` : 'NihongoClimb'}</p>
         {match && <div className="duel-progress" aria-label={`${match.answered} de 5 questões respondidas`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < match.answered ? `done ${myAnswers[i] === true ? 'right' : myAnswers[i] === false ? 'wrong' : ''}` : i === match.answered ? 'current' : ''}/>)}</div>}
       </div>
       <div className={`duel-clock ${remaining <= 10 && match?.phase === 'playing' && !countdown ? 'is-urgent' : ''}`}><Timer size={23}/><span>{match?.phase === 'playing' && !countdown ? `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}` : '01:00'}</span></div>
     </header>
+    {/* quem disputa fica no topo, logo abaixo da barra */}
+    {match && <div className="duel-players">{hud(me, true)}<DuelVersus />{hud(opponent, false)}</div>}
 
     <section className="duel-center">
       {!eligible ? <div className="duel-panel duel-message"><LockKeyhole/><small>ARENA BLOQUEADA</small><h2>O primeiro passo vem antes do duelo.</h2><p>Conclua todas as atividades do primeiro módulo de Hiragana para enfrentar seus amigos.</p><Link href="/dashboard" className="duel-button">Voltar à jornada</Link></div>
@@ -271,7 +275,6 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
     </section>
     {flash && <div key={flash.key} className={`duel-edge ${flash.correct ? 'is-correct' : 'is-wrong'}`} aria-hidden="true"/>}
     <span className="sr-only" role="status" aria-live="polite" data-testid="duel-answer-status">{flash ? `Questão ${flash.n}: ${flash.correct ? 'acertou!' : 'errou.'}` : ''}</span>
-    {match && <footer className="duel-huds">{hud(me, true)}<strong className="duel-vs">VS</strong>{hud(opponent, false)}</footer>}
     {error && <div className="duel-error" role="alert"><WifiOff size={16}/>{error}</div>}
     {data?.local && <span className="duel-local">Desenvolvimento local · memória deste servidor</span>}
     {confirmExit && <div className="duel-dialog-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="duel-exit-title" className="duel-panel duel-dialog"><h2 id="duel-exit-title">Sair do duelo?</h2>{match?.phase === 'preparing' ? <p>A preparação será cancelada.</p> : <p>O duelo continua em andamento e você pode voltar a ele pelo início. Se ficar fora por mais de um minuto ou desistir, <strong>{match?.players[opponent].name}</strong> vence na hora.</p>}<div className="duel-actions"><button autoFocus className="duel-button" onClick={() => setConfirmExit(false)}>Continuar duelo</button>{match?.phase !== 'preparing' && <button className="duel-button secondary" onClick={() => router.push('/dashboard')}>Sair e voltar depois</button>}<button className="duel-button secondary is-danger" disabled={busy} onClick={() => void action('leave')}>{match?.phase === 'preparing' ? 'Cancelar partida' : 'Desistir'}</button></div></section></div>}

@@ -24,7 +24,7 @@ export type DuelMode = 'quiz' | 'typing';
  * KanaClimb: cinco fases (checkpoints) de palavras — e, quando os dois já sabem o bastante, frases — até o topo.
  * Em cada fase vence quem termina primeiro (cada palavra errada soma uma penalidade); vence o duelo quem ganha mais fases.
  */
-export const TYPING = { stages: 5, wordsPerStage: 5, stageMs: 45_000, countdownMs: 4000, breakMs: 4500, wrongPenaltyMs: 1500, minMsPerKana: 45, sentenceChance: 0.4, maxWordLength: 40 } as const;
+export const TYPING = { stages: 5, winsNeeded: 3, wordsPerStage: 5, stageMs: 45_000, countdownMs: 4000, breakMs: 4500, wrongPenaltyMs: 1500, minMsPerKana: 45, sentenceChance: 0.4, maxWordLength: 40 } as const;
 /** Onde a pessoa está agora: fase, palavra e quantos kana já digitou dela (o cursor que o adversário vê). */
 export interface TypingProgress { stage: number; word: number; chars: number }
 export interface TypingCommit { requestId: string; index: number; value: string; correct: boolean; at: number }
@@ -35,7 +35,7 @@ export interface TypingMatch { mode: 'typing'; id: string; createdAt: number; mo
 export interface TypingStats { checkpoints: number; kpm: number; accuracy: number; correctWords: number; totalWords: number }
 export interface PublicTyping {
   id: string; mode: 'typing'; createdAt: number; phase: TypingMatch['phase']; me: number;
-  players: (DuelIdentity & { ready: boolean; connected: boolean; progress: TypingProgress; checkpoints: number; kpm: number })[];
+  players: (DuelIdentity & { ready: boolean; connected: boolean; progress: TypingProgress; checkpoints: number; kpm: number; accuracy: number })[];
   stage: number; totalStages: number; kind: TypingStage['kind'] | null; startsAt: number; deadlineAt: number;
   /** Palavras da fase atual (só depois da largada). */ words: string[] | null;
   /** Acerto (true) ou erro (false) de cada palavra que VOCÊ já mandou nesta fase. */ myCommits: boolean[];

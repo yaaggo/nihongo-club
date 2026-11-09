@@ -101,22 +101,35 @@ describe('KanaClimb: partida', () => {
     expect(stage.commits[ia].every((c) => c.correct)).toBe(true);
   });
 
-  it('avança pelas cinco fases (pausa entre elas) e vence quem tem mais checkpoints', () => {
+  /** Joga fases até a partida acabar; `aWins(i)` diz se A vence a fase i (A mais rápido) ou B. */
+  function play(aWins: (i: number) => boolean) {
     const { s, m, ia } = race();
-    let now = 0;
-    for (let i = 0; i < TYPING.stages; i++) {
+    let now = 0, played = 0;
+    while (m.phase !== 'finished' && played < TYPING.stages) {
       const stage = m.stages[m.current];
-      expect(stage.number).toBe(i + 1);
-      typeStage(s, m, a, stage.startsAt, i < 3 ? 800 : 1500);
-      now = typeStage(s, m, b, stage.startsAt, i < 3 ? 1000 : 900);
+      typeStage(s, m, a, stage.startsAt, aWins(played) ? 800 : 1500);
+      typeStage(s, m, b, stage.startsAt, aWins(played) ? 1500 : 800);
       now = stage.result!.at + TYPING.breakMs;
       run(s, a, { action: 'sync' }, now); run(s, b, { action: 'sync' }, now);
+      played++;
     }
+    return { s, m, ia, now, played };
+  }
+
+  it('três fases vencidas encerram a subida (não precisa jogar as outras)', () => {
+    const { s, m, ia, now, played } = play(() => true);
+    expect(played).toBe(TYPING.winsNeeded);
     expect(m.phase).toBe('finished');
     expect(m.winner).toBe('a');
     expect(m.reason).toBe('checkpoints');
     expect(typingStats(m, ia).checkpoints).toBe(3);
     expect(snapshot(s, 'a', tab(a), now, 1, true, m.id).typing?.stats).toHaveLength(2);
+  });
+
+  it('2 × 2 vai até a quinta fase, que decide', () => {
+    const { m, played } = play((i) => i === 1 || i === 3 || i === 4);
+    expect(played).toBe(5);
+    expect(m.winner).toBe('a');
   });
 
   it('ninguém terminou: decide quem acertou mais palavras; empate fica sem dono', () => {

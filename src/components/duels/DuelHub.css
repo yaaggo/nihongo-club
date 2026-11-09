@@ -23,8 +23,6 @@
 .duel-hub-kanji { grid-row: span 2; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 20px; background: color-mix(in srgb, var(--mode) 10%, rgba(0, 0, 0, .25)); color: var(--mode); font-family: var(--font-serif-jp), "Noto Serif JP", serif; font-size: 58px; font-weight: 600; text-shadow: 0 0 26px color-mix(in srgb, var(--mode) 45%, transparent); }
 .duel-hub-mode-body h3 { font-size: 22px; font-weight: 650; color: #fff; }
 .duel-hub-mode-body p { margin-top: 6px; color: #bcb4b9; font-size: 14.5px; line-height: 1.5; }
-.duel-hub-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.duel-hub-facts span { padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); color: #cfcad0; font-size: 12.5px; }
 .duel-hub-primary { justify-self: start; display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 48px; padding: 0 24px; border-radius: 13px; background: #ef4444; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; transition: background .15s, transform .1s; }
 .duel-hub-primary:hover { background: #f05252; }
 .duel-hub-primary:active { transform: scale(.98); }

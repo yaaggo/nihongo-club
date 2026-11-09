@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Flag, Gauge, LoaderCircle, Shield, Swords, Timer, Trophy, WifiOff } from 'lucide-react';
-import { Avatar } from '@/components/ui/Avatar';
+import { ArrowLeft, Flag, Gauge, LoaderCircle, Shield, Swords, Target, Timer, Trophy, WifiOff } from 'lucide-react';
+import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
 import { playSfx } from '@/lib/audio/sfx';
 import { TYPING, type DuelCommand, type DuelSnapshot, type PublicTyping, type TypingProgress } from '@/lib/duels/types';
 import { KanaClimbTrack } from './KanaClimbTrack';
@@ -133,19 +133,14 @@ export function KanaClimbArena({ data, race, now, tab, send, onProgress, error }
 
   function hud(index: number, own: boolean) {
     const p = race.players[index];
-    return <div className={`duel-hud kc-hud ${own ? '' : 'is-enemy'}`} style={{ '--flag': own ? ME_COLOR : RIVAL_COLOR } as CSSProperties}>
-      <Avatar src={p.avatar} name={p.name} size="lg" />
-      <div className="duel-hud-info">
-        <div className="duel-hud-name"><strong>{own ? 'Você' : p.name}</strong>{!p.connected && <WifiOff size={14} aria-label="Reconectando" />}</div>
-        <div className="kc-hud-flags" aria-label={`${p.checkpoints} checkpoints`}>
-          {Array.from({ length: race.totalStages }, (_, i) => <Flag key={i} size={15} className={race.checkpoints[i] === index ? 'is-won' : ''} fill={race.checkpoints[i] === index ? 'currentColor' : 'none'} />)}
-        </div>
-        <span className="kc-hud-speed"><Gauge size={13} aria-hidden="true" />{p.kpm} kana/min</span>
-      </div>
-    </div>;
+    return <DuelPlayerCard name={own ? 'Você' : p.name} avatar={p.avatar} side={own ? 'me' : 'rival'} connected={p.connected}
+      aside={<span className="kc-card-flags" aria-label={`${p.checkpoints} fases vencidas`}>{Array.from({ length: TYPING.winsNeeded }, (_, i) => <Flag key={i} size={15} className={i < p.checkpoints ? 'is-won' : ''} fill={i < p.checkpoints ? 'currentColor' : 'none'} />)}</span>}>
+      <span><Gauge size={15} aria-hidden="true" />{p.kpm} kana/min</span><i aria-hidden="true" /><span><Target size={15} aria-hidden="true" />{p.accuracy}%</span>
+    </DuelPlayerCard>;
   }
 
-  return <main className="duel-arena kc-arena">
+  const showPlayers = race.phase !== 'preparing' && !terminal;
+  return <main className={`duel-arena kc-arena ${showPlayers ? 'has-players' : ''}`}>
     <header className="duel-header">
       <button type="button" className="duel-exit" onClick={() => terminal ? router.push('/duels') : setConfirmExit(true)}><ArrowLeft size={21} /><span>{terminal ? 'Voltar' : 'Duelo ao vivo'}</span></button>
       <div className="duel-title"><h1><Swords size={25} /> Duelo</h1><p>KanaClimb · {terminal ? 'fim da subida' : `Fase ${race.stage} de ${race.totalStages}`}</p>
@@ -153,19 +148,21 @@ export function KanaClimbArena({ data, race, now, tab, send, onProgress, error }
       </div>
       <div className={`duel-clock ${playing && remaining <= 10_000 ? 'is-urgent' : ''}`}><Timer size={23} /><span>{race.phase === 'playing' && !countdown ? `00:${String(Math.ceil(remaining / 1000)).padStart(2, '0')}` : `00:${TYPING.stageMs / 1000}`}</span></div>
     </header>
+    {/* quem disputa no topo: foto, nome, fases vencidas (bandeiras), kana/min e precisão */}
+    {showPlayers && <div className="duel-players">{hud(me, true)}<DuelVersus />{hud(rival, false)}</div>}
 
     <section className="duel-center kc-center">
       {race.phase === 'preparing' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><small>PREPARANDO A SUBIDA</small><h2>Aguardando os dois jogadores</h2><p>A primeira fase começa ao mesmo tempo para vocês.</p></div>
       : terminal ? <div className="duel-panel duel-message duel-final kc-final"><Trophy size={40} /><small>{race.phase === 'cancelled' ? 'PARTIDA CANCELADA' : race.reason === 'draw' ? '引き分け' : won ? '勝利' : '敗北'}</small>
           <h2>{race.phase === 'cancelled' ? 'Até a próxima subida.' : race.reason === 'draw' ? 'Empate no topo' : won ? 'Você chegou ao topo!' : 'Derrota'}</h2>
-          <p>{race.reason === 'connection' ? 'A partida terminou por perda de conexão.' : race.reason === 'surrender' ? 'A partida terminou por desistência.' : race.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : `${race.players[me].checkpoints} × ${rivalPlayer.checkpoints} em checkpoints contra ${rivalPlayer.name}.`}</p>
-          {stats && <div className="duel-final-stats"><div><strong>{stats.checkpoints}/{race.totalStages}</strong><span>Checkpoints</span></div><div><strong>{stats.kpm}</strong><span>Kana/min</span></div><div><strong>{stats.accuracy}%</strong><span>Precisão</span></div><div><strong>{stats.correctWords}/{stats.totalWords}</strong><span>Palavras certas</span></div></div>}
+          <p>{race.reason === 'connection' ? 'A partida terminou por perda de conexão.' : race.reason === 'surrender' ? 'A partida terminou por desistência.' : race.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : `${race.players[me].checkpoints} × ${rivalPlayer.checkpoints} em fases contra ${rivalPlayer.name}.`}</p>
+          {stats && <div className="duel-final-stats"><div><strong>{stats.checkpoints}</strong><span>Fases vencidas</span></div><div><strong>{stats.kpm}</strong><span>Kana/min</span></div><div><strong>{stats.accuracy}%</strong><span>Precisão</span></div><div><strong>{stats.correctWords}/{stats.totalWords}</strong><span>Palavras certas</span></div></div>}
           <div className="duel-actions"><Link className="duel-button" href="/duels/buscar?modo=typing">Jogar novamente</Link><Link className="duel-button secondary" href="/duels">Escolher outro modo</Link></div>
         </div>
       : !data.controller ? <div className="duel-panel duel-message"><Shield /><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
       : <div className="kc-board">
           <KanaClimbTrack stages={race.totalStages} owners={owners} current={race.stage}
-            climbers={[{ id: 'rival', name: rivalPlayer.name, color: RIVAL_COLOR, position: position(rival) }, { id: 'me', name: 'Você', color: ME_COLOR, position: position(me) }]} />
+            climbers={[{ id: 'rival', name: rivalPlayer.name, color: RIVAL_COLOR, position: position(rival) }, { id: 'me', name: 'Você', color: ME_COLOR, position: position(me), trail: true }]} />
           <div className="kc-stage">
             {countdown ? <div className="duel-countdown kc-countdown"><small>FASE {race.stage} · PREPARE-SE</small><strong key={Math.ceil((race.startsAt - now) / 1000)}>{race.startsAt - now > 3000 ? '準備' : Math.ceil((race.startsAt - now) / 1000)}</strong><span>As mesmas palavras. Quem chegar primeiro leva o checkpoint.</span></div>
             : breakInfo ? <div className={`kc-break ${breakInfo.winner === me ? 'is-me' : breakInfo.winner === rival ? 'is-rival' : ''}`}>
@@ -180,14 +177,12 @@ export function KanaClimbArena({ data, race, now, tab, send, onProgress, error }
                   rival={{ name: rivalPlayer.name, color: RIVAL_COLOR, word: rivalPlayer.progress.word, chars: rivalPlayer.progress.chars }} />
                 {!playing && commits.length >= words.length && <p className="kc-waiting" role="status">Fase concluída — esperando {rivalPlayer.name}…</p>}
                 {penalty && <span key={penalty} className="kc-penalty" aria-hidden="true">+{formatSeconds(TYPING.wrongPenaltyMs)}</span>}
-                <p className="kc-hint">Digite em romaji · <kbd>Espaço</kbd> manda a palavra · não dá para voltar</p>
               </>
             : <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><h2>Carregando a fase…</h2></div>}
           </div>
         </div>}
     </section>
 
-    {race.phase !== 'preparing' && !terminal && <footer className="duel-huds">{hud(me, true)}<strong className="duel-vs">VS</strong>{hud(rival, false)}</footer>}
     {error && <div className="duel-error" role="alert"><WifiOff size={16} />{error}</div>}
     {data.local && <span className="duel-local">Desenvolvimento local · memória deste servidor</span>}
     <span className="sr-only" aria-live="polite">{breakInfo ? (breakInfo.winner === me ? `Checkpoint ${race.stage}: você chegou primeiro.` : breakInfo.winner === null ? `Checkpoint ${race.stage}: empate.` : `Checkpoint ${race.stage}: ${rivalPlayer.name} chegou primeiro.`) : terminal ? (won ? 'Você venceu o duelo.' : 'Duelo encerrado.') : ''}</span>

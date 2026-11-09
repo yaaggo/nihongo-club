@@ -12,5 +12,5 @@ export default async function DuelPracticePage() {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
   if (!(await canDuel(user))) redirect('/duels');
-  return <KanaClimbPractice />;
+  return <KanaClimbPractice me={{ name: user.display_name || user.username, avatar: user.avatar_url }} />;
 }

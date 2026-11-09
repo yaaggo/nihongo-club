@@ -144,7 +144,9 @@ export function reconcileTyping(match: TypingMatch, now: number) {
     if (match.phase === 'break') {
       const next = stage.result!.at + TYPING.breakMs;
       if (now < next) return;
-      if (match.current + 1 >= match.stages.length) { finish(match, now); return; }
+      // três fases vencidas já decidem a subida (o outro não alcança mais): termina sem jogar as que sobraram
+      const decided = [0, 1].some((i) => match.stages.filter((s) => s.result?.winner === i).length >= TYPING.winsNeeded);
+      if (decided || match.current + 1 >= match.stages.length) { finish(match, now); return; }
       startStage(match, match.current + 1, next);
       continue;
     }
@@ -203,7 +205,7 @@ export function publicTyping(match: TypingMatch, me: number, now: number, contro
   return {
     id: match.id, mode: 'typing', createdAt: match.createdAt, phase: match.phase, me,
     players: match.players.map((p, i) => ({ id: p.id, name: p.name, avatar: p.avatar, ready: p.ready, connected: now - p.seenAt < 6000,
-      progress: { stage: p.progress.stage, word: p.progress.word, chars: p.progress.chars }, checkpoints: stats[i].checkpoints, kpm: stats[i].kpm })),
+      progress: { stage: p.progress.stage, word: p.progress.word, chars: p.progress.chars }, checkpoints: stats[i].checkpoints, kpm: stats[i].kpm, accuracy: stats[i].accuracy })),
     stage: stage.number, totalStages: match.stages.length, kind: started ? stage.kind : null,
     startsAt: stage.startsAt, deadlineAt: stage.deadlineAt,
     words: controller && started ? [...stage.words] : null,

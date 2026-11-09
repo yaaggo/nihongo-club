@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Dumbbell, Flag, Gauge, LoaderCircle, RotateCw, Timer, Trophy } from 'lucide-react';
+import { ArrowLeft, Dumbbell, Flag, Gauge, LoaderCircle, RotateCw, Target, Timer, Trophy } from 'lucide-react';
+import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
 import { playSfx } from '@/lib/audio/sfx';
 import { TYPING, type TypingStage } from '@/lib/duels/types';
 import { KanaClimbTrack } from './KanaClimbTrack';
@@ -24,7 +25,7 @@ interface StageResult { time: number | null; correct: number; wrong: number; kan
  * Treino do KanaClimb: as mesmas cinco fases do duelo, sozinho, com os módulos que você concluiu. O adversário é o
  * seu recorde (uma bandeira "fantasma" que sobe no ritmo da sua melhor subida). Fica tudo neste navegador.
  */
-export function KanaClimbPractice() {
+export function KanaClimbPractice({ me }: { me?: { name: string; avatar: string | null } }) {
   const router = useRouter();
   const [stages, setStages] = useState<Pick<TypingStage, 'kind' | 'words'>[]>([]);
   const [phase, setPhase] = useState<Phase>('loading');
@@ -135,7 +136,10 @@ export function KanaClimbPractice() {
   const remaining = Math.max(0, deadline - now);
   const last = results[index];
 
-  return <main className="duel-arena kc-arena">
+  const showPlayers = phase !== 'loading' && phase !== 'error' && phase !== 'finished';
+  const doneKana = results.reduce((s, r) => s + r.kana, 0), doneMs = results.reduce((s, r) => s + r.activeMs, 0);
+  const doneWords = results.reduce((s, r) => s + r.correct + r.wrong, 0) + commits.length, okWords = results.reduce((s, r) => s + r.correct, 0) + commits.filter(Boolean).length;
+  return <main className={`duel-arena kc-arena ${showPlayers ? 'has-players' : ''}`}>
     <header className="duel-header">
       <button type="button" className="duel-exit" onClick={() => router.push('/duels')}><ArrowLeft size={21} /><span>Voltar</span></button>
       <div className="duel-title"><h1><Dumbbell size={25} /> Treino</h1><p>KanaClimb · {phase === 'finished' ? 'fim da subida' : `Fase ${index + 1} de ${TYPING.stages}`}</p>
@@ -143,6 +147,15 @@ export function KanaClimbPractice() {
       </div>
       <div className={`duel-clock ${phase === 'playing' && remaining <= 10_000 ? 'is-urgent' : ''}`}><Timer size={23} /><span>{phase === 'playing' ? `00:${String(Math.ceil(remaining / 1000)).padStart(2, '0')}` : `00:${TYPING.stageMs / 1000}`}</span></div>
     </header>
+    {showPlayers && <div className="duel-players">
+      <DuelPlayerCard name="Você" avatar={me?.avatar ?? null} side="me" aside={<span className="kc-card-flags">{owners.map((o, i) => <Flag key={i} size={15} className={o === ME_COLOR ? 'is-won' : ''} fill={o === ME_COLOR ? 'currentColor' : 'none'} />)}</span>}>
+        <span><Gauge size={15} aria-hidden="true" />{kanaPerMinute(doneKana, doneMs)} kana/min</span><i aria-hidden="true" /><span><Target size={15} aria-hidden="true" />{doneWords ? Math.round(okWords / doneWords * 100) : 100}%</span>
+      </DuelPlayerCard>
+      <DuelVersus />
+      <DuelPlayerCard name="Seu recorde" avatar={null} side="rival" className="is-ghost">
+        <span><Trophy size={15} aria-hidden="true" />{record ? formatClock(record.totalMs) : 'sem recorde'}</span>{record && <><i aria-hidden="true" /><span><Gauge size={15} aria-hidden="true" />{record.kpm} kana/min</span></>}
+      </DuelPlayerCard>
+    </div>}
 
     <section className="duel-center kc-center">
       {phase === 'loading' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><small>MONTANDO A SUBIDA</small><h2>Separando palavras que você já sabe…</h2></div>
@@ -155,7 +168,7 @@ export function KanaClimbPractice() {
         </div>
       : <div className="kc-board">
           <KanaClimbTrack stages={TYPING.stages} owners={owners} current={index + 1}
-            climbers={[...(ghostPosition !== null ? [{ id: 'ghost', name: 'Recorde', color: GHOST_COLOR, position: ghostPosition, ghost: true }] : []), { id: 'me', name: 'Você', color: ME_COLOR, position: myPosition }]} />
+            climbers={[...(ghostPosition !== null ? [{ id: 'ghost', name: 'Recorde', color: GHOST_COLOR, position: ghostPosition, ghost: true }] : []), { id: 'me', name: 'Você', color: ME_COLOR, position: myPosition, trail: true }]} />
           <div className="kc-stage">
             {phase === 'countdown' ? <div className="duel-countdown kc-countdown"><small>FASE {index + 1} · PREPARE-SE</small><strong key={countSecond}>{countSecond || '準備'}</strong><span>{record ? `Seu recorde: ${formatClock(record.totalMs)}` : 'Primeira subida: ela vira o seu recorde.'}</span></div>
             : phase === 'break' && last ? <div className={`kc-break ${owners[index] === ME_COLOR ? 'is-me' : ''}`}>
@@ -169,19 +182,10 @@ export function KanaClimbPractice() {
                 <p className="kc-kind">{stage.kind === 'sentence' ? 'Frase' : 'Palavras'} · cada erro custa {formatSeconds(TYPING.wrongPenaltyMs)}</p>
                 <KanaClimbText words={stage.words} commits={commits} value={value} onChange={setValue} onCommit={commit} disabled={phase !== 'playing'} meColor={ME_COLOR} stageKey={`${round}-${index}`} />
                 {penalty && <span key={penalty} className="kc-penalty" aria-hidden="true">+{formatSeconds(TYPING.wrongPenaltyMs)}</span>}
-                <p className="kc-hint">Digite em romaji · <kbd>Espaço</kbd> manda a palavra · não dá para voltar</p>
               </> : null}
           </div>
         </div>}
     </section>
 
-    {phase !== 'loading' && phase !== 'error' && phase !== 'finished' && <footer className="duel-huds">
-      <div className="duel-hud kc-hud" style={{ '--flag': ME_COLOR } as CSSProperties}><span className="kc-hud-icon"><Gauge size={22} /></span><div className="duel-hud-info"><div className="duel-hud-name"><strong>Você</strong></div>
-        <div className="kc-hud-flags">{owners.map((o, i) => <Flag key={i} size={15} className={o === ME_COLOR ? 'is-won' : ''} fill={o === ME_COLOR ? 'currentColor' : 'none'} />)}</div>
-        <span className="kc-hud-speed">{kanaPerMinute(results.reduce((s, r) => s + r.kana, 0), results.reduce((s, r) => s + r.activeMs, 0))} kana/min</span></div></div>
-      <strong className="duel-vs">VS</strong>
-      <div className="duel-hud kc-hud is-enemy" style={{ '--flag': GHOST_COLOR } as CSSProperties}><span className="kc-hud-icon"><Trophy size={22} /></span><div className="duel-hud-info"><div className="duel-hud-name"><strong>Seu recorde</strong></div>
-        <span className="kc-hud-speed">{record ? `${formatClock(record.totalMs)} · ${record.kpm} kana/min` : 'Ainda não tem: esta subida vira o recorde'}</span></div></div>
-    </footer>}
   </main>;
 }

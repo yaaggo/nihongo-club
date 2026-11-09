@@ -8,8 +8,8 @@ import './DuelHub.css';
 
 /** Modos de duelo. `practice`: dá para treinar sozinho (o de perguntas já tem os exercícios do site como treino). */
 const MODES = [
-  { id: 'quiz', kanji: '問', title: 'Perguntas e respostas', description: 'As mesmas cinco questões para os dois. Acerto rápido vira dano: quem zerar a vida do outro vence.', facts: ['5 questões por rodada', '1.000 de vida'], color: '#ef4444', practice: false },
-  { id: 'typing', kanji: '登', title: 'KanaClimb', description: 'Corrida de digitação até o topo do Fuji: digite em romaji, vira hiragana. Quem chegar primeiro em mais checkpoints vence.', facts: ['5 fases', 'palavras e frases que os dois sabem'], color: '#5aa9ff', practice: true },
+  { id: 'quiz', kanji: '問', title: 'Perguntas e respostas', description: 'As mesmas cinco questões para os dois. Acerto rápido vira dano: quem zerar a vida do outro vence.', color: '#ef4444', practice: false },
+  { id: 'typing', kanji: '登', title: 'KanaClimb', description: 'Corrida de digitação até o topo do Fuji: digite em romaji, vira hiragana. Quem vencer três fases primeiro chega ao topo.', color: '#5aa9ff', practice: true },
 ] as const;
 
 export function DuelHub({ eligible }: { eligible: boolean }) {
@@ -34,7 +34,6 @@ export function DuelHub({ eligible }: { eligible: boolean }) {
           <div className="duel-hub-mode-body">
             <h3>{mode.title}</h3>
             <p>{mode.description}</p>
-            <div className="duel-hub-facts">{mode.facts.map((fact) => <span key={fact}>{fact}</span>)}</div>
           </div>
           {eligible ? <Link href={`/duels/buscar?modo=${mode.id}`} className="duel-hub-primary"><Search size={18} aria-hidden="true" />Buscar partida</Link>
             : <span className="duel-hub-primary is-disabled" aria-disabled="true"><LockKeyhole size={18} aria-hidden="true" />Bloqueado</span>}

@@ -79,3 +79,7 @@ Terceiro modo (`KARUTA` em `types.ts`, regras em `karuta.ts`). Dez cartas na mes
 - **Voz do Karuta junto nas duas telas**: o texto da vez chega `KARUTA.leadMs` (1,1 s) antes de `readAt`; cada tela agenda a voz para `readAt` pelo relógio do servidor e, sem voz japonesa no navegador, baixa antes o áudio do servidor (`preloadJapaneseText`, cache de 30 dias). Cliques antes de `readAt` continuam recusados.
 - **Sem toque para ouvir**: quem chega pelo botão "Buscar partida" já interagiu com a página (`navigator.userActivation.hasBeenActive`), então a voz toca direto; o aviso "toque para ouvir" só aparece para quem abriu a partida recarregando a página (regra do navegador).
 
+## Desempate do Karuta: jo-ken-pô (09/11/2026)
+
+Empate em cartas não termina a partida: começa o jo-ken-pô (`JANKEN` em `types.ts`; fase `janken` em `karuta.ts`; tela `JankenTiebreak.tsx`). Introdução de 3,2 s ("EMPATE", placar, bordas pulsando como batida de coração), depois rodadas de 6 s para escolher pedra, papel ou tesoura (comando `janken`, uma escolha por rodada). A escolha do adversário nunca vai no snapshot antes do resultado (só `rivalPicked`). Fecha quando os dois escolhem ou o tempo acaba; quem não escolheu recebe uma escolha aleatória (a partida não trava). Revelação de 3,4 s (mãos tremem no "じゃん・けん・ぽん" e abrem). Mesma escolha (あいこ) repete; acaba no primeiro que perder (`reason: 'janken'`). Ícones desenhados (lucide `HandFist`, `Hand`, `Scissors`), sem emojis.
+

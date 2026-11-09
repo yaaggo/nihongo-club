@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { LearningContent } from '@/lib/content/repository';
 import { knownKana, typingBank } from './typing';
-import { DUEL, KARUTA, type KarutaMatch, type PublicKaruta, type QueueEntry } from './types';
+import { DUEL, JANKEN, KARUTA, type JankenPick, type KarutaMatch, type PublicKaruta, type QueueEntry } from './types';
 
 /**
  * Karuta (かるた): dez cartas na mesa com palavras (ou kana) que OS DOIS já sabem. A cada vez, a voz lê uma delas e
@@ -51,12 +51,40 @@ const counts = (match: KarutaMatch) => [0, 1].map((i) => match.cards.filter((c) 
 
 function finish(match: KarutaMatch, now: number) {
   const [a, b] = counts(match);
-  let winner: number | null = a === b ? null : a > b ? 0 : 1;
-  // empate em cartas: quem errou menos cliques
-  if (winner === null && match.players[0].wrong !== match.players[1].wrong) winner = match.players[0].wrong < match.players[1].wrong ? 0 : 1;
+  // empate em cartas: desempate no jo-ken-pô, até o primeiro que perder
+  if (a === b) { startJanken(match, now + JANKEN.introMs); return; }
+  const winner = a > b ? 0 : 1;
   match.phase = 'finished'; match.finishedAt = now;
-  match.winner = winner === null ? undefined : match.players[winner].id;
-  match.reason = winner === null ? 'draw' : 'cards';
+  match.winner = match.players[winner].id;
+  match.reason = 'cards';
+}
+
+const BEATS: Record<JankenPick, JankenPick> = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+export const JANKEN_PICKS: JankenPick[] = ['rock', 'paper', 'scissors'];
+/** Quem vence a rodada (null = あいこ, mesma escolha). */
+export const jankenWinner = (picks: JankenPick[]): number | null => picks[0] === picks[1] ? null : BEATS[picks[0]] === picks[1] ? 0 : 1;
+
+function startJanken(match: KarutaMatch, startsAt: number) {
+  match.janken ??= [];
+  match.janken.push({ number: match.janken.length + 1, startsAt, deadlineAt: startsAt + JANKEN.pickMs, picks: [null, null] });
+  match.phase = 'janken';
+}
+
+/** Fecha a rodada: quem não escolheu a tempo recebe uma escolha aleatória (a partida nunca trava). */
+function resolveJanken(match: KarutaMatch, at: number, random: () => number) {
+  const round = match.janken!.at(-1)!;
+  const auto = round.picks.map((p) => p === null);
+  const picks = round.picks.map((p) => p ?? JANKEN_PICKS[Math.floor(random() * 3)]) as JankenPick[];
+  round.result = { at, picks, winner: jankenWinner(picks), auto };
+}
+
+/** Escolha no jo-ken-pô: uma por rodada, só dentro do tempo. */
+export function pickJanken(match: KarutaMatch, index: number, cmd: { round: number; pick: JankenPick }, now: number) {
+  const round = match.janken?.at(-1);
+  if (match.phase !== 'janken' || !round || round.number !== cmd.round || round.result) throw new KarutaError('Esta rodada não está aceitando escolhas.');
+  if (now < round.startsAt || now >= round.deadlineAt) throw new KarutaError('Fora do tempo de escolha.');
+  if (round.picks[index] !== null) return;
+  round.picks[index] = cmd.pick;
 }
 
 /** Ninguém alcança mais (ou acabaram as cartas): a partida termina. */
@@ -74,7 +102,7 @@ function nextTurn(match: KarutaMatch, readAt: number, random: () => number = Mat
 }
 
 /** Reconciliação a cada requisição (sem timers no servidor), como nos outros modos. */
-export function reconcileKaruta(match: KarutaMatch, now: number) {
+export function reconcileKaruta(match: KarutaMatch, now: number, random: () => number = Math.random) {
   if (terminal(match)) return;
   if (match.phase === 'preparing') {
     if (now - match.createdAt >= DUEL.preparationMs) { endKaruta(match, now, null, 'preparation'); return; }
@@ -93,6 +121,21 @@ export function reconcileKaruta(match: KarutaMatch, now: number) {
       turn.result = { at: turn.deadlineAt, winner: null };
       match.phase = 'reveal';
       continue;
+    }
+    if (match.phase === 'janken') {
+      const round = match.janken!.at(-1)!;
+      if (!round.result) {
+        const both = round.picks.every((p) => p !== null);
+        if (!both && now < round.deadlineAt) return;
+        resolveJanken(match, both ? Math.max(round.startsAt, Math.min(now, round.deadlineAt)) : round.deadlineAt, random);
+        continue;
+      }
+      const after = round.result.at + JANKEN.revealMs;
+      if (now < after) return;
+      if (round.result.winner === null) { startJanken(match, after); continue; }   // あいこ: de novo
+      match.phase = 'finished'; match.finishedAt = after;
+      match.winner = match.players[round.result.winner].id; match.reason = 'janken';
+      return;
     }
     if (match.phase === 'reveal') {
       const next = turn.result!.at + KARUTA.revealMs;
@@ -148,6 +191,12 @@ export function publicKaruta(match: KarutaMatch, me: number, now: number, contro
     reading,
     result: turn?.result ? { ...turn.result, cardId: turn.cardId } : null,
     misses: match.misses.filter((m) => now - m.at < 2000).map((m) => ({ by: m.by, cardId: m.cardId, at: m.at })),
+    janken: match.janken?.length ? (() => {
+      const round = match.janken!.at(-1)!;
+      // a escolha do adversário só aparece no resultado (na história); antes, só se ele já escolheu
+      return { round: round.number, startsAt: round.startsAt, deadlineAt: round.deadlineAt, myPick: round.picks[me], rivalPicked: round.picks[1 - me] !== null,
+        history: match.janken!.filter((r) => r.result).map((r) => r.result!) };
+    })() : null,
     winner: match.winner, reason: match.reason,
   };
 }

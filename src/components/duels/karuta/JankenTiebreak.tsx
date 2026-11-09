@@ -1,0 +1,100 @@
+'use client';
+
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Hand, HandFist, Scissors } from 'lucide-react';
+import { playSfx } from '@/lib/audio/sfx';
+import { JANKEN, type DuelCommand, type DuelSnapshot, type JankenPick, type PublicKaruta } from '@/lib/duels/types';
+import './Janken.css';
+
+const PICKS: { id: JankenPick; label: string; kana: string; icon: typeof Hand }[] = [
+  { id: 'rock', label: 'Pedra', kana: 'グー', icon: HandFist },
+  { id: 'paper', label: 'Papel', kana: 'パー', icon: Hand },
+  { id: 'scissors', label: 'Tesoura', kana: 'チョキ', icon: Scissors },
+];
+const iconFor = (pick: JankenPick) => PICKS.find((p) => p.id === pick)!.icon;
+/** Tempo da animação "じゃん・けん・ぽん" antes de abrir as mãos. */
+const SHAKE_MS = 1300;
+
+interface Props {
+  game: PublicKaruta;
+  now: number;
+  tab: string;
+  send: (command: DuelCommand) => Promise<DuelSnapshot>;
+}
+
+/**
+ * Desempate do karuta no jo-ken-pô: a tensão do "EMPATE", a escolha sem ver a do outro, as mãos que tremem no
+ * "じゃん・けん・ぽん" e abrem juntas. あいこ repete; acaba no primeiro que perder.
+ */
+export function JankenTiebreak({ game, now, tab, send }: Props) {
+  const me = game.me, rival = 1 - me;
+  const j = game.janken!;
+  const [sending, setSending] = useState<{ round: number; pick: JankenPick } | null>(null);
+  const last = j.history.at(-1);
+  // a rodada atual já tem resultado (estamos na revelação) quando o histórico alcança o número dela
+  const revealed = j.history.length >= j.round ? last ?? null : null;
+  const intro = j.round === 1 && !revealed && now < j.startsAt;
+  const picking = !revealed && now >= j.startsAt && now < j.deadlineAt;
+  const elapsed = revealed ? now - revealed.at : 0;
+  const opened = revealed && elapsed >= SHAKE_MS;
+  const left = picking ? Math.max(0, j.deadlineAt - now) : 0;
+  const urgent = picking && left < 2000;
+  const tied = game.players[me].cards;
+  const myPick = (sending && sending.round === j.round ? sending.pick : null) ?? j.myPick;
+
+  async function choose(pick: JankenPick) {
+    if (!picking || myPick) return;
+    setSending({ round: j.round, pick });
+    playSfx('tap');
+    try { await send({ action: 'janken', tab, matchId: game.id, round: j.round, pick }); }
+    catch { setSending(null); }
+  }
+
+  // batidas de coração na introdução e nos últimos segundos; golpe na revelação
+  const beat = intro ? Math.ceil((j.startsAt - now) / 800) : urgent ? Math.ceil(left / 500) : 0;
+  useEffect(() => { if (beat > 0) playSfx('tick'); }, [beat]);
+  const shakeBeat = revealed && !opened ? Math.min(3, Math.floor(elapsed / (SHAKE_MS / 3)) + 1) : 0;
+  useEffect(() => { if (shakeBeat > 0) playSfx('tick'); }, [shakeBeat]);
+  useEffect(() => { if (opened) playSfx(revealed!.winner === null ? 'link' : 'hit'); }, [opened, revealed]);
+
+  const outcome = revealed ? (revealed.winner === null ? 'tie' : revealed.winner === me ? 'win' : 'lose') : null;
+  const hand = (index: number) => {
+    const Icon = opened ? iconFor(revealed!.picks[index]) : HandFist;
+    const won = opened && revealed!.winner === index, lost = opened && revealed!.winner === 1 - index;
+    return <div className={`janken-hand ${index === me ? 'is-me' : 'is-rival'} ${!opened && revealed ? 'is-shaking' : ''} ${won ? 'is-won' : ''} ${lost ? 'is-lost' : ''}`}>
+      <span className="janken-hand-icon"><Icon size={64} strokeWidth={1.6} aria-hidden="true" /></span>
+      <strong>{index === me ? 'Você' : game.players[index].name}</strong>
+      {opened && <small>{PICKS.find((p) => p.id === revealed!.picks[index])!.label}{revealed!.auto[index] ? ' · no tempo' : ''}</small>}
+    </div>;
+  };
+
+  return <div className={`janken-stage ${urgent || intro ? 'is-tense' : ''} ${urgent ? 'is-urgent' : ''}`} style={{ '--beat': urgent ? '.5s' : '.8s' } as CSSProperties}>
+    <span className="janken-vignette" aria-hidden="true" />
+    {intro ? <div className="janken-intro">
+        <small lang="ja">引き分け</small>
+        <h2>EMPATE</h2>
+        <div className="janken-score"><span className="is-me">{tied}</span><i>×</i><span className="is-rival">{game.players[rival].cards}</span></div>
+        <p>Desempate no jo-ken-pô. Quem perder primeiro sai.</p>
+      </div>
+    : revealed ? <div className={`janken-reveal is-${outcome}`}>
+        <small>DESEMPATE · RODADA {j.round}</small>
+        <div className="janken-hands">{hand(me)}<span className="janken-call" lang="ja" key={shakeBeat}>{opened ? (outcome === 'tie' ? 'あいこ' : 'ぽん!') : ['じゃん', 'けん', 'ぽん'][Math.max(0, shakeBeat - 1)]}</span>{hand(rival)}</div>
+        <h2>{!opened ? '…' : outcome === 'tie' ? 'Empate de novo. Mais uma.' : outcome === 'win' ? 'Você venceu o desempate!' : `${game.players[rival].name} venceu o desempate`}</h2>
+      </div>
+    : <div className="janken-pick">
+        <small>DESEMPATE · RODADA {j.round}{j.round > 1 ? ' · あいこでしょ' : ''}</small>
+        <h2 lang="ja">じゃん けん…</h2>
+        <div className="janken-timer" aria-hidden="true"><i style={{ transform: `scaleX(${picking ? left / JANKEN.pickMs : 1})` }} /></div>
+        <div className="janken-options" role="group" aria-label="Sua escolha">
+          {PICKS.map(({ id, label, kana, icon: Icon }) => <button key={id} type="button" className={`janken-option ${myPick === id ? 'is-picked' : ''} ${myPick && myPick !== id ? 'is-dim' : ''}`}
+            disabled={!picking || !!myPick} onClick={() => void choose(id)} aria-pressed={myPick === id}>
+            <Icon size={46} strokeWidth={1.7} aria-hidden="true" /><strong>{label}</strong><small lang="ja">{kana}</small>
+          </button>)}
+        </div>
+        <p className="janken-status" role="status">
+          {myPick ? <>Você escolheu. </> : null}
+          <span className={j.rivalPicked ? 'is-ready' : ''}><i aria-hidden="true" />{j.rivalPicked ? `${game.players[rival].name} já escolheu` : `${game.players[rival].name} está escolhendo…`}</span>
+        </p>
+      </div>}
+  </div>;
+}

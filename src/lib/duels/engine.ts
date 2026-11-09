@@ -3,7 +3,7 @@ import { isAnswerCorrect } from '@/lib/exercises/answers';
 import type { LearningContent } from '@/lib/content/repository';
 import { makeQuestions, publicQuestion, questionIdentity, scoreAnswer, statsFor } from './rules';
 import { DUEL, type DuelStore, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch, type TypingMatch, type PublicTyping, type KarutaMatch, type PublicKaruta } from './types';
-import { endKaruta, grabCard, isKaruta, KarutaError, newKarutaMatch, publicKaruta, reconcileKaruta } from './karuta';
+import { endKaruta, grabCard, isKaruta, KarutaError, newKarutaMatch, pickJanken, publicKaruta, reconcileKaruta } from './karuta';
 import { commitWord, endTyping, isTyping, newTypingMatch, publicTyping, reconcileTyping, TypingError, updateProgress } from './typing';
 
 export class DuelError extends Error { constructor(message: string, public status = 409) { super(message); } }
@@ -117,7 +117,7 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     if (!previous) throw new DuelError('Duelo não encontrado.', 404);
     if (cmd.action === 'sync') return;
     if (cmd.action === 'type' && isTyping(previous) && previous.stages.some(s => s.commits[previous.players.findIndex(p => p.id === actor.id)].some(c => c.requestId === cmd.requestId))) return;
-    if (cmd.action === 'grab' && isKaruta(previous)) return;
+    if ((cmd.action === 'grab' || cmd.action === 'janken') && isKaruta(previous)) return;
     if (cmd.action === 'answer' && !isTyping(previous) && !isKaruta(previous) && previous.rounds.some(r => r.answers[previous.players.findIndex(p => p.id === actor.id)].some(v => v.requestId === cmd.requestId && v.questionId === cmd.questionId && v.value === cmd.value))) return;
     throw new DuelError('Esta partida já foi encerrada.');
   }
@@ -141,11 +141,16 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
       try { grabCard(active, index, cmd, now, receivedAt); }
       catch (error) { if (error instanceof KarutaError) throw new DuelError(error.message, error.status); throw error; }
     }
+    if (cmd.action === 'janken') {
+      reconcileKaruta(active, now);
+      try { pickJanken(active, index, cmd, now); }
+      catch (error) { if (error instanceof KarutaError) throw new DuelError(error.message, error.status); throw error; }
+    }
     if (cmd.action === 'answer' || cmd.action === 'type') throw new DuelError('Esta partida é de karuta.');
     reconcileKaruta(active, now);
     return;
   }
-  if (cmd.action === 'grab') throw new DuelError('Esta partida não é de karuta.');
+  if (cmd.action === 'grab' || cmd.action === 'janken') throw new DuelError('Esta partida não é de karuta.');
   if (isTyping(active)) {
     if (cmd.action === 'leave') { endTyping(active, now, active.phase === 'preparing' ? null : 1 - index, active.phase === 'preparing' ? 'preparation' : 'surrender'); return; }
     if (cmd.action === 'ready' && active.phase === 'preparing') active.players[index].ready = true;

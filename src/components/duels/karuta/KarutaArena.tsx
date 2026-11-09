@@ -8,6 +8,7 @@ import { playSfx } from '@/lib/audio/sfx';
 import { playJapaneseText, preloadJapaneseText } from '@/lib/audio/speech';
 import { KARUTA, type DuelCommand, type DuelSnapshot, type PublicKaruta } from '@/lib/duels/types';
 import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
+import { JankenTiebreak } from './JankenTiebreak';
 import './Karuta.css';
 
 const ME_COLOR = '#ef4444', RIVAL_COLOR = '#5aa9ff';
@@ -132,7 +133,7 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
   return <main className={`duel-arena karuta-arena ${showPlayers ? 'has-players' : ''}`}>
     <header className="duel-header">
       <button type="button" className="duel-exit" onClick={() => terminal ? router.push('/duels') : setConfirmExit(true)}><ArrowLeft size={21} /><span>{terminal ? 'Voltar' : 'Duelo ao vivo'}</span></button>
-      <div className="duel-title"><h1><Swords size={25} /> Duelo</h1><p>Karuta{game.turn && !terminal ? ` · ${game.turn}ª leitura` : ''}</p></div>
+      <div className="duel-title"><h1><Swords size={25} /> Duelo</h1><p>Karuta{game.phase === 'janken' ? ' · desempate' : game.turn && !terminal ? ` · ${game.turn}ª leitura` : ''}</p></div>
       <div className="duel-clock karuta-left" aria-label={`${remaining} cartas restantes`}><Layers size={21} /><span><small>Cartas restantes</small>{remaining}</span></div>
     </header>
 
@@ -147,11 +148,12 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
     <section className="duel-center karuta-center">
       {game.phase === 'preparing' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><small>ARRUMANDO A MESA</small><h2>Aguardando os dois jogadores</h2><p>As cartas são distribuídas assim que os dois estiverem prontos.</p></div>
       : terminal ? <div className="duel-panel duel-message duel-final"><Trophy size={40} /><small>{game.phase === 'cancelled' ? 'PARTIDA CANCELADA' : game.reason === 'draw' ? '引き分け' : won ? '勝利' : '敗北'}</small>
-          <h2>{game.phase === 'cancelled' ? 'Até a próxima partida.' : game.reason === 'draw' ? 'Empate na mesa' : won ? 'Vitória no karuta!' : 'Derrota'}</h2>
-          <p>{game.reason === 'connection' ? 'A partida terminou por perda de conexão.' : game.reason === 'surrender' ? 'A partida terminou por desistência.' : game.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : `${game.players[me].cards} × ${game.players[rival].cards} em cartas contra ${game.players[rival].name}.`}</p>
+          <h2>{game.phase === 'cancelled' ? 'Até a próxima partida.' : game.reason === 'draw' ? 'Empate na mesa' : game.reason === 'janken' ? (won ? 'Vitória no desempate!' : 'Derrota no desempate') : won ? 'Vitória no karuta!' : 'Derrota'}</h2>
+          <p>{game.reason === 'connection' ? 'A partida terminou por perda de conexão.' : game.reason === 'surrender' ? 'A partida terminou por desistência.' : game.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : game.reason === 'janken' ? `${game.players[me].cards} × ${game.players[rival].cards} em cartas, decidido no jo-ken-pô contra ${game.players[rival].name}.` : `${game.players[me].cards} × ${game.players[rival].cards} em cartas contra ${game.players[rival].name}.`}</p>
           <div className="duel-final-stats karuta-final-stats"><div><strong>{game.players[me].cards}</strong><span>Cartas</span></div><div><strong>{game.players[me].wrong}</strong><span>Cliques errados</span></div><div><strong>{game.cards.filter((c) => c.resolvedAt !== null && c.owner === null).length}</strong><span>Ninguém pegou</span></div></div>
           <div className="duel-actions"><Link className="duel-button" href="/duels/buscar?modo=karuta">Jogar novamente</Link><Link className="duel-button secondary" href="/duels">Escolher outro modo</Link></div>
         </div>
+      : game.phase === 'janken' && data.controller ? <JankenTiebreak game={game} now={now} tab={tab} send={send} />
       : !data.controller ? <div className="duel-panel duel-message"><Shield /><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
       : <div className="karuta-board">
           <div className={`karuta-reader ${reading && now - game.readAt < 1800 ? 'is-speaking' : ''} ${result ? (result.winner === me ? 'is-me' : result.winner === null ? 'is-none' : 'is-rival') : ''}`}>

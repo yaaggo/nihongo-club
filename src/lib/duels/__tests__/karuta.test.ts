@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as content from '@/lib/content/data';
 import { applyCommand, snapshot, type DuelActor } from '../engine';
 import { makeKarutaCards } from '../karuta';
-import { DUEL, KARUTA, type DuelCommand, type DuelStore, type KarutaMatch } from '../types';
+import { DUEL, JANKEN, KARUTA, type DuelCommand, type DuelStore, type KarutaMatch } from '../types';
 
 const a: DuelActor = { id: 'a', name: 'A', avatar: null, modules: ['hiragana-vogais', 'hiragana-linha-k'] };
 const b: DuelActor = { id: 'b', name: 'B', avatar: null, modules: ['hiragana-vogais', 'hiragana-linha-k'] };
@@ -119,3 +119,65 @@ describe('karuta: partida', () => {
     expect(second.m.reason).toBe('connection');
   });
 });
+
+describe('karuta: desempate no jo-ken-pô', () => {
+  /** Empata 5 × 5: A pega nas vezes pares, B nas ímpares. */
+  function tied() {
+    const g = game();
+    for (let i = 0; i < KARUTA.cards; i++) {
+      const turn = turnOf(g.m);
+      grab(g.s, g.m, i % 2 ? b : a, turn.cardId, turn.readAt + 600);
+      const at = turn.result!.at + KARUTA.revealMs;
+      run(g.s, a, { action: 'sync' }, at); run(g.s, b, { action: 'sync' }, at);
+    }
+    return g;
+  }
+  const pick = (g: ReturnType<typeof game>, actor: DuelActor, value: string, now: number) =>
+    run(g.s, actor, { action: 'janken', matchId: g.m.id, round: g.m.janken!.at(-1)!.number, pick: value }, now);
+
+  it('empate em cartas não termina a partida: começa o jo-ken-pô', () => {
+    const g = tied();
+    expect(g.m.cards.filter((c) => c.owner === g.ia)).toHaveLength(5);
+    expect(g.m.phase).toBe('janken');
+    expect(g.m.janken).toHaveLength(1);
+  });
+
+  it('a escolha do adversário fica escondida até o resultado', () => {
+    const g = tied();
+    const round = g.m.janken![0];
+    pick(g, b, 'paper', round.startsAt + 100);
+    const view = snapshot(g.s, 'a', tab(a), round.startsAt + 200, 1, true).karuta!.janken!;
+    expect(view.rivalPicked).toBe(true);
+    expect(view.myPick).toBeNull();
+    expect(JSON.stringify(view)).not.toContain('paper');
+  });
+
+  it('あいこ (mesma escolha) repete; acaba no primeiro que perder', () => {
+    const g = tied();
+    let round = g.m.janken![0];
+    pick(g, a, 'rock', round.startsAt + 100); pick(g, b, 'rock', round.startsAt + 200);
+    expect(round.result?.winner).toBeNull();
+    const next = round.result!.at + JANKEN.revealMs;
+    run(g.s, a, { action: 'sync' }, next); run(g.s, b, { action: 'sync' }, next);
+    expect(g.m.janken).toHaveLength(2);
+    round = g.m.janken![1];
+    pick(g, a, 'rock', round.startsAt + 100); pick(g, b, 'scissors', round.startsAt + 150);
+    expect(round.result?.winner).toBe(g.ia);
+    expect(g.m.phase).toBe('janken');   // ainda mostrando o resultado
+    run(g.s, a, { action: 'sync' }, round.result!.at + JANKEN.revealMs);
+    expect(g.m.phase).toBe('finished');
+    expect(g.m.winner).toBe('a');
+    expect(g.m.reason).toBe('janken');
+  });
+
+  it('quem não escolhe a tempo recebe uma escolha aleatória (não trava)', () => {
+    const g = tied();
+    const round = g.m.janken![0];
+    pick(g, a, 'paper', round.startsAt + 100);
+    run(g.s, a, { action: 'sync' }, round.deadlineAt + 10);
+    expect(round.result?.auto[g.ib]).toBe(true);
+    expect(round.result?.picks[g.ia]).toBe('paper');
+    expect(() => pick(g, b, 'rock', round.deadlineAt + 20)).toThrow();
+  });
+});
+

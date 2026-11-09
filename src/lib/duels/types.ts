@@ -16,7 +16,8 @@ export type DuelCommand =
   | { action: 'sync' | 'join' | 'cancel' | 'ready' | 'leave'; tab: string; matchId?: string; mode?: DuelMode; progress?: TypingProgress }
   | { action: 'answer'; tab: string; matchId: string; round: number; questionId: string; requestId: string; value: string }
   | { action: 'type'; tab: string; matchId: string; stage: number; index: number; requestId: string; value: string }
-  | { action: 'grab'; tab: string; matchId: string; turn: number; cardId: string; requestId: string };
+  | { action: 'grab'; tab: string; matchId: string; turn: number; cardId: string; requestId: string }
+  | { action: 'janken'; tab: string; matchId: string; round: number; pick: JankenPick };
 
 /** Modos de duelo: perguntas e respostas (o original) e a corrida de digitação KanaClimb. */
 export type DuelMode = 'quiz' | 'typing' | 'karuta';
@@ -32,10 +33,17 @@ export const TYPING = { stages: 5, winsNeeded: 3, wordsPerStage: 5, stageMs: 45_
  */
 /** `leadMs`: o texto da vez chega um pouco antes da leitura, para as duas telas tocarem a voz no MESMO instante (`readAt`). */
 export const KARUTA = { cards: 10, minCards: 6, countdownMs: 4000, turnMs: 9000, revealMs: 1700, gapMs: 1300, freezeMs: 1000, leadMs: 1100 } as const;
+/**
+ * Desempate do karuta: jo-ken-pô (じゃんけん). Cada um escolhe sem ver o outro; empate na escolha (あいこ) repete;
+ * acaba no primeiro que perder. `introMs`: a tensão do "EMPATE" antes da 1ª rodada; `revealMs`: animação + resultado.
+ */
+export const JANKEN = { introMs: 3200, pickMs: 6000, revealMs: 3400 } as const;
+export type JankenPick = 'rock' | 'paper' | 'scissors';
+export interface JankenRound { number: number; startsAt: number; deadlineAt: number; picks: (JankenPick | null)[]; result?: { at: number; picks: JankenPick[]; winner: number | null; auto: boolean[] } }
 export interface KarutaCard { id: string; text: string; owner: number | null; resolvedAt: number | null }
 export interface KarutaTurn { number: number; cardId: string; readAt: number; deadlineAt: number; result?: { at: number; winner: number | null } }
 export interface KarutaPlayer extends DuelIdentity { ready: boolean; seenAt: number; tab: string; leaseAt: number; frozenUntil: number; wrong: number; lastGrab?: string }
-export interface KarutaMatch { mode: 'karuta'; id: string; createdAt: number; modules: string[]; players: KarutaPlayer[]; phase: 'preparing' | 'playing' | 'reveal' | 'finished' | 'cancelled'; cards: KarutaCard[]; turns: KarutaTurn[]; misses: { by: number; cardId: string; at: number; turn: number }[]; winner?: string; reason?: 'cards' | 'draw' | 'surrender' | 'connection' | 'preparation'; finishedAt?: number }
+export interface KarutaMatch { mode: 'karuta'; id: string; createdAt: number; modules: string[]; players: KarutaPlayer[]; phase: 'preparing' | 'playing' | 'reveal' | 'janken' | 'finished' | 'cancelled'; cards: KarutaCard[]; turns: KarutaTurn[]; misses: { by: number; cardId: string; at: number; turn: number }[]; janken?: JankenRound[]; winner?: string; reason?: 'cards' | 'janken' | 'draw' | 'surrender' | 'connection' | 'preparation'; finishedAt?: number }
 export interface PublicKaruta {
   id: string; mode: 'karuta'; createdAt: number; phase: KarutaMatch['phase']; me: number;
   players: (DuelIdentity & { ready: boolean; connected: boolean; cards: number; wrong: number; frozenUntil: number })[];
@@ -43,6 +51,8 @@ export interface PublicKaruta {
   /** Texto lido nesta vez (chega `KARUTA.leadMs` antes de `readAt`), para a voz tocar exatamente em `readAt`. */ reading: string | null;
   result: { at: number; winner: number | null; cardId: string } | null;
   /** Cliques errados recentes (para o selo "−1s" na carta). */ misses: { by: number; cardId: string; at: number }[];
+  /** Desempate (só com empate em cartas): a rodada atual mostra só se o adversário JÁ escolheu, nunca o quê. */
+  janken: { round: number; startsAt: number; deadlineAt: number; myPick: JankenPick | null; rivalPicked: boolean; history: NonNullable<JankenRound['result']>[] } | null;
   winner?: string; reason?: KarutaMatch['reason'];
 }
 

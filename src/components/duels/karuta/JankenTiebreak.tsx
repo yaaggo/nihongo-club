@@ -1,15 +1,29 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Hand, HandFist, Scissors } from 'lucide-react';
+import { Hand, HandFist } from 'lucide-react';
 import { playSfx } from '@/lib/audio/sfx';
 import { JANKEN, type DuelCommand, type DuelSnapshot, type JankenPick, type PublicKaruta } from '@/lib/duels/types';
 import './Janken.css';
 
-const PICKS: { id: JankenPick; label: string; kana: string; icon: typeof Hand }[] = [
+type IconProps = { size?: number; strokeWidth?: number; 'aria-hidden'?: boolean | 'true' | 'false' };
+
+/** Mão fazendo "tesoura" (o "dois", チョキ) no mesmo traço dos ícones do lucide — o lucide não tem essa mão. */
+function ScissorsHand({ size = 24, strokeWidth = 2, ...rest }: IconProps) {
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
+    <path d="M10.2 11.3 7.6 4.4a1.75 1.75 0 0 1 3.3-1.2l2.2 6.3" />
+    <path d="M13.1 9.5 14.6 3a1.75 1.75 0 0 1 3.4.8l-1.4 6.4" />
+    <path d="M16.6 10.2a1.9 1.9 0 0 1 3.4 1.2v2.8a7.8 7.8 0 0 1-7.8 7.8h-.9a6.3 6.3 0 0 1-6.3-6.3v-2.2a1.9 1.9 0 0 1 3.4-1.1" />
+    <path d="M16.6 10.2v3.2" />
+    <path d="M8.4 12.4c1.6-1.3 4.4-1.5 6.2 0" />
+  </svg>;
+}
+
+const PICKS: { id: JankenPick; label: string; kana: string; icon: (props: IconProps) => React.ReactNode }[] = [
   { id: 'rock', label: 'Pedra', kana: 'グー', icon: HandFist },
   { id: 'paper', label: 'Papel', kana: 'パー', icon: Hand },
-  { id: 'scissors', label: 'Tesoura', kana: 'チョキ', icon: Scissors },
+  { id: 'scissors', label: 'Tesoura', kana: 'チョキ', icon: ScissorsHand },
 ];
 const iconFor = (pick: JankenPick) => PICKS.find((p) => p.id === pick)!.icon;
 /** Tempo da animação "じゃん・けん・ぽん" antes de abrir as mãos. */

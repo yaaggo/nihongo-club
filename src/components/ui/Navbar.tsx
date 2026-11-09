@@ -66,9 +66,9 @@ export function Navbar({ user }: NavbarProps) {
   const navItems = [
     { href: '/dashboard', label: 'Início', icon: House, isHome: true },
     { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen, badge: dueReviews > 0 },
-    { href: '/quadros', label: 'Quadros', icon: PenTool },
     { href: '/duels', label: 'Duelo', icon: Swords },
     { href: '/leaderboard', label: 'Rankings', icon: Trophy },
+    { href: '/quadros', label: 'Quadros', icon: PenTool },
     { href: '/profile', label: 'Perfil', icon: User },
     ...(isAdministrator(user) ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck, isHome: false }] : []),
   ];

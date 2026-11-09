@@ -26,7 +26,7 @@ export type DuelMode = 'quiz' | 'typing' | 'karuta';
  * KanaClimb: cinco fases (checkpoints) de palavras — e, quando os dois já sabem o bastante, frases — até o topo.
  * Em cada fase vence quem termina primeiro (cada palavra errada soma uma penalidade); vence o duelo quem ganha mais fases.
  */
-export const TYPING = { stages: 5, winsNeeded: 3, wordsPerStage: 5, stageMs: 45_000, countdownMs: 4000, breakMs: 4500, wrongPenaltyMs: 1500, minMsPerKana: 45, sentenceChance: 0.4, maxWordLength: 40 } as const;
+export const TYPING = { stages: 5, winsNeeded: 3, wordsPerStage: 5, stageMs: 45_000, countdownMs: 4000, breakMs: 4500, wrongPenaltyMs: 3000, minMsPerKana: 45, sentenceChance: 0.4, maxWordLength: 40 } as const;
 /**
  * Karuta: dez cartas na mesa; a voz lê uma por vez e quem clicar nela primeiro leva. Clique errado congela 1 s.
  * Termina quando acabam as cartas ou quando ninguém mais alcança quem está na frente.

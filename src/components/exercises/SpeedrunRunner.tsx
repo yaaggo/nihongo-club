@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
+import { useRestartShortcut } from './useRestartShortcut';
 import { playSfx } from '@/lib/audio/sfx';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import { ActivityFailure, type ExerciseFeedback } from './ActivityFailure';
@@ -56,6 +57,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const [elapsedMs, setElapsedMs] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  // Cada recomeço (botão ou tecla R) abre uma nova corrida: respostas e temporizadores da anterior são descartados.
+  const runRef = useRef(0);
+  const pendingTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   // Result modal
   const [submitting, setSubmitting] = useState(false);
@@ -79,6 +83,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
 
   // Start exercise session
   const startSession = useCallback(async () => {
+    const run = ++runRef.current;
+    pendingTimers.current.forEach((timer) => clearTimeout(timer));
+    pendingTimers.current.clear();
     setLoading(true);
     setError(null);
     setResult(null);
@@ -99,6 +106,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         method: 'POST',
       });
       const data = await res.json();
+      if (run !== runRef.current) return; // recomeçou enquanto carregava
       if (!res.ok) {
         setError(data.error || 'Erro ao carregar o exercício.');
         setLoading(false);
@@ -112,10 +120,14 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       setStartTime(start);
       setIsRunning(true);
     } catch {
+      if (run !== runRef.current) return;
       setError('Falha de conexão com o servidor.');
       setLoading(false);
     }
   }, [exerciseId]);
+
+  // Tecla R: volta ao começo, como se tivesse acabado de abrir o exercício (não vale dentro de caixas de digitação).
+  useRestartShortcut(() => void startSession(), !loading);
 
   useEffect(() => {
     const kickoff = setTimeout(() => void startSession(), 0);
@@ -143,6 +155,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const finishExercise = useCallback(
     async (completedAnswers: SubmittedAnswer[]) => {
       if (!attemptId) return;
+      const run = runRef.current;
       setIsRunning(false);
       setSubmitting(true);
 
@@ -157,6 +170,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         });
 
         const data = await res.json();
+        if (run !== runRef.current) return; // a pessoa recomeçou: esta tentativa foi esquecida
         if (!res.ok) {
           setError(data.error || 'Erro ao registrar finalização.');
           setSubmitting(false);
@@ -174,6 +188,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         setFinalRequirement(data.finalRequirement ?? null);
         setSubmitting(false);
       } catch {
+        if (run !== runRef.current) return;
         setError('Erro ao enviar respostas para o servidor.');
         setSubmitting(false);
       }
@@ -203,7 +218,8 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     // Errou uma digitação: tempo para ler o que escreveu e a resposta certa.
     const delay = isCorrect ? 180 : revealsTypedAnswer(currentQ) ? TYPED_REVEAL_MS : 650;
 
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      pendingTimers.current.delete(timer);
       setSelectedFeedback(null);
       setShowErrorNotice(false);
       if (currentIndex < questions.length - 1) {
@@ -212,6 +228,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         finishExercise(newAnswers);
       }
     }, delay);
+    pendingTimers.current.add(timer);
   }
 
   // Super Admin God Mode Actions

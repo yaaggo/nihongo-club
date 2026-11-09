@@ -62,7 +62,7 @@ export default async function ModuleRankingPage({ params, searchParams }: {
     reward = data?.reward ?? 0;
   }
   const page = /^\d+$/.test(query.page ?? '') ? Math.max(1,Math.min(100000,Number(query.page))) : 1;
-  return <div className="ranking-page text-[#E8E8E8]">
+  return <div className="text-[#E8E8E8]">
     <Navbar user={user}/>
     <ModuleRanking
       moduleTitle={moduleItem.title} stageTitle={stage.title} journeyHref={`/stage/${stage.slug}/module/${moduleItem.id}`}

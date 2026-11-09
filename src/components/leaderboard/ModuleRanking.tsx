@@ -1,9 +1,11 @@
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, CaseSensitive, Check, Clock3, Crown, ListFilter, ScanEye, ShieldCheck, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CaseSensitive, Check, ChevronLeft, ChevronRight, Clock3, ListFilter, ScanEye, ShieldCheck, Trophy } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
+import { PageHeading } from '@/components/ui/PageHeading';
 import { ToriiGateIcon } from '@/components/ui/icons/ToriiGateIcon';
 import type { LeaderboardRow } from './LeaderboardTable';
-import './GlobalRanking.css';
+import { pageWindow } from './RankingScreen';
+import './RankingScreen.css';
 import './ModuleRanking.css';
 
 export type ModuleRankingKind = 'timed' | 'recognition' | 'romaji' | 'word' | 'final';
@@ -61,6 +63,7 @@ function renderOptionIcon(option: ModuleRankingOption) {
   }
 }
 
+/** Ranking de uma atividade do módulo: mesmo cabeçalho, contêiner e tabela do ranking geral. */
 export function ModuleRanking({
   moduleTitle,
   stageTitle,
@@ -81,22 +84,18 @@ export function ModuleRanking({
   const pageLink = (value: number) => `${pageHref}${pageHref.includes('?') ? '&' : '?'}page=${value}`;
 
   return (
-    <main className="global-ranking module-ranking">
-      <header className="ranking-heading module-ranking-heading">
-        <Link href={journeyHref}><ArrowLeft size={15}/>Voltar à jornada</Link>
-        <h1>Ranking<span/></h1><p>{stageTitle} <span>·</span> {moduleTitle}</p>
-      </header>
-      <div className="ranking-layout module-ranking-layout">
-        <section className="ranking-glass ranking-table-panel" aria-label={`Classificação de ${title}`}>
-          <div className="module-table-heading">
-            <div>
-              <span className="module-ranking-eyebrow">{moduleTitle}</span>
-              <h2>{title}</h2>
-            </div>
-            <span>{timed ? <Clock3/> : <ShieldCheck/>}{timed ? '60 segundos' : '100% de acertos'}</span>
+    <main className="rk mrk">
+      <PageHeading icon={Trophy} kicker="ランキング" title="Ranking" description={`${stageTitle} · ${moduleTitle}`}>
+        <Link href={journeyHref} className="mrk-back"><ArrowLeft aria-hidden="true" />Voltar à jornada</Link>
+      </PageHeading>
+      <div className="rk-layout mrk-layout">
+        <section className="rk-panel rk-table-panel" aria-label={`Classificação de ${title}`}>
+          <div className="mrk-table-head">
+            <div><span>{moduleTitle}</span><h2>{title}</h2></div>
+            <span className="mrk-rule">{timed ? <Clock3 aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}{timed ? '60 segundos' : '100% de acertos'}</span>
           </div>
-          <div className="ranking-table-content">
-            <table className="global-ranking-table module-ranking-table">
+          <div className="rk-table-wrap">
+            <table className="rk-table mrk-table">
               <thead>
                 <tr>
                   <th scope="col">#</th>
@@ -108,49 +107,54 @@ export function ModuleRanking({
               <tbody>
                 {visible.map((row) => (
                   <tr key={row.userId} data-podium={row.rankPosition <= 3 ? row.rankPosition : undefined} data-self={row.userId === currentUserId || undefined}>
-                    <td><span className="ranking-place">{row.rankPosition <= 3 && <Crown size={21}/>}<b>{row.rankPosition}</b></span></td>
+                    <td><span className="rk-place">{row.rankPosition <= 3
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      ? <img src={`/images/ranks/medal-${row.rankPosition}.webp`} alt={`${row.rankPosition}º lugar`} width={52} height={40} />
+                      : <b>{row.rankPosition}</b>}</span></td>
                     <td>
-                      <Link href={`/profile/${row.userId}`} className="ranking-player">
-                        <Avatar src={row.avatarUrl} name={row.displayName}/>
+                      <Link href={`/profile/${row.userId}`} className="rk-player">
+                        <Avatar src={row.avatarUrl} name={row.displayName} />
                         <span>{row.displayName}<small>{row.userId === currentUserId ? 'Você' : `@${row.username}`}</small></span>
                       </Link>
                     </td>
-                    <td className="module-result"><strong>{row.primaryValue}</strong></td>
-                    <td className="ranking-points"><span>{timed ? row.secondaryValue : <><Check size={13}/>100%</>}</span></td>
+                    <td><strong className="mrk-main">{row.primaryValue}</strong></td>
+                    <td className="rk-value">{timed ? <span>{row.secondaryValue}</span> : <span className="mrk-ok"><Check aria-hidden="true" />100%</span>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {!visible.length && (
-              <div className="ranking-empty">
-                <Trophy/>
+              <div className="rk-empty">
+                <Trophy aria-hidden="true" />
                 <h2>A primeira marca pode ser sua</h2>
                 <p>Conclua esta atividade para entrar na classificação.</p>
-                {playHref && <Link href={playHref}>Registrar resultado<ArrowRight size={16}/></Link>}
+                {playHref && <Link href={playHref}>Registrar resultado<ArrowRight size={16} /></Link>}
               </div>
             )}
           </div>
-          <footer className="ranking-pagination">
-            <span>{participants} {participants === 1 ? 'jogador' : 'jogadores'}<i/>Página {activePage} de {pages}</span>
+          <footer className="rk-pagination">
+            <span>{participants} {participants === 1 ? 'jogador' : 'jogadores'}</span>
             <nav aria-label="Páginas do ranking do módulo">
-              {activePage > 1 && <Link href={pageLink(activePage - 1)}>Anterior</Link>}
-              {activePage < pages && <Link href={pageLink(activePage + 1)}>Próxima<ArrowRight size={14}/></Link>}
+              {activePage > 1 ? <Link href={pageLink(activePage - 1)} aria-label="Página anterior"><ChevronLeft aria-hidden="true" /></Link> : <span className="is-off"><ChevronLeft aria-hidden="true" /></span>}
+              {pageWindow(activePage, pages).map((n, i) => n === '…' ? <span key={`gap${i}`} className="rk-gap">…</span>
+                : <Link key={n} href={pageLink(n)} aria-current={n === activePage ? 'page' : undefined} aria-label={`Página ${n}`}>{n}</Link>)}
+              {activePage < pages ? <Link href={pageLink(activePage + 1)} aria-label="Próxima página"><ChevronRight aria-hidden="true" /></Link> : <span className="is-off"><ChevronRight aria-hidden="true" /></span>}
             </nav>
           </footer>
         </section>
-        <aside className="module-ranking-sidebar">
-          <section className="ranking-glass module-ranking-selector">
-            <h2><ListFilter/>Escolha o ranking</h2>
-            <p>Compare seus resultados em cada atividade.</p>
+        <aside className="mrk-side">
+          <section className="rk-panel mrk-selector">
+            <h2><ListFilter aria-hidden="true" />Escolha o ranking</h2>
+            <p className="rk-sub">Compare seus resultados em cada atividade.</p>
             <nav aria-label="Rankings do módulo">
               {options.map((option) => (
                 <Link key={option.id} href={option.href} aria-current={option.selected ? 'page' : undefined}>
-                  <span className="module-option-icon">{renderOptionIcon(option)}</span>
+                  <span className="mrk-option-icon">{renderOptionIcon(option)}</span>
                   <span>
                     <strong>{option.title}</strong>
                     <small>{option.timed ? 'Mais acertos em 60 segundos' : 'Menor tempo · sem erros'}</small>
                   </span>
-                  <ArrowRight/>
+                  <ArrowRight aria-hidden="true" />
                 </Link>
               ))}
             </nav>

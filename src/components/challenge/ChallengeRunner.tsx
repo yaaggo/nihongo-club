@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChallengeClock } from './ChallengeActivityHeader';
 import { FocusScreen } from '@/components/ui/FocusScreen';
+import { useRestartShortcut } from '@/components/exercises/useRestartShortcut';
 import { playSfx } from '@/lib/audio/sfx';
 import { useChallengeRun } from './useChallengeRun';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
@@ -27,6 +28,8 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
   const { loading, error, attemptId, currentQuestion, correctCount, incorrectCount,
     maxErrors, timeLimitMs, deadline, feedback, finishedResult, submitting,
     startChallenge, handleAnswer, expire } = useChallengeRun(challengeId);
+  // Tecla R: recomeça a partida do zero, durante ou depois dela (não vale dentro de caixas de digitação).
+  useRestartShortcut(() => void startChallenge(), !loading);
 
   // Sons: acerto/erro a cada resposta e o fecho da partida.
   useEffect(() => { if (feedback) playSfx(feedback.isCorrect ? 'correct' : 'wrong'); }, [feedback]);

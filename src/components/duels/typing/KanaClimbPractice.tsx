@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Dumbbell, Flag, Gauge, LoaderCircle, RotateCw, Target, Timer, Trophy } from 'lucide-react';
@@ -16,14 +16,15 @@ import './KanaClimb.css';
 
 const GHOST_COLOR = '#d9d4da';
 const COUNTDOWN_MS = 3500;
-const BREAK_MS = 3500;
 
-type Phase = 'loading' | 'countdown' | 'playing' | 'break' | 'finished' | 'error';
+type Phase = 'loading' | 'countdown' | 'playing' | 'finished' | 'error';
 interface StageResult { time: number | null; correct: number; wrong: number; kana: number; activeMs: number }
 
 /**
  * Treino do KanaClimb: as mesmas cinco fases do duelo, sozinho, com os módulos que você concluiu. O adversário é o
  * seu recorde (uma bandeira "fantasma" que sobe no ritmo da sua melhor subida). Fica tudo neste navegador.
+ * Só a largada tem contagem: ao terminar uma fase (ou o tempo dela acabar) a próxima começa na hora, sem pausa nem
+ * tela de checkpoint, para não perder tempo no treino. O resultado de cada fase aparece no fim.
  */
 export function KanaClimbPractice({ me }: { me?: { name: string; avatar: string | null } }) {
   const router = useRouter();
@@ -40,7 +41,6 @@ export function KanaClimbPractice({ me }: { me?: { name: string; avatar: string 
   const [newRecord, setNewRecord] = useState(false);
   const [penalty, setPenalty] = useState<number | null>(null);
   const [round, setRound] = useState(0);
-  const breakUntil = useRef(0);
 
   // o recorde é lido depois de montar (o HTML do servidor não conhece o localStorage)
   useEffect(() => { const t = setTimeout(() => setRecord(readRecord()), 0); return () => clearTimeout(t); }, []);
@@ -66,10 +66,12 @@ export function KanaClimbPractice({ me }: { me?: { name: string; avatar: string 
     const wrong = finalCommits.filter((c) => !c).length;
     const correctKana = stage.words.reduce((sum, w, i) => sum + (finalCommits[i] ? [...w].length : 0), 0);
     const end = finishedAt ?? deadline;
-    setResults((prev) => [...prev, { time: finishedAt === null ? null : end - startsAt + wrong * TYPING.wrongPenaltyMs, correct: finalCommits.filter(Boolean).length, wrong, kana: correctKana, activeMs: end - startsAt }]);
-    breakUntil.current = Date.now() + BREAK_MS;
-    setPhase('break');
-  }, [stage, deadline, startsAt]);
+    // kana/min usa o tempo da fase com as penalidades; palavra errada não soma kana
+    setResults((prev) => [...prev, { time: finishedAt === null ? null : end - startsAt + wrong * TYPING.wrongPenaltyMs, correct: finalCommits.filter(Boolean).length, wrong, kana: correctKana, activeMs: end - startsAt + wrong * TYPING.wrongPenaltyMs }]);
+    if (index + 1 >= stages.length) { setPhase('finished'); return; }
+    // próxima fase direto, sem contagem: o relógio dela começa agora
+    setIndex(index + 1); setCommits([]); setValue(''); setStartsAt(end); setNow(end);
+  }, [stage, deadline, startsAt, index, stages.length]);
 
   // Relógio da fase (largada, tempo esgotado e fim da pausa): roda no próprio timer, que lê sempre o estado mais novo.
   const tick = useRef<(t: number) => void>(() => undefined);
@@ -77,10 +79,6 @@ export function KanaClimbPractice({ me }: { me?: { name: string; avatar: string 
     tick.current = (t) => {
       if (phase === 'countdown' && t >= startsAt) { setPhase('playing'); playSfx('go'); }
       if (phase === 'playing' && t >= deadline) endStage(null, commits);
-      if (phase === 'break' && t >= breakUntil.current) {
-        if (index + 1 >= stages.length) setPhase('finished');
-        else { setIndex(index + 1); setCommits([]); setValue(''); setStartsAt(t + 3000); setPhase('countdown'); }
-      }
     };
   });
   useEffect(() => { const id = setInterval(() => { const t = Date.now(); setNow(t); tick.current(t); }, 50); return () => clearInterval(id); }, []);
@@ -129,12 +127,11 @@ export function KanaClimbPractice({ me }: { me?: { name: string; avatar: string 
     return ghost === undefined || r.time <= ghost ? ME_COLOR : GHOST_COLOR;
   });
   const elapsed = phase === 'playing' ? now - startsAt : 0;
-  const myPosition = index + (phase === 'break' || phase === 'finished' ? (results[index]?.time !== null ? 1 : (results[index]?.correct ?? 0) / (stage?.words.length ?? 1))
+  const myPosition = index + (phase === 'finished' ? (results[index]?.time !== null ? 1 : (results[index]?.correct ?? 0) / (stage?.words.length ?? 1))
     : phase === 'playing' && stage ? Math.min(1, (commits.length + Math.min(1, typedCount(value) / Math.max(1, [...(stage.words[commits.length] ?? ' ')].length)) * 0.9) / stage.words.length) : 0);
   const ghostMs = record?.stageMs[index];
-  const ghostPosition = ghostMs === undefined ? null : index + (phase === 'playing' ? Math.min(1, elapsed / ghostMs) : phase === 'break' || phase === 'finished' ? 1 : 0);
+  const ghostPosition = ghostMs === undefined ? null : index + (phase === 'playing' ? Math.min(1, elapsed / ghostMs) : phase === 'finished' ? 1 : 0);
   const remaining = Math.max(0, deadline - now);
-  const last = results[index];
 
   const showPlayers = phase !== 'loading' && phase !== 'error' && phase !== 'finished';
   const doneKana = results.reduce((s, r) => s + r.kana, 0), doneMs = results.reduce((s, r) => s + r.activeMs, 0);
@@ -171,13 +168,6 @@ export function KanaClimbPractice({ me }: { me?: { name: string; avatar: string 
             climbers={[...(ghostPosition !== null ? [{ id: 'ghost', name: 'Recorde', color: GHOST_COLOR, position: ghostPosition, ghost: true }] : []), { id: 'me', name: 'Você', color: ME_COLOR, position: myPosition, trail: true }]} />
           <div className="kc-stage">
             {phase === 'countdown' ? <div className="duel-countdown kc-countdown"><small>FASE {index + 1} · PREPARE-SE</small><strong key={countSecond}>{countSecond || '準備'}</strong><span>{record ? `Seu recorde: ${formatClock(record.totalMs)}` : 'Primeira subida: ela vira o seu recorde.'}</span></div>
-            : phase === 'break' && last ? <div className={`kc-break ${owners[index] === ME_COLOR ? 'is-me' : ''}`}>
-                <small>CHECKPOINT {index + 1}</small>
-                <h2>{last.time === null ? 'O tempo acabou' : owners[index] === ME_COLOR ? (ghostMs !== undefined ? 'Mais rápido que o recorde!' : 'Checkpoint!') : 'O recorde chegou antes'}</h2>
-                <div className="kc-break-times"><span style={{ '--flag': ME_COLOR } as CSSProperties}><b>Você</b>{last.time === null ? 'não terminou' : formatSeconds(last.time)}{last.wrong > 0 && <em>+{last.wrong} {last.wrong === 1 ? 'erro' : 'erros'}</em>}</span>
-                  {ghostMs !== undefined && <span style={{ '--flag': GHOST_COLOR } as CSSProperties}><b>Recorde</b>{formatSeconds(ghostMs)}</span>}</div>
-                <p>{index + 1 < TYPING.stages ? 'Próxima fase…' : 'Chegando ao topo…'}</p>
-              </div>
             : stage ? <>
                 <p className="kc-kind">{stage.kind === 'sentence' ? 'Frase' : 'Palavras'} · cada erro custa {formatSeconds(TYPING.wrongPenaltyMs)}</p>
                 <KanaClimbText words={stage.words} commits={commits} value={value} onChange={setValue} onCommit={commit} disabled={phase !== 'playing'} meColor={ME_COLOR} stageKey={`${round}-${index}`} />

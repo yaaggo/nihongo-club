@@ -86,6 +86,22 @@ describe('KanaClimb: partida', () => {
     expect(() => run(s, a, { action: 'type', matchId: m.id, stage: 1, index: 0, requestId: crypto.randomUUID(), value: m.stages[0].words[0] }, start + 7000)).toThrow();
   });
 
+  it('errar custa 3 s e a palavra errada não conta para o kana por minuto (que usa o tempo com penalidade)', () => {
+    expect(TYPING.wrongPenaltyMs).toBe(3000);
+    const { s, m, ia, ib } = race();
+    const start = m.stages[0].startsAt;
+    typeStage(s, m, a, start, 900, [0]);   // uma palavra errada
+    typeStage(s, m, b, start, 900);         // mesmo ritmo, sem erro
+    const stage = m.stages[0];
+    expect(stage.result?.times[ia]).toBe(stage.result!.times[ib]! + 3000);
+    const withError = typingStats(m, ia), clean = typingStats(m, ib);
+    const kana = (word: string) => [...word].length;
+    const total = stage.words.reduce((sum, w) => sum + kana(w), 0);
+    const expectedMs = (stage.finishedAt[ia]! - stage.startsAt) + 3000;
+    expect(withError.kpm).toBe(Math.round((total - kana(stage.words[0])) / (expectedMs / 60_000)));
+    expect(withError.kpm).toBeLessThan(clean.kpm);
+  });
+
   it('digitação rápida demais conta como erro', () => {
     const { s, m, ia } = race();
     const stage = m.stages[0];

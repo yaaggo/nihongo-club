@@ -47,7 +47,7 @@ describe('module ranking presentation', () => {
   it('shows ten entries per page and retains the selected exercise in pagination', () => {
     const { rerender } = render(<ModuleRanking {...props} rows={rows(12)} currentUserId="u12" />);
     expect(document.querySelectorAll('tbody tr')).toHaveLength(10);
-    expect(screen.getByRole('link', { name: 'Próxima' }).getAttribute('href')).toBe('/ranking?exercise=final&page=2');
+    expect(screen.getByRole('link', { name: 'Próxima página' }).getAttribute('href')).toBe('/ranking?exercise=final&page=2');
     rerender(<ModuleRanking {...props} rows={rows(12)} currentUserId="u12" page={2} />);
     expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(screen.getByText('Aluno 12')).toBeDefined();

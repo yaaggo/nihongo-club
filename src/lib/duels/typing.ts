@@ -189,7 +189,8 @@ export function typingStats(match: TypingMatch, index: number): TypingStats {
   const commits = played.flatMap((s) => s.commits[index]);
   const correct = commits.filter((c) => c.correct);
   const kana = played.reduce((sum, s) => sum + s.commits[index].filter((c) => c.correct).reduce((n, c) => n + [...s.words[c.index]].length, 0), 0);
-  const ms = played.reduce((sum, s) => sum + Math.max(0, (s.finishedAt[index] ?? s.result?.at ?? s.deadlineAt) - s.startsAt), 0);
+  // Tempo ativo: da largada ao fim da fase + a penalidade de cada palavra errada (a errada também não soma kana).
+  const ms = played.reduce((sum, s) => sum + Math.max(0, (s.finishedAt[index] ?? s.result?.at ?? s.deadlineAt) - s.startsAt) + s.commits[index].filter((c) => !c.correct).length * TYPING.wrongPenaltyMs, 0);
   return {
     checkpoints: match.stages.filter((s) => s.result?.winner === index).length,
     kpm: ms > 0 ? Math.round(kana / (ms / 60_000)) : 0,

@@ -7,6 +7,10 @@ import { Navbar } from '@/components/ui/Navbar';
 import { isModuleUnlocked } from '@/lib/journey/service';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { getUserPassedFinals } from '@/lib/db';
+import { getEloState } from '@/lib/reviews/service';
+import { hoursUntilReview } from '@/lib/reviews/config';
+import { ModuleLink, ReviewBadge, type ModuleReviewInfo } from '@/components/stage/ModuleReview';
+import { ReviewRefresh } from '@/components/elo/ReviewRefresh';
 import { PersonalRecords } from '@/components/leaderboard/PersonalRecords';
 import { Petals } from '@/components/ui/Petals';
 import { StageEmblem } from '@/components/stage/StageEmblem';
@@ -50,7 +54,17 @@ export default async function StagePage({
     notFound();
   }
 
-  const { exerciseBests, completedExerciseIds } = await getAllUserStats(user.id);
+  const [{ exerciseBests, completedExerciseIds }, eloState] = await Promise.all([
+    getAllUserStats(user.id),
+    getEloState(user.id).catch(() => null), // sem o banco de revisões a tela segue sem os selos
+  ]);
+  // Revisões só existem para módulos concluídos: horas que faltam (arredondadas para cima) ou disponível agora.
+  const reviewNow = eloState ? Date.parse(eloState.as_of) : 0; // sem estado, não há revisões
+  const reviewByModule = new Map<string, ModuleReviewInfo>((eloState?.reviews ?? []).map((review) => [review.module_id, {
+    hours: hoursUntilReview(review.due_at, reviewNow), due: Date.parse(review.due_at) <= reviewNow,
+    href: `/elo/review/${encodeURIComponent(review.module_id)}`, full: review.full_required,
+  }]));
+  const nextReviewDue = (eloState?.reviews ?? []).filter((review) => Date.parse(review.due_at) > reviewNow).map((review) => review.due_at).sort()[0] ?? null;
 
   // Progresso em Hiragana
   const availableExercises = EXERCISES.filter((e) => e.is_available && MODULES.some((m) => m.id === e.module_id && m.stage_id === stage.id && m.is_available));
@@ -97,7 +111,7 @@ export default async function StagePage({
     const item = modules.find((mod) => mod.id === moduleIdOf(group.id as never));
     if (!item) return [];
     return [{ id: item.id, title: item.title, kana: symbolOf(group.kana), description: group.kana, unlocked: item.isUnlocked,
-      done: completedModulesList[stageModules.findIndex((mod) => mod.id === item.id)] === true }];
+      done: completedModulesList[stageModules.findIndex((mod) => mod.id === item.id)] === true, review: reviewByModule.get(item.id) ?? null }];
   });
   const dakutenSubmodules = submoduleItems(DAKUTEN_GROUPS, dakutenFamilyModuleId, (kana) => kana.split(' ')[0]);
   const comboSubmodules = submoduleItems(COMBO_GROUPS, comboSubModuleId, (kana) => kana.split(' ')[0]);
@@ -108,6 +122,7 @@ export default async function StagePage({
 
       {/* 2. Top Navbar com navegação rápida */}
       <Navbar user={user} />
+      <ReviewRefresh dueAt={nextReviewDue} />
 
       {/* 3. Layout Desktop Single-Viewport (Sem Scroll na Janela inteira) */}
       <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-5 pb-4 flex flex-col overflow-visible">
@@ -234,7 +249,7 @@ export default async function StagePage({
                   </span>
 
                   <div className="flex items-center justify-between gap-3">
-                    <h1 className="text-3xl sm:text-[40px] font-bold text-white tracking-tight mt-0.5 leading-tight animate-up">
+                    <h1 className="font-[family-name:var(--font-title)] text-[32px] sm:text-[44px] font-bold text-[#F0E8E2] tracking-[-0.5px] mt-0.5 leading-[1.1] animate-up">
                       {stage.title}
                     </h1>
                     <Link href="/flashcards" aria-label="Flashcards de palavras" title="Flashcards de palavras"
@@ -290,9 +305,11 @@ export default async function StagePage({
                   if (family || combo) return null;
                   if (mod.isUnlocked) {
                     return (
-                      <Link
+                      <ModuleLink
                         key={mod.id}
-                        data-module-id={mod.id}
+                        moduleId={mod.id}
+                        title={mod.title}
+                        review={mod.done ? reviewByModule.get(mod.id) : null}
                         href={`/stage/${stage.slug}/module/${mod.id}`}
                         className="module-fade-item min-h-[88px] sm:h-[96px] rounded-[14px] bg-gradient-to-r from-[rgba(60,22,26,.55)] to-[rgba(22,20,22,.82)] backdrop-blur-[10px] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.05)] px-4 sm:px-5 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e5484d]/50 group cursor-pointer"
                       >
@@ -316,14 +333,16 @@ export default async function StagePage({
                         </div>
 
                         {/* Direita: Botão CTA "Continuar" com Pulsação e Brilho Fluído */}
-                        {mod.id === currentModuleId || !mod.done ? (
+                        <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto shrink-0 [&>:last-child]:flex-1 sm:[&>:last-child]:flex-none">
+                        {mod.done && reviewByModule.get(mod.id) && <ReviewBadge review={reviewByModule.get(mod.id)!} />}
+                        {mod.id === currentModuleId || !mod.done || reviewByModule.get(mod.id)?.due ? (
                           <div
                             className="w-full sm:w-[145px] h-[46px] sm:h-[50px] rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] overflow-hidden flex items-center justify-center gap-2 text-sm sm:text-[15px] font-semibold text-white relative animate-pulse-btn group-hover:scale-[1.03] transition-transform duration-150 shadow-lg shrink-0 pointer-events-none"
                           >
                             {/* Brilho Animado Contínuo sem congelamentos */}
                             <div className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none" />
                             <Play className="w-4 h-4 fill-white" />
-                            <span>Continuar</span>
+                            <span>{mod.done ? 'Revisar' : 'Continuar'}</span>
                           </div>
                         ) : (
                           <div className="w-full sm:w-[145px] h-[46px] sm:h-[50px] rounded-[10px] bg-white/[0.06] border border-white/[0.14] flex items-center justify-center gap-2 text-sm sm:text-[15px] font-medium text-[#e4dfdd] shrink-0 group-hover:bg-[#e5484d]/15 group-hover:border-[#e5484d]/50 group-hover:text-white transition-colors duration-150 pointer-events-none">
@@ -331,7 +350,8 @@ export default async function StagePage({
                             <span>Revisar</span>
                           </div>
                         )}
-                      </Link>
+                        </div>
+                      </ModuleLink>
                     );
                   }
 

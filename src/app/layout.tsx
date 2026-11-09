@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Noto_Serif_JP, Noto_Sans_JP } from 'next/font/google';
+import { Inter, Noto_Serif_JP, Noto_Sans_JP, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import { AppBackground } from '@/components/ui/AppBackground';
 import { PresenceHeartbeat } from '@/components/profile/PresenceHeartbeat';
@@ -11,6 +11,14 @@ const inter = Inter({
   variable: '--font-inter',
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
+});
+
+// Fonte serifada dos títulos principais (PageHeading): só o peso Bold do alfabeto latino.
+const playfair = Playfair_Display({
+  variable: '--font-title',
+  subsets: ['latin'],
+  weight: '700',
+  display: 'swap',
 });
 
 const notoSerifJP = Noto_Serif_JP({
@@ -52,7 +60,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${inter.variable} ${notoSerifJP.variable} ${notoSansJP.variable} h-full antialiased dark`}
+      className={`${inter.variable} ${playfair.variable} ${notoSerifJP.variable} ${notoSansJP.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col bg-[#101114] text-[#E8E8E8] font-sans">
         <AppBackground />

@@ -11,10 +11,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => nav }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('modos de duelo', () => {
-  it('o seletor mostra os três modos com Buscar partida e o treino só do KanaClimb', () => {
+  it('o seletor mostra os três modos (mais o "Em breve") e o treino só do KanaClimb', () => {
     render(<DuelHub eligible />);
-    const links = screen.getAllByRole('link', { name: /Buscar partida/ }).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/duels/buscar?modo=quiz', '/duels/buscar?modo=typing', '/duels/buscar?modo=karuta']);
+    const links = screen.getAllByRole('link', { name: /buscar partida/ }).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/duels/buscar?modo=quiz', '/duels/buscar?modo=karuta', '/duels/buscar?modo=typing']);
     expect(screen.getAllByRole('link', { name: /Treinar/ }).map((a) => a.getAttribute('href'))).toEqual(['/duels/treino?modo=typing']);
   });
 

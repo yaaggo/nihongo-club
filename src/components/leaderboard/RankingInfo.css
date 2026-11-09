@@ -1,0 +1,41 @@
+/* Explicação dos elos (janela sobreposta): não altera o layout da página. */
+.ranking-info-button { display: inline-grid; place-items: center; width: 25px; height: 25px; color: #928992; cursor: pointer; border-radius: 50%; transition: color .15s, background .15s; }
+.ranking-info-button:hover { color: #f1c8cf; background: #ffffff0b; }
+.ranking-info-button:focus-visible, .ranking-objectives-button:focus-visible { outline: 2px solid #e35161; outline-offset: 3px; }
+.ranking-objectives-button { display: inline-flex; align-items: center; gap: 4px; color: #ed9ca6; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.ranking-info-dialog { padding: 0; margin: auto; width: min(700px, calc(100vw - 32px)); max-height: calc(100svh - 48px); overflow-y: auto; color: #eae2ec; border: 0; border-radius: 16px; background: #131116; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 30px 120px #000b; }
+.ranking-info-dialog::backdrop { background: #060509b8; backdrop-filter: blur(9px); }
+.ranking-info-content { padding: 25px 28px; }
+.ranking-info-content > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.ranking-info-content > header p { font-size: 9px; letter-spacing: .2em; color: #de737e; margin-bottom: 6px; }
+.ranking-info-content h2 { font-size: 23px; font-weight: 550; letter-spacing: -.025em; }
+.ranking-info-content > header button { padding: 5px; cursor: pointer; color: #b4a5bb; }
+.ranking-info-intro { font-size: 12px; line-height: 1.8; color: #afa1b5; margin: 16px 0; }
+.ranking-info-tiers { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.ranking-info-tiers button { display: flex; flex-direction: column; align-items: center; padding: 5px 2px 9px; border: 0; border-radius: 12px; cursor: pointer; color: #9989a1; }
+.ranking-info-tiers .rank-emblem { width: 53px; height: 53px; }
+.ranking-info-tiers button span:last-child { font-size: 10px; }
+.ranking-info-tiers button[aria-selected='true'] { color: var(--rank-color); background: color-mix(in srgb, var(--rank-color) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rank-color) 40%, transparent); }
+.ranking-info-divisions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 18px 0; }
+.ranking-info-divisions > div { display: flex; flex-direction: column; align-items: center; padding: 12px 8px; border-radius: 12px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.ranking-info-divisions .rank-emblem { width: 82px; height: 82px; }
+.ranking-info-divisions strong { font-size: 14px; font-weight: 500; }
+.ranking-info-divisions > div > span { font-size: 11px; color: #b8a7bf; margin-top: 3px; }
+.ranking-info-divisions small { color: var(--rank-color); font-size: 11px; margin-top: 9px; }
+.ranking-info-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 17px; }
+.ranking-info-rules h3, .ranking-requirements h3 { font-size: 12px; font-weight: 550; margin-bottom: 6px; }
+.ranking-info-rules p, .ranking-requirements p, .ranking-requirements li { font-size: 11px; line-height: 1.8; color: #ab9cb3; }
+.ranking-requirements { margin-top: 18px; padding: 12px 16px; border: 0; border-radius: 12px; background: rgba(239,68,68,.08); box-shadow: inset 0 0 0 1px rgba(239,68,68,.25); }
+.ranking-requirements h3 { display: flex; align-items: center; gap: 7px; color: #eca0ad; }
+.ranking-requirements ul { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+@media (max-width: 639px) {
+  .ranking-info-content { padding: 20px 16px; }
+  .ranking-info-content h2 { font-size: 20px; }
+  .ranking-info-tiers { gap: 1px; }
+  .ranking-info-tiers .rank-emblem { width: 36px; height: 38px; }
+  .ranking-info-tiers button span:last-child { font-size: 8px; }
+  .ranking-info-divisions { gap: 6px; }
+  .ranking-info-divisions .rank-emblem { width: 64px; height: 64px; }
+  .ranking-info-divisions strong { font-size: 12px; }
+  .ranking-info-rules { grid-template-columns: 1fr; gap: 12px; }
+}

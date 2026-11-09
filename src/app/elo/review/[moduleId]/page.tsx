@@ -12,6 +12,6 @@ export default async function ReviewPage({params}:{params:Promise<{moduleId:stri
   const moduleItem=content.MODULES.find((m)=>m.id===moduleId&&m.is_available);
   if(!moduleItem)notFound();
   const review=state.reviews.find((r)=>r.module_id===moduleId);
-  if(!review||Date.parse(review.due_at)>Date.parse(state.as_of))redirect('/elo');
+  if(!review||Date.parse(review.due_at)>Date.parse(state.as_of))redirect('/stage/hiragana');
   return <div className="min-h-screen"><Navbar user={user}/><ReviewRunner moduleId={moduleId} title={moduleItem.title}/></div>;
 }

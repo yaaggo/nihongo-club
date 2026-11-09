@@ -14,6 +14,7 @@ export type FrostLevel = 'light' | 'medium' | 'heavy';
 export function frostLevelFor(pathname: string): FrostLevel {
   if (
     pathname === '/dashboard' ||
+    pathname === '/duels' ||
     /^\/stage\/[^/]+$/.test(pathname) ||
     /^\/stage\/[^/]+\/module\/[^/]+$/.test(pathname) ||
     /^\/stage\/[^/]+\/learn\/[^/]+$/.test(pathname)

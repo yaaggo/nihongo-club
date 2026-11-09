@@ -30,7 +30,7 @@ describe('review test flow',()=>{
     for(let i=0;i<3;i++)fireEvent.click(screen.getByRole('button',{name:/^a$/}));
     await screen.findByText('Conteúdo em dia!');
     expect(screen.getByText(/55 RP recuperados/)).toBeDefined();
-    expect(screen.getByRole('link',{name:'Ver meu Elo'}).getAttribute('href')).toBe('/elo');
+    expect(screen.getAllByRole('link',{name:'Voltar aos módulos'}).every((link)=>link.getAttribute('href')==='/stage/hiragana')).toBe(true);
   });
 });
 

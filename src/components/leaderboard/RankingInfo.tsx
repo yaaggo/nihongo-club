@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Info, X, BookOpen } from 'lucide-react';
 import { RANKS, type Rank } from '@/lib/ranking/config';
 import { RankEmblem } from './RankEmblem';
+import './RankingInfo.css';
 
 interface RankingInfoProps {
   current: Rank;

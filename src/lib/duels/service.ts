@@ -105,6 +105,36 @@ export async function duelWins(userId: string): Promise<number> {
   return count ?? 0;
 }
 
+/** Vitórias e derrotas de todos os jogadores (para o ranking de Duelo). Empate e partida cancelada não contam. */
+export async function duelRecords(): Promise<Map<string, { wins: number; losses: number }>> {
+  const records = new Map<string, { wins: number; losses: number }>();
+  const add = (id: string, key: 'wins' | 'losses') => { const r = records.get(id) ?? { wins: 0, losses: 0 }; r[key]++; records.set(id, r); };
+  const count = (winner: string | null, participants: string[]) => {
+    if (!winner) return;
+    add(winner, 'wins');
+    for (const id of participants) if (id !== winner) add(id, 'losses');
+  };
+  if (!supabase) {
+    for (const m of localStore().state.matches) if (m.phase === 'finished') count(m.winner ?? null, m.players.map(p => p.id));
+    return records;
+  }
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from('duel_results').select('winner_id,participant_ids').order('id').range(from, from + 999);
+    if (error) return records; // antes da migração dos duelos o ranking só fica vazio
+    for (const row of (data ?? []) as { winner_id: string | null; participant_ids: string[] }[]) count(row.winner_id, row.participant_ids);
+    if ((data?.length ?? 0) < 1000) break;
+  }
+  return records;
+}
+
+/** Derrotas: duelos terminados com vencedor em que o jogador participou e não ganhou (empate/cancelado não contam). */
+export async function duelLosses(userId: string): Promise<number> {
+  if (!supabase) return localStore().state.matches.filter(m => m.phase === 'finished' && m.winner && m.winner !== userId && m.players.some(p => p.id === userId)).length;
+  const { count, error } = await supabase.from('duel_results').select('id', { count: 'exact', head: true }).contains('participant_ids', [userId]).not('winner_id', 'is', null).neq('winner_id', userId);
+  if (error) return 0;
+  return count ?? 0;
+}
+
 /** Duelo ainda em andamento do jogador (para voltar a ele pelo início). Nunca derruba a página se o banco falhar. */
 export async function activeDuel(userId: string): Promise<{ id: string; opponent: string; phase: DuelMatch['phase'] | TypingMatch['phase'] | KarutaMatch['phase'] } | null> {
   try {

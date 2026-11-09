@@ -15,8 +15,8 @@ import {
   ChevronDown,
   LogOut,
   ShieldCheck,
-  Layers3,
   PenTool,
+  Swords,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -28,6 +28,19 @@ export function Navbar({ user }: NavbarProps) {
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  // Revisões vencidas: bolinha vermelha em "Aprender" até a revisão ser feita (consulta ao entrar em cada tela).
+  const [dueReviews, setDueReviews] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const check = () => {
+      if (typeof fetch !== 'function') return;
+      fetch('/api/reviews/pending', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+        .then((data: { due?: number } | null) => { if (alive && data) setDueReviews(Number(data.due) || 0); }).catch(() => {});
+    };
+    check();
+    window.addEventListener('nihongo:review-check', check);
+    return () => { alive = false; window.removeEventListener('nihongo:review-check', check); };
+  }, [pathname]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -52,10 +65,10 @@ export function Navbar({ user }: NavbarProps) {
 
   const navItems = [
     { href: '/dashboard', label: 'Início', icon: House, isHome: true },
-    { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen },
+    { href: '/stage/hiragana', label: 'Aprender', icon: BookOpen, badge: dueReviews > 0 },
     { href: '/quadros', label: 'Quadros', icon: PenTool },
+    { href: '/duels', label: 'Duelo', icon: Swords },
     { href: '/leaderboard', label: 'Rankings', icon: Trophy },
-    { href: '/elo', label: 'Elo', icon: Layers3 },
     { href: '/profile', label: 'Perfil', icon: User },
     ...(isAdministrator(user) ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck, isHome: false }] : []),
   ];
@@ -91,19 +104,24 @@ export function Navbar({ user }: NavbarProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                aria-label={item.label}
+                aria-label={'badge' in item && item.badge ? `${item.label}, revisão pendente` : item.label}
                 className={`relative flex items-center gap-3 h-full text-[15px] lg:text-[17px] font-normal transition-all duration-200 ${
                   isActive
                     ? 'text-[#D9383A]'
                     : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
-                <Icon
-                  className={`w-[22px] h-[22px] lg:w-[26px] lg:h-[26px] transition-colors ${
-                    isActive ? 'text-[#e5484d]' : 'text-[#cfcac8]'
-                  } ${item.isHome && isActive ? 'fill-current' : ''}`}
-                  strokeWidth={isActive ? 2 : 1.75}
-                />
+                <span className="relative inline-flex">
+                  <Icon
+                    className={`w-[22px] h-[22px] lg:w-[26px] lg:h-[26px] transition-colors ${
+                      isActive ? 'text-[#e5484d]' : 'text-[#cfcac8]'
+                    } ${item.isHome && isActive ? 'fill-current' : ''}`}
+                    strokeWidth={isActive ? 2 : 1.75}
+                  />
+                  {'badge' in item && item.badge && (
+                    <span data-testid="review-dot" aria-hidden="true" className="absolute -top-1 -right-1.5 w-[11px] h-[11px] rounded-full bg-[#ef4444] ring-2 ring-[#0b0a0c] shadow-[0_0_10px_rgba(239,68,68,.8)]" />
+                  )}
+                </span>
                 <span className="hidden xl:inline">{item.label}</span>
 
                 {/* Estado Ativo: Barra inferior de 2px com glow e animação suave */}

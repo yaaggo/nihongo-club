@@ -57,7 +57,7 @@ export default async function DashboardPage() {
               <span className="inline-block w-7 sm:w-9 h-[2px] bg-[#D9383A]/80 rounded-full" />
             </div>
 
-            <h1 className="text-[30px] sm:text-[42px] lg:text-[46px] font-bold text-[#E8E8E8] leading-[1.08] tracking-tight animate-up">
+            <h1 className="font-[family-name:var(--font-title)] text-[32px] sm:text-[42px] lg:text-[48px] font-bold text-[#F0E8E2] leading-[1.1] tracking-[-0.5px] animate-up">
               Bem-vindo de volta,
               <span className="block text-[#D9383A]">{displayName}!</span>
             </h1>
@@ -121,7 +121,7 @@ export default async function DashboardPage() {
             <Link href="/leaderboard" className="dashboard-competition-card">
               <Trophy/><span><small>Classificação global</small><strong>{personal?.rank_position ? '#' + personal.rank_position : '—'}</strong><em>Ver ranking <ChevronRight size={13}/></em></span>
             </Link>
-            <Link href="/elo" className="dashboard-competition-card dashboard-elo-card">
+            <Link href="/leaderboard" className="dashboard-competition-card dashboard-elo-card">
               <RankEmblem rank={rank}/><span><small>Seu elo</small><strong>{rank.romanized} {rank.division}</strong><em>{(personal?.total_rp ?? 0).toLocaleString('pt-BR')} RP</em></span>
             </Link>
             {liveDuel ? <DuelResume matchId={liveDuel.id} opponent={liveDuel.opponent} /> : duelUnlocked ? <Link href="/duels" className="dashboard-competition-card dashboard-duels-card">

@@ -39,6 +39,8 @@ O backfill agenda somente módulos realmente concluídos, considerando a última
 
 ## Interface
 
+> **Atualização (09/11/2026):** a tela `/elo` foi removida. As revisões ficam em Aprender: selo de relógio com as horas no card do módulo concluído, bolinha vermelha em Aprender na barra superior enquanto houver revisão vencida e uma pergunta (revisão × entrar no módulo) ao clicar no card. O texto abaixo descreve a tela antiga e é histórico.
+
 O menu superior possui **Elo**, em `/elo`. A página segue a referência fornecida: rank e progresso em destaque, resumo visual de RP, estatísticas, revisões e objetivos. Os nomes dos ranks aparecem em japonês/romaji, sem Bronze/Prata/Ouro/Platina/Diamante/Mestre nem badges N1–N5. As chaves internas e os caminhos dos assets são preservados.
 
 O resumo separa RP fixo ativo, RP de posições (recordes + bônus Top 3) e RP competitivo reservado, além de mostrar fixo conquistado e temporariamente suspenso. Os duelos atuais não alteram RP e exibem vitórias reais persistidas; configuração e estado da migração estão em [DUELS.md](DUELS.md). “Recordes mantidos” conta os recordes ativos, não conquistas inventadas.

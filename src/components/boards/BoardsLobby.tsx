@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bookmark, ChevronDown, Globe, LogIn, PenLine, Plus, Trash2, Users, X } from 'lucide-react';
+import { Bookmark, ChevronDown, Globe, LogIn, PenLine, PenTool, Plus, Trash2, Users, X } from 'lucide-react';
+import { PageHeading } from '@/components/ui/PageHeading';
 import { Avatar } from '@/components/ui/Avatar';
 import { MAX_PEOPLE, type BoardKind } from '@/lib/boards/types';
 import type { BoardSummary, SavedBoardSummary } from '@/lib/boards/service';
@@ -104,11 +105,7 @@ export function BoardsLobby({ initial, initialMine, notice }: { initial: BoardSu
   }
 
   return <main className="boards-lobby">
-    <header className="boards-heading">
-      <p lang="ja">デジタル黒板<i aria-hidden="true"/></p>
-      <h1>Quadros</h1>
-      <p>Salas de quadro ao vivo para desenhar, escrever e praticar junto com outras pessoas.</p>
-    </header>
+    <PageHeading icon={PenTool} kicker="デジタル黒板" title="Quadros" description="Salas de quadro ao vivo para desenhar, escrever e praticar junto com outras pessoas." />
     {notice && NOTICES[notice] && <p className="boards-notice" role="alert">{NOTICES[notice]}</p>}
 
     <section aria-labelledby="boards-mine-title" className={`boards-mine ${mineOpen ? 'is-open' : ''}`}>

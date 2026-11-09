@@ -70,7 +70,13 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
         if (!matchId && !state.match && !state.typing && state.queueSince === null && autoSearch.current) await send({ action: 'join', tab: tab.current, mode });
       } catch (e) { if (!disposed) setError(e instanceof Error ? e.message : 'Falha de conexão.'); }
       // na corrida de digitação a consulta é mais frequente, para o cursor e a bandeira do adversário andarem com fluidez
-      if (!disposed) timer = setTimeout(() => void poll(), current.current?.typing?.phase === 'playing' ? 450 : 900);
+      if (!disposed) {
+        // Na largada, consulta exatamente na hora (a primeira questão / fase aparece sem esperar o próximo ciclo).
+        const normal = current.current?.typing?.phase === 'playing' ? 450 : 900;
+        const start = current.current?.match?.startsAt || current.current?.typing?.startsAt || 0;
+        const untilStart = start - (Date.now() + offset.current);
+        timer = setTimeout(() => void poll(), untilStart > 0 && untilStart < normal ? untilStart + 40 : normal);
+      }
     }
     void poll();
     const tick = setInterval(() => setNow(Date.now() + offset.current), 50);

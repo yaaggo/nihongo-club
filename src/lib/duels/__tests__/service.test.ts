@@ -26,6 +26,16 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
+describe('gravações do coordenador', () => {
+  it('consulta sem novidade não grava (a versão não muda); entrar na fila grava', async () => {
+    const first = await duelRequest(users[0], { action: 'join', tab: tab(0) });
+    const a1 = await duelRequest(users[0], { action: 'sync', tab: tab(0) });
+    const a2 = await duelRequest(users[0], { action: 'sync', tab: tab(0) });
+    expect(a1.version).toBe(first.version);
+    expect(a2.version).toBe(first.version);
+  });
+});
+
 describe('duel admission and separate authenticated sessions', () => {
   it('allows local development admins to enter and remain eligible while waiting for an opponent', async () => {
     vi.stubEnv('NODE_ENV', 'development');
@@ -102,9 +112,11 @@ describe('duel HTTP boundary', () => {
   it('returns private snapshots with no-store headers and enforces a persisted request budget', async () => {
     const response = await POST(request({ action: 'join', tab: tab(0) }, { Origin: 'http://localhost:3000' }));
     expect(response.status).toBe(200); expect(response.headers.get('Cache-Control')).toBe('no-store');
-    for (let i = 0; i < 49; i++) await duelRequest(users[0], { action: 'sync', tab: tab(0) });
-    await expect(duelRequest(users[0], { action: 'sync', tab: tab(0) })).rejects.toMatchObject({ status: 429 });
+    // o limite vale para comandos que mudam algo; a consulta periódica não conta (e não grava quando nada mudou)
+    for (let i = 0; i < 49; i++) await duelRequest(users[0], { action: 'cancel', tab: tab(0) });
+    await expect(duelRequest(users[0], { action: 'cancel', tab: tab(0) })).rejects.toMatchObject({ status: 429 });
+    for (let i = 0; i < 60; i++) await expect(duelRequest(users[0], { action: 'sync', tab: tab(0) })).resolves.toHaveProperty('queueSince');
     vi.advanceTimersByTime(10_001);
-    await expect(duelRequest(users[0], { action: 'sync', tab: tab(0) })).resolves.toHaveProperty('queueSince');
+    await expect(duelRequest(users[0], { action: 'cancel', tab: tab(0) })).resolves.toHaveProperty('queueSince');
   });
 });

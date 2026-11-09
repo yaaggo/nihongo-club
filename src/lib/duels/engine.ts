@@ -61,13 +61,20 @@ export function reconcile(store: DuelStore, now: number, content: LearningConten
   }
 }
 
-export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelCommand, now: number, content: LearningContent) {
+/**
+ * `receivedAt`: quando o servidor RECEBEU o comando (a primeira tentativa). Se a gravação colidir com outra e precisar ser
+ * refeita, `now` avança, mas o tempo da resposta continua sendo o da chegada — colisões não podem custar pontos de rapidez.
+ */
+export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelCommand, now: number, content: LearningContent, receivedAt = now) {
   reconcile(store, now, content);
   store.traffic ??= {};
   for (const [id, window] of Object.entries(store.traffic)) if (now - window.since >= 10_000) delete store.traffic[id];
-  const traffic = store.traffic[actor.id] ??= { since: now, count: 0 };
-  if (traffic.count >= 50) throw new DuelError('Muitas requisições. Aguarde alguns segundos.', 429);
-  traffic.count++;
+  // a consulta periódica não conta no limite (e assim não precisa gravar nada quando nada mudou)
+  if (cmd.action !== 'sync') {
+    const traffic = store.traffic[actor.id] ??= { since: now, count: 0 };
+    if (traffic.count >= 50) throw new DuelError('Muitas requisições. Aguarde alguns segundos.', 429);
+    traffic.count++;
+  }
   const active = store.matches.find(m => !terminal(m) && m.players.some(p => p.id === actor.id));
   const queue = store.queue.find(q => q.id === actor.id);
   if (cmd.action === 'join') {
@@ -112,7 +119,7 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     throw new DuelError('Esta partida já foi encerrada.');
   }
   if (!active) {
-    if (queue && cmd.action === 'sync' && (queue.tab === cmd.tab || now - queue.leaseAt >= DUEL.leaseMs)) { queue.seenAt = now; queue.leaseAt = now; queue.tab = cmd.tab; }
+    if (queue && cmd.action === 'sync' && (queue.tab === cmd.tab || now - queue.leaseAt >= DUEL.leaseMs) && (queue.tab !== cmd.tab || now - queue.seenAt >= DUEL.heartbeatMs)) { queue.seenAt = now; queue.leaseAt = now; queue.tab = cmd.tab; }
     if (cmd.action !== 'sync') throw new DuelError('Não há uma partida ativa.');
     return;
   }
@@ -121,7 +128,8 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     if (cmd.action === 'sync') return;
     throw new DuelError('O duelo está sendo controlado em outra aba.');
   }
-  player.tab = cmd.tab; player.leaseAt = now; player.seenAt = now;
+  // presença renovada a cada ~2 s na consulta periódica (não a cada consulta): menos gravações, menos colisões
+  if (cmd.action !== 'sync' || player.tab !== cmd.tab || now - player.seenAt >= DUEL.heartbeatMs) { player.tab = cmd.tab; player.leaseAt = now; player.seenAt = now; }
   if (isTyping(active)) {
     if (cmd.action === 'leave') { endTyping(active, now, active.phase === 'preparing' ? null : 1 - index, active.phase === 'preparing' ? 'preparation' : 'surrender'); return; }
     if (cmd.action === 'ready' && active.phase === 'preparing') active.players[index].ready = true;
@@ -148,9 +156,10 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     if (active.phase !== 'playing' || round !== active.rounds.at(-1) || now < round.startsAt || now >= round.deadlineAt) throw new DuelError('A rodada não está aceitando respostas.');
     const q = round.questions[round.answers[index].length];
     if (!q || q.id !== cmd.questionId) throw new DuelError('Responda à questão atual.');
-    const elapsedMs = Math.max(0, now - round.availableAt[index]);
+    const arrived = Math.max(round.availableAt[index], Math.min(now, receivedAt));
+    const elapsedMs = Math.max(0, arrived - round.availableAt[index]);
     const correct = isAnswerCorrect(q.format, cmd.value, q.accepted);
-    round.answers[index].push({ requestId: cmd.requestId, questionId: q.id, value: cmd.value, receivedAt: now, elapsedMs, correct, points: scoreAnswer(correct, elapsedMs) });
+    round.answers[index].push({ requestId: cmd.requestId, questionId: q.id, value: cmd.value, receivedAt: arrived, elapsedMs, correct, points: scoreAnswer(correct, elapsedMs) });
     round.availableAt[index] = now;
   }
   reconcile(store, now, content);

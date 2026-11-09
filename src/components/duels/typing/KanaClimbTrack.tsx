@@ -58,7 +58,8 @@ export function KanaClimbTrack({ stages, owners, current, climbers }: Props) {
   const flagRefs = useRef(new Map<string, HTMLSpanElement>());
   const shown = useRef(new Map<string, number>());
   const targets = useRef(climbers);
-  useEffect(() => { targets.current = climbers; });
+  const stageInfo = useRef({ current, owners });
+  useEffect(() => { targets.current = climbers; stageInfo.current = { current, owners }; });
 
   useEffect(() => {
     let raf = 0, last = performance.now();
@@ -69,6 +70,26 @@ export function KanaClimbTrack({ stages, owners, current, climbers }: Props) {
       if (!path) return NODES[0];
       const point = path.getPointAtLength(path.getTotalLength() * f);
       return [point.x, point.y];
+    };
+    /**
+     * Rastro: o trecho da fase atual, do checkpoint anterior até a bandeira, desenhado por pontos amostrados na própria
+     * curva. (Tracejado não serve: com `non-scaling-stroke` o tracejado é medido em pixels de tela, não no desenho, e
+     * acendia além da bandeira.) Ao terminar a fase o trecho fica aceso até o checkpoint; decidida a fase, ganha a cor de quem venceu.
+     */
+    let lastTrail = -1, lastD = '';
+    const trailUpTo = (position: number): string => {
+      // só o trecho da fase em andamento (e nunca um trecho já decidido, que tem a cor de quem venceu)
+      const { current: stageNumber, owners: decided } = stageInfo.current;
+      const seg = Math.max(0, Math.min(stages - 1, stageNumber - 1));
+      const f = Math.max(0, Math.min(1, position - seg));
+      const key = seg * 10 + f;
+      if (Math.abs(key - lastTrail) < 0.0005) return lastD;
+      lastTrail = key;
+      const path = segRefs.current[seg];
+      if (!path || f <= 0.001 || decided[seg]) return (lastD = '');
+      const len = path.getTotalLength() * f, steps = Math.max(4, Math.ceil(f * 28));
+      const pts = Array.from({ length: steps + 1 }, (_, i) => path.getPointAtLength(len * i / steps));
+      return (lastD = `M ${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L ')}`);
     };
     const frame = (now: number) => {
       const dt = Math.min(64, now - last); last = now;
@@ -86,17 +107,7 @@ export function KanaClimbTrack({ stages, owners, current, climbers }: Props) {
         placed.push(x);
         el.style.left = `${(x / W) * 100}%`; el.style.top = `${(y / H) * 100}%`;
         el.style.setProperty('--shift', close ? '14px' : '0px'); el.style.setProperty('--lift', close ? '-18px' : '0px');
-        if (climber.trail && trailRef.current) {
-          // rastro: o trecho atual acende até onde a bandeira está
-          const seg = Math.min(stages - 1, Math.floor(Math.max(0, Math.min(stages, pos))));
-          const path = segRefs.current[seg];
-          if (path) {
-            trailRef.current.setAttribute('d', path.getAttribute('d') ?? '');
-            const len = path.getTotalLength();
-            trailRef.current.style.strokeDasharray = `${len}`;
-            trailRef.current.style.strokeDashoffset = `${len * (1 - (Math.min(stages, pos) - seg))}`;
-          }
-        }
+        if (climber.trail && trailRef.current) trailRef.current.setAttribute('d', trailUpTo(pos));
       }
       raf = requestAnimationFrame(frame);
     };

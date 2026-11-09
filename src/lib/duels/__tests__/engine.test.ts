@@ -67,6 +67,27 @@ describe('duel scoring and private questions', () => {
   });
 });
 
+describe('rapidez justa', () => {
+  it('o tempo da resposta é o da chegada ao servidor, não o da gravação refeita depois de uma colisão', () => {
+    const { s, start } = match();
+    const m = s.matches[0] as DuelMatch, r = m.rounds[0], index = m.players.findIndex(p => p.id === a.id), q = r.questions[0];
+    // chegou 500 ms após a largada, mas colisões só deixaram gravar 3 s depois
+    applyCommand(s, a, { action: 'answer', tab: tab(a), matchId: m.id, round: 1, questionId: q.id, requestId: crypto.randomUUID(), value: q.correctAnswer } as DuelCommand, start + 3000, content, start + 500);
+    expect(r.answers[index][0].elapsedMs).toBe(500);
+    expect(r.answers[index][0].points).toBe(scoreAnswer(true, 500));
+  });
+  it('a consulta periódica só renova a presença a cada ~2 s (não grava a cada consulta)', () => {
+    const { s, start } = match();
+    const m = s.matches[0] as DuelMatch, p = m.players.find(x => x.id === a.id)!;
+    command(s, a, 'sync', start + 100);
+    const seen = p.seenAt;
+    command(s, a, 'sync', start + 600);
+    expect(p.seenAt).toBe(seen);
+    command(s, a, 'sync', start + 100 + DUEL.heartbeatMs);
+    expect(p.seenAt).toBe(start + 100 + DUEL.heartbeatMs);
+  });
+});
+
 describe('authoritative duel lifecycle', () => {
   it('rejects ineligible players, forms exactly one match and freezes the intersection', () => {
     const s: DuelStore = { queue: [], matches: [] };

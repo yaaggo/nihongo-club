@@ -7,7 +7,7 @@ import { getUserById } from '@/lib/db';
 import type { SessionUser } from '@/types';
 import { applyCommand, reconcile, DuelError, snapshot, type DuelActor } from './engine';
 import { makeTypingStages } from './typing';
-import type { DuelCommand, DuelMatch, DuelStore, TypingMatch } from './types';
+import { DUEL, type DuelCommand, type DuelMatch, type DuelStore, type TypingMatch } from './types';
 
 const memory = globalThis as typeof globalThis & { __nihongoDuels?: { version: number; state: DuelStore } };
 function localStore() { return memory.__nihongoDuels ??= { version: 0, state: { queue: [], matches: [] } }; }
@@ -38,6 +38,7 @@ export async function duelRequest(user: SessionUser, command: DuelCommand) {
   const content = await getContent();
   const actor: DuelActor = { id: user.id, name: user.display_name || user.username, avatar: user.avatar_url,
     modules: command.action === 'join' ? localTestPlayer(user) ? availableModules(content) : await completedDuelModules(user.id, content) : [] };
+  let receivedAt: number | undefined;
   for (let retry = 0; retry < 12; retry++) {
     let version: number, state: DuelStore, now: number;
     if (supabase) {
@@ -45,6 +46,8 @@ export async function duelRequest(user: SessionUser, command: DuelCommand) {
       if (error || !data) throw new DuelError('Duelos temporariamente indisponíveis. Tente novamente em instantes.', 503);
       ({ version, state, now } = data as { version: number; state: DuelStore; now: number });
     } else { const local = localStore(); version = local.version; state = structuredClone(local.state); now = Date.now(); }
+    receivedAt ??= now;   // a chegada do comando é a da primeira tentativa (ver applyCommand)
+    const original = JSON.stringify(state);
     if (command.action === 'join') {
       // Revalidate the waiting opponent too: journey configuration may change in the queue.
       await Promise.all(state.queue.map(async entry => {
@@ -54,7 +57,9 @@ export async function duelRequest(user: SessionUser, command: DuelCommand) {
       state.queue = state.queue.filter(entry => entry.modules.includes('hiragana-vogais'));
     }
     // Finished records are archived by the database commit; keep recent sessions for reload.
-    state.matches = state.matches.filter(m => !m.finishedAt || now - m.finishedAt < 86_400_000);
+    // Encerradas saem do coordenador em 2 min (já estão no arquivo `duel_results`, que a página lê ao reabrir).
+    // Antes ficavam 24 h: o documento crescia a cada duelo e toda resposta lia e gravava tudo.
+    state.matches = state.matches.filter(m => !m.finishedAt || now - m.finishedAt < DUEL.keepFinishedMs);
     // Read archived match only for its authenticated participant; no public record API.
     if (command.matchId && !state.matches.some(m => m.id === command.matchId) && supabase) {
       const { data, error } = await supabase.from('duel_results').select('summary').eq('id', command.matchId).contains('participant_ids', [user.id]).maybeSingle();
@@ -64,11 +69,16 @@ export async function duelRequest(user: SessionUser, command: DuelCommand) {
     let rejected: DuelError | undefined;
     // A failed action must still persist deadline reconciliation, without partial action effects.
     const before = structuredClone(state);
-    try { applyCommand(state, actor, command, now, content); }
+    try { applyCommand(state, actor, command, now, content, receivedAt); }
     catch (error) {
       if (!(error instanceof DuelError)) throw error;
       rejected = error; state = before;
       reconcile(state, now, content);
+    }
+    // nada mudou (consulta sem novidade): não grava, só responde — sem disputar a vez com as respostas do outro
+    if (JSON.stringify(state) === original) {
+      if (rejected) throw rejected;
+      return snapshot(state, user.id, command.tab, now, version, !supabase, command.matchId);
     }
     let committed: boolean;
     if (supabase) {

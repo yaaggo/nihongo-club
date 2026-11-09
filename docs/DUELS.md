@@ -62,3 +62,10 @@ A pergunta do duelo usa o mesmo `QuestionStage` dos exercícios e revisões (sem
 
 `/duels` é o seletor de modos; a fila é por modo (`QueueEntry.mode`, `join` com `mode`), e só se forma par entre quem procura o mesmo. O modo de perguntas segue exatamente como acima. O **KanaClimb** é uma corrida de digitação em cinco fases (`TYPING` em `types.ts`, regras em `typing.ts`): cada fase tem cinco palavras (ou uma frase completada com palavras) do conteúdo concluído pelos dois; quem termina a fase primeiro leva o checkpoint, com 1,5 s de penalidade por palavra errada; sem ninguém terminar em 45 s, ganha quem acertou mais palavras. Entre fases há 4,5 s de pausa (resultado + contagem). Comandos: `type` (uma palavra, idempotente por `requestId`, só a palavra atual e dentro do prazo) e `sync` com `progress` (cursor). O servidor marca como erro palavras num ritmo acumulado acima de ~1.300 kana/min. As partidas `TypingMatch` ficam em `DuelStore.matches` e são arquivadas em `duel_results` pelo mesmo `commit_duel_state` (vitórias contam no perfil). Desistência e ausência seguem as mesmas regras e prazos do modo de perguntas.
 
+## Rapidez e justiça (08/11/2026)
+
+- Duelos encerrados saem do coordenador em 2 min (`DUEL.keepFinishedMs`); antes ficavam 24 h e o documento crescia a cada duelo, deixando toda resposta mais lenta. Continuam no arquivo `duel_results`, de onde a página os recupera.
+- A consulta periódica não grava quando nada mudou (presença renovada a cada `DUEL.heartbeatMs` = 2 s, e a consulta não entra no limite de 50 comandos/10 s). Isso tira a maior parte das colisões de versão com as respostas.
+- O tempo de cada resposta é o da CHEGADA ao servidor (primeira tentativa), não o da gravação que só passou depois de colisões (`applyCommand(..., receivedAt)`): quem colidia mais perdia pontos de rapidez mesmo respondendo antes.
+- O cliente consulta exatamente na largada, para a primeira questão (ou fase do KanaClimb) aparecer sem esperar o próximo ciclo de 900 ms.
+

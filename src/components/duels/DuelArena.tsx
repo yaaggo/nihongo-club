@@ -8,6 +8,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { DUEL, type DuelCommand, type DuelMode, type DuelSnapshot, type TypingProgress } from '@/lib/duels/types';
 import { KanaClimbArena } from './typing/KanaClimbArena';
+import { KarutaArena } from './karuta/KarutaArena';
 import { DuelPlayerCard, DuelVersus } from './DuelPlayerCard';
 import { playSfx } from '@/lib/audio/sfx';
 import './DuelArena.css';
@@ -67,13 +68,14 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
       try {
         const state = await send({ action: 'sync', tab: tab.current, matchId, ...(typingProgress.current ? { progress: typingProgress.current } : {}) });
         if (disposed) return;
-        if (!matchId && !state.match && !state.typing && state.queueSince === null && autoSearch.current) await send({ action: 'join', tab: tab.current, mode });
+        if (!matchId && !state.match && !state.typing && !state.karuta && state.queueSince === null && autoSearch.current) await send({ action: 'join', tab: tab.current, mode });
       } catch (e) { if (!disposed) setError(e instanceof Error ? e.message : 'Falha de conexão.'); }
       // na corrida de digitação a consulta é mais frequente, para o cursor e a bandeira do adversário andarem com fluidez
       if (!disposed) {
         // Na largada, consulta exatamente na hora (a primeira questão / fase aparece sem esperar o próximo ciclo).
-        const normal = current.current?.typing?.phase === 'playing' ? 450 : 900;
-        const start = current.current?.match?.startsAt || current.current?.typing?.startsAt || 0;
+        const k = current.current?.karuta;
+        const normal = current.current?.typing?.phase === 'playing' ? 450 : k && (k.phase === 'playing' || k.phase === 'reveal') ? 400 : 900;
+        const start = current.current?.match?.startsAt || current.current?.typing?.startsAt || (k?.phase === 'playing' ? k.readAt : 0) || 0;
         const untilStart = start - (Date.now() + offset.current);
         timer = setTimeout(() => void poll(), untilStart > 0 && untilStart < normal ? untilStart + 40 : normal);
       }
@@ -92,7 +94,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
   const resultElapsed = result ? now - result.at : -1;
   const showingResult = !!result && (match?.phase === 'results' || match?.phase === 'finished') && resultElapsed < DUEL.resultMs;
 
-  const liveId = match?.id ?? data?.typing?.id;
+  const liveId = match?.id ?? data?.typing?.id ?? data?.karuta?.id;
   useEffect(() => {
     if (liveId && !matchId) router.replace(`/duels/${liveId}`);
   }, [liveId, matchId, router]);
@@ -158,7 +160,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
     setBusy(true);
     try {
       const state = await send({ action, tab: tab.current, ...(action === 'leave' ? { matchId: match?.id } : {}), ...(action === 'join' ? { mode } : {}) });
-      if (action === 'cancel' && !state.match && !state.typing) router.push('/duels');
+      if (action === 'cancel' && !state.match && !state.typing && !state.karuta) router.push('/duels');
       if (action === 'join') router.push(`/duels/buscar?modo=${mode}`);
       setConfirmExit(false);
     } catch (e) { setError(e instanceof Error ? e.message : 'Falha de conexão.'); }
@@ -242,6 +244,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
   const damageProgress = Math.max(0, Math.min(1, (resultElapsed - 2900) / 500));
   const damageStyle = { '--flight-x': `${trajectory.x * damageProgress}px`, '--flight-y': `${trajectory.y * damageProgress}px`, '--boost': resultElapsed >= 2400 && resultElapsed < 2750 ? '1.22' : '1' } as CSSProperties;
 
+  if (data?.karuta) return <KarutaArena data={data} game={data.karuta} now={now} tab={tab.current} send={send} error={error} />;
   if (data?.typing) return <KanaClimbArena data={data} race={data.typing} now={now} tab={tab.current} send={send} onProgress={setTypingProgress} error={error} />;
 
   return <main className={`duel-arena ${match ? 'has-players' : ''} ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>
@@ -257,7 +260,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
     <section className="duel-center">
       {!eligible ? <div className="duel-panel duel-message"><LockKeyhole/><small>ARENA BLOQUEADA</small><h2>O primeiro passo vem antes do duelo.</h2><p>Conclua todas as atividades do primeiro módulo de Hiragana para enfrentar seus amigos.</p><Link href="/dashboard" className="duel-button">Voltar à jornada</Link></div>
       : !match && data && !data.controller ? <div className="duel-panel duel-message"><Shield/><h2>Busca aberta em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
-      : !match ? <div className="duel-panel duel-message"><div className="duel-search-symbol"><Swords size={60}/><span/></div><small>{(data?.queueMode ?? mode) === 'typing' ? 'KANACLIMB · CORRIDA DE DIGITAÇÃO' : 'ENCONTRE SEU ADVERSÁRIO'}</small><h2>{data?.queueSince !== null && data ? 'Procurando adversário...' : matchId ? 'Recuperando duelo...' : 'Preparando a busca...'}</h2><p>{(data?.queueMode ?? mode) === 'typing' ? 'Quem chegar primeiro em mais checkpoints vence a subida.' : 'Conhecimento, precisão e um pouco de velocidade.'}</p>
+      : !match ? <div className="duel-panel duel-message"><div className="duel-search-symbol"><Swords size={60}/><span/></div><small>{(data?.queueMode ?? mode) === 'typing' ? 'KANACLIMB · CORRIDA DE DIGITAÇÃO' : (data?.queueMode ?? mode) === 'karuta' ? 'KARUTA · かるた' : 'ENCONTRE SEU ADVERSÁRIO'}</small><h2>{data?.queueSince !== null && data ? 'Procurando adversário...' : matchId ? 'Recuperando duelo...' : 'Preparando a busca...'}</h2><p>{(data?.queueMode ?? mode) === 'typing' ? 'Quem vencer três fases primeiro chega ao topo.' : (data?.queueMode ?? mode) === 'karuta' ? 'Ouça a carta e pegue antes do adversário.' : 'Conhecimento, precisão e um pouco de velocidade.'}</p>
         {data?.queueSince !== null && data && <><strong className="duel-search-time">{Math.max(0, Math.floor((now - data.queueSince) / 1000))}s</strong><button className="duel-button secondary" disabled={busy} onClick={() => void action('cancel')}>Cancelar busca</button></>}
         {error && (matchId ? <Link className="duel-button" href="/dashboard">Voltar ao início</Link> : <button className="duel-button" disabled={busy} onClick={() => void action('join')}>Tentar novamente</button>)}
       </div>

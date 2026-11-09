@@ -1,0 +1,119 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import * as content from '@/lib/content/data';
+import { applyCommand, snapshot, type DuelActor } from '../engine';
+import { makeKarutaCards } from '../karuta';
+import { DUEL, KARUTA, type DuelCommand, type DuelStore, type KarutaMatch } from '../types';
+
+const a: DuelActor = { id: 'a', name: 'A', avatar: null, modules: ['hiragana-vogais', 'hiragana-linha-k'] };
+const b: DuelActor = { id: 'b', name: 'B', avatar: null, modules: ['hiragana-vogais', 'hiragana-linha-k'] };
+const tab = (actor: DuelActor) => `tab-${actor.id}-12345678`;
+const run = (s: DuelStore, actor: DuelActor, cmd: Record<string, unknown>, now: number, receivedAt?: number) =>
+  applyCommand(s, actor, { tab: tab(actor), ...cmd } as DuelCommand, now, content, receivedAt);
+
+function game() {
+  const s: DuelStore = { queue: [], matches: [] };
+  run(s, a, { action: 'join', mode: 'karuta' }, 1000);
+  run(s, b, { action: 'join', mode: 'karuta' }, 1100);
+  const m = s.matches[0] as KarutaMatch;
+  run(s, a, { action: 'ready', matchId: m.id }, 1200); run(s, b, { action: 'ready', matchId: m.id }, 1200);
+  return { s, m, ia: m.players.findIndex((p) => p.id === 'a'), ib: m.players.findIndex((p) => p.id === 'b') };
+}
+const turnOf = (m: KarutaMatch) => m.turns.at(-1)!;
+const grab = (s: DuelStore, m: KarutaMatch, actor: DuelActor, cardId: string, now: number, receivedAt?: number) =>
+  run(s, actor, { action: 'grab', matchId: m.id, turn: turnOf(m).number, cardId, requestId: crypto.randomUUID() }, now, receivedAt);
+
+describe('karuta: cartas', () => {
+  it('dez cartas distintas, só com kana que os dois sabem; sem kana pequeno solto', () => {
+    const cards = makeKarutaCards(content, ['hiragana-vogais']);
+    expect(cards).toHaveLength(KARUTA.cards);
+    expect(new Set(cards).size).toBe(cards.length);
+    expect(cards.every((c) => [...c].every((ch) => 'あいうえお'.includes(ch)))).toBe(true);
+  });
+});
+
+describe('karuta: partida', () => {
+  it('a carta lida só aparece depois da leitura e nunca é marcada na mesa', () => {
+    const { s, m } = game();
+    const turn = turnOf(m);
+    const before = snapshot(s, 'a', tab(a), turn.readAt - 50, 1, true).karuta!;
+    expect(before.reading).toBeNull();
+    const after = snapshot(s, 'a', tab(a), turn.readAt + 10, 1, true).karuta!;
+    expect(after.reading).toBe(m.cards.find((c) => c.id === turn.cardId)!.text);
+    expect(Object.keys(after.cards[0]).sort()).toEqual(['id', 'owner', 'resolvedAt', 'text']);
+  });
+
+  it('quem clica primeiro na carta certa leva; o outro chega tarde e não leva', () => {
+    const { s, m, ia } = game();
+    const turn = turnOf(m);
+    grab(s, m, a, turn.cardId, turn.readAt + 900);
+    grab(s, m, b, turn.cardId, turn.readAt + 950);
+    const card = m.cards.find((c) => c.id === turn.cardId)!;
+    expect(card.owner).toBe(ia);
+    expect(turn.result?.winner).toBe(ia);
+  });
+
+  it('vale a chegada ao servidor: quem chegou antes leva mesmo se a gravação dele passar depois', () => {
+    const { s, m, ib } = game();
+    const turn = turnOf(m);
+    grab(s, m, b, turn.cardId, turn.readAt + 1500, turn.readAt + 700);   // chegou em 700 ms, gravou em 1500
+    expect(turn.result?.winner).toBe(ib);
+    expect(turn.result?.at).toBe(turn.readAt + 700);
+  });
+
+  it('clique errado congela 1 s (cliques nesse tempo são recusados) e conta erro', () => {
+    const { s, m, ia } = game();
+    const turn = turnOf(m);
+    const wrong = m.cards.find((c) => c.id !== turn.cardId)!;
+    grab(s, m, a, wrong.id, turn.readAt + 300);
+    expect(m.players[ia].wrong).toBe(1);
+    expect(() => grab(s, m, a, turn.cardId, turn.readAt + 800)).toThrow(/congelado/);
+    grab(s, m, a, turn.cardId, turn.readAt + 1400);
+    expect(m.cards.find((c) => c.id === turn.cardId)!.owner).toBe(ia);
+  });
+
+  it('não dá para clicar antes da leitura', () => {
+    const { s, m } = game();
+    expect(() => grab(s, m, a, turnOf(m).cardId, turnOf(m).readAt - 100)).toThrow(/leitura/);
+  });
+
+  it('ninguém pegou no tempo: a carta sai sem dono e a próxima é lida depois da pausa', () => {
+    const { s, m } = game();
+    const turn = turnOf(m);
+    run(s, a, { action: 'sync' }, turn.deadlineAt + 10);
+    expect(m.cards.find((c) => c.id === turn.cardId)!.resolvedAt).toBe(turn.deadlineAt);
+    expect(turn.result?.winner).toBeNull();
+    const nextAt = turn.deadlineAt + KARUTA.revealMs;
+    run(s, a, { action: 'sync' }, nextAt); run(s, b, { action: 'sync' }, nextAt);
+    expect(m.turns).toHaveLength(2);
+    expect(turnOf(m).readAt).toBe(nextAt + KARUTA.gapMs);
+  });
+
+  it('acaba quando o resultado não muda mais (6 de 10) e vence quem tem mais cartas', () => {
+    const { s, m, ia } = game();
+    let now = 0;
+    for (let i = 0; i < KARUTA.cards && m.phase !== 'finished'; i++) {
+      const turn = turnOf(m);
+      grab(s, m, a, turn.cardId, turn.readAt + 600);
+      now = turn.result!.at + KARUTA.revealMs;
+      run(s, a, { action: 'sync' }, now); run(s, b, { action: 'sync' }, now);
+    }
+    expect(m.phase).toBe('finished');
+    expect(m.cards.filter((c) => c.owner === ia)).toHaveLength(6);
+    expect(m.winner).toBe('a');
+    expect(m.reason).toBe('cards');
+  });
+
+  it('desistir dá a vitória ao outro; ausência longa também', () => {
+    const first = game();
+    run(first.s, b, { action: 'leave', matchId: first.m.id }, turnOf(first.m).readAt + 10);
+    expect(first.m.winner).toBe('a');
+    const second = game();
+    const late = turnOf(second.m).readAt + DUEL.absenceMs + 1000;
+    second.m.players[second.ia].seenAt = turnOf(second.m).readAt;
+    second.m.players[second.ib].seenAt = late - 500;
+    run(second.s, b, { action: 'sync' }, late);
+    expect(second.m.winner).toBe('b');
+    expect(second.m.reason).toBe('connection');
+  });
+});

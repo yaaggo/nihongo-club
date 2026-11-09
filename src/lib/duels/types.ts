@@ -8,23 +8,43 @@ export interface RoundResult { at: number; scores: number[]; winner: number | nu
 export interface DuelRound { number: number; startsAt: number; deadlineAt: number; questions: GeneratedQuestion[]; answers: DuelAnswer[][]; availableAt: number[]; result?: RoundResult }
 export interface DuelMatch { mode?: 'quiz'; id: string; createdAt: number; modules: string[]; players: DuelPlayer[]; phase: 'preparing' | 'playing' | 'results' | 'finished' | 'cancelled'; rounds: DuelRound[]; winner?: string; reason?: 'hp' | 'surrender' | 'connection' | 'preparation'; finishedAt?: number }
 export interface QueueEntry extends DuelIdentity { modules: string[]; joinedAt: number; seenAt: number; tab: string; leaseAt: number; /** Modo procurado (sem campo = perguntas e respostas). */ mode?: DuelMode }
-export interface DuelStore { queue: QueueEntry[]; matches: (DuelMatch | TypingMatch)[]; traffic?: Record<string, { since: number; count: number }> }
+export interface DuelStore { queue: QueueEntry[]; matches: (DuelMatch | TypingMatch | KarutaMatch)[]; traffic?: Record<string, { since: number; count: number }> }
 export interface DuelStats { rounds: number; correct: number; total: number; accuracy: number; averageMs: number | null; damage: number; multiplier: number }
 export interface PublicMatch { id: string; createdAt: number; modules: string[]; phase: DuelMatch['phase']; players: (DuelIdentity & { hp: number; multiplier: number; ready: boolean; connected: boolean })[]; me: number; round: number; startsAt: number; deadlineAt: number; answered: number; /** Acerto (true) ou erro (false) de cada resposta SUA na rodada atual, em ordem. Nunca traz a alternativa certa nem nada do adversário. */ myAnswers: boolean[]; question: ClientQuestion | null; result: RoundResult | null; winner?: string; reason?: DuelMatch['reason']; stats: DuelStats[] }
-export interface DuelSnapshot { serverNow: number; version: number; local: boolean; queueSince: number | null; /** Modo da busca em andamento. */ queueMode?: DuelMode; match: PublicMatch | null; typing?: PublicTyping | null; controller: boolean }
+export interface DuelSnapshot { serverNow: number; version: number; local: boolean; queueSince: number | null; /** Modo da busca em andamento. */ queueMode?: DuelMode; match: PublicMatch | null; typing?: PublicTyping | null; karuta?: PublicKaruta | null; controller: boolean }
 export type DuelCommand =
   | { action: 'sync' | 'join' | 'cancel' | 'ready' | 'leave'; tab: string; matchId?: string; mode?: DuelMode; progress?: TypingProgress }
   | { action: 'answer'; tab: string; matchId: string; round: number; questionId: string; requestId: string; value: string }
-  | { action: 'type'; tab: string; matchId: string; stage: number; index: number; requestId: string; value: string };
+  | { action: 'type'; tab: string; matchId: string; stage: number; index: number; requestId: string; value: string }
+  | { action: 'grab'; tab: string; matchId: string; turn: number; cardId: string; requestId: string };
 
 /** Modos de duelo: perguntas e respostas (o original) e a corrida de digitação KanaClimb. */
-export type DuelMode = 'quiz' | 'typing';
+export type DuelMode = 'quiz' | 'typing' | 'karuta';
 
 /**
  * KanaClimb: cinco fases (checkpoints) de palavras — e, quando os dois já sabem o bastante, frases — até o topo.
  * Em cada fase vence quem termina primeiro (cada palavra errada soma uma penalidade); vence o duelo quem ganha mais fases.
  */
 export const TYPING = { stages: 5, winsNeeded: 3, wordsPerStage: 5, stageMs: 45_000, countdownMs: 4000, breakMs: 4500, wrongPenaltyMs: 1500, minMsPerKana: 45, sentenceChance: 0.4, maxWordLength: 40 } as const;
+/**
+ * Karuta: dez cartas na mesa; a voz lê uma por vez e quem clicar nela primeiro leva. Clique errado congela 1 s.
+ * Termina quando acabam as cartas ou quando ninguém mais alcança quem está na frente.
+ */
+export const KARUTA = { cards: 10, minCards: 6, countdownMs: 4000, turnMs: 9000, revealMs: 1700, gapMs: 1300, freezeMs: 1000 } as const;
+export interface KarutaCard { id: string; text: string; owner: number | null; resolvedAt: number | null }
+export interface KarutaTurn { number: number; cardId: string; readAt: number; deadlineAt: number; result?: { at: number; winner: number | null } }
+export interface KarutaPlayer extends DuelIdentity { ready: boolean; seenAt: number; tab: string; leaseAt: number; frozenUntil: number; wrong: number; lastGrab?: string }
+export interface KarutaMatch { mode: 'karuta'; id: string; createdAt: number; modules: string[]; players: KarutaPlayer[]; phase: 'preparing' | 'playing' | 'reveal' | 'finished' | 'cancelled'; cards: KarutaCard[]; turns: KarutaTurn[]; misses: { by: number; cardId: string; at: number; turn: number }[]; winner?: string; reason?: 'cards' | 'draw' | 'surrender' | 'connection' | 'preparation'; finishedAt?: number }
+export interface PublicKaruta {
+  id: string; mode: 'karuta'; createdAt: number; phase: KarutaMatch['phase']; me: number;
+  players: (DuelIdentity & { ready: boolean; connected: boolean; cards: number; wrong: number; frozenUntil: number })[];
+  cards: KarutaCard[]; turn: number; totalCards: number; readAt: number; deadlineAt: number;
+  /** Texto lido nesta vez (só depois da leitura começar), para a voz tocar. */ reading: string | null;
+  result: { at: number; winner: number | null; cardId: string } | null;
+  /** Cliques errados recentes (para o selo "−1s" na carta). */ misses: { by: number; cardId: string; at: number }[];
+  winner?: string; reason?: KarutaMatch['reason'];
+}
+
 /** Onde a pessoa está agora: fase, palavra e quantos kana já digitou dela (o cursor que o adversário vê). */
 export interface TypingProgress { stage: number; word: number; chars: number }
 export interface TypingCommit { requestId: string; index: number; value: string; correct: boolean; at: number }

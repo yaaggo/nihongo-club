@@ -69,3 +69,6 @@ A pergunta do duelo usa o mesmo `QuestionStage` dos exercícios e revisões (sem
 - O tempo de cada resposta é o da CHEGADA ao servidor (primeira tentativa), não o da gravação que só passou depois de colisões (`applyCommand(..., receivedAt)`): quem colidia mais perdia pontos de rapidez mesmo respondendo antes.
 - O cliente consulta exatamente na largada, para a primeira questão (ou fase do KanaClimb) aparecer sem esperar o próximo ciclo de 900 ms.
 
+## Karuta (09/11/2026)
+
+Terceiro modo (`KARUTA` em `types.ts`, regras em `karuta.ts`). Dez cartas na mesa; a cada vez o servidor sorteia uma das que restam e define `readAt` (4 s de contagem na primeira, depois 1,7 s de revelação + 1,3 s). O texto lido só vai no snapshot a partir de `readAt`, para tocar a voz; a mesa nunca marca a carta da vez. Comando `grab` (`turn`, `cardId`, `requestId`): carta certa → leva (vale `receivedAt`, a chegada ao servidor); errada → congela 1 s e conta erro (cliques congelados ou antes da leitura são recusados); vez sem ninguém em 9 s → a carta sai sem dono. Termina quando ninguém alcança mais quem está na frente (ou acabam as cartas); empate em cartas decide por menos erros. As partidas ficam no mesmo coordenador e são arquivadas em `duel_results`.

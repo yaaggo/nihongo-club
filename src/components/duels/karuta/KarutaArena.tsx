@@ -1,0 +1,194 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Layers, LoaderCircle, MousePointerClick, Shield, Snowflake, Swords, Trophy, Volume2, WifiOff, X } from 'lucide-react';
+import { playSfx } from '@/lib/audio/sfx';
+import { playJapaneseText } from '@/lib/audio/speech';
+import { KARUTA, type DuelCommand, type DuelSnapshot, type PublicKaruta } from '@/lib/duels/types';
+import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
+import './Karuta.css';
+
+const ME_COLOR = '#ef4444', RIVAL_COLOR = '#5aa9ff';
+const hash = (text: string) => { let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0; return Math.abs(h); };
+
+interface Props {
+  data: DuelSnapshot;
+  game: PublicKaruta;
+  now: number;
+  tab: string;
+  send: (command: DuelCommand) => Promise<DuelSnapshot>;
+  error: string;
+}
+
+/**
+ * Karuta: as cartas ficam numa mesa em perspectiva; a voz lê uma e quem clicar primeiro nela leva (a carta acende na
+ * cor de quem pegou e voa para o card dessa pessoa). Clique errado mostra "−1s" e congela por um segundo.
+ */
+export function KarutaArena({ data, game, now, tab, send, error }: Props) {
+  const router = useRouter();
+  const me = game.me, rival = 1 - me;
+  const [pendingGrab, setPendingGrab] = useState<{ cardId: string; turn: number } | null>(null);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const [audioReady, setAudioReady] = useState(false);
+  const cardsRef = useRef(new Map<string, HTMLButtonElement>());
+  const meCard = useRef<HTMLDivElement>(null), rivalCard = useRef<HTMLDivElement>(null);
+
+  const terminal = game.phase === 'finished' || game.phase === 'cancelled';
+  const countdown = game.phase === 'playing' && now < game.readAt;
+  const reading = game.phase === 'playing' && !countdown;
+  const frozen = game.players[me].frozenUntil > now;
+  const result = game.result && game.phase === 'reveal' ? game.result : null;
+  const remaining = game.cards.filter((c) => c.resolvedAt === null).length;
+  // o clique em andamento só vale para a vez em que foi feito
+  const pending = pendingGrab && pendingGrab.turn === game.turn ? pendingGrab.cardId : null;
+
+  // som: navegadores só deixam a voz tocar depois de um toque/tecla na página
+  useEffect(() => {
+    const unlock = () => setAudioReady(true);
+    window.addEventListener('pointerdown', unlock, { once: true }); window.addEventListener('keydown', unlock, { once: true });
+    return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
+  }, []);
+  // cada vez nova: a voz lê a carta (uma vez só)
+  const readTurn = useRef(0);
+  useEffect(() => {
+    if (!game.reading || game.turn === readTurn.current || !audioReady) return;
+    readTurn.current = game.turn;
+    playJapaneseText(game.reading);
+  }, [game.reading, game.turn, audioReady]);
+
+  // pronto assim que a tela carrega
+  useEffect(() => {
+    if (game.phase !== 'preparing' || game.players[me].ready || !data.controller) return;
+    const timer = setTimeout(() => { void send({ action: 'ready', tab, matchId: game.id }).catch(() => undefined); }, 400);
+    return () => clearTimeout(timer);
+  }, [game.phase, game.players, me, data.controller, send, tab, game.id]);
+
+  // a carta pega voa até o card de quem pegou: mede o caminho quando o resultado chega
+  // (é uma medida de tela, não estado: vai direto nas variáveis CSS da carta que a animação usa)
+  useLayoutEffect(() => {
+    if (!result || result.winner === null) return;
+    const card = cardsRef.current.get(result.cardId), target = (result.winner === me ? meCard : rivalCard).current;
+    if (!card || !target) return;
+    const a = card.getBoundingClientRect(), b = target.getBoundingClientRect();
+    card.style.setProperty('--fly-x', `${b.left + 40 - (a.left + a.width / 2)}px`);
+    card.style.setProperty('--fly-y', `${b.top + b.height / 2 - (a.top + a.height / 2)}px`);
+  }, [result, me]);
+
+  // sons do resultado e do fim
+  const lastResult = useRef('');
+  useEffect(() => {
+    if (!game.result) return;
+    const key = `${game.turn}-${game.result.winner}`;
+    if (key === lastResult.current) return;
+    lastResult.current = key;
+    playSfx(game.result.winner === me ? 'correct' : game.result.winner === null ? 'tap' : 'link');
+  }, [game.result, game.turn, me]);
+  const countSecond = countdown && game.readAt - now <= 3000 && game.turn === 1 ? Math.ceil((game.readAt - now) / 1000) : 0;
+  useEffect(() => { if (countSecond > 0) playSfx('tick'); }, [countSecond]);
+  const won = game.winner === game.players[me].id;
+  useEffect(() => { if (game.phase === 'finished') playSfx(won ? 'win' : 'lose'); }, [game.phase, won]);
+
+  useEffect(() => {
+    if (terminal) return;
+    const prevent = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', prevent);
+    return () => window.removeEventListener('beforeunload', prevent);
+  }, [terminal]);
+
+  async function grab(cardId: string) {
+    setAudioReady(true);
+    if (!reading || frozen || pending || result) return;
+    setPendingGrab({ cardId, turn: game.turn });
+    try {
+      const state = await send({ action: 'grab', tab, matchId: game.id, turn: game.turn, cardId, requestId: crypto.randomUUID() });
+      const after = state.karuta;
+      if (after && after.misses.some((m) => m.by === me && m.cardId === cardId)) playSfx('wrong');
+    } catch { /* congelado ou cedo demais: o estado seguinte mostra */ }
+    finally { setPendingGrab(null); }
+  }
+
+  function replay() { setAudioReady(true); if (game.reading) playJapaneseText(game.reading); }
+
+  const timeLeft = reading ? Math.max(0, game.deadlineAt - now) / KARUTA.turnMs : 0;
+  const label = countdown ? (game.turn === 1 ? (countSecond ? String(countSecond) : 'prepare-se') : 'próxima carta…')
+    : result ? (result.winner === me ? 'Você pegou!' : result.winner === null ? 'Ninguém pegou' : `${game.players[rival].name} pegou`)
+    : reading ? (audioReady ? 'ouça…' : 'toque para ouvir') : '';
+  const stats = (index: number) => {
+    const p = game.players[index];
+    return <><span><Layers size={15} aria-hidden="true" />{p.cards} {p.cards === 1 ? 'carta' : 'cartas'}</span><i aria-hidden="true" /><span><X size={15} aria-hidden="true" />{p.wrong} {p.wrong === 1 ? 'erro' : 'erros'}</span></>;
+  };
+  const showPlayers = game.phase !== 'preparing' && !terminal;
+
+  return <main className={`duel-arena karuta-arena ${showPlayers ? 'has-players' : ''}`}>
+    <header className="duel-header">
+      <button type="button" className="duel-exit" onClick={() => terminal ? router.push('/duels') : setConfirmExit(true)}><ArrowLeft size={21} /><span>{terminal ? 'Voltar' : 'Duelo ao vivo'}</span></button>
+      <div className="duel-title"><h1><Swords size={25} /> Duelo</h1><p>Karuta{game.turn && !terminal ? ` · ${game.turn}ª leitura` : ''}</p></div>
+      <div className="duel-clock karuta-left" aria-label={`${remaining} cartas restantes`}><Layers size={21} /><span><small>Cartas restantes</small>{remaining}</span></div>
+    </header>
+
+    {showPlayers && <div className="duel-players">
+      <DuelPlayerCard ref={meCard} name="Você" avatar={game.players[me].avatar} side="me" connected={game.players[me].connected}
+        className={frozen ? 'is-frozen' : ''} aside={frozen ? <span className="karuta-frozen-chip"><Snowflake size={13} />congelado</span> : null}>{stats(me)}</DuelPlayerCard>
+      <DuelVersus />
+      <DuelPlayerCard ref={rivalCard} name={game.players[rival].name} avatar={game.players[rival].avatar} side="rival" connected={game.players[rival].connected}
+        className={game.players[rival].frozenUntil > now ? 'is-frozen' : ''}>{stats(rival)}</DuelPlayerCard>
+    </div>}
+
+    <section className="duel-center karuta-center">
+      {game.phase === 'preparing' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><small>ARRUMANDO A MESA</small><h2>Aguardando os dois jogadores</h2><p>As cartas são distribuídas assim que os dois estiverem prontos.</p></div>
+      : terminal ? <div className="duel-panel duel-message duel-final"><Trophy size={40} /><small>{game.phase === 'cancelled' ? 'PARTIDA CANCELADA' : game.reason === 'draw' ? '引き分け' : won ? '勝利' : '敗北'}</small>
+          <h2>{game.phase === 'cancelled' ? 'Até a próxima partida.' : game.reason === 'draw' ? 'Empate na mesa' : won ? 'Vitória no karuta!' : 'Derrota'}</h2>
+          <p>{game.reason === 'connection' ? 'A partida terminou por perda de conexão.' : game.reason === 'surrender' ? 'A partida terminou por desistência.' : game.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : `${game.players[me].cards} × ${game.players[rival].cards} em cartas contra ${game.players[rival].name}.`}</p>
+          <div className="duel-final-stats karuta-final-stats"><div><strong>{game.players[me].cards}</strong><span>Cartas</span></div><div><strong>{game.players[me].wrong}</strong><span>Cliques errados</span></div><div><strong>{game.cards.filter((c) => c.resolvedAt !== null && c.owner === null).length}</strong><span>Ninguém pegou</span></div></div>
+          <div className="duel-actions"><Link className="duel-button" href="/duels/buscar?modo=karuta">Jogar novamente</Link><Link className="duel-button secondary" href="/duels">Escolher outro modo</Link></div>
+        </div>
+      : !data.controller ? <div className="duel-panel duel-message"><Shield /><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
+      : <div className="karuta-board">
+          <div className={`karuta-reader ${reading && now - game.readAt < 1800 ? 'is-speaking' : ''} ${result ? (result.winner === me ? 'is-me' : result.winner === null ? 'is-none' : 'is-rival') : ''}`}>
+            <span className="karuta-waves" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</span>
+            <button type="button" className={`karuta-speaker ${reading && !audioReady ? 'needs-tap' : ''}`} onClick={replay} disabled={!game.reading} aria-label="Ouvir de novo">
+              <svg className="karuta-timer" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="1" style={{ strokeDashoffset: 1 - timeLeft }} /></svg>
+              <Volume2 size={30} aria-hidden="true" />
+            </button>
+            <span className="karuta-waves" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--i': 8 - i } as CSSProperties} />)}</span>
+            <p className="karuta-label" role="status" key={label}>{label}</p>
+          </div>
+
+          <div className="karuta-table-wrap">
+            <div className={`karuta-table ${frozen ? 'is-frozen' : ''}`}>
+              {game.cards.map((card, i) => {
+                const taking = result && result.cardId === card.id;
+                const gone = card.resolvedAt !== null && !taking;
+                const miss = game.misses.find((m) => m.cardId === card.id);
+                const h = hash(card.id);
+                const style = {
+                  '--tilt': `${(h % 7) - 3}deg`, '--nudge': `${(h % 5) - 2}px`, '--deal': `${i * 70}ms`,
+                  '--owner': taking && result!.winner !== null ? (result!.winner === me ? ME_COLOR : RIVAL_COLOR) : undefined,
+                } as CSSProperties;
+                const size = [...card.text].length;
+                return <div key={card.id} className="karuta-slot">
+                  <button type="button" ref={(el) => { if (el) cardsRef.current.set(card.id, el); else cardsRef.current.delete(card.id); }}
+                    className={`karuta-card ${gone ? 'is-gone' : ''} ${taking ? (result!.winner === null ? 'is-missed' : 'is-taken') : ''} ${pending === card.id ? 'is-pending' : ''} ${miss ? 'is-wrong' : ''}`}
+                    style={style} disabled={gone || !reading || frozen || !!result} onClick={() => void grab(card.id)} aria-label={`Carta ${card.text}`} lang="ja">
+                    <span className={`karuta-text is-${Math.min(size, 5)}`}>{card.text}</span>
+                    {taking && result!.winner !== null && <b className="karuta-badge">✓ {result!.winner === me ? 'Você pegou!' : `${game.players[rival].name} pegou!`}</b>}
+                    {miss && <b className={`karuta-miss ${miss.by === me ? 'is-me' : 'is-rival'}`}><X size={13} />−1s</b>}
+                  </button>
+                </div>;
+              })}
+              {frozen && <span className="karuta-freeze" aria-live="polite"><Snowflake size={18} />Congelado</span>}
+            </div>
+          </div>
+          <p className="karuta-hint"><MousePointerClick size={16} aria-hidden="true" />Clique na carta que você ouviu · erro congela 1 segundo</p>
+        </div>}
+    </section>
+
+    {error && <div className="duel-error" role="alert"><WifiOff size={16} />{error}</div>}
+    {data.local && <span className="duel-local">Desenvolvimento local · memória deste servidor</span>}
+    {confirmExit && <div className="duel-dialog-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="karuta-exit-title" className="duel-panel duel-dialog"><h2 id="karuta-exit-title">Sair do duelo?</h2>{game.phase === 'preparing' ? <p>A preparação será cancelada.</p> : <p>Se ficar fora por mais de um minuto ou desistir, <strong>{game.players[rival].name}</strong> vence na hora.</p>}
+      <div className="duel-actions"><button autoFocus className="duel-button" onClick={() => setConfirmExit(false)}>Continuar</button>{game.phase !== 'preparing' && <button className="duel-button secondary" onClick={() => router.push('/dashboard')}>Sair e voltar depois</button>}<button className="duel-button secondary" onClick={() => { void send({ action: 'leave', tab, matchId: game.id }).then(() => router.push('/duels')).catch(() => undefined); }}>{game.phase === 'preparing' ? 'Cancelar' : 'Desistir'}</button></div>
+    </section></div>}
+  </main>;
+}

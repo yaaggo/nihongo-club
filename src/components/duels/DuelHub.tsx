@@ -10,6 +10,7 @@ import './DuelHub.css';
 const MODES = [
   { id: 'quiz', kanji: '問', title: 'Perguntas e respostas', description: 'As mesmas cinco questões para os dois. Acerto rápido vira dano: quem zerar a vida do outro vence.', color: '#ef4444', practice: false },
   { id: 'typing', kanji: '登', title: 'KanaClimb', description: 'Corrida de digitação até o topo do Fuji: digite em romaji, vira hiragana. Quem vencer três fases primeiro chega ao topo.', color: '#5aa9ff', practice: true },
+  { id: 'karuta', kanji: '札', title: 'Karuta', description: 'Cartas na mesa e uma voz que lê uma delas: clique nela antes do adversário. Errar congela por um segundo. Quem pegar mais cartas vence.', color: '#f0a35e', practice: false },
 ] as const;
 
 export function DuelHub({ eligible }: { eligible: boolean }) {

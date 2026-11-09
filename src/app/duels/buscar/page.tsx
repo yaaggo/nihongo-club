@@ -12,5 +12,5 @@ export default async function DuelSearchPage({ searchParams }: { searchParams: P
   const user = await getCurrentUser();
   if (!user) redirect('/login');
   const { modo } = await searchParams;
-  return <DuelArena eligible={await canDuel(user)} mode={modo === 'typing' ? 'typing' : 'quiz'} />;
+  return <DuelArena eligible={await canDuel(user)} mode={modo === 'typing' || modo === 'karuta' ? modo : 'quiz'} />;
 }

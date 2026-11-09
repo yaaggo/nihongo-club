@@ -17,13 +17,13 @@
 .duel-hub-hint { margin: 16px 0 0; color: #aca5a9; font-size: 15px; }
 
 /* Modos: dois cartões lado a lado, cada um com o kanji e a cor do modo */
-.duel-hub-modes { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.duel-hub-mode { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; gap: 14px 20px; padding: 22px; border-radius: 22px; background: linear-gradient(160deg, color-mix(in srgb, var(--mode) 12%, #1c1d21), #17181b 72%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mode) 30%, transparent); transition: transform .18s ease, box-shadow .18s ease; }
+.duel-hub-modes { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.duel-hub-mode { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; align-items: start; gap: 16px 18px; padding: 22px; border-radius: 22px; background: linear-gradient(160deg, color-mix(in srgb, var(--mode) 12%, #1c1d21), #17181b 72%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mode) 30%, transparent); transition: transform .18s ease, box-shadow .18s ease; }
 .duel-hub-mode:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mode) 62%, transparent), 0 14px 34px rgba(0, 0, 0, .45); }
-.duel-hub-kanji { grid-row: span 2; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 20px; background: color-mix(in srgb, var(--mode) 10%, rgba(0, 0, 0, .25)); color: var(--mode); font-family: var(--font-serif-jp), "Noto Serif JP", serif; font-size: 58px; font-weight: 600; text-shadow: 0 0 26px color-mix(in srgb, var(--mode) 45%, transparent); }
+.duel-hub-kanji { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 18px; background: color-mix(in srgb, var(--mode) 10%, rgba(0, 0, 0, .25)); color: var(--mode); font-family: var(--font-serif-jp), "Noto Serif JP", serif; font-size: 46px; font-weight: 600; text-shadow: 0 0 26px color-mix(in srgb, var(--mode) 45%, transparent); }
 .duel-hub-mode-body h3 { font-size: 22px; font-weight: 650; color: #fff; }
 .duel-hub-mode-body p { margin-top: 6px; color: #bcb4b9; font-size: 14.5px; line-height: 1.5; }
-.duel-hub-primary { justify-self: start; display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 48px; padding: 0 24px; border-radius: 13px; background: #ef4444; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; transition: background .15s, transform .1s; }
+.duel-hub-primary { grid-column: 1 / -1; justify-self: stretch; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 48px; padding: 0 24px; border-radius: 13px; background: #ef4444; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; transition: background .15s, transform .1s; }
 .duel-hub-primary:hover { background: #f05252; }
 .duel-hub-primary:active { transform: scale(.98); }
 .duel-hub-primary.is-disabled, .duel-hub-secondary.is-disabled { opacity: .45; cursor: not-allowed; }
@@ -43,9 +43,9 @@
 @media (max-width: 700px) {
   .duel-hub-modes { grid-template-columns: 1fr; gap: 12px; }
   .duel-hub-mode { grid-template-columns: auto 1fr; padding: 16px; gap: 12px 14px; }
-  .duel-hub-kanji { grid-row: auto; width: 64px; height: 64px; font-size: 38px; border-radius: 16px; }
+  .duel-hub-kanji { width: 64px; height: 64px; font-size: 38px; border-radius: 16px; }
   .duel-hub-mode-body h3 { font-size: 19px; }
-  .duel-hub-primary { grid-column: 1 / -1; justify-self: stretch; height: 46px; }
+  .duel-hub-primary { height: 46px; }
   .duel-hub-row { flex-wrap: wrap; gap: 12px 14px; padding: 16px 0; }
   .duel-hub-row-icon { width: 52px; height: 52px; }
   .duel-hub-row-info h3 { font-size: 17px; }

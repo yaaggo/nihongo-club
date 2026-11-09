@@ -7,7 +7,7 @@ import { getUserById } from '@/lib/db';
 import type { SessionUser } from '@/types';
 import { applyCommand, reconcile, DuelError, snapshot, type DuelActor } from './engine';
 import { makeTypingStages } from './typing';
-import { DUEL, type DuelCommand, type DuelMatch, type DuelStore, type TypingMatch } from './types';
+import { DUEL, type DuelCommand, type DuelMatch, type DuelStore, type KarutaMatch, type TypingMatch } from './types';
 
 const memory = globalThis as typeof globalThis & { __nihongoDuels?: { version: number; state: DuelStore } };
 function localStore() { return memory.__nihongoDuels ??= { version: 0, state: { queue: [], matches: [] } }; }
@@ -106,7 +106,7 @@ export async function duelWins(userId: string): Promise<number> {
 }
 
 /** Duelo ainda em andamento do jogador (para voltar a ele pelo início). Nunca derruba a página se o banco falhar. */
-export async function activeDuel(userId: string): Promise<{ id: string; opponent: string; phase: DuelMatch['phase'] | TypingMatch['phase'] } | null> {
+export async function activeDuel(userId: string): Promise<{ id: string; opponent: string; phase: DuelMatch['phase'] | TypingMatch['phase'] | KarutaMatch['phase'] } | null> {
   try {
     const content = await getContent();
     let state: DuelStore, now: number;

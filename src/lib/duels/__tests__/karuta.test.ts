@@ -33,11 +33,13 @@ describe('karuta: cartas', () => {
 });
 
 describe('karuta: partida', () => {
-  it('a carta lida só aparece depois da leitura e nunca é marcada na mesa', () => {
+  it('o texto da vez chega pouco antes da leitura (para tocar junto) e a carta nunca é marcada na mesa', () => {
     const { s, m } = game();
     const turn = turnOf(m);
+    const early = snapshot(s, 'a', tab(a), turn.readAt - KARUTA.leadMs - 50, 1, true).karuta!;
+    expect(early.reading).toBeNull();
     const before = snapshot(s, 'a', tab(a), turn.readAt - 50, 1, true).karuta!;
-    expect(before.reading).toBeNull();
+    expect(before.reading).toBe(m.cards.find((c) => c.id === turn.cardId)!.text);
     const after = snapshot(s, 'a', tab(a), turn.readAt + 10, 1, true).karuta!;
     expect(after.reading).toBe(m.cards.find((c) => c.id === turn.cardId)!.text);
     expect(Object.keys(after.cards[0]).sort()).toEqual(['id', 'owner', 'resolvedAt', 'text']);

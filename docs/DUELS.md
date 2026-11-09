@@ -72,3 +72,10 @@ A pergunta do duelo usa o mesmo `QuestionStage` dos exercícios e revisões (sem
 ## Karuta (09/11/2026)
 
 Terceiro modo (`KARUTA` em `types.ts`, regras em `karuta.ts`). Dez cartas na mesa; a cada vez o servidor sorteia uma das que restam e define `readAt` (4 s de contagem na primeira, depois 1,7 s de revelação + 1,3 s). O texto lido só vai no snapshot a partir de `readAt`, para tocar a voz; a mesa nunca marca a carta da vez. Comando `grab` (`turn`, `cardId`, `requestId`): carta certa → leva (vale `receivedAt`, a chegada ao servidor); errada → congela 1 s e conta erro (cliques congelados ou antes da leitura são recusados); vez sem ninguém em 9 s → a carta sai sem dono. Termina quando ninguém alcança mais quem está na frente (ou acabam as cartas); empate em cartas decide por menos erros. As partidas ficam no mesmo coordenador e são arquivadas em `duel_results`.
+
+## Sincronia entre as telas (09/11/2026)
+
+- **Cutucão em tempo real** (`lib/duels/signal.ts`): depois de qualquer comando que muda algo (responder, clicar carta, mandar palavra, pronto, sair), a tela manda um aviso sem dados pelo Supabase Realtime (canal `duel-signal:<id>`, chave pública) e a tela do adversário consulta o servidor na hora, em vez de esperar o próximo ciclo (400–900 ms). O estado continua só no servidor. Sem a chave pública, `BroadcastChannel` entre abas (desenvolvimento).
+- **Voz do Karuta junto nas duas telas**: o texto da vez chega `KARUTA.leadMs` (1,1 s) antes de `readAt`; cada tela agenda a voz para `readAt` pelo relógio do servidor e, sem voz japonesa no navegador, baixa antes o áudio do servidor (`preloadJapaneseText`, cache de 30 dias). Cliques antes de `readAt` continuam recusados.
+- **Sem toque para ouvir**: quem chega pelo botão "Buscar partida" já interagiu com a página (`navigator.userActivation.hasBeenActive`), então a voz toca direto; o aviso "toque para ouvir" só aparece para quem abriu a partida recarregando a página (regra do navegador).
+

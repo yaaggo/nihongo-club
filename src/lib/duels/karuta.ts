@@ -137,7 +137,8 @@ export function grabCard(match: KarutaMatch, index: number, cmd: { turn: number;
 export function publicKaruta(match: KarutaMatch, me: number, now: number, controller: boolean): PublicKaruta {
   const turn = match.turns.at(-1) ?? null;
   const owned = counts(match);
-  const reading = controller && turn && now >= turn.readAt ? match.cards.find((c) => c.id === turn.cardId)!.text : null;
+  // chega um pouco antes, para as duas telas agendarem a voz no mesmo instante (cliques antes de readAt seguem recusados)
+  const reading = controller && turn && now >= turn.readAt - KARUTA.leadMs ? match.cards.find((c) => c.id === turn.cardId)!.text : null;
   return {
     id: match.id, mode: 'karuta', createdAt: match.createdAt, phase: match.phase, me,
     players: match.players.map((p, i) => ({ id: p.id, name: p.name, avatar: p.avatar, ready: p.ready, connected: now - p.seenAt < 6000, cards: owned[i], wrong: p.wrong, frozenUntil: p.frozenUntil })),

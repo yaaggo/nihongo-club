@@ -30,7 +30,8 @@ export const TYPING = { stages: 5, winsNeeded: 3, wordsPerStage: 5, stageMs: 45_
  * Karuta: dez cartas na mesa; a voz lê uma por vez e quem clicar nela primeiro leva. Clique errado congela 1 s.
  * Termina quando acabam as cartas ou quando ninguém mais alcança quem está na frente.
  */
-export const KARUTA = { cards: 10, minCards: 6, countdownMs: 4000, turnMs: 9000, revealMs: 1700, gapMs: 1300, freezeMs: 1000 } as const;
+/** `leadMs`: o texto da vez chega um pouco antes da leitura, para as duas telas tocarem a voz no MESMO instante (`readAt`). */
+export const KARUTA = { cards: 10, minCards: 6, countdownMs: 4000, turnMs: 9000, revealMs: 1700, gapMs: 1300, freezeMs: 1000, leadMs: 1100 } as const;
 export interface KarutaCard { id: string; text: string; owner: number | null; resolvedAt: number | null }
 export interface KarutaTurn { number: number; cardId: string; readAt: number; deadlineAt: number; result?: { at: number; winner: number | null } }
 export interface KarutaPlayer extends DuelIdentity { ready: boolean; seenAt: number; tab: string; leaseAt: number; frozenUntil: number; wrong: number; lastGrab?: string }
@@ -39,7 +40,7 @@ export interface PublicKaruta {
   id: string; mode: 'karuta'; createdAt: number; phase: KarutaMatch['phase']; me: number;
   players: (DuelIdentity & { ready: boolean; connected: boolean; cards: number; wrong: number; frozenUntil: number })[];
   cards: KarutaCard[]; turn: number; totalCards: number; readAt: number; deadlineAt: number;
-  /** Texto lido nesta vez (só depois da leitura começar), para a voz tocar. */ reading: string | null;
+  /** Texto lido nesta vez (chega `KARUTA.leadMs` antes de `readAt`), para a voz tocar exatamente em `readAt`. */ reading: string | null;
   result: { at: number; winner: number | null; cardId: string } | null;
   /** Cliques errados recentes (para o selo "−1s" na carta). */ misses: { by: number; cardId: string; at: number }[];
   winner?: string; reason?: KarutaMatch['reason'];

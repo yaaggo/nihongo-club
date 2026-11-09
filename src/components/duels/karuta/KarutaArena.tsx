@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Layers, LoaderCircle, MousePointerClick, Shield, Snowflake, Swords, Trophy, Volume2, WifiOff, X } from 'lucide-react';
 import { playSfx } from '@/lib/audio/sfx';
-import { playJapaneseText } from '@/lib/audio/speech';
+import { playJapaneseText, preloadJapaneseText } from '@/lib/audio/speech';
 import { KARUTA, type DuelCommand, type DuelSnapshot, type PublicKaruta } from '@/lib/duels/types';
 import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
 import './Karuta.css';
@@ -19,6 +19,8 @@ interface Props {
   now: number;
   tab: string;
   send: (command: DuelCommand) => Promise<DuelSnapshot>;
+  /** Relógio do servidor (para tocar a voz no mesmo instante nas duas telas). */
+  serverNow: () => number;
   error: string;
 }
 
@@ -26,12 +28,14 @@ interface Props {
  * Karuta: as cartas ficam numa mesa em perspectiva; a voz lê uma e quem clicar primeiro nela leva (a carta acende na
  * cor de quem pegou e voa para o card dessa pessoa). Clique errado mostra "−1s" e congela por um segundo.
  */
-export function KarutaArena({ data, game, now, tab, send, error }: Props) {
+export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Props) {
   const router = useRouter();
   const me = game.me, rival = 1 - me;
   const [pendingGrab, setPendingGrab] = useState<{ cardId: string; turn: number } | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
-  const [audioReady, setAudioReady] = useState(false);
+  // Quem chegou pelo botão "Buscar partida" já interagiu com a página: o navegador deixa tocar sem pedir toque.
+  // Só quem abre a partida recarregando a página precisa tocar uma vez (regra do próprio navegador).
+  const [audioReady, setAudioReady] = useState(() => typeof navigator === 'undefined' || (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive !== false);
   const cardsRef = useRef(new Map<string, HTMLButtonElement>());
   const meCard = useRef<HTMLDivElement>(null), rivalCard = useRef<HTMLDivElement>(null);
 
@@ -50,13 +54,17 @@ export function KarutaArena({ data, game, now, tab, send, error }: Props) {
     window.addEventListener('pointerdown', unlock, { once: true }); window.addEventListener('keydown', unlock, { once: true });
     return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
   }, []);
-  // cada vez nova: a voz lê a carta (uma vez só)
+  // Cada vez nova: o texto chega um pouco antes e a voz é AGENDADA para o instante da leitura (relógio do servidor),
+  // então as duas telas falam juntas — em vez de cada uma tocar quando a sua consulta chega.
   const readTurn = useRef(0);
   useEffect(() => {
-    if (!game.reading || game.turn === readTurn.current || !audioReady) return;
+    if (!game.reading || game.turn === readTurn.current) return;
     readTurn.current = game.turn;
-    playJapaneseText(game.reading);
-  }, [game.reading, game.turn, audioReady]);
+    const text = game.reading;
+    preloadJapaneseText(text);   // sem voz japonesa no navegador, o áudio do servidor já fica baixado na hora de tocar
+    const timer = setTimeout(() => playJapaneseText(text), Math.max(0, game.readAt - serverNow()));
+    return () => clearTimeout(timer);
+  }, [game.reading, game.turn, game.readAt, serverNow]);
 
   // pronto assim que a tela carrega
   useEffect(() => {

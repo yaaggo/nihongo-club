@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Heart, LoaderCircle, LockKeyhole, Shield, Swords, Timer, Trophy, WifiOff } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
-import { DUEL, type DuelCommand, type DuelMode, type DuelSnapshot, type TypingProgress } from '@/lib/duels/types';
+import { DUEL, KARUTA, type DuelCommand, type DuelMode, type DuelSnapshot, type TypingProgress } from '@/lib/duels/types';
 import { KanaClimbArena } from './typing/KanaClimbArena';
 import { KarutaArena } from './karuta/KarutaArena';
+import { openDuelSignal, type DuelSignal } from '@/lib/duels/signal';
 import { DuelPlayerCard, DuelVersus } from './DuelPlayerCard';
 import { playSfx } from '@/lib/audio/sfx';
 import './DuelArena.css';
@@ -33,9 +34,13 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
   const autoSearch = useRef(!matchId);
   // KanaClimb: posição do seu cursor, enviada junto da consulta periódica (o adversário vê onde você está digitando)
   const typingProgress = useRef<TypingProgress | null>(null);
+  const serverNow = useCallback(() => Date.now() + offset.current, []);
   const setTypingProgress = useCallback((progress: TypingProgress | null) => { typingProgress.current = progress; }, []);
   const leftHud = useRef<HTMLDivElement>(null), rightHud = useRef<HTMLDivElement>(null), damageNode = useRef<HTMLDivElement>(null);
   const [trajectory, setTrajectory] = useState({ x: 0, y: 160 });
+  // cutucão em tempo real: avisa o adversário quando você faz algo, e consulta na hora quando ele faz
+  const signal = useRef<DuelSignal | null>(null);
+  const wake = useRef<() => void>(() => undefined);
 
   const send = useCallback(async (command: DuelCommand) => {
     const start = Date.now();
@@ -48,6 +53,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
       current.current = state; setData(state); setNow(Date.now() + offset.current);
     }
     setError('');
+    if (command.action !== 'sync') signal.current?.send();   // o adversário consulta na hora, sem esperar o próximo ciclo
     return state;
   }, []);
 
@@ -63,24 +69,31 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
   useEffect(() => {
     if (!eligible) return;
     tab.current = ((window as DuelWindow).__nihongoDuelTab ??= crypto.randomUUID());
-    let disposed = false, timer: ReturnType<typeof setTimeout>;
+    let disposed = false, timer: ReturnType<typeof setTimeout>, polling = false, again = false;
     async function poll() {
+      if (polling) { again = true; return; }
+      polling = true;
+      clearTimeout(timer);
       try {
         const state = await send({ action: 'sync', tab: tab.current, matchId, ...(typingProgress.current ? { progress: typingProgress.current } : {}) });
         if (disposed) return;
         if (!matchId && !state.match && !state.typing && !state.karuta && state.queueSince === null && autoSearch.current) await send({ action: 'join', tab: tab.current, mode });
       } catch (e) { if (!disposed) setError(e instanceof Error ? e.message : 'Falha de conexão.'); }
+      polling = false;
+      if (again && !disposed) { again = false; void poll(); return; }
       // na corrida de digitação a consulta é mais frequente, para o cursor e a bandeira do adversário andarem com fluidez
       if (!disposed) {
         // Na largada, consulta exatamente na hora (a primeira questão / fase aparece sem esperar o próximo ciclo).
         const k = current.current?.karuta;
         const normal = current.current?.typing?.phase === 'playing' ? 450 : k && (k.phase === 'playing' || k.phase === 'reveal') ? 400 : 900;
-        const start = current.current?.match?.startsAt || current.current?.typing?.startsAt || (k?.phase === 'playing' ? k.readAt : 0) || 0;
+        // no karuta, o texto da leitura chega um pouco antes (para a voz tocar junto nas duas telas)
+        const start = current.current?.match?.startsAt || current.current?.typing?.startsAt || (k?.phase === 'playing' ? k.readAt - KARUTA.leadMs : 0) || 0;
         const untilStart = start - (Date.now() + offset.current);
         timer = setTimeout(() => void poll(), untilStart > 0 && untilStart < normal ? untilStart + 40 : normal);
       }
     }
     void poll();
+    wake.current = () => { if (!disposed) void poll(); };
     const tick = setInterval(() => setNow(Date.now() + offset.current), 50);
     return () => { disposed = true; clearTimeout(timer); clearInterval(tick); };
   }, [eligible, matchId, send, mode]);
@@ -95,6 +108,12 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
   const showingResult = !!result && (match?.phase === 'results' || match?.phase === 'finished') && resultElapsed < DUEL.resultMs;
 
   const liveId = match?.id ?? data?.typing?.id ?? data?.karuta?.id;
+  useEffect(() => {
+    if (!liveId) return;
+    const channel = openDuelSignal(liveId, () => wake.current());
+    signal.current = channel;
+    return () => { channel.close(); if (signal.current === channel) signal.current = null; };
+  }, [liveId]);
   useEffect(() => {
     if (liveId && !matchId) router.replace(`/duels/${liveId}`);
   }, [liveId, matchId, router]);
@@ -244,7 +263,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
   const damageProgress = Math.max(0, Math.min(1, (resultElapsed - 2900) / 500));
   const damageStyle = { '--flight-x': `${trajectory.x * damageProgress}px`, '--flight-y': `${trajectory.y * damageProgress}px`, '--boost': resultElapsed >= 2400 && resultElapsed < 2750 ? '1.22' : '1' } as CSSProperties;
 
-  if (data?.karuta) return <KarutaArena data={data} game={data.karuta} now={now} tab={tab.current} send={send} error={error} />;
+  if (data?.karuta) return <KarutaArena data={data} game={data.karuta} now={now} tab={tab.current} send={send} serverNow={serverNow} error={error} />;
   if (data?.typing) return <KanaClimbArena data={data} race={data.typing} now={now} tab={tab.current} send={send} onProgress={setTypingProgress} error={error} />;
 
   return <main className={`duel-arena ${match ? 'has-players' : ''} ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>

@@ -235,6 +235,17 @@ export function playRemoteJapanese(kanaText: string, rate = 1, volume = voiceVol
 }
 
 /**
+ * Baixa antes o áudio do servidor de um texto (quando o navegador não tem voz japonesa e vai usar esse áudio), para
+ * que tocar depois seja instantâneo: a resposta fica no cache do navegador (30 dias). Com voz japonesa, não faz nada.
+ */
+export function preloadJapaneseText(text: string): void {
+  if (typeof text !== 'string' || !text.trim() || typeof fetch === 'undefined') return;
+  if (isSpeechSupported() && getBestJapaneseVoice()) return;
+  if (!canPlayRemote()) return;
+  void fetch(ttsUrl(sanitizeToJapaneseKana(text.trim()))).catch(() => undefined);
+}
+
+/**
  * Reproduz o texto em japonês com velocidade calibrada para aprendizagem.
  * Cancela qualquer fala anterior imediatamente para evitar filas de áudio indesejadas.
  * Usa a voz japonesa do navegador quando existe; sem ela (ou se a fala falhar ou não começar),

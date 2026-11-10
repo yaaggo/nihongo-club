@@ -3,7 +3,7 @@ import { getProfileById, localDb } from '@/lib/db';
 import { supabase } from '@/lib/db/client';
 import { duelWins } from '@/lib/duels/service';
 import { getContent } from '@/lib/content/repository';
-import { getCompletedSteps } from '@/lib/journey/service';
+import { getUserJourneySnapshot } from '@/lib/journey/service';
 import { getGlobalRanking } from '@/lib/ranking/service';
 import { classify, TRACKS, type Rank } from '@/lib/ranking/config';
 import { activityDay, isRecentlyOnline, streakFromDays } from './daily';
@@ -97,7 +97,8 @@ export async function getProfileOverview(userId: string): Promise<ProfileOvervie
   if (!profile) return null;
   const [content, ranking, stats, online, study] = await Promise.all([getContent(), getGlobalRanking(userId), activityStats(userId), profileOnline(userId), getStudySeconds(userId)]);
   const available = content.MODULES.filter((module) => module.is_available && content.STAGES.some((stage) => stage.id === module.stage_id && stage.is_available));
-  const completed = await Promise.all(available.map(async (module) => ({ ...module, completed: (await getCompletedSteps(userId, module.id)).has('summit') })));
+  const journey=await getUserJourneySnapshot(userId,content);
+  const completed = available.map((module) => ({ ...module, completed: journey.completed.get(module.id)?.has('summit')===true }));
   const tracks = TRACKS.map((track) => {
     const stage = content.STAGES.find((item) => item.slug === track.id);
     return { id: track.id, title: track.title, completed: completed.filter((module) => module.stage_id === stage?.id && module.completed).length, total: track.modules, available: !!stage?.is_available };

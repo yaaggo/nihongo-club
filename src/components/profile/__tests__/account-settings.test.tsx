@@ -20,7 +20,7 @@ describe('trocar senha no editar perfil', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/Preencha/);
     type('Senha atual', 'antiga1'); type('Nova senha', 'nova-senha'); type('Confirmar nova senha', 'diferente');
     fireEvent.click(save());
-    expect(screen.getByRole('alert').textContent).toMatch(/confirmação/);
+    expect(screen.getByRole('alert').textContent).toMatch(/não coincidem/);
     expect(fetchMock).not.toHaveBeenCalled();
     type('Confirmar nova senha', 'nova-senha');
     await act(async () => { fireEvent.click(save()); });

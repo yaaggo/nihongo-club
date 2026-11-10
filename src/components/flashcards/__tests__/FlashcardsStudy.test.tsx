@@ -23,7 +23,7 @@ async function typeAnswer(text: string) {
   fireEvent.change(screen.getByRole('textbox'), { target: { value: text } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Verificar/ })); });
 }
-const reviews = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string) as { wordId: string; correct: boolean });
+const reviews = () => fetchMock.mock.calls.map(([, init]) => { const {wordId,correct}=JSON.parse(init.body as string) as {wordId:string;correct:boolean};return {wordId,correct}; });
 async function mount(words = WORDS, stats = {}) { await act(async () => { render(<FlashcardsStudy words={words} initialStats={stats} backHref="/stage/hiragana"/>); }); }
 const settle = () => act(async () => { vi.advanceTimersByTime(900); });
 

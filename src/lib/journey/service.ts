@@ -1,14 +1,29 @@
 import { isAdministrator } from '@/lib/auth/admin';
 import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID } from './dakuten';
 import { COMBO_GROUPS, comboSubModuleId } from './combinacoes';
-import { getStoredSteps, storeStep, getUserPerfectBests, getUserPassedFinals, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
-import { getContent } from '@/lib/content/repository';
+import { getStoredSteps, getStoredProgress, storeStep, getUserPerfectBests, getUserPassedFinals, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
+import { getContent, type LearningContent } from '@/lib/content/repository';
 import { getPersistedJourneyConfig, getPersistedJourneyConfigs } from './config';
 import { StepKey, canComplete, computeStepStates } from './steps';
 
 async function checkIsAdmin(userId: string): Promise<boolean> {
   const user = await getUserById(userId);
   return isAdministrator(user);
+}
+
+export async function getUserJourneySnapshot(userId:string,content?:LearningContent){
+  const current=content??await getContent();
+  const modules=current.MODULES.filter(m=>m.is_available&&current.STAGES.some(s=>s.id===m.stage_id&&s.is_available));
+  const [configs,stored,perfect,passed]=await Promise.all([getPersistedJourneyConfigs(modules.map(m=>m.id)),getStoredProgress(userId),getUserPerfectBests(userId),getUserPassedFinals(userId)]);
+  const completed=new Map<string,Set<StepKey>>();
+  for(const moduleItem of modules){
+    const done=new Set<StepKey>();
+    for(const step of configs.get(moduleItem.id)!.steps){
+      if(step.exerciseId?(step.key==='summit'?passed.has(step.exerciseId):perfect.has(step.exerciseId)):stored.get(moduleItem.id)?.has(step.key))done.add(step.key);
+    }
+    completed.set(moduleItem.id,done);
+  }
+  return {configs,stored,completed};
 }
 
 export async function getCompletedSteps(userId: string, moduleId: string): Promise<Set<StepKey>> {

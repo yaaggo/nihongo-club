@@ -1,6 +1,8 @@
 import { supabase } from '@/lib/db/client';
 import { updateChallengeAttempt } from '@/lib/db';
 import { GeneratedQuestion } from './generator';
+import {isAnswerCorrect} from './answers';
+import {RequestError} from '@/lib/http/request';
 
 interface ActiveExerciseSession {
   attemptId: string;
@@ -8,6 +10,9 @@ interface ActiveExerciseSession {
   exerciseId: string;
   startedAt: number;
   questions: GeneratedQuestion[];
+  competitive?:boolean;
+  lastAnswerAt?:string;
+  submittedAnswers?:{questionId:string;selectedOption:string;isCorrect:boolean;correctAnswer:string}[];
 }
 
 interface ActiveChallengeSession {
@@ -53,6 +58,26 @@ function sessionStore<T extends ActiveExerciseSession | ActiveChallengeSession>(
       if (!supabase) { local.delete(id); return; }
       const { error } = await supabase.from('active_attempt_sessions').delete().eq('attempt_id', id).eq('kind', kind);
       if (error) throw new Error(error.message);
+    },
+    async answerExercise(id:string,userId:string,exerciseId:string,questionId:string,value:string){
+      const session=await this.get(id) as ActiveExerciseSession|undefined;
+      if(!session||session.userId!==userId||session.exerciseId!==exerciseId||!session.competitive)throw new RequestError('Tentativa indisponível.',404);
+      const q=session.questions.find(question=>question.id===questionId);if(!q)throw new RequestError('Questão inválida.');
+      const correct=isAnswerCorrect(q.format,value,q.accepted);
+      if(supabase){
+        const {data,error}=await supabase.rpc('commit_exercise_answer',{p_attempt_id:id,p_user_id:userId,p_question_id:questionId,p_value:value,p_correct:correct});
+        if(error)throw new RequestError('Responda à questão atual. Se a conexão falhou, reenvie a mesma resposta.',409);
+        return data as {isCorrect:boolean;correctAnswer:string};
+      }
+      const current=local.get(id) as ActiveExerciseSession|undefined;if(!current)throw new RequestError('Tentativa indisponível.',404);
+      const answers=current.submittedAnswers??=[];
+      const old=answers.find(answer=>answer.questionId===questionId);
+      if(old){if(old.selectedOption!==value)throw new RequestError('Esta questão já foi respondida.',409);return {isCorrect:old.isCorrect,correctAnswer:old.correctAnswer};}
+      if(current.questions[answers.length]?.id!==questionId)throw new RequestError('Responda à questão atual.',409);
+      answers.push({questionId,selectedOption:value,isCorrect:correct,correctAnswer:q.correctAnswer});
+      current.submittedAnswers=answers;
+      current.lastAnswerAt=new Date().toISOString();
+      return{isCorrect:correct,correctAnswer:q.correctAnswer};
     },
     async commitChallenge(value: ActiveChallengeSession, previousQuestionId: string, finished: boolean) {
       if (supabase) {

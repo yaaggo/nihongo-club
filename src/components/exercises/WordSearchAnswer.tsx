@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check } from 'lucide-react';
 import { wordSearchAnswer } from '@/lib/exercises/word-search';
 import type { QuestionAnswerProps } from './QuestionAnswer';
@@ -32,6 +32,7 @@ export function WordSearchAnswer({ question, onAnswer, disabled, fitViewport }: 
   const [selection, setSelection] = useState<Selection | null>(null);
   const [wrong, setWrong] = useState<Selection | null>(null);
   const [phase, setPhase] = useState<Phase>('playing');
+  const [focusedCell,setFocusedCell]=useState(0);
   const [message, setMessage] = useState('Arraste sobre as letras para marcar uma palavra.');
   const grid = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -99,6 +100,19 @@ export function WordSearchAnswer({ question, onAnswer, disabled, fitViewport }: 
     if (range && range.start !== range.end) evaluate(range);
   }
 
+  function key(event:ReactKeyboardEvent<HTMLButtonElement>,cell:number){
+    if(inactive)return;
+    const row=Math.floor(cell/size),col=cell%size;
+    const next=event.key==='ArrowRight'?row*size+Math.min(size-1,col+1):event.key==='ArrowLeft'?row*size+Math.max(0,col-1):event.key==='ArrowDown'?Math.min(size-1,row+1)*size+col:event.key==='ArrowUp'?Math.max(0,row-1)*size+col:null;
+    if(next!==null){event.preventDefault();setFocusedCell(next);grid.current?.querySelector<HTMLButtonElement>(`[data-cell="${next}"]`)?.focus();if(origin.current!==null&&lineBetween(origin.current,next,size))setSelection({start:origin.current,end:next});return;}
+    if(event.key==='Escape'){event.preventDefault();origin.current=null;setSelection(null);setMessage('Seleção cancelada.');return;}
+    if(event.key==='Enter'||event.key===' '){
+      event.preventDefault();
+      if(origin.current===null){origin.current=cell;setSelection({start:cell,end:cell});setMessage('Começo selecionado. Use as setas e confirme o fim com Enter.');}
+      else evaluate({start:origin.current,end:cell});
+    }
+  }
+
   const capsule = (range: Selection, kind: 'found' | 'picking' | 'wrong', key: string) => {
     // Cápsula de vidro: caixa arredondada com borda colorida, girada para a direção da seleção (a grade é um quadrado, 1 célula = 20%).
     const dx = (range.end % size) - (range.start % size), dy = Math.floor(range.end / size) - Math.floor(range.start / size);
@@ -120,7 +134,7 @@ export function WordSearchAnswer({ question, onAnswer, disabled, fitViewport }: 
           {wrong && capsule(wrong, 'wrong', 'wrong')}
           {selection && capsule(selection, 'picking', 'picking')}
         </div>
-        {cells.map((cell, index) => <span key={index} lang="ja" className="wordsearch-cell" data-found={found.some(item => lineBetween(item.start, item.end, size)?.includes(index)) ? 'true' : undefined}>{cell}</span>)}
+        {cells.map((cell, index) => <button key={index} type="button" lang="ja" className="wordsearch-cell" data-cell={index} tabIndex={index===focusedCell?0:-1} disabled={inactive} aria-label={`${cell}, linha ${Math.floor(index/size)+1}, coluna ${index%size+1}`} onFocus={()=>setFocusedCell(index)} onKeyDown={event=>key(event,index)} aria-pressed={selection?.start===index} data-found={found.some(item => lineBetween(item.start, item.end, size)?.includes(index)) ? 'true' : undefined}>{cell}</button>)}
       </div>
       <ul className="wordsearch-list" aria-label="Palavras para encontrar">
         {words.map(word => {
@@ -133,6 +147,7 @@ export function WordSearchAnswer({ question, onAnswer, disabled, fitViewport }: 
         })}
       </ul>
       <span className="sr-only" role="status" aria-live="polite">{message}</span>
+      <p className="sr-only">Teclado: setas movem entre letras; Enter ou espaço escolhem o começo e o fim; Escape cancela a seleção.</p>
     </div>
     </div>
   </ViewportFit>;

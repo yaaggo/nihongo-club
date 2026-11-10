@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
+import { isClientAnswerCorrect, revealsTypedAnswer, sealAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 
 export interface ChallengeFinishedResult {
@@ -21,6 +21,7 @@ interface RunState {
   maxErrors: number; timeLimitMs: number | null; deadline: number | null;
   feedback: { selected: string; isCorrect: boolean } | null;
   finishedResult: ChallengeFinishedResult | null; submitting: boolean;
+  serverGraded?: boolean;
 }
 type Answer = { questionId: string; selectedOption: string };
 interface LiveRun {
@@ -29,6 +30,7 @@ interface LiveRun {
   deadline: number | null;
   flushing: boolean; serialPending: boolean; stopped: boolean; expired: boolean;
   correct: number; incorrect: number;
+  serverGraded?: boolean;
   blockedQuestionId?: string;
   /** Erro de digitação: a resposta certa fica na tela até este instante antes de seguir. */
   holdUntil?: number;
@@ -57,6 +59,15 @@ export function useChallengeRun(challengeId: string) {
         });
         const data = await res.json();
         if (!isCurrent(live)) return;
+        if (!res.ok) throw new Error(data.error || 'Erro ao enviar resposta.');
+        // Ranked rounds reveal feedback only after the server has committed the answer.
+        const answeredQuestion = live.questions[0];
+        if (live.serverGraded && batch.length && answeredQuestion) {
+          const wrongTyped = data.isCorrect === false && answeredQuestion.format === 'typed' && typeof data.correctOption === 'string';
+          setState(current => ({...current, feedback: {selected:batch[0].selectedOption,isCorrect:data.isCorrect === true},
+            currentQuestion: wrongTyped ? {...answeredQuestion,revealSealed:sealAnswer(data.correctOption)} : answeredQuestion}));
+          if (wrongTyped) live.holdUntil = Date.now()+TYPED_REVEAL_MS;
+        }
         const hold = (live.holdUntil ?? 0) - Date.now();
         live.holdUntil = undefined;
         if (hold > 0) { await new Promise((resolve) => setTimeout(resolve, hold)); if (!isCurrent(live)) return; }
@@ -107,8 +118,8 @@ export function useChallengeRun(challengeId: string) {
       const questions = [data.firstQuestion,...(data.upcomingQuestions ?? [])];
       const remaining = data.remainingTimeMs ?? data.timeLimitMs;
       const deadline = data.timeLimitMs ? Date.now()+remaining : null;
-      liveRef.current = {generation:version,controller:request,attemptId:data.attemptId,timed:!!data.timeLimitMs,deadline,questions,pending:[],answered:new Set(),flushing:false,serialPending:false,stopped:false,expired:false,correct:0,incorrect:0};
-      setState({...initialState(),loading:false,attemptId:data.attemptId,currentQuestion:data.firstQuestion,maxErrors:data.maxErrors ?? 3,timeLimitMs:data.timeLimitMs ?? null,deadline});
+      liveRef.current = {generation:version,controller:request,attemptId:data.attemptId,timed:!!data.timeLimitMs,deadline,questions,pending:[],answered:new Set(),flushing:false,serialPending:false,stopped:false,expired:false,correct:0,incorrect:0,serverGraded:data.serverGraded===true};
+      setState({...initialState(),loading:false,attemptId:data.attemptId,currentQuestion:data.firstQuestion,maxErrors:data.maxErrors ?? 3,timeLimitMs:data.timeLimitMs ?? null,deadline,serverGraded:data.serverGraded===true});
     } catch (error) {
       if (version !== generation.current || request.signal.aborted) return;
       setState(current=>({...current,loading:false,error:error instanceof Error ? error.message : 'Falha de conexão com o servidor.'}));
@@ -131,7 +142,7 @@ export function useChallengeRun(challengeId: string) {
     if (!live || !isCurrent(live) || live.stopped || live.serialPending) return;
     const question = live.questions[0];
     if (!question || (questionId && question.id !== questionId)) return;
-    const correct = isClientAnswerCorrect(question.format,value,question.acceptedHashes,question.connections);
+    const correct = live.serverGraded ? undefined : isClientAnswerCorrect(question.format,value,question.acceptedHashes,question.connections);
     live.pending.push({questionId:question.id,selectedOption:value});
     live.answered.add(question.id);
     if (live.timed && correct === true) {

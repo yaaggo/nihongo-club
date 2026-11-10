@@ -1,11 +1,29 @@
 # DATABASE — NihongoClimb
 
+## Atualização de segurança de 10/11/2026
+
+O esquema é definido pelas migrações, e a descrição abaixo do modelo inicial não enumera todas as extensões atuais. O banco usa login próprio em `public.users`, não Supabase Auth. A autorização privada passa pelo servidor com service role; cookies do app não preenchem `auth.uid()` automaticamente.
+
+As novas migrações locais acrescentam:
+
+- `users.username_normalized`: identidade literal normalizada e única.
+- `auth_sessions` e `auth_rate_limits`: sessões revogáveis e limites atômicos compartilhados.
+- `exercise_completion_receipts`: resultado oficial idempotente vinculado à tentativa.
+- `flashcard_review_receipts`: revisão contabilizada uma vez por UUID, conta e palavra.
+- `boards.access_version/content_version/content_key` e `board_revisions`: acesso Realtime por versão e dez salvamentos recuperáveis.
+- RPCs privadas para cadastro, sessão, senha, resposta competitiva, conclusão, revisão, sala, moderação, revisão do quadro, agregados de ranking e manutenção limitada.
+- Políticas de Broadcast em `realtime.messages` com helper em `app_private`, vinculado ao JWT de sala e à sessão ativa.
+
+Tabelas e views privadas tiveram privilégios de `anon`/`authenticated` revogados. Conteúdo publicado continua legível por chave pública. O servidor deve continuar autorizando cada operação: service role ignora RLS. O teste `all-migrations.test.ts` reproduz a instalação, verifica o bloqueio público e restaura um snapshot sintético.
+
+As migrações desta entrega não foram aplicadas no projeto hospedado. Consulte [DEPLOYMENT.md](DEPLOYMENT.md) para a janela de atualização, buckets, backups e configuração obrigatória de canais privados; consulte [ARCHITECTURE.md](ARCHITECTURE.md) para os contratos atuais.
+
 ## 1. Visão Geral
 O banco de dados do **NihongoClimb** utiliza PostgreSQL hospedado no Supabase. O modelo foi desenhado para normalização, integridade referencial estrita, performance em consultas analíticas de leaderboard e proteção de dados via Row Level Security (RLS).
 
 ## 2. Tabelas e Relacionamentos
 
-### 2.1. `users` (Gerenciado pelo sistema de Auth)
+### 2.1. `users` (Login próprio do aplicativo)
 Tabela de autenticação que guarda as credenciais seguras:
 - `id` (UUID, Primary Key)
 - `username` (VARCHAR(50), Unique, Not Null)

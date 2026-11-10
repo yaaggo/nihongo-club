@@ -9,7 +9,7 @@ vi.mock('@/lib/content/repository',async()=>{const content=await import('@/lib/c
 const {personal}=vi.hoisted(()=>({personal:{user_id:'student',username:'student',display_name:'Aluno',avatar_url:null,rank_position:12,fixed_earned:150,review_held:35,fixed_locked:0,records:0,competitive:0,global_bonus:0,base_rp:115,total_rp:115,base_reached_at:'2026-01-01',education:{hiragana:1}}}));
 vi.mock('@/lib/reviews/service',()=>({getEloState:async()=>({as_of:'2026-11-04T12:00:00Z',personal,players:12,completed_module_ids:['hiragana-vogais'],owned_records:0,review_successes:0,reviews:[{user_id:'student',module_id:'hiragana-vogais',due_at:'2026-01-01',held_rp:35,final_rp:35,completion_rp:20,full_required:false,interval_hours:24,successes:0,cycle:1,last_passed_at:'2025-12-31'}]})}));
 vi.mock('@/lib/ranking/service',()=>({getGlobalRanking:async()=>({personal,entries:[],total:12,page:1})}));
-vi.mock('@/lib/journey/service',()=>({isModuleUnlocked:async()=>true,getCompletedSteps:async()=>new Set(['learn'])}));
+vi.mock('@/lib/journey/service',async()=>{const actual=await vi.importActual<typeof import('@/lib/journey/service')>('@/lib/journey/service');return{...actual,isModuleUnlocked:async()=>true,getCompletedSteps:async()=>new Set(['learn']),getUserJourneySnapshot:async()=>({configs:new Map([['hiragana-vogais',{steps:[{key:'learn'},{key:'summit'}]}]]),completed:new Map([['hiragana-vogais',new Set(['learn'])]])})};});
 vi.mock('@/lib/journey/config',async()=>{const {getJourneySteps}=await import('@/lib/journey/steps');return{getPersistedJourneyConfig:async(id:string)=>({steps:getJourneySteps(id)})};});
 afterEach(cleanup);
 describe('home navigation',()=>{

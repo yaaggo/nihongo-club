@@ -1,0 +1,90 @@
+// @vitest-environment node
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {afterAll,beforeAll,describe,expect,it} from 'vitest';
+import {randomUUID} from 'node:crypto';
+let db:PGlite;
+beforeAll(async()=>{
+  db=new PGlite();
+  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+    create schema auth;create function auth.jwt() returns jsonb language sql as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
+    create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'sub')::uuid$$;
+    create schema realtime;create table realtime.messages(extension text,topic text);
+    create function realtime.topic() returns text language sql as $$select current_setting('realtime.topic',true)$$;
+    grant usage on schema realtime to authenticated;grant select,insert on realtime.messages to authenticated;alter table realtime.messages enable row level security;
+    create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);`);
+  for(const file of readdirSync('supabase/migrations').filter(file=>file.endsWith('.sql')).sort()){
+    const sql=readFileSync(`supabase/migrations/${file}`,'utf8').replace('CREATE EXTENSION IF NOT EXISTS "pgcrypto";','');
+    try{await db.exec(sql);}catch(error){throw new Error(`Migration failed: ${file}`,{cause:error});}
+  }
+},120000);
+afterAll(async()=>{await db?.close();});
+describe('complete database installation',()=>{
+  it('commits competitive answers in order and recovers feedback without allowing a second choice',async()=>{
+    const hash='a'.repeat(32)+':'+ 'b'.repeat(128);
+    const user=(await db.query<{id:string}>("select (register_account('answer_owner',$1,'Answer Owner')->>'id')::uuid id",[hash])).rows[0].id;
+    const exercise=(await db.query<{id:string}>('select id from exercises order by id limit 1')).rows[0].id;
+    const attempt=(await db.query<{id:string}>("insert into exercise_attempts(user_id,exercise_id,started_at) values($1,$2,now()-interval '10 seconds') returning id",[user,exercise])).rows[0].id;
+    const payload={exerciseId:exercise,competitive:true,questions:[{id:'one',correctAnswer:'a'},{id:'two',correctAnswer:'i'}]};
+    await db.query("insert into active_attempt_sessions(attempt_id,kind,user_id,payload,expires_at) values($1,'exercise',$2,$3,now()+interval '1 hour')",[attempt,user,JSON.stringify(payload)]);
+    const answer=(question:string,value:string,correct=true)=>db.query<{feedback:{isCorrect:boolean;correctAnswer:string}}>('select commit_exercise_answer($1,$2,$3,$4,$5) feedback',[attempt,user,question,value,correct]);
+    await expect(answer('two','i')).rejects.toThrow('invalid_question');
+    expect((await answer('one','a')).rows[0].feedback).toEqual({isCorrect:true,correctAnswer:'a'});
+    expect((await answer('one','a',false)).rows[0].feedback.isCorrect).toBe(true);
+    await expect(answer('one','i')).rejects.toThrow('already_answered');
+    await Promise.all([answer('two','i'),answer('two','i')]);
+    expect((await db.query<{count:number}>("select jsonb_array_length(payload->'submittedAnswers') count from active_attempt_sessions where attempt_id=$1",[attempt])).rows[0].count).toBe(2);
+    const completed=await db.query<{result:{attempt:{duration_ms:number}}}>("select finish_exercise_once($1,$2,$3,2,0,(select started_at from exercise_attempts where id=$1),null,'{}'::jsonb) result",[attempt,user,exercise]);
+    expect(completed.rows[0].result.attempt.duration_ms).toBeGreaterThanOrEqual(10000);
+  });
+  it('aggregates more than one API page of duel history without exposing it publicly',async()=>{
+    const hash='a'.repeat(32)+':'+ 'b'.repeat(128);
+    const account=async(name:string)=>(await db.query<{id:string}>('select (register_account($1,$2,$1)->>\'id\')::uuid id',[name,hash])).rows[0].id;
+    const winner=await account('aggregate_winner'),loser=await account('aggregate_loser');
+    await db.query("insert into duel_results(id,winner_id,participant_ids,finished_at,summary) select gen_random_uuid(),$1,array[$1,$2]::uuid[],now(),'{}'::jsonb from generate_series(1,1001)",[winner,loser]);
+    const totals=(await db.query<{user_id:string;wins:number;losses:number}>('select * from get_duel_record_totals()')).rows;
+    expect(totals.find(row=>row.user_id===winner)).toMatchObject({wins:1001,losses:0});
+    expect(totals.find(row=>row.user_id===loser)).toMatchObject({wins:0,losses:1001});
+    await db.exec('set role anon');await expect(db.query('select * from get_duel_record_totals()')).rejects.toThrow();await db.exec('reset role');
+  });
+  it('creates the course and protects private records while keeping teaching content readable',async()=>{
+    expect((await db.query<{count:number}>("select count(*)::integer count from modules where is_available")).rows[0].count).toBe(26);
+    await db.exec('set role anon');
+    await expect(db.query('select * from users')).rejects.toThrow();
+    await expect(db.query('select * from profiles')).rejects.toThrow();
+    await expect(db.query('select * from exercise_attempts')).rejects.toThrow();
+    expect((await db.query('select id from stages')).rows.length).toBeGreaterThan(0);
+    await db.exec('reset role');
+  });
+  it('runs bounded maintenance without deleting course content or the admin account',async()=>{
+    const before=(await db.query<{count:number}>('select count(*)::integer count from modules')).rows[0].count;
+    await db.query('select run_app_maintenance(1000)');
+    expect((await db.query<{count:number}>('select count(*)::integer count from modules')).rows[0].count).toBe(before);
+    expect((await db.query("select password_hash from users where username='admin'")).rows).toEqual([{password_hash:'!password-setup-required'}]);
+  });
+  it('limits a private board token to its sender and invalidates its room epoch after moderation',async()=>{
+    const hash='a'.repeat(32)+':'+ 'b'.repeat(128);
+    const account=async(name:string)=>(await db.query<{id:string}>('select (register_account($1,$2,$1)->>\'id\')::uuid id',[name,hash])).rows[0].id;
+    const owner=await account('private_owner'),peer=await account('private_peer');
+    const board=(await db.query<{id:string}>("insert into boards(name,owner_id,kind) values('Private',$1,'saved') returning id",[owner])).rows[0].id;
+    for(const id of[owner,peer])await db.query('select join_board_room($1,$2)',[board,id]);
+    const sid=randomUUID();await db.query("select open_auth_session($1,$2,$3,now()+interval '1 hour')",[sid,owner,hash]);
+    await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:owner,session_id:sid,board_id:board,board_epoch:0})]);
+    await db.exec('set role authenticated');
+    expect((await db.query<{allowed:boolean}>('select app_private.board_channel_access($1,true) allowed',[`board:${board}:0:${owner}`])).rows[0].allowed).toBe(true);
+    expect((await db.query<{allowed:boolean}>('select app_private.board_channel_access($1,true) allowed',[`board:${board}:0:${peer}`])).rows[0].allowed).toBe(false);
+    await db.exec('reset role');
+    await db.query("select moderate_board_room($1,$2,'kick',$3)",[board,owner,peer]);
+    expect((await db.query<{allowed:boolean}>('select app_private.board_channel_access($1,false) allowed',[`board:${board}:0:${owner}`])).rows[0].allowed).toBe(false);
+  });
+  it('restores an isolated database snapshot with course, results and security intact',async()=>{
+    const backup=await db.dumpDataDir();
+    const restored=new PGlite({loadDataDir:backup});
+    try{
+      expect((await restored.query<{count:number}>('select count(*)::integer count from modules where is_available')).rows[0].count).toBe(26);
+      expect((await restored.query<{count:number}>('select count(*)::integer count from duel_results')).rows[0].count).toBe(1001);
+      expect((await restored.query("select password_hash from users where username='admin'")).rows).toEqual([{password_hash:'!password-setup-required'}]);
+      await restored.exec('set role anon');await expect(restored.query('select * from auth_sessions')).rejects.toThrow();
+    }finally{await restored.close();}
+  },60000);
+});

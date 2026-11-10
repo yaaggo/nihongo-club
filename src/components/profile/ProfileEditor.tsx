@@ -5,7 +5,7 @@ import { Camera, ImagePlus, Pencil, X } from 'lucide-react';
 import type { Profile } from '@/types';
 import { DEFAULT_PROFILE_BANNER } from '@/lib/profile/daily';
 import { ImageCropDialog } from './ImageCropDialog';
-import { PasswordChange, SoundSettings } from './AccountSettings';
+import { PasswordChange, SessionSettings, SoundSettings } from './AccountSettings';
 
 type Draft = { file: File; url: string } | null;
 export function ProfileEditor({ profile, onSaved }: { profile: Profile; onSaved: (profile: Profile) => void }) {
@@ -70,6 +70,7 @@ function EditDialog({ profile, onClose, onSaved }: { profile: Profile; onClose: 
           <p className="profile-editor-hint">Seu nome, bio e imagens ficam visíveis no perfil público. As imagens só serão enviadas ao salvar.</p>
           {error && <p role="alert" className="profile-error">{error}</p>}
           <PasswordChange/>
+          <SessionSettings/>
           <SoundSettings/>
         </div>
         <input ref={avatarInput} aria-label="Arquivo da foto de perfil" type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => { choose(event.target.files?.[0], 'avatar'); event.target.value = ''; }}/>

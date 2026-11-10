@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, } from 'vitest';
 import {
   createUser,
   getUserByUsername,
@@ -68,7 +68,7 @@ describe('Database Layer & Leaderboard Calculations', () => {
 
       // Directly update the duration to test deterministic ordering
       if (finishedFast) finishedFast.duration_ms = 3500; // 3.5s
-      const finishedSlow = await finishExerciseAttempt('fake', userSlow.id, 5, 0);
+      await finishExerciseAttempt('fake', userSlow.id, 5, 0);
 
       const leaderboard = await getExerciseLeaderboard('ex-test-leaderboard');
       expect(leaderboard.length).toBeGreaterThanOrEqual(2);

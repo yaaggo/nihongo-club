@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
-import { PenTool, Eye, EyeOff, Save, X, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
+import { PenTool, Eye, Save, X, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
 
 interface AdminPenButtonProps {
   isEditMode: boolean;

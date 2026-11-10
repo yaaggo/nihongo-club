@@ -245,6 +245,16 @@ export function preloadJapaneseText(text: string): void {
   void fetch(ttsUrl(sanitizeToJapaneseKana(text.trim()))).catch(() => undefined);
 }
 
+/** Confirms that a pronunciation source is available before entering an audio-only match. */
+export async function prepareJapaneseText(text: string, signal?: AbortSignal): Promise<void> {
+  if (!text.trim() || voiceVolume() <= 0) throw new Error('Ative a voz e aumente o volume nas configurações de áudio.');
+  if (isSpeechSupported() && getBestJapaneseVoice()) return;
+  if (!canPlayRemote()) throw new Error('Este navegador não consegue reproduzir a pronúncia.');
+  const response = await fetch(ttsUrl(sanitizeToJapaneseKana(text.trim())), {signal: signal ?? AbortSignal.timeout(8000)});
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) throw new Error('Não foi possível carregar a pronúncia. Tente novamente.');
+  if (!(await response.arrayBuffer()).byteLength) throw new Error('A pronúncia recebida está vazia. Tente novamente.');
+}
+
 /**
  * Reproduz o texto em japonês com velocidade calibrada para aprendizagem.
  * Cancela qualquer fala anterior imediatamente para evitar filas de áudio indesejadas.

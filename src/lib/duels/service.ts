@@ -1,7 +1,6 @@
 import { supabase } from '@/lib/db/client';
 import { getContent, type LearningContent } from '@/lib/content/repository';
-import { getCompletedSteps } from '@/lib/journey/service';
-import { getPersistedJourneyConfig } from '@/lib/journey/config';
+import { getUserJourneySnapshot } from '@/lib/journey/service';
 import { isAdministrator } from '@/lib/auth/admin';
 import { getUserById } from '@/lib/db';
 import type { SessionUser } from '@/types';
@@ -19,11 +18,8 @@ function availableModules(content: LearningContent) {
 }
 
 export async function completedDuelModules(userId: string, content: LearningContent) {
-  const modules = await Promise.all(content.MODULES.filter(m => m.is_available && content.STAGES.some(s => s.id === m.stage_id && s.is_available)).map(async m => {
-    const [done, config] = await Promise.all([getCompletedSteps(userId, m.id), getPersistedJourneyConfig(m.id)]);
-    return config.steps.length && config.steps.every(s => done.has(s.key)) ? m.id : null;
-  }));
-  return modules.filter((id): id is string => id !== null);
+  const {configs,completed}=await getUserJourneySnapshot(userId,content);
+  return [...configs].filter(([id,config])=>config.steps.length&&config.steps.every(step=>completed.get(id)?.has(step.key))).map(([id])=>id);
 }
 
 export async function canDuel(user: SessionUser) {
@@ -119,9 +115,9 @@ export async function duelRecords(): Promise<Map<string, { wins: number; losses:
     return records;
   }
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from('duel_results').select('winner_id,participant_ids').order('id').range(from, from + 999);
-    if (error) return records; // antes da migração dos duelos o ranking só fica vazio
-    for (const row of (data ?? []) as { winner_id: string | null; participant_ids: string[] }[]) count(row.winner_id, row.participant_ids);
+    const { data, error } = await supabase.rpc('get_duel_record_totals').order('user_id').range(from,from+999);
+    if (error) throw new Error('Não foi possível carregar o ranking de duelos.');
+    for (const row of (data ?? []) as {user_id:string;wins:number;losses:number}[]) records.set(row.user_id,{wins:Number(row.wins),losses:Number(row.losses)});
     if ((data?.length ?? 0) < 1000) break;
   }
   return records;

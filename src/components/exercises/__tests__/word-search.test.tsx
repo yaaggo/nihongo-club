@@ -42,10 +42,24 @@ describe('caça-palavras: tela', () => {
       expect(screen.getByText(word.meaning)).toBeTruthy();
     }
     expect(document.querySelector('.direction-chip')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(25);
     expect(document.body.textContent).not.toMatch(/Embaralhar|Confirmar|\d\d:\d\d/);
   });
 
+  it('permite selecionar começo e fim por teclado e cancelar com Escape', () => {
+    const {question,grid}=setup();
+    const [start,end]=locate(question.wordSearch!.cells,question.wordSearch!.words[0].kana);
+    const cell=(index:number)=>grid.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`)!;
+    fireEvent.keyDown(cell(start),{key:'Enter'});
+    expect(cell(start).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.keyDown(cell(start),{key:'Escape'});
+    expect(cell(start).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.keyDown(cell(start),{key:'Enter'});
+    fireEvent.keyDown(cell(end),{key:'Enter'});
+    expect(done()).toBe(1);
+    act(()=>cell(0).focus());fireEvent.keyDown(cell(0),{key:'ArrowRight'});
+    expect(document.activeElement).toBe(cell(1));
+  });
   it('um trecho que não é palavra não marca nada', () => {
     const { question, grid, drag } = setup();
     const { cells, words } = question.wordSearch!;

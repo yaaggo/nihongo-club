@@ -1,7 +1,9 @@
+import {observeRoute} from '@/lib/observability';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getStageChallengeLeaderboard, getUserChallengeBest } from '@/lib/db';
-import { generateSingleChallengeQuestion, generateTimeModeQuestion, toClientQuestion, getCumulativeCharacters, getCumulativeWords } from '@/lib/exercises/generator';
+import { generateSingleChallengeQuestion, generateTimeModeQuestion, toCompetitiveQuestion, getCumulativeCharacters, getCumulativeWords } from '@/lib/exercises/generator';
+import { readJson, requestErrorResponse } from '@/lib/http/request';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { getContent } from '@/lib/content/repository';
 import { activeChallenges } from '@/lib/exercises/active-sessions';
@@ -11,9 +13,9 @@ import { beatsRecord } from '@/lib/challenges/record';
 
 type Answer = { questionId: string; selectedOption: string };
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const body = await request.json();
+    const body = await readJson(request, 160 * 1024);
     // Start after receiving the body, before authentication/database latency.
     const receivedAt = Date.now();
     const { id: challengeId } = await params;
@@ -73,11 +75,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (!updated) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
     }
     return NextResponse.json({ success: true, isCorrect, correctOption, isFinished: false,
-      nextQuestion: toClientQuestion(session.currentQuestion), upcomingQuestions: session.upcomingQuestions?.map(toClientQuestion),
+      nextQuestion: toCompetitiveQuestion(session.currentQuestion), upcomingQuestions: session.upcomingQuestions?.map(toCompetitiveQuestion),
       remainingTimeMs: timeLimit ? Math.max(0, session.startedAt + timeLimit - Date.now()) : null,
       correctCount: session.correctAnswers, incorrectCount: session.incorrectAnswers });
   } catch (error: unknown) {
     console.error('Answer challenge error:', error);
-    return NextResponse.json({ error: 'Erro ao processar resposta do desafio.' }, { status: 500 });
+    return requestErrorResponse(error, 'Erro ao processar resposta do desafio.');
   }
 }
+
+export const POST=observeRoute('challenge.answer',handlePOST);

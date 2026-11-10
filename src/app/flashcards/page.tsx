@@ -10,5 +10,5 @@ export default async function FlashcardsPage() {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
   const [{ words, modules }, stats] = await Promise.all([flashcardDeck(user), flashcardStats(user.id)]);
-  return <FlashcardsStudy words={words} modules={modules} initialStats={stats} backHref="/stage/hiragana" />;
+  return <FlashcardsStudy userId={user.id} words={words} modules={modules} initialStats={stats} backHref="/stage/hiragana" />;
 }

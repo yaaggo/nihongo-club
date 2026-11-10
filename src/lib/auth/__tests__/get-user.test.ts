@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cookies } from 'next/headers';
 import { getProfileById } from '@/lib/db';
-import { verifySessionToken } from '../session';
+import { readSessionToken } from '../session';
+import { sessionIsActive } from '../store';
 import { getCurrentUser } from '../get-user';
 
 vi.mock('next/headers', () => ({ cookies: vi.fn() }));
 vi.mock('@/lib/db', () => ({ getProfileById: vi.fn() }));
-vi.mock('../session', () => ({ verifySessionToken: vi.fn(), SESSION_COOKIE_NAME: 'nihongo_session' }));
+vi.mock('../session', () => ({ readSessionToken: vi.fn(), SESSION_COOKIE_NAME: 'nihongo_session' }));
+vi.mock('../store', () => ({ sessionIsActive: vi.fn() }));
 
 describe('request-time authentication', () => {
   beforeEach(() => vi.resetAllMocks());
@@ -24,11 +26,12 @@ describe('request-time authentication', () => {
     expect(getProfileById).not.toHaveBeenCalled();
   });
 
-  it('keeps the authentication fallback for failed profile lookups', async () => {
+  it('reports a temporary failure instead of treating a database outage as logout', async () => {
     vi.mocked(cookies).mockResolvedValue({ get: () => ({ value: 'session' }) } as unknown as Awaited<ReturnType<typeof cookies>>);
-    vi.mocked(verifySessionToken).mockReturnValue({ id: 'user-id' } as NonNullable<ReturnType<typeof verifySessionToken>>);
+    vi.mocked(readSessionToken).mockReturnValue({ user: { id: 'user-id' }, sid: 'session-id' } as NonNullable<ReturnType<typeof readSessionToken>>);
+    vi.mocked(sessionIsActive).mockResolvedValue(true);
     vi.mocked(getProfileById).mockRejectedValue(new Error('Database unavailable'));
-    await expect(getCurrentUser()).resolves.toBeNull();
+    await expect(getCurrentUser()).rejects.toMatchObject({status:503});
     expect(getProfileById).toHaveBeenCalledWith('user-id');
   });
 });

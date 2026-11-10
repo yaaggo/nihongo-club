@@ -1,8 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { supabase } from '@/lib/db/client';
 import { MAX_PEOPLE, type BoardKind, type BoardUser } from './types';
 import { freeElement, withElement } from './elements';
+import {isBoardItem} from './messages';
 
 /** Quanto tempo sem sinal até a pessoa deixar de contar como "presente". */
 export const MEMBER_TTL_MS = 45_000;
@@ -27,16 +28,16 @@ export interface BoardSummary {
 }
 /** Um dos "Meus quadros": salvo, só entra quem tem o link. */
 export interface SavedBoardSummary { id: string; name: string; createdAt: string; savedAt: string | null; bytes: number; members: BoardUser[]; count: number }
-export interface BoardDetails { id: string; name: string; owner: BoardUser; banned: string[]; muted: string[]; kind: BoardKind }
+export interface BoardDetails { id: string; name: string; owner: BoardUser; banned: string[]; muted: string[]; kind: BoardKind; accessVersion:number; contentVersion:number; contentKey:string|null }
 export type JoinResult = { ok: true } | { ok: false; reason: 'missing' | 'banned' | 'full' };
 export class BoardLimitError extends Error { constructor() { super(`Você já tem ${MAX_SAVED_BOARDS} quadros salvos. Exclua um para criar outro.`); } }
 
 interface MemoryBoard {
   id: string; name: string; owner: BoardUser; banned: string[]; muted: string[]; createdAt: number; lastActiveAt: number;
-  members: Map<string, { user: BoardUser; seen: number }>; kind: BoardKind; content?: Buffer; savedAt?: number;
+  members: Map<string, { user: BoardUser; seen: number }>; kind: BoardKind; content?: Buffer; savedAt?: number; accessVersion?:number; contentVersion?:number; revisions?:{id:string;version:number;writer:string;digest:string;content:Buffer;savedAt:number}[];
 }
 const memory = globalThis as typeof globalThis & { __nihongoBoards?: Map<string, MemoryBoard> };
-const rooms = () => (memory.__nihongoBoards ??= new Map());
+const rooms = ():Map<string,MemoryBoard> => (memory.__nihongoBoards ??= new Map<string,MemoryBoard>());
 
 export function cleanName(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -140,14 +141,14 @@ export async function listBoards(): Promise<BoardSummary[]> {
 export async function getBoard(id: string): Promise<BoardDetails | null> {
   if (!supabase) {
     const room = rooms().get(id);
-    return room ? { id, name: room.name, owner: room.owner, banned: [...room.banned], muted: [...room.muted], kind: room.kind } : null;
+    return room ? { id, name: room.name, owner: room.owner, banned: [...room.banned], muted: [...room.muted], kind: room.kind,accessVersion:room.accessVersion??0,contentVersion:room.contentVersion??0,contentKey:null } : null;
   }
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const { data, error } = await supabase.from('boards').select('id, name, owner_id, banned, muted, kind').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('boards').select('id, name, owner_id, banned, muted, kind, access_version, content_version, content_key').eq('id', id).maybeSingle();
   if (error) throw new Error('Não foi possível abrir o quadro.');
   if (!data) return null;
   const owner = (await profilesById([data.owner_id as string])).get(data.owner_id as string);
-  return owner ? { id, name: data.name as string, owner, banned: (data.banned ?? []) as string[], muted: (data.muted ?? []) as string[], kind: data.kind === 'saved' ? 'saved' : 'public' } : null;
+  return owner ? { id, name: data.name as string, owner, banned: (data.banned ?? []) as string[], muted: (data.muted ?? []) as string[], kind: data.kind === 'saved' ? 'saved' : 'public',accessVersion:Number(data.access_version??0),contentVersion:Number(data.content_version??0),contentKey:data.content_key as string|null } : null;
 }
 
 /** Quem está na sala agora (sinal de presença recente). */
@@ -160,7 +161,7 @@ async function isPresent(id: string, userId: string): Promise<boolean> {
   return !!data;
 }
 
-export type ContentError = 'missing' | 'forbidden' | 'invalid' | 'too-large';
+export type ContentError = 'missing' | 'forbidden' | 'invalid' | 'too-large' | 'conflict';
 export class BoardContentError extends Error { constructor(readonly reason: ContentError) { super(reason); } }
 
 /**
@@ -174,6 +175,7 @@ export function validateContent(json: string): void {
   if (!Array.isArray(items) || items.length > MAX_SAVED_ITEMS) throw new BoardContentError('invalid');
   let images = 0;
   for (const item of items as Record<string, unknown>[]) {
+    if(!isBoardItem(item))throw new BoardContentError('invalid');
     if (!item || typeof item !== 'object' || typeof item.id !== 'string' || item.id.length > 80 || !['stroke', 'text', 'rect', 'image'].includes(item.type as string)) throw new BoardContentError('invalid');
     if (!item.tf || typeof item.tf !== 'object') throw new BoardContentError('invalid');
     if (item.type === 'image' && (++images > 8 || typeof item.src !== 'string' || !item.src.startsWith('data:image/'))) throw new BoardContentError('invalid');
@@ -196,42 +198,79 @@ export function packContent(body: Buffer, gzipped: boolean): { gz: Buffer; json:
  * Salva o conteúdo de um quadro salvo. Pode salvar: o dono, ou quem está na sala agora sem estar silenciado
  * (na sala, só UMA pessoa salva por vez: o dono, se estiver, senão quem tem o menor id entre os que podem desenhar).
  */
-export async function saveBoardContent(id: string, userId: string, body: Buffer, gzipped: boolean): Promise<{ bytes: number; savedAt: string }> {
-  const board = await getBoard(id);
-  if (!board || board.kind !== 'saved') throw new BoardContentError('missing');
-  const owner = board.owner.id === userId;
-  if (board.banned.includes(userId) || (!owner && (board.muted.includes(userId) || !(await isPresent(id, userId))))) throw new BoardContentError('forbidden');
-  const { gz } = packContent(body, gzipped);
-  const savedAt = new Date().toISOString();
-  if (!supabase) {
-    const room = rooms().get(id)!;
-    room.content = gz; room.savedAt = Date.parse(savedAt);
-    return { bytes: gz.length, savedAt };
+export async function saveBoardContent(id:string,userId:string,body:Buffer,gzipped:boolean,options:{expectedVersion?:number;revisionId?:string}={}):Promise<{bytes:number;savedAt:string;version:number}> {
+  const board=await getBoard(id);
+  if(!board||board.kind!=='saved')throw new BoardContentError('missing');
+  const owner=board.owner.id===userId;
+  if(board.banned.includes(userId)||(!owner&&(board.muted.includes(userId)||!(await isPresent(id,userId)))))throw new BoardContentError('forbidden');
+  const {gz}=packContent(body,gzipped),digest=createHash('sha256').update(gz).digest('hex');
+  const revisionId=options.revisionId??randomUUID(),expected=options.expectedVersion??board.contentVersion;
+  if(!supabase){
+    const room=rooms().get(id)!,old=room.revisions?.find(r=>r.id===revisionId);
+    if(old){if(old.writer!==userId||old.digest!==digest)throw new BoardContentError('conflict');return{bytes:old.content.length,savedAt:new Date(old.savedAt).toISOString(),version:old.version};}
+    if((room.contentVersion??0)!==expected)throw new BoardContentError('conflict');
+    if(!owner){const eligible=[...room.members.values()].filter(m=>Date.now()-m.seen<MEMBER_TTL_MS&&!room.banned.includes(m.user.id)&&!room.muted.includes(m.user.id)).map(m=>m.user.id).sort((a,b)=>Number(b===room.owner.id)-Number(a===room.owner.id)||a.localeCompare(b));if(eligible[0]!==userId)throw new BoardContentError('forbidden');}
+    const savedAt=Date.now(),version=(room.contentVersion??0)+1;
+    room.content=gz;room.savedAt=savedAt;room.contentVersion=version;
+    room.revisions=[...(room.revisions??[]),{id:revisionId,version,writer:userId,digest,content:gz,savedAt}].slice(-10);
+    return{bytes:gz.length,savedAt:new Date(savedAt).toISOString(),version};
   }
-  const { error } = await supabase.storage.from(BUCKET).upload(contentKey(id), gz, { contentType: 'application/gzip', upsert: true, cacheControl: '0' });
-  if (error) throw new Error('Não foi possível salvar o quadro.');
-  const { error: metaError } = await supabase.from('boards').update({ saved_at: savedAt, content_bytes: gz.length }).eq('id', id);
-  if (metaError) throw new Error('Não foi possível salvar o quadro.');
-  return { bytes: gz.length, savedAt };
+  const key=id+'/revisions/'+revisionId+'.json.gz';
+  const {error:uploadError}=await supabase.storage.from(BUCKET).upload(key,gz,{contentType:'application/gzip',upsert:false,cacheControl:'0'});
+  if(uploadError){
+    const {data,error}=await supabase.storage.from(BUCKET).download(key);
+    if(error||!data)throw new Error('Não foi possível enviar a versão do quadro.');
+    if(createHash('sha256').update(Buffer.from(await data.arrayBuffer())).digest('hex')!==digest)throw new BoardContentError('conflict');
+  }
+  const {data,error}=await supabase.rpc('commit_board_revision',{p_board_id:id,p_user_id:userId,p_expected_version:expected,p_revision_id:revisionId,p_storage_key:key,p_digest:digest,p_bytes:gz.length});
+  if(error||!data)throw new Error('Não foi possível confirmar o salvamento. Reenvie para recuperar o resultado.');
+  const result=data as{error?:ContentError;bytes:number;savedAt:string;version:number;prunedKeys?:string[]};
+  if(result.error)throw new BoardContentError(result.error);
+  if(result.prunedKeys?.length)await supabase.storage.from(BUCKET).remove(result.prunedKeys).catch(()=>undefined);
+  return{bytes:result.bytes,savedAt:result.savedAt,version:result.version};
 }
 
 /** Conteúdo salvo (JSON da lista de itens; `[]` se ainda não foi salvo). Expulsos não abrem. */
-export async function loadBoardContent(id: string, userId: string): Promise<string> {
+export async function loadBoardSnapshot(id: string, userId: string): Promise<{json:string;version:number}> {
   const board = await getBoard(id);
   if (!board || board.kind !== 'saved') throw new BoardContentError('missing');
   if (board.banned.includes(userId)) throw new BoardContentError('forbidden');
   let gz: Buffer | null = null;
   if (!supabase) gz = rooms().get(id)?.content ?? null;
   else {
-    const { data, error } = await supabase.storage.from(BUCKET).download(contentKey(id));
+    const { data, error } = await supabase.storage.from(BUCKET).download(board.contentKey??contentKey(id));
     if (error) {
       // ainda não salvo: o arquivo não existe
-      if ((error as { statusCode?: string | number }).statusCode === 404 || (error as { status?: number }).status === 404 || /not found|does not exist/i.test(error.message)) return '[]';
+      if(!board.contentKey&&board.contentVersion===0&&((error as { statusCode?: string | number }).statusCode === 404 || (error as { status?: number }).status === 404 || /not found|does not exist/i.test(error.message))) return {json:'[]',version:board.contentVersion};
       throw new Error('Não foi possível abrir o quadro salvo.');
     }
     gz = Buffer.from(await data.arrayBuffer());
   }
-  return gz ? gunzipSync(gz, { maxOutputLength: MAX_CONTENT_CHARS }).toString('utf8') : '[]';
+  return {json:gz ? gunzipSync(gz, { maxOutputLength: MAX_CONTENT_CHARS }).toString('utf8') : '[]',version:board.contentVersion};
+}
+
+export async function loadBoardContent(id:string,userId:string):Promise<string>{return(await loadBoardSnapshot(id,userId)).json;}
+
+export interface BoardRevisionSummary{id:string;version:number;savedAt:string;bytes:number}
+export async function listBoardRevisions(id:string,userId:string):Promise<{version:number;revisions:BoardRevisionSummary[]}>{
+  const board=await getBoard(id);if(!board||board.kind!=='saved')throw new BoardContentError('missing');
+  if(board.owner.id!==userId)throw new BoardContentError('forbidden');
+  if(!supabase)return{version:board.contentVersion,revisions:[...(rooms().get(id)?.revisions??[])].reverse().map(r=>({id:r.id,version:r.version,savedAt:new Date(r.savedAt).toISOString(),bytes:r.content.length}))};
+  const {data,error}=await supabase.from('board_revisions').select('id,version,created_at,bytes').eq('board_id',id).order('version',{ascending:false}).limit(10);
+  if(error)throw new Error('Não foi possível carregar o histórico.');
+  return{version:board.contentVersion,revisions:(data??[]).map(r=>({id:r.id as string,version:r.version as number,savedAt:r.created_at as string,bytes:r.bytes as number}))};
+}
+export async function restoreBoardRevision(id:string,userId:string,revisionId:string,expectedVersion:number){
+  const board=await getBoard(id);if(!board||board.kind!=='saved')throw new BoardContentError('missing');
+  if(board.owner.id!==userId)throw new BoardContentError('forbidden');
+  let body:Buffer;
+  if(!supabase){const revision=rooms().get(id)?.revisions?.find(r=>r.id===revisionId);if(!revision)throw new BoardContentError('missing');body=revision.content;}
+  else{
+    const row=await supabase.from('board_revisions').select('storage_key').eq('id',revisionId).eq('board_id',id).maybeSingle();
+    if(row.error||!row.data)throw new BoardContentError('missing');
+    const file=await supabase.storage.from(BUCKET).download(row.data.storage_key as string);if(file.error||!file.data)throw new Error('Não foi possível abrir a versão.');body=Buffer.from(await file.data.arrayBuffer());
+  }
+  return saveBoardContent(id,userId,body,true,{expectedVersion});
 }
 
 /** Entrar/renovar a presença. Recusa quem foi expulso e salas cheias (a lotação conta só quem tem sinal recente). */
@@ -246,19 +285,9 @@ export async function joinBoard(id: string, user: BoardUser): Promise<JoinResult
     room.members.set(user.id, { user, seen: now }); room.lastActiveAt = now;
     return { ok: true };
   }
-  const board = await getBoard(id);
-  if (!board) return { ok: false, reason: 'missing' };
-  if (board.banned.includes(user.id)) return { ok: false, reason: 'banned' };
-  const { data: active, error } = await supabase.from('board_members').select('user_id').eq('board_id', id).gt('last_seen_at', new Date(now - MEMBER_TTL_MS).toISOString());
-  if (error) throw new Error('Não foi possível entrar no quadro.');
-  if (!(active ?? []).some((m) => m.user_id === user.id) && (active ?? []).length >= MAX_PEOPLE) return { ok: false, reason: 'full' };
-  const stamp = new Date(now).toISOString();
-  const [member, board2] = await Promise.all([
-    supabase.from('board_members').upsert({ board_id: id, user_id: user.id, last_seen_at: stamp }),
-    supabase.from('boards').update({ last_active_at: stamp }).eq('id', id),
-  ]);
-  if (member.error || board2.error) throw new Error('Não foi possível entrar no quadro.');
-  return { ok: true };
+  const {data,error}=await supabase.rpc('join_board_room',{p_board_id:id,p_user_id:user.id});
+  if(error)throw new Error('Não foi possível entrar no quadro.');
+  return data==='ok'?{ok:true}:{ok:false,reason:data as 'missing'|'banned'|'full'};
 }
 
 export async function leaveBoard(id: string, userId: string): Promise<void> {
@@ -277,13 +306,13 @@ export async function moderateBoard(id: string, ownerId: string, action: Moderat
   if (action === 'kick') banned.add(targetId);
   if (!supabase) {
     const room = rooms().get(id)!;
-    room.muted = [...muted]; room.banned = [...banned];
+    room.muted = [...muted]; room.banned = [...banned]; room.accessVersion=(room.accessVersion??0)+1;
     if (action === 'kick') room.members.delete(targetId);
     return true;
   }
-  const { error } = await supabase.from('boards').update({ muted: [...muted], banned: [...banned] }).eq('id', id);
-  if (error) throw new Error('Não foi possível aplicar a ação.');
-  if (action === 'kick') await leaveBoard(id, targetId);
+  const {data,error}=await supabase.rpc('moderate_board_room',{p_board_id:id,p_owner_id:ownerId,p_action:action,p_target_id:targetId});
+  if(error)throw new Error('Não foi possível aplicar a ação.');
+  if(!data)return false;
   return true;
 }
 
@@ -291,8 +320,10 @@ export async function deleteBoard(id: string, ownerId: string): Promise<boolean>
   const board = await getBoard(id);
   if (!board || board.owner.id !== ownerId) return false;
   if (!supabase) return rooms().delete(id);
+  const revisions=board.kind==='saved'?await supabase.from('board_revisions').select('storage_key').eq('board_id',id):null;
+  if(revisions?.error)throw new Error('Não foi possível consultar as versões do quadro.');
   const { error } = await supabase.from('boards').delete().eq('id', id);
   if (error) throw new Error('Não foi possível encerrar o quadro.');
-  if (board.kind === 'saved') await supabase.storage.from(BUCKET).remove([contentKey(id)]).catch(() => undefined);   // sem o quadro, o arquivo não serve mais
+  if (board.kind === 'saved') await supabase.storage.from(BUCKET).remove([...new Set([contentKey(id),...(revisions?.data??[]).map(row=>row.storage_key as string)])]).catch(() => undefined);
   return true;
 }

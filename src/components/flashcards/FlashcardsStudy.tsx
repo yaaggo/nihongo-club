@@ -11,6 +11,7 @@ import { FLASH_MODES, buildBothRound, buildRound, isFlashAnswerCorrect, reinsert
 import { nextStat, type WordStat } from '@/lib/flashcards/srs';
 import { FLASH_MODULES_KEY, filterWordsByModules, sanitizeModuleSelection, type FlashModule } from '@/lib/flashcards/modules';
 import './FlashcardsStudy.css';
+import { ReviewOutbox, type SyncState } from '@/lib/flashcards/outbox';
 
 interface Card { word: FlashWord; repeat: boolean; coin: number; /** Direção fixa da carta no modo "os dois" (as repetições de erro mantêm a mesma). */ dir?: FlashDirection }
 type Phase = 'asking' | 'right' | 'wrong' | 'summary';
@@ -104,7 +105,17 @@ function ModuleMenu({ modules, selected, onChange }: { modules: readonly FlashMo
  * ordem aleatória enviesada pelas que você mais erra ou treina pouco (`lib/flashcards/deck.ts`). Errou: mostra a resposta certa e
  * espera o toque; a palavra volta de 3 a 5 cartas depois. Só a primeira tentativa de cada palavra na rodada atualiza a repetição espaçada.
  */
-export function FlashcardsStudy({ words: allWords, modules = [], initialStats, backHref }: { words: FlashWord[]; modules?: FlashModule[]; initialStats: Record<string, WordStat>; backHref: string }) {
+export function FlashcardsStudy({ words: allWords, modules = [], initialStats, backHref, userId='local' }: { words: FlashWord[]; modules?: FlashModule[]; initialStats: Record<string, WordStat>; backHref: string; userId?:string }) {
+  const [sync,setSync]=useState<SyncState>({pending:0,error:''});
+  const outbox=useRef<ReviewOutbox|null>(null);
+  useEffect(()=>{
+    let storage:Storage|null=null;try{storage=localStorage;}catch{/* Keep the in-memory queue available. */}
+    const box=new ReviewOutbox(userId,storage,review=>fetch('/api/flashcards/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(review),keepalive:true}),setSync);
+    outbox.current=box;box.start();
+    const online=()=>void box.flush();window.addEventListener('online',online);
+    return()=>{window.removeEventListener('online',online);box.stop();outbox.current=null;};
+  },[userId]);
+  const syncNotice=sync.pending>0?<p className="fc-sub" role="status">{sync.error||`${sync.pending} resposta(s) aguardando sincronização…`}<button type="button" className="profile-text-button" onClick={()=>void outbox.current?.flush()}>Tentar sincronizar</button></p>:null;
   // O modo lembrado só aparece depois que as cartas são montadas no navegador (antes disso a tela mostra "Preparando"), então não há descompasso na hidratação.
   const [mode, setModeState] = useState<FlashMode>(() => (typeof window === 'undefined' ? 'jp-pt' : readMode()));
   // Voz automática (interruptor): ligada, a palavra em hiragana é falada sozinha sempre que aparece. Lembrada entre visitas.
@@ -177,7 +188,7 @@ export function FlashcardsStudy({ words: allWords, modules = [], initialStats, b
     setGiven(typed); setPhase(correct ? 'right' : 'wrong'); playSfx(correct ? 'correct' : 'wrong');
     if (!card.repeat) {
       stats.current[card.word.id] = nextStat(stats.current[card.word.id], correct, Date.now());
-      void fetch('/api/flashcards/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wordId: card.word.id, correct }), keepalive: true }).catch(() => undefined);
+      outbox.current?.enqueue({reviewId:crypto.randomUUID(),wordId:card.word.id,direction,value:typed,correct,at:Date.now()});
       if (correct) setFirstRight((count) => count + 1); else setMissed((list) => [...list, card.word]);
     }
     if (!correct) {
@@ -232,6 +243,7 @@ export function FlashcardsStudy({ words: allWords, modules = [], initialStats, b
     const hit = cards ? Math.round(firstRight / cards * 100) : 0;
     return <FocusScreen {...frame} value={cards} max={cards} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
       <section className="fc-stage fc-summary" aria-labelledby="fc-summary-title">
+        {syncNotice}
         <p className="fc-kicker"><span>Rodada completa</span></p>
         <h1 id="fc-summary-title">{firstRight} de {cards} de primeira</h1>
         <p className="fc-sub">{hit}% de acerto na primeira tentativa. {missedWords.length ? 'Estas voltam com mais frequência:' : 'Nenhuma palavra errada. Sensacional!'}</p>
@@ -249,6 +261,7 @@ export function FlashcardsStudy({ words: allWords, modules = [], initialStats, b
   const answered = phase !== 'asking';
   return <FocusScreen {...frame} value={Math.min(firstTries, cards)} max={cards} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
     <section className="fc-stage" data-direction={direction} aria-label="Flashcard">
+      {syncNotice}
       <p className="fc-kicker"><span>Flashcards</span></p>
       <p className="fc-meta"><SquareStack size={18} aria-hidden="true"/>{current.repeat ? 'Revendo uma que você errou' : `Palavra ${Math.min(answered ? firstTries : firstTries + 1, cards)} de ${cards}`}</p>
       <div className="fc-prompt">
@@ -258,7 +271,7 @@ export function FlashcardsStudy({ words: allWords, modules = [], initialStats, b
       <form className="fc-form" data-state={state} onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <input key={`${queue.length}-${pos}-${direction}`} className="fc-input" value={answered ? given : value} readOnly={answered} onChange={(event) => setValue(jp ? event.target.value : romajiToKana(event.target.value))} lang={jp ? undefined : 'ja'} data-kana={jp ? undefined : 'true'}
           placeholder={jp ? 'Digite a tradução...' : 'Digite em romaji...'} aria-label={jp ? 'Tradução em português' : 'Leitura em romaji'}
-          autoFocus autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
+          maxLength={512} autoFocus autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
         {!answered && <button type="submit" className="fc-verify" disabled={value.trim() === ''}><ArrowRight size={18} aria-hidden="true"/>Verificar</button>}
       </form>
       {phase === 'right' && <p className="fc-result is-right" role="status"><Check size={20} aria-hidden="true"/>Certo! <span>{jp ? `${current.word.kana} · ${current.word.romaji}` : current.word.kana}</span></p>}

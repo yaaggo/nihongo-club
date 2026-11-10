@@ -4,14 +4,9 @@ import React, { useState } from 'react';
 import type { Module, Exercise } from '@/types';
 import {
   Sliders,
-  CheckCircle2,
-  XCircle,
-  HelpCircle,
-  Play,
   Save,
   Edit2,
   Sparkles,
-  Layers,
   ArrowRight,
 } from 'lucide-react';
 
@@ -39,7 +34,7 @@ export function ExerciseManagementView({
   });
 
   const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [, setSaveSuccess] = useState(false);
 
   const activeModule = modules.find((m) => m.id === selectedModuleId) || modules[0];
   const moduleExercises = exercises.filter((e) => e.module_id === activeModule?.id);

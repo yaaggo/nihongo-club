@@ -1,3 +1,4 @@
+import {observeRoute} from '@/lib/observability';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { duelRequest } from '@/lib/duels/service';
 import { DuelError } from '@/lib/duels/engine';
@@ -5,7 +6,7 @@ import type { DuelCommand } from '@/lib/duels/types';
 
 export const runtime = 'nodejs';
 const headers = { 'Cache-Control': 'no-store' };
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const origin = request.headers.get('origin');
   if ((origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site') return Response.json({ error: 'Origem inválida.' }, { status: 403, headers });
   if (!request.headers.get('content-type')?.startsWith('application/json')) return Response.json({ error: 'Formato inválido.' }, { status: 415, headers });
@@ -37,3 +38,5 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Não foi possível atualizar o duelo.' }, { status: 500, headers });
   }
 }
+
+export const POST=observeRoute('duel.command',handlePOST);

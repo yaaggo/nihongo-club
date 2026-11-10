@@ -17,6 +17,7 @@ describe('flashcards no PostgreSQL (migração 20261107010000)', () => {
     await db.exec(readFileSync('supabase/migrations/20261102120300_initial_schema.sql', 'utf8').replace('CREATE EXTENSION IF NOT EXISTS "pgcrypto";', ''));
     await db.exec("create table public.words(id text primary key); insert into public.words(id) values ('w1'),('w2');");
     await db.exec(readFileSync('supabase/migrations/20261107010000_word_flashcards.sql', 'utf8'));
+    await db.exec(readFileSync('supabase/migrations/20261110190352_flashcard_review_receipts.sql','utf8'));
     for (const [id, name] of [[user, 'flash_a'], [other, 'flash_b']]) {
       await db.query("insert into users(id,username,password_hash,internal_email) values($1,$2,'x',$3)", [id, name, `${name}@local.invalid`]);
       await db.query('insert into profiles(id,username,display_name) values($1,$2,$2)', [id, name]);
@@ -32,6 +33,15 @@ describe('flashcards no PostgreSQL (migração 20261107010000)', () => {
     expect(wrong).toMatchObject({ seen: 1, correct: 0, wrong: 1, streak: 0, box: 0 });
     expect(hoursUntilDue(wrong) * 60).toBeGreaterThan(9.9); expect(hoursUntilDue(wrong) * 60).toBeLessThan(10.1);
     expect(wrong.lastWrongAt).not.toBeNull();
+  });
+  it('reenvios concorrentes da mesma resposta só contam uma vez',async()=>{
+    await db.exec("insert into words(id) values('dedupe-word')");
+    const id='00000000-0000-4000-8000-000000000f22';
+    const send=()=>db.query<{result:Record<string,unknown>}>("select record_flashcard_review_once($1,$2,'dedupe-word',true) result",[id,user]);
+    const [a,b]=await Promise.all([send(),send()]);
+    expect(a.rows[0].result).toEqual(b.rows[0].result);
+    expect(a.rows[0].result.seen).toBe(1);
+    await expect(db.query("select record_flashcard_review_once($1,$2,'dedupe-word',false)",[id,user])).rejects.toThrow();
   });
   it('as caixas seguem exatamente a mesma regra do código (nextStat): sobe uma, cai duas, teto 5', async () => {
     const sequence = [true, true, true, true, true, true, false, true, false, false];

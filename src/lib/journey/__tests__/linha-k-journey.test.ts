@@ -1,13 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   JOURNEY_STEPS,
-  LINHA_K_JOURNEY_STEPS,
   getJourneySteps,
   getBonusCoords,
   exerciseIdForStep,
   computeStepStates,
-  StepKey,
-} from '../steps';
+  } from '../steps';
 import {
   getCompletedSteps,
   completeStep,
@@ -18,6 +16,7 @@ import {
 } from '../service';
 import {
   createUser,
+  getUserByUsername,
   startExerciseAttempt,
   finishExerciseAttempt,
   saveWritingDrawing,
@@ -27,7 +26,7 @@ import { CHARACTERS } from '@/lib/content/data';
 const MODULE_K = 'hiragana-linha-k';
 
 async function newUser(name: string) {
-  const profile = await createUser(name, 'hash', name);
+  const profile = (name === 'admin' ? await getUserByUsername(name) : null) ?? await createUser(name, 'hash', name);
   await finishExercise(profile.id, 'ex-hiragana-vowels-final');
   return profile.id;
 }

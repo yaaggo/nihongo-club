@@ -43,4 +43,8 @@ next-env.d.ts
 
 # Local verification artifacts
 /scratch/
+/reports/
 !.env.example
+
+# anexos do Codex
+/.codex-remote-attachments/

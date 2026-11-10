@@ -1,4 +1,5 @@
 'use client';
+import {BoardHistory} from './BoardHistory';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -154,6 +155,9 @@ export function BoardRoom({ board, me, backHref }: Props) {
   const [muted, setMuted] = useState<Set<string>>(() => new Set(board.muted));
   const [panel, setPanel] = useState<'members' | 'menu' | null>(null);
   const [toast, setToast] = useState('');
+  const [transportError,setTransportError]=useState('');
+  const contentVersion=useRef(0);
+  const pendingRevision=useRef<{items:readonly BoardItem[];id:string}|null>(null);
   /** Campo de texto aberto: texto novo (`editId` vazio) ou edição de um texto já colocado (fonte, escala e cor vêm do item). */
   const [editor, setEditorState] = useState<EditorState | null>(null);
   const [, bump] = useState(0);
@@ -238,6 +242,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
           break;
         }
         case 'sync':
+          if(message.by&&mutedRef.current.has(message.by))break;
           if (message.to !== me.id) { window.clearTimeout(syncTimers.current.get(message.to)); syncTimers.current.delete(message.to); break; }
           gotSyncRef.current = true;
           for (const item of message.items) if (!doc.has(item.id)) doc.add(item);
@@ -267,7 +272,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
           break;
         }
       }
-    }, () => { transport.send({ t: 'hello', user: meRef.current }); transport.send({ t: 'sync-req', from: me.id }); });
+    }, () => { setTransportError('');transport.send({ t: 'hello', user: meRef.current }); transport.send({ t: 'sync-req', from: me.id }); },setTransportError);
     transportRef.current = transport;
     setTransportKind(transport.kind);
     const ping = setInterval(() => transport.send({ t: 'ping', user: meRef.current }), 5000);
@@ -873,6 +878,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
         const res = await fetch(`/api/boards/${board.id}/content`, { cache: 'no-store' });
         if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || 'Não foi possível abrir o quadro salvo.');
         const items = await res.json() as BoardItem[];
+        contentVersion.current=Number(res.headers?.get('X-Board-Version')??0);
         await new Promise((resolve) => setTimeout(resolve, Math.max(0, opened + LOAD_WAIT_MS - Date.now())));
         if (cancelled) return;
         // Alguém da sala já mandou o quadro ao vivo: ele é mais novo que a cópia salva.
@@ -905,16 +911,19 @@ export function BoardRoom({ board, me, backHref }: Props) {
       if (items === lastSavedRef.current) { set('saved'); return true; }
       inFlight = true; set('saving');
       try {
+        if(pendingRevision.current?.items!==items)pendingRevision.current={items,id:crypto.randomUUID()};
         const { body, type } = await packForUpload(JSON.stringify(items));
-        const res = await fetch(url, { method: 'PUT', headers: { 'Content-Type': type }, body });
-        if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || 'Não foi possível salvar o quadro.');
+        const res = await fetch(url, { method: 'PUT', headers: { 'Content-Type': type,'If-Match':String(contentVersion.current),'Idempotency-Key':pendingRevision.current!.id }, body });
+        const result=await res.json().catch(()=>({}));
+        if(!res.ok){if(res.status===409)throw Object.assign(new Error(result.error||'Outra aba salvou uma versão mais recente. Exporte uma cópia antes de reabrir.'),{conflict:true});throw new Error(result.error||'Não foi possível salvar o quadro.');}
+        contentVersion.current=Math.max(contentVersion.current,Number(result.version??contentVersion.current));pendingRevision.current=null;
         lastSavedRef.current = items; setSaveError('');
         set(doc.items === items ? 'saved' : 'pending');
         return true;
       } catch (error) {
         setSaveError(error instanceof Error ? error.message : 'Não foi possível salvar o quadro.');
         set('error');
-        timer = setTimeout(() => void flush(), 8000);   // tenta de novo sozinho
+        if(!(error as {conflict?:boolean}).conflict)timer = setTimeout(() => void flush(), 8000);
         return false;
       } finally {
         inFlight = false;
@@ -936,9 +945,10 @@ export function BoardRoom({ board, me, backHref }: Props) {
       if (!loadedRef.current || !amSaverRef.current || doc.items === lastSavedRef.current) return;
       const json = JSON.stringify(doc.items);
       if (json.length <= KEEPALIVE_MAX) {
-        void fetch(url, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: json }).catch(() => undefined);
-        lastSavedRef.current = doc.items;
-      } else if (event.type === 'beforeunload') event.preventDefault();
+        if(pendingRevision.current?.items!==doc.items)pendingRevision.current={items:doc.items,id:crypto.randomUUID()};
+        void fetch(url, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json','If-Match':String(contentVersion.current),'Idempotency-Key':pendingRevision.current!.id }, body: json }).catch(() => undefined);
+      }
+      if(event.type==='beforeunload')event.preventDefault();
     };
     window.addEventListener('beforeunload', onLeave); window.addEventListener('pagehide', onLeave);
     return () => { unsubscribe(); clearTimeout(timer); window.removeEventListener('beforeunload', onLeave); window.removeEventListener('pagehide', onLeave); };
@@ -1013,6 +1023,7 @@ export function BoardRoom({ board, me, backHref }: Props) {
           <button type="button" className="board-icon-btn" aria-label="Mais opções" aria-expanded={panel === 'menu'} onClick={() => setPanel(panel === 'menu' ? null : 'menu')}><MoreHorizontal size={18} aria-hidden="true"/></button>
           {panel === 'menu' && <div className="board-menu" role="menu">
             <button role="menuitem" type="button" onClick={savePdfFile}><Download size={16} aria-hidden="true"/>Salvar como PDF</button>
+            {isOwner&&saved&&<BoardHistory boardId={board.id} beforeOpen={()=>saveNow.current()}/>}
             <button role="menuitem" type="button" onClick={toggleFullscreen}><Expand size={16} aria-hidden="true"/>Tela cheia</button>
             {isOwner && <button role="menuitem" type="button" onClick={clearAll}><Trash2 size={16} aria-hidden="true"/>Limpar o quadro</button>}
             {isOwner && <button role="menuitem" type="button" className="is-danger" onClick={closeBoard}>{saved ? <><Trash2 size={16} aria-hidden="true"/>Excluir o quadro salvo</> : <><Crown size={16} aria-hidden="true"/>Encerrar o quadro</>}</button>}
@@ -1077,6 +1088,6 @@ export function BoardRoom({ board, me, backHref }: Props) {
     </div>
 
     {!canEdit && <p className="board-banner" role="status">O dono do quadro silenciou você: você pode olhar, mas não desenhar.</p>}
-    {toast && <p className={`board-toast ${followed ? 'is-low' : ''}`} role="status">{toast}</p>}
+    {(transportError||toast) && <p className={`board-toast ${followed ? 'is-low' : ''}`} role={transportError?'alert':'status'}>{transportError||toast}</p>}
   </div>;
 }

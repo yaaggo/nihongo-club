@@ -1,76 +1,29 @@
 import { NextResponse } from 'next/server';
-import {
-  validateUsername,
-  validatePassword,
-  hashPassword,
-  createSessionToken,
-  SESSION_COOKIE_NAME,
-  SESSION_MAX_AGE,
-} from '@/lib/auth/session';
-import { getUserByUsername, createUser } from '@/lib/db';
+import { createUser, UsernameTakenError } from '@/lib/db';
+import { validateUsername, validatePassword, validateDisplayName } from '@/lib/auth/validation';
+import { hashPasswordAsync } from '@/lib/auth/password';
+import { openSession } from '@/lib/auth/store';
+import { setSessionCookie } from '@/lib/auth/cookie';
+import { limitAuthRequest } from '@/lib/auth/rate-limit';
+import { readJson, RequestError, requestErrorResponse } from '@/lib/http/request';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { username, password, confirmPassword, displayName } = body;
-
-    const usernameVal = validateUsername(username);
-    if (!usernameVal.valid) {
-      return NextResponse.json({ error: usernameVal.error }, { status: 400 });
-    }
-
-    const name = username.trim().toLowerCase();
-    if (name === 'admin' || name === 'adm') {
-      return NextResponse.json({ error: 'Nome de usuário reservado.' }, { status: 400 });
-    }
-
-    const passwordVal = validatePassword(password, confirmPassword);
-    if (!passwordVal.valid) {
-      return NextResponse.json({ error: passwordVal.error }, { status: 400 });
-    }
-
-    // Check if username already exists
-    const existing = await getUserByUsername(username);
-    if (existing) {
-      return NextResponse.json(
-        { error: 'Este nome de usuário já está em uso.' },
-        { status: 409 }
-      );
-    }
-
-    const passwordHash = hashPassword(password);
-    const profile = await createUser(username, passwordHash, displayName || username);
-
-    const sessionUser = {
-      id: profile.id,
-      username: profile.username,
-      display_name: profile.display_name,
-      avatar_url: profile.avatar_url,
-    };
-
-    const token = createSessionToken(sessionUser);
-
-    const response = NextResponse.json({
-      success: true,
-      user: sessionUser,
-    });
-
-    response.cookies.set({
-      name: SESSION_COOKIE_NAME,
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: SESSION_MAX_AGE,
-    });
-
-    return response;
-  } catch (error: unknown) {
-    console.error('Register error:', error);
-    return NextResponse.json(
-      { error: 'Ocorreu um erro interno durante o cadastro.' },
-      { status: 500 }
-    );
+    const { username, password, confirmPassword, displayName } = await readJson(request, 8192);
+    const usernameResult = validateUsername(username), passwordResult = validatePassword(password, confirmPassword);
+    if (!usernameResult.valid || typeof username !== 'string') throw new RequestError(usernameResult.error!);
+    if (['admin', 'adm'].includes(username.trim().toLowerCase())) throw new RequestError('Nome de usuário reservado.');
+    if (!passwordResult.valid || typeof password !== 'string' || typeof confirmPassword !== 'string') throw new RequestError(passwordResult.error || 'Confirme a senha.');
+    const name = displayName === undefined ? username : displayName;
+    const nameResult = validateDisplayName(name);
+    if (!nameResult.valid || typeof name !== 'string') throw new RequestError(nameResult.error!);
+    await limitAuthRequest(request, 'register', username);
+    const hash = await hashPasswordAsync(password);
+    const profile = await createUser(username, hash, name);
+    const user = { id: profile.id, username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url };
+    return setSessionCookie(NextResponse.json({ success: true, user }), await openSession(user, hash));
+  } catch (error) {
+    if (error instanceof UsernameTakenError) return NextResponse.json({ error: error.message }, { status: 409 });
+    return requestErrorResponse(error, 'Não foi possível criar sua conta agora. Tente novamente.');
   }
 }

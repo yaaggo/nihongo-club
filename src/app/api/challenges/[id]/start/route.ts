@@ -5,7 +5,7 @@ import { startChallengeAttempt } from '@/lib/db';
 import {
   generateSingleChallengeQuestion,
   generateTimeModeQuestion,
-  toClientQuestion,
+  toCompetitiveQuestion,
   getCumulativeCharacters,
   getCumulativeWords,
 } from '@/lib/exercises/generator';
@@ -60,17 +60,18 @@ export async function POST(
       incorrectAnswers: 0,
     });
 
-    const clientQuestion = toClientQuestion(firstQuestion);
+    const clientQuestion = toCompetitiveQuestion(firstQuestion);
 
     return NextResponse.json({
       success: true,
+      serverGraded: true,
       attemptId: attempt.id,
       challengeTitle: challenge.title,
       maxErrors: challenge.max_errors,
       timeLimitMs: challenge.time_limit_ms ?? null,
       remainingTimeMs: challenge.time_limit_ms ? Math.max(0, startedAt + challenge.time_limit_ms - Date.now()) : null,
       firstQuestion: clientQuestion,
-      upcomingQuestions: upcomingQuestions?.map(toClientQuestion),
+      upcomingQuestions: upcomingQuestions?.map(toCompetitiveQuestion),
       correctCount: 0,
       incorrectCount: 0,
     });

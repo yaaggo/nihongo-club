@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateAvatarFile, ALLOWED_MIME_TYPES, MAX_FILE_SIZE, uploadAvatar } from '../index';
+import { validateAvatarFile, MAX_FILE_SIZE, uploadAvatar } from '../index';
 
 describe('Storage & Avatar Upload', () => {
   it('validates allowed MIME types and size', () => {

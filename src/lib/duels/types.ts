@@ -32,7 +32,7 @@ export const TYPING = { stages: 5, winsNeeded: 3, wordsPerStage: 5, stageMs: 45_
  * Termina quando acabam as cartas ou quando ninguém mais alcança quem está na frente.
  */
 /** `leadMs`: o texto da vez chega um pouco antes da leitura, para as duas telas tocarem a voz no MESMO instante (`readAt`). */
-export const KARUTA = { cards: 10, minCards: 6, countdownMs: 4000, turnMs: 9000, revealMs: 1700, gapMs: 1300, freezeMs: 1000, leadMs: 1100 } as const;
+export const KARUTA = { cards: 10, minCards: 6, preparationMs: 60_000, countdownMs: 4000, turnMs: 9000, revealMs: 1700, gapMs: 1300, freezeMs: 1000, leadMs: 1100 } as const;
 /**
  * Desempate do karuta: jo-ken-pô (じゃんけん). Cada um escolhe sem ver o outro; empate na escolha (あいこ) repete;
  * acaba no primeiro que perder. `introMs`: a tensão do "EMPATE" antes da 1ª rodada; `revealMs`: animação + resultado.

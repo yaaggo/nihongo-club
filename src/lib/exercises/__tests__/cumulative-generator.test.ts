@@ -6,7 +6,6 @@ import {
   generateTimeModeQuestion,
   tilesFor,
 } from '../generator';
-import { CHARACTERS, WORDS } from '@/lib/content/data';
 
 describe('Cumulative Learning Rule in Exercise Generator', () => {
   describe('getCumulativeCharacters', () => {

@@ -1,8 +1,6 @@
 import { isAdministrator } from '@/lib/auth/admin';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
-import { getContent } from '@/lib/content/repository';
-import { getProfileById } from '@/lib/db';
 
 // Exemplos autênticos de traçados SVG de caligrafia japonesa para visualização imediata
 const SAMPLE_DRAWINGS = [
@@ -90,7 +88,6 @@ const SAMPLE_DRAWINGS = [
 
 export async function GET() {
   const user = await getCurrentUser();
-  const { CHARACTERS } = await getContent();
   if (!user || !isAdministrator(user)) {
     return NextResponse.json({ error: 'Acesso restrito ao administrador' }, { status: 403 });
   }

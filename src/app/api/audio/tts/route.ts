@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { normalizeTtsText } from '@/lib/audio/tts-text';
+import {createHash} from 'node:crypto';
 
 /**
  * Áudio da pronúncia gerado no servidor. É a alternativa para navegadores sem voz japonesa
@@ -54,7 +55,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const url = `${UPSTREAM}?ie=UTF-8&tl=ja&client=tw-ob&q=${encodeURIComponent(text)}`;
+    // Optional, controlled archive of licensed Japanese recordings. Immutable names are SHA-256 of normalized text.
+    const archive=process.env.JAPANESE_AUDIO_BASE_URL;
+    if(archive && !archive.startsWith('https://'))throw new Error('invalid_audio_archive');
+    const url = archive ? `${archive.replace(/\/$/,'')}/${createHash('sha256').update(text).digest('hex')}.mp3` : `${UPSTREAM}?ie=UTF-8&tl=ja&client=tw-ob&q=${encodeURIComponent(text)}`;
     const upstream = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (NihongoClimb pronunciation)' },
       signal: AbortSignal.timeout(8000),

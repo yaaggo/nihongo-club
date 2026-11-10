@@ -8,6 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "admin:password": "node scripts/admin-password.mjs",
+    "storage:report": "node scripts/storage-report.mjs",
     "db:link": "supabase link",
     "db:push": "supabase db push --remote",
     "db:push:dry": "supabase db push --remote --dry-run",
@@ -41,5 +44,10 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.5"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.1"
+    }
   }
 }

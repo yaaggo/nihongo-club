@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana, stopJapaneseAudio, SPEECH_START_TIMEOUT_MS } from '../speech';
+import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana, stopJapaneseAudio, prepareJapaneseText, SPEECH_START_TIMEOUT_MS } from '../speech';
 import { resetVoiceCache, setVoiceSettings } from '../voice-settings';
 
 const JA_VOICES = [{ lang: 'ja-JP', name: 'Kyoko Japanese' }];
@@ -33,6 +33,15 @@ describe('Web Speech API Audio Utility', () => {
 
   it('detects if speech synthesis is supported', () => {
     expect(typeof isSpeechSupported()).toBe('boolean');
+  });
+
+  it('refuses readiness when a browser without Japanese voices receives an HTTP audio error',async()=>{
+    vi.stubGlobal('speechSynthesis',undefined);stubAudio();
+    vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('Unavailable',{status:502})));
+    await expect(prepareJapaneseText('あ')).rejects.toThrow('carregar');
+    vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(new Uint8Array([1,2]),{headers:{'content-type':'audio/mpeg'}})));
+    await expect(prepareJapaneseText('あ')).resolves.toBeUndefined();
+    setVoiceSettings({enabled:false});await expect(prepareJapaneseText('あ')).rejects.toThrow('Ative a voz');
   });
 
   it('converts romaji like "au" to Japanese kana "あう" for authentic pronunciation', () => {

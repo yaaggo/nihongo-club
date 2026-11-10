@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { playJapaneseText } from '@/lib/audio/speech';
 
 import React, { useState, useEffect } from 'react';
@@ -309,7 +310,7 @@ export function StudentDrawingsView({ onBack }: StudentDrawingsViewProps = {}) {
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-full bg-[#1A1A22] border border-white/[0.1] flex items-center justify-center text-xs font-bold text-white overflow-hidden">
                       {draw.avatar_url ? (
-                        <img src={draw.avatar_url} alt={draw.display_name} className="w-full h-full object-cover" />
+                        <Image unoptimized width={96} height={96} src={draw.avatar_url} alt={draw.display_name} className="w-full h-full object-cover" />
                       ) : (
                         draw.display_name.slice(0, 2).toUpperCase()
                       )}

@@ -9,7 +9,14 @@ import type { DuelStore } from '../types';
 
 vi.mock('@/lib/db/client', () => ({ supabase: null }));
 vi.mock('@/lib/auth/get-user', () => ({ getCurrentUser: vi.fn() }));
-vi.mock('@/lib/journey/service', () => ({ getCompletedSteps: vi.fn() }));
+vi.mock('@/lib/journey/service', async () => {
+  const { getJourneySteps }=await import('@/lib/journey/steps');
+  const getCompletedSteps=vi.fn();
+  return {getCompletedSteps,getUserJourneySnapshot:async(userId:string,content:import('@/lib/content/repository').LearningContent)=>{
+    const modules=content.MODULES.filter(m=>m.is_available&&content.STAGES.some(s=>s.id===m.stage_id&&s.is_available));
+    return {configs:new Map(modules.map(m=>[m.id,{steps:getJourneySteps(m.id)}])),completed:new Map(await Promise.all(modules.map(async m=>[m.id,await getCompletedSteps(userId,m.id)] as const))),stored:new Map()};
+  }};
+});
 vi.mock('@/lib/journey/config', async () => {
   const { getJourneySteps } = await import('@/lib/journey/steps');
   return { getPersistedJourneyConfig: async (id: string) => ({ steps: getJourneySteps(id) }) };

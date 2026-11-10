@@ -95,6 +95,13 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
   };
 }
 
+/** Competitive questions expose no offline answer verifier or reversible answer. */
+export function toCompetitiveQuestion(q:GeneratedQuestion):ClientQuestion{
+  return{id:q.id,kind:q.kind,difficulty:q.difficulty,format:q.format,prompt:q.prompt,promptSubtext:q.promptSubtext,type:q.type,options:[...q.options],audioPrompt:q.audioPrompt,
+    ...(q.wordSearch?{wordSearch:{size:q.wordSearch.size,cells:[...q.wordSearch.cells],words:q.wordSearch.words.map(word=>({...word}))}}:{}),
+    ...(q.connections?{connections:{tiles:q.connections.tiles.map(tile=>({...tile})),requiredPairs:q.connections.requiredPairs,pairHashes:[]}}:{})};
+}
+
 function shuffleArray<T>(array: T[]): T[] {
   const result = [...array];
   for (let i = result.length - 1; i > 0; i--) {

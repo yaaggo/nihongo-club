@@ -1,69 +1,42 @@
-# ROADMAP — NihongoClimb
+# Roadmap — NihongoClimb
 
-## 1. Status do Desenvolvimento
+Atualizado em 10/11/2026. O [plano de ação](PLANO_ACAO_2026-11-10.md) define a ordem; o [registro de implementação](IMPLEMENTACAO_2026-11-10.md) contém evidências e pendências. “Existe no código” não significa “publicado e validado em produção”.
 
-### Fase 1: Planejamento & Arquitetura [CONCLUÍDO]
-- [x] Levantamento de requisitos do produto e restrições de custo (100% gratuito).
-- [x] Pivot do sistema competitivo: transição de XP para Speedrun (tempo) e Desafio da Etapa (3 erros).
-- [x] Definição da stack tecnológica (Next.js, TypeScript, Tailwind CSS, Supabase).
-- [x] Especificação do modelo de banco de dados, views de ranking e RLS.
-- [x] Criação da suíte de documentação obrigatória em `/docs`.
+## Produto atual
 
-### Fase 2: Fundação & Autenticação [CONCLUÍDO]
-- [x] Inicialização do projeto Next.js App Router com TypeScript e Tailwind CSS.
-- [x] Configuração do design system minimalista dark mode (`#101114`, `#191B20`, `#22252B`, `#F1F1F1`, `#9297A1`, `#A78BFA`).
-- [x] Implementação da camada de autenticação (username + senha) com hashing scrypt e cookies seguros HTTP-only.
-- [x] Middleware e endpoints de proteção de sessão (`/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`).
-- [x] Perfil de usuário com edição de display name e upload de fotos com validação MIME e limite de 2MB.
+- Jornada de hiragana com 26 módulos disponíveis, 243 palavras com exemplos e 24 tipos de exercício.
+- Desafio final com aprovação a partir de 90%; classificação de tempo exige 100%.
+- RP, elos, recordes e revisões de memorização com suspensão/recuperação de pontos.
+- Duelos Quiz, Karuta e KanaClimb, com coordenação e correção no servidor.
+- Flashcards de palavras liberadas e quadros colaborativos, públicos por descoberta ou salvos por link.
+- Perfil com banner/avatar, presença/tempo de estudo, professor/aluno e ferramentas de administração de conteúdo.
 
-### Fase 3: Conteúdo Educacional & Modo Aprender [CONCLUÍDO]
-- [x] Carregador de dados modular e desacoplado (`src/lib/content/data.ts`).
-- [x] Cadastro da Etapa 1 (Hiragana) e Módulo 1 (Vogais: あ, い, う, え, お).
-- [x] Módulos futuros (Linha K a Yōon) e etapas futuras (Katakana, Kanji) configurados como bloqueados/planejados.
-- [x] Interface do Modo Aprender (Flashcards visuais com romaji, fonética autêntica e mnemônica).
+## Prioridade atual: estabilização
 
-### Fase 4: Exercícios Individuais Cronometrados (Speedrun) [CONCLUÍDO]
-- [x] Runner interativo com cronômetro em tempo real no frontend.
-- [x] Validação server-authoritative de início, gabarito e cálculo de duração no backend.
-- [x] Exercícios 1, 2 e 3 (Char -> Romaji, Romaji -> Char, Misto).
-- [x] Leaderboard individual por exercício ordenada por menor tempo em ms.
+O pacote local implementa sessões revogáveis, proteção de autenticação, conclusão idempotente, revisão com reenvio, quadros privados/versionados e contratos competitivos sem verificadores locais. A CI e a instalação reproduzível fazem parte dessa entrega.
 
-### Fase 5: Desafio Geral da Etapa (3 Erros) [CONCLUÍDO]
-- [x] Runner de sobrevivência com visualização dos 3 erros restantes (*strikes*).
-- [x] Sorteio randômico de perguntas sem repetições consecutivas.
-- [x] Encerramento automático no 3º erro e persistência no banco.
-- [x] Leaderboard geral da etapa ordenada por maior quantidade de acertos.
+Para fechar a estabilização, ainda são necessários:
 
-### Fase 6: Dashboard & Polimento Visual [CONCLUÍDO]
-- [x] Dashboard com resumo dos recordes pessoais (melhor tempo e melhor desafio).
-- [x] Seção de etapas com destaque para Hiragana e etapas seguintes bloqueadas.
-- [x] Página de perfil completa com visualização de todos os recordes e edição de avatar/nome.
-- [x] Responsividade completa para desktop, tablet e mobile.
+1. Provisionar a nova senha administrativa, configurar JWTs de quadro e publicar banco/app de forma coordenada.
+2. Ensaiar Realtime com duas contas/dispositivos, expiração, mute/kick e rede interrompida.
+3. Validar desktop/mobile, teclado, foco de diálogos, zoom 200% e navegadores de áudio distintos.
+4. Publicar um catálogo durável de pronúncias, verificar interrupção de áudio no meio de partidas e definir sua recuperação.
+5. Confirmar backups/retenção e restaurar Supabase + Storage em ambiente isolado; revisar o relatório de mídia órfã.
+6. Medir consultas, taxa de falhas e p50/p95 em produção; revisar planos de consulta e gargalos com volume representativo.
+7. Executar a CI hospedada, configurar proteção de branch e repetir a instalação em Supabase local/projeto de teste real.
 
-### Fase 7: Testes, Build & Deploy [CONCLUÍDO]
-- [x] Cobertura de testes unitários e de integração (27 testes passando em 5 arquivos).
-- [x] Compilação limpa do build de produção (`npm run build`).
-- [x] Criação do guia completo de deploy gratuito (`docs/DEPLOYMENT.md`).
-- [x] Preparação de variáveis de ambiente de exemplo (`.env.example`).
-- [x] Scripts de migração SQL e seed de dados (`supabase/migrations/20261102_initial_schema.sql` e `supabase/seed.sql`).
+Até esses critérios serem atendidos, a auditoria operacional permanece aberta. Não há promessa de compatibilidade entre clientes anteriores e esta entrega de segurança.
 
----
+## Experimentos após estabilizar
 
-## 2. Próximos Módulos Educacionais Planejados (Futuras Expansões)
+| Ordem | Experimento | Primeiro resultado esperado |
+|---|---|---|
+| 1 | Sessão diária curta | Revisões vencidas/erros com duração ou quantidade escolhida pelo aluno |
+| 2 | Painel de dificuldades | Confusões recorrentes e reforço sugerido com amostra mínima |
+| 3 | Explicar aprovação, RP e revisões | Mensagens compreensíveis sobre 90%, 100%, suspensão e recuperação |
+| 4 | Recordes de treino por conta | Evitar mistura no mesmo aparelho e decidir sincronização entre dispositivos |
+| 5 | Katakana piloto | Um módulo completo com áudio, jornada, exercícios, RP e revisão linguística |
+| 6 | Caligrafia assistida | Guia opcional de traços, sem bloqueio por reconhecimento frágil |
+| 7 | Visão de professor | Turma/atividade e dificuldades agregadas, se a demanda for confirmada |
 
-- **Etapa 1 — Hiragana**:
-  - Módulo 2: Linha K (か, き, く, ke, ko)
-  - Módulo 3: Linha S (さ, し, す, せ, そ)
-  - Módulo 4: Linha T (た, ち, つ, て, と)
-  - Módulo 5: Linha N (な, に, ぬ, ね, の)
-  - Módulo 6: Linha H (は, ひ, ふ, へ, ほ)
-  - Módulo 7: Linha M (ま, み, む, め, も)
-  - Módulo 8: Linha Y (や, ゆ, よ)
-  - Módulo 9: Linha R (ら, り, る, れ, ろ)
-  - Módulo 10: Linha W e ん (わ, を, ん)
-  - Módulo 11: Dakuten e Handakuten
-  - Módulo 12: Combinações (Yōon: きゃ, しゅ, ちょ...)
-- **Etapa 2 — Katakana**: Progressão espelhada com os 46 caracteres básicos + variações.
-- **Etapa 3 — Vocabulário Básico**: Saudações, números, dias da semana, cores, alimentos e verbos fundamentais.
-- **Etapa 4 — Gramática**: Partículas (wa, ga, o, ni, de), estrutura SOV e conjugação verbal básica.
-- **Etapa 5 — Kanji**: Radicais primitivos e os 100 primeiros kanjis do JLPT N5.
+Katakana, Vocabulário, Gramática e Kanji são expansões pedagógicas, não duplicação automática de telas. Validar o piloto e a aprendizagem antes de ampliar todo o catálogo.

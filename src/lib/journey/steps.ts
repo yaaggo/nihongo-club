@@ -127,6 +127,7 @@ export function getJourneySteps(moduleId = 'hiragana-vogais'): JourneyStep[] {
   };
   return steps.map((step, i) => ({ ...step, description: laterModules.includes(moduleId) ? descriptions[step.key] ?? step.description : step.description, coords: [...DEFAULT_ANCHORS[i]] as [number, number] }));
 }
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Shared module API; every current map uses the same summit coordinates.
 export function getBonusCoords(_moduleId?: string): [number, number] { return [1318, 205]; }
 
 export function computeStepStates(

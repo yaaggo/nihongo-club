@@ -4,9 +4,11 @@ import { getContent } from '@/lib/content/repository';
 import { startExerciseAttempt } from '@/lib/db';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { isExerciseUnlocked } from '@/lib/journey/service';
+import {isAdministrator} from '@/lib/auth/admin';
 import {
   generateExerciseQuestions,
   toClientQuestion,
+  toCompetitiveQuestion,
   getCumulativeCharacters,
   getCumulativeWords,
 } from '@/lib/exercises/generator';
@@ -58,13 +60,16 @@ export async function POST(
       exerciseId: exercise.id,
       startedAt: Date.parse(attempt.started_at),
       questions,
+      competitive:!isAdministrator(user),
     });
 
     // Strip answers before sending to client
-    const clientQuestions = questions.map(toClientQuestion);
+    const competitive=!isAdministrator(user);
+    const clientQuestions = questions.map(competitive?toCompetitiveQuestion:toClientQuestion);
 
     return NextResponse.json({
       success: true,
+      competitive,
       attemptId: attempt.id,
       exerciseTitle: exercise.title,
       exerciseType: exercise.exercise_type,

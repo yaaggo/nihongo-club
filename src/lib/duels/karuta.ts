@@ -105,7 +105,7 @@ function nextTurn(match: KarutaMatch, readAt: number, random: () => number = Mat
 export function reconcileKaruta(match: KarutaMatch, now: number, random: () => number = Math.random) {
   if (terminal(match)) return;
   if (match.phase === 'preparing') {
-    if (now - match.createdAt >= DUEL.preparationMs) { endKaruta(match, now, null, 'preparation'); return; }
+    if (now - match.createdAt >= KARUTA.preparationMs) { endKaruta(match, now, null, 'preparation'); return; }
     if (match.players.every((p) => p.ready)) nextTurn(match, now + KARUTA.countdownMs);
     return;
   }

@@ -10,7 +10,7 @@ const get = (text: string) => GET(new Request(`http://localhost/api/audio/tts?te
 const mp3 = () => new Response(new Uint8Array([0xff, 0xf3, 1, 2]), { status: 200, headers: { 'content-type': 'audio/mpeg' } });
 
 beforeEach(() => { current.user = { id: `u_${Math.random()}`, username: 'aluno' }; });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs();vi.restoreAllMocks(); });
 
 describe('normalizeTtsText', () => {
   it('aceita kana, kanji e frases curtas', () => {
@@ -28,6 +28,12 @@ describe('normalizeTtsText', () => {
 });
 
 describe('GET /api/audio/tts', () => {
+  it('uses a controlled pronunciation archive when configured',async()=>{
+    vi.stubEnv('JAPANESE_AUDIO_BASE_URL','https://recordings.example.com/ja/');
+    const fetchMock=vi.fn(async()=>mp3());vi.stubGlobal('fetch',fetchMock);
+    expect((await get('音声')).status).toBe(200);
+    expect((fetchMock.mock.calls[0] as unknown[])[0]).toMatch(/^https:\/\/recordings\.example\.com\/ja\/[a-f0-9]{64}\.mp3$/);
+  });
   it('exige login', async () => {
     current.user = null;
     expect((await get('あ')).status).toBe(401);

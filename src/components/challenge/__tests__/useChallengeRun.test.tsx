@@ -14,6 +14,21 @@ beforeEach(()=>{vi.useFakeTimers();});
 afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
 
 describe('fast timed challenge lifecycle',()=>{
+  it('waits for committed server feedback in competitive rounds and blocks a second answer',async()=>{
+    const slow=deferred<Response>();
+    const fetch=vi.fn().mockResolvedValueOnce(response({...start(),serverGraded:true})).mockReturnValueOnce(slow.promise);
+    vi.stubGlobal('fetch',fetch);
+    const {result}=renderHook(()=>useChallengeRun('timed'));await kickoff();
+    act(()=>result.current.handleAnswer('a','attempt-a-1'));
+    expect(result.current.currentQuestion?.id).toBe('attempt-a-1');
+    expect(result.current.correctCount).toBe(0);expect(result.current.feedback).toBeNull();
+    expect(result.current.submitting).toBe(true);
+    act(()=>result.current.handleAnswer('i','attempt-a-1'));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await act(async()=>{slow.resolve(response({...next(1),isCorrect:true,correctOption:'a'}));});
+    expect(result.current.currentQuestion?.id).toBe('attempt-a-2');
+    expect(result.current.correctCount).toBe(1);expect(result.current.submitting).toBe(false);
+  });
   it('advances immediately while the server is slow and batches pending answers without resurrecting old questions',async()=>{
     const slow=deferred<Response>();
     const fetch=vi.fn().mockResolvedValueOnce(response(start())).mockReturnValueOnce(slow.promise).mockResolvedValueOnce(response(next(2)));

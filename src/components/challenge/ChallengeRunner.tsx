@@ -26,7 +26,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
   const [isEditMode, setIsEditMode] = useState(false);
   const [simulateStudentView, setSimulateStudentView] = useState(false);
   const { loading, error, attemptId, currentQuestion, correctCount, incorrectCount,
-    maxErrors, timeLimitMs, deadline, feedback, finishedResult, submitting,
+    maxErrors, timeLimitMs, deadline, feedback, finishedResult, submitting, serverGraded,
     startChallenge, handleAnswer, expire } = useChallengeRun(challengeId);
   // Tecla R: recomeça a partida do zero, durante ou depois dela (não vale dentro de caixas de digitação).
   useRestartShortcut(() => void startChallenge(), !loading);
@@ -214,6 +214,7 @@ export function ChallengeRunner({ challengeId, stageSlug, challengeTitle, backHr
       {currentQuestion && (
         <QuestionStage
           question={currentQuestion}
+          serverOnly={serverGraded}
           srTitle={challengeTitle}
           onAnswer={(value) => handleAnswer(value, currentQuestion.id)}
           onIncorrectAttempt={(value) => handleAnswer(value, currentQuestion.id)}

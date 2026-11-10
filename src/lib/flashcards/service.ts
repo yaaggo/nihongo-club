@@ -1,13 +1,17 @@
 import { supabase } from '@/lib/db/client';
 import { getContent } from '@/lib/content/repository';
-import { getCompletedSteps } from '@/lib/journey/service';
-import { getStoredSteps } from '@/lib/db';
+import { getUserJourneySnapshot } from '@/lib/journey/service';
 import { isAdministrator } from '@/lib/auth/admin';
 import { nextStat, statFromRow, type WordStat } from './srs';
 import type { FlashWord } from './deck';
 import { knowsModuleWords, type FlashModule } from './modules';
+import { getUserById } from '@/lib/db';
+import { isFlashAnswerCorrect, type FlashDirection } from './deck';
+import { finalizeKana } from '@/lib/exercises/romaji-input';
+import { RequestError } from '@/lib/http/request';
 
 const local = globalThis as typeof globalThis & { __nihongoFlashcards?: Map<string, WordStat> };
+const receipts=new Map<string,{userId:string;wordId:string;correct:boolean;stat:WordStat}>();
 
 /**
  * Baralho dos flashcards: as palavras dos módulos que a pessoa já conhece (chegou à prática com ajuda do nível Palavras ou o concluiu,
@@ -20,11 +24,8 @@ export async function flashcardDeck(user: { id: string; username: string }): Pro
   const modules = content.MODULES.filter((module) => module.is_available && content.STAGES.some((stage) => stage.id === module.stage_id && stage.is_available)
     && content.WORDS.some((word) => word.module_id === module.id))
     .sort((a, b) => a.order_index - b.order_index);
-  const known = await Promise.all(modules.map(async (module) => {
-    if (admin) return true;
-    const [completed, stored] = await Promise.all([getCompletedSteps(user.id, module.id), getStoredSteps(user.id, module.id)]);
-    return knowsModuleWords(completed, stored);
-  }));
+  const snapshot=admin?null:await getUserJourneySnapshot(user.id,content);
+  const known=modules.map(module=>admin||knowsModuleWords(snapshot!.completed.get(module.id)??new Set(),[...(snapshot!.stored.get(module.id)??[])]));
   const open = new Set(modules.filter((_, index) => known[index]).map((module) => module.id));
   // Ordem de aprendizado (módulo, depois a ordem da palavra dentro dele): as mais recentes ganham mais peso no sorteio da rodada.
   const moduleOrder = new Map(content.MODULES.map((module) => [module.id, module.order_index]));
@@ -58,17 +59,35 @@ export async function flashcardStats(userId: string): Promise<Record<string, Wor
 }
 
 /** Registra a primeira tentativa de uma palavra na rodada. Devolve as estatísticas novas ou null se a palavra não existe. */
-export async function recordFlashcardReview(userId: string, wordId: string, correct: boolean): Promise<WordStat | null> {
+export async function recordFlashcardReview(userId: string, wordId: string, correct: boolean, reviewId?:string): Promise<WordStat | null> {
   const content = await getContent();
   if (!content.WORDS.some((word) => word.id === wordId)) return null;
   if (supabase) {
-    const { data, error } = await supabase.rpc('record_flashcard_review', { p_user_id: userId, p_word_id: wordId, p_correct: correct });
+    const { data, error } = await supabase.rpc(reviewId?'record_flashcard_review_once':'record_flashcard_review', { ...(reviewId?{p_id:reviewId}:{}),p_user_id: userId, p_word_id: wordId, p_correct: correct });
+    if(error?.code==='23505')throw new RequestError('Esta resposta já foi registrada com outros dados.',409);
     if (error || !data) throw new Error('Não foi possível registrar a resposta.');
     return statFromRow(data as Record<string, unknown>);
   }
   const store = (local.__nihongoFlashcards ??= new Map());
+  const saved=reviewId?receipts.get(reviewId):undefined;
+  if(saved){
+    if(saved.userId!==userId||saved.wordId!==wordId||saved.correct!==correct)throw new RequestError('Resposta já registrada.',409);
+    return structuredClone(saved.stat);
+  }
   const key = `${userId}|${wordId}`;
   const stat = nextStat(store.get(key), correct, Date.now());
   store.set(key, stat);
+  if(reviewId)receipts.set(reviewId,{userId,wordId,correct,stat:structuredClone(stat)});
   return stat;
+}
+
+export async function gradeFlashcardReview(userId:string,review:{reviewId:string;wordId:string;direction:FlashDirection;value:string}):Promise<WordStat|null>{
+  const user=await getUserById(userId);
+  if(!user)throw new RequestError('Não autorizado.',401);
+  const content=await getContent();
+  if(!content.WORDS.some(word=>word.id===review.wordId))return null;
+  const word=(await learnedWords(user)).find(word=>word.id===review.wordId);
+  if(!word)throw new RequestError('Esta palavra ainda não foi liberada.',403);
+  const correct=review.direction==='pt-ro'&&finalizeKana(review.value).trim()===word.kana||isFlashAnswerCorrect(word,review.direction,review.value);
+  return recordFlashcardReview(userId,review.wordId,correct,review.reviewId);
 }

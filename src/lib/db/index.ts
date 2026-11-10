@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { supabase } from './client';
+import {readAllPages} from './pages';
 export { supabase } from './client';
 import {
   User,
@@ -167,10 +168,10 @@ if (!supabase && process.env.NODE_ENV === 'development') {
   const completedAt = new Date().toISOString();
   const startedAt = new Date(Date.parse(completedAt) - 120000).toISOString();
   for (const userId of [ADMIN_ID, ADM_ID, TEST_USER_ID]) {
-    for (const module of MODULES.filter(m => m.is_available)) {
-      for (const step of getJourneySteps(module.id)) {
+    for (const moduleItem of MODULES.filter(m => m.is_available)) {
+      for (const step of getJourneySteps(moduleItem.id)) {
         if (!step.exerciseId) {
-          localDb.stepProgress.add(`${userId}|${module.id}|${step.key}`);
+          localDb.stepProgress.add(`${userId}|${moduleItem.id}|${step.key}`);
           continue;
         }
         const exercise = EXERCISES.find(e => e.id === step.exerciseId && e.is_available);
@@ -182,9 +183,9 @@ if (!supabase && process.env.NODE_ENV === 'development') {
           is_completed: true, status: 'completed',
         });
       }
-      for (const character of CHARACTERS.filter(c => c.module_id === module.id)) {
+      for (const character of CHARACTERS.filter(c => c.module_id === moduleItem.id)) {
         for (const phase of WRITING_PHASES) {
-          const id = `${userId}|${module.id}|${character.id}|${phase}`;
+          const id = `${userId}|${moduleItem.id}|${character.id}|${phase}`;
           if (!localDb.writingDrawings.has(id)) localDb.writingDrawings.set(id, {
             character_id: character.id, phase, svg: '<svg><path d="M10 10 L20 20" /></svg>',
             stroke_count: character.stroke_count ?? 1,
@@ -202,11 +203,11 @@ export async function getUserByUsername(username: string): Promise<User | null> 
     const { data, error } = await supabase
       .from('users')
       .select('*')
-      .ilike('username', normalized)
+      .eq('username_normalized', normalized)
       .maybeSingle();
 
-    if (!error && data) return data as User;
-    return null;
+    if (error) throw new Error('Não foi possível consultar a conta.');
+    return data as User | null;
   }
 
   for (const user of localDb.users.values()) {
@@ -236,18 +237,22 @@ async function fetchUserById(id: string): Promise<User | null> {
 export const getUserById = cache(fetchUserById);
 
 /** Troca o hash da senha de um usuário (a verificação da senha atual é feita pela rota). */
-export async function updateUserPassword(id: string, passwordHash: string): Promise<boolean> {
+export async function updateUserPassword(id: string, passwordHash: string, expectedHash?: string): Promise<boolean> {
   const now = new Date().toISOString();
   if (supabase) {
-    const { data, error } = await supabase.from('users').update({ password_hash: passwordHash, updated_at: now }).eq('id', id).select('id').maybeSingle();
+    const { data, error } = await supabase.rpc('change_account_password', { p_user_id: id, p_new_hash: passwordHash, p_expected_hash: expectedHash ?? null });
     if (error) throw new Error('Não foi possível salvar a nova senha.');
     return !!data;
   }
   const user = localDb.users.get(id);
-  if (!user) return false;
+  if (!user || (expectedHash !== undefined && user.password_hash !== expectedHash)) return false;
   localDb.users.set(id, { ...user, password_hash: passwordHash, updated_at: now });
+  const { revokeSessions } = await import('@/lib/auth/store');
+  await revokeSessions(id);
   return true;
 }
+
+export class UsernameTakenError extends Error { constructor() { super('Este nome de usuário já está em uso.'); } }
 
 export async function createUser(
   username: string,
@@ -277,29 +282,13 @@ export async function createUser(
   };
 
   if (supabase) {
-    const { error: userError } = await supabase.from('users').insert({
-      id: newUser.id,
-      username: newUser.username,
-      password_hash: newUser.password_hash,
-      internal_email: newUser.internal_email,
-      created_at: newUser.created_at,
-      updated_at: newUser.updated_at,
-    });
-    if (userError) throw new Error(`Falha ao criar usuário: ${userError.message}`);
-
-    const { error: profileError } = await supabase.from('profiles').insert({
-      id: newProfile.id,
-      username: newProfile.username,
-      display_name: newProfile.display_name,
-      avatar_url: newProfile.avatar_url,
-      created_at: newProfile.created_at,
-      updated_at: newProfile.updated_at,
-    });
-    if (profileError) throw new Error(`Falha ao criar perfil: ${profileError.message}`);
-
-    return newProfile;
+    const { data, error } = await supabase.rpc('register_account', { p_username: newUser.username, p_password_hash: passwordHash, p_display_name: newProfile.display_name });
+    if (error?.code === '23505') throw new UsernameTakenError();
+    if (error || !data) throw new Error('Não foi possível criar a conta.');
+    return data as Profile;
   }
 
+  if ([...localDb.users.values()].some(user => user.username.toLowerCase() === username.trim().toLowerCase())) throw new UsernameTakenError();
   localDb.users.set(id, newUser);
   localDb.profiles.set(id, newProfile);
   return newProfile;
@@ -313,8 +302,8 @@ async function fetchProfileById(id: string): Promise<Profile | null> {
       .eq('id', id)
       .maybeSingle();
 
-    if (!error && data) return data as Profile;
-    return null;
+    if(error)throw new Error('Não foi possível carregar o perfil.');
+    return data as Profile|null;
   }
 
   return localDb.profiles.get(id) || null;
@@ -630,6 +619,23 @@ async function fetchPassedFinals(userId: string): Promise<Set<string>> {
 }
 export const getUserPassedFinals = cache(fetchPassedFinals);
 
+/** Explicit operation-scoped batch; React.cache does not deduplicate Route Handler calls. */
+export async function getStoredProgress(userId: string): Promise<Map<string, Set<string>>> {
+  const result=new Map<string,Set<string>>();
+  const add=(moduleId:string,step:string)=>{ const steps=result.get(moduleId)??new Set<string>();steps.add(step);result.set(moduleId,steps); };
+  if(!supabase){
+    for(const key of localDb.stepProgress){ const [owner,moduleId,step]=key.split('|');if(owner===userId)add(moduleId,step); }
+    return result;
+  }
+  for(let from=0;;from+=1000){
+    const {data,error}=await supabase.from('module_step_progress').select('module_id,step').eq('user_id',userId).order('module_id').order('step').range(from,from+999);
+    if(error)throw new Error('Não foi possível carregar o progresso.');
+    for(const row of data??[])add(row.module_id as string,row.step as string);
+    if((data?.length??0)<1000)break;
+  }
+  return result;
+}
+
 
 // ==============================================================================
 // STAGE CHALLENGE (3 ERROS) & LEADERBOARD
@@ -884,8 +890,7 @@ export interface AccountRole { id: string; username: string; display_name: strin
 /** Todas as contas com o cargo de cada uma (painel admin → Cargos). */
 export async function listAccountRoles(): Promise<AccountRole[]> {
   if (supabase) {
-    const { data, error } = await supabase.from('profiles').select('id,username,display_name,avatar_url,role,created_at').order('created_at');
-    if (error) throw new Error('Não foi possível listar as contas.');
+    const data = await readAllPages<AccountRole>((from,to)=>supabase!.from('profiles').select('id,username,display_name,avatar_url,role,created_at').order('created_at').order('id').range(from,to));
     return (data ?? []).map((row) => ({ ...row, role: row.role === 'teacher' ? 'teacher' : 'student' }) as AccountRole);
   }
   return [...localDb.profiles.values()].map((profile) => ({ id: profile.id, username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url, role: profile.role ?? 'student', created_at: profile.created_at }));
@@ -1195,18 +1200,13 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   let rawMnemonics: Array<{ user_id: string; character_id: string; mnemonic: string }> = [];
 
   if (supabase) {
-    const [pRes, aRes, sRes, mRes] = await Promise.all([
-      supabase.from('profiles').select('*'),
-      supabase.from('exercise_attempts').select('*').order('started_at', { ascending: false }),
-      supabase.from('module_step_progress').select('*'),
-      supabase.from('user_character_mnemonics').select('*'),
+    const [profiles, attempts, steps, mnemonics] = await Promise.all([
+      readAllPages<Profile>((from,to)=>supabase!.from('profiles').select('*').order('id').range(from,to)),
+      readAllPages<ExerciseAttempt>((from,to)=>supabase!.from('exercise_attempts').select('*').order('started_at', { ascending: false }).order('id').range(from,to)),
+      readAllPages<{user_id:string;module_id:string;step:string}>((from,to)=>supabase!.from('module_step_progress').select('user_id,module_id,step').order('user_id').order('module_id').order('step').range(from,to)),
+      readAllPages<{user_id:string;character_id:string;mnemonic:string}>((from,to)=>supabase!.from('user_character_mnemonics').select('user_id,character_id,mnemonic').order('user_id').order('character_id').range(from,to)),
     ]);
-
-    for (const result of [pRes, aRes, sRes, mRes]) if (result.error) throw new Error(result.error.message);
-    rawProfiles = (pRes.data as Profile[]) || [];
-    rawAttempts = (aRes.data as ExerciseAttempt[]) || [];
-    rawSteps = sRes.data || [];
-    rawMnemonics = mRes.data || [];
+    rawProfiles=profiles;rawAttempts=attempts;rawSteps=steps;rawMnemonics=mnemonics;
   } else {
     rawProfiles = Array.from(localDb.profiles.values());
     rawAttempts = Array.from(localDb.exerciseAttempts.values());

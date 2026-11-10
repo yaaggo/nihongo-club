@@ -1,102 +1,104 @@
-# GUIA DE DEPLOY — NihongoClimb
+# Publicação e operação — NihongoClimb
 
-Este guia fornece o passo a passo completo para publicar a plataforma **NihongoClimb** gratuitamente na nuvem utilizando o **Supabase** (PostgreSQL + Storage) e a **Vercel** (Hospedagem Next.js).
+Guia atualizado em 10/11/2026. O código usa login próprio; as contas de `public.users` não são usuários do Supabase Auth. A CI verifica qualidade e não aplica migrações nem publica alterações no banco.
 
----
+## Ambiente
 
-## 1. Passo 1 — Configurar o Supabase (100% Gratuito)
+Use Node.js 22, `npm ci` e as variáveis de `.env.example`. No desenvolvimento sem Supabase, os dados ficam em memória e somem ao reiniciar. Esse modo não valida Realtime privado nem armazenamento remoto.
 
-1. Acesse [supabase.com](https://supabase.com) e crie uma conta gratuita (ou faça login via GitHub).
-2. Clique em **"New project"**:
-   - **Name**: `nihongo-club`
-   - **Database Password**: Escolha uma senha segura e guarde-a.
-   - **Region**: Escolha a região mais próxima (ex: `São Paulo (sa-east-1)`).
-   - **Plan**: `Free`.
-3. Clique em **"Create new project"** e aguarde cerca de 1-2 minutos para a inicialização do banco.
-
----
-
-## 2. Passo 2 — Migrações e Seed Automatizados via Supabase CLI
-
-O projeto conta com o **Supabase CLI** integrado para executar e sincronizar todas as migrações e seed automaticamente:
-
-### Opção A — Direto pelo Terminal (Recomendado):
-1. No terminal do projeto, faça login no Supabase CLI:
-   ```bash
-   npx supabase login
-   ```
-2. Vincule seu projeto com o Reference ID (obtido na URL do projeto no painel: `https://supabase.com/dashboard/project/<project-id>`):
-   ```bash
-   npm run db:link -- --project-ref seu-project-id
-   ```
-3. Suba todas as migrações e o seed de dados com um único comando:
-   ```bash
-   npm run db:push
-   ```
-   *(Isso aplicará as migrações sequenciais em `supabase/migrations/` e executará o `supabase/seed.sql` automaticamente).*
-
-### Aplicar migrações é sempre pela CLI local
-Não há workflow no GitHub (foi removido: sem segredos ele terminava "verde" sem aplicar nada). Antes de publicar código que dependa de uma migração nova:
-```bash
-npm run db:push:dry     # lista o que está pendente
-npx supabase db push --remote --yes   # aplica em produção (o --yes é a confirmação)
-```
-Aplique a migração ANTES do `git push`, para o deploy da Vercel nunca subir código que usa colunas/funções ainda inexistentes.
-
----
-
-## 3. Passo 3 — Criar o Bucket de Armazenamento para Fotos de Perfil
-
-1. No painel do Supabase, clique em **Storage** no menu lateral.
-2. Clique em **"New bucket"**:
-   - **Name**: `avatars`
-   - **Public bucket**: Marque como **LIGADO (Public)** para permitir que as imagens dos avatares sejam exibidas nos navegadores.
-   - **File size limit**: Defina `2 MB`.
-   - **Allowed MIME types**: Preencha com `image/png, image/jpeg, image/webp`.
-3. Clique em **"Save"**.
-
----
-
-## 4. Passo 4 — Obter as Credenciais do Supabase
-
-1. Vá em **Project Settings** (ícone de engrenagem) > **API**.
-2. Copie os seguintes valores:
-   - **Project URL**: `https://[seu-projeto].supabase.co`
-   - **Project API Keys — `anon` `public`**: (Sua chave pública anon)
-   - **Project API Keys — `service_role` `secret`**: (Sua chave de serviço)
-
----
-
-## 5. Passo 5 — Versionar no GitHub
-
-No terminal do seu computador (na pasta do projeto `japanese-learn`):
-
-```bash
-git add .
-git commit -m "feat: nihongo club complete mvp with speedrun & 3-strikes challenge"
-git branch -M main
-git remote add origin https://github.com/[seu-usuario-github]/nihongo-club.git
-git push -u origin main
-```
-
----
-
-## 6. Passo 6 — Fazer o Deploy na Vercel (100% Gratuito)
-
-1. Acesse [vercel.com](https://vercel.com) e conecte sua conta do GitHub.
-2. Clique em **"Add New..."** > **"Project"**.
-3. Importe o repositório `nihongo-club`.
-4. Em **Environment Variables**, adicione as seguintes variáveis (baseadas no seu `.env.example`):
-
-| Nome da Variável | Valor |
+| Variável | Uso |
 |---|---|
-| `NEXT_PUBLIC_APP_URL` | A URL que a Vercel gerar (ex: `https://nihongo-club.vercel.app`) |
-| `NEXT_PUBLIC_SUPABASE_URL` | A URL do seu projeto Supabase (`https://xxx.supabase.co`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sua chave pública `anon` do Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | Sua chave secreta `service_role` do Supabase |
-| `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET` | `avatars` |
-| `AUTH_SECRET` | Uma string aleatória segura de 32+ caracteres (ex: gere via `openssl rand -hex 32`) |
-| `SESSION_MAX_AGE` | `2592000` (30 dias) |
+| `NEXT_PUBLIC_APP_URL` | Origem pública do app |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Realtime no navegador; não concede acesso às tabelas privadas |
+| `SUPABASE_SERVICE_ROLE_KEY` | Acesso exclusivo do servidor às tabelas e arquivos privados |
+| `SUPABASE_JWT_SECRET` | Segredo HS256 aceito pelo projeto para JWTs de salas privadas; não é a service role key |
+| `AUTH_SECRET` | Segredo aleatório de pelo menos 32 caracteres para cookies e chaves de limites |
+| `SESSION_MAX_AGE` | Duração positiva de até 2.592.000 segundos; padrão 30 dias |
+| `APP_METRICS` | `1` ativa logs estruturados de operações sensíveis |
+| `JAPANESE_AUDIO_BASE_URL` | Opcional: arquivo HTTPS de pronúncias próprias/licenciadas |
 
-5. Clique em **"Deploy"**.
-6. A Vercel executará o build e, em menos de 1 minuto, sua aplicação estará online com uma URL pública (ex: `https://nihongo-club.vercel.app`) pronta para você e seus amigos acessarem!
+Nunca prefixar segredos com `NEXT_PUBLIC_`, colocá-los no Git ou fornecê-los como argumentos de senha. Cadastre-os no ambiente da hospedagem ou em `.env.local` ignorado pelo Git.
+
+## Instalação do banco
+
+Vincule o projeto correto e revise as migrações pendentes:
+
+```sh
+npx supabase login
+npx supabase link --project-ref SEU_PROJECT_REF
+npm run db:push:dry
+```
+
+`db push` aplica migrações; não executa `supabase/seed.sql` automaticamente. O reset local com Docker executa migrações e depois o seed configurado. As migrações contêm o conteúdo necessário para uma instalação remota nova.
+
+A instalação foi ensaiada reproduzindo todas as migrações em PostgreSQL embutido (PGlite), com schemas de plataforma simulados. Isso não substitui `supabase db reset` em um projeto de teste com Storage, Realtime e Cron reais.
+
+## Entrega de segurança de 10/11/2026
+
+Esta entrega altera login, sessão, contratos de resposta e canais de quadros. Planejar uma janela curta de manutenção, com cópia recuperável do banco **e dos arquivos**. Não misturar clientes antigos e servidor novo durante a transição.
+
+1. Exportar o banco e os buckets com os procedimentos da seção de recuperação. Confirmar o destino e a possibilidade de restaurar a cópia.
+2. Configurar os segredos no ambiente de teste/hospedagem, especialmente `SUPABASE_JWT_SECRET`. Confirmar que esse segredo é aceito pelo Realtime do projeto. Um projeto que não aceite HS256 precisa de adaptação de assinatura antes da publicação.
+3. Em um projeto de teste, aplicar as sete migrações `20261110*`: `auth_security_foundation`, `exercise_completion_receipts`, `privacy_and_maintenance`, `flashcard_review_receipts`, `board_security_and_revisions`, `competitive_exercise_answers`, `ranking_aggregates`.
+4. No Supabase Realtime, desativar **Allow public access**. Os quadros novos usam `private: true` e políticas em `realtime.messages`. Os sinais públicos antigos de duelos deixam de funcionar; o polling HTTP continua sendo a fonte autoritativa. Testar os três modos nessa configuração.
+5. Executar os cenários com duas contas/dispositivos: entrar/sair, mudar senha, mute/kick, conflito e restauração do quadro, revisão pendente e reenviar conclusão. Validar áudio em navegador sem voz japonesa.
+6. Na janela de produção, revisar `npm run db:push:dry`, aplicar `npm run db:push`, definir a senha administrativa em terminal e publicar a mesma revisão do servidor e cliente. Não publicar apenas uma parte dessa entrega.
+
+```sh
+npm run admin:password -- admin
+```
+
+A migração desabilita somente o hash administrativo padrão conhecido, preservando conta, progresso e resultados. O comando solicita uma nova senha de 12–256 caracteres em prompt oculto e revoga as sessões dessa conta. Cookies antigos (sem identificador de sessão v2) serão rejeitados pelo aplicativo atualizado: todas as pessoas devem entrar novamente. Trocar a senha no app passa a encerrar as demais sessões.
+
+A fonte da migração histórica `20261102192000_seed_admin_user.sql` recebeu seus pré-requisitos de conteúdo com `ON CONFLICT DO NOTHING`, pois a reprodução limpa encontrava referências a exercícios ainda não criados. Não reaplicar essa migração em bancos que já a registraram; as novas migrações fazem a atualização desses bancos.
+
+## Storage e quadros
+
+As migrações criam `profile-media` público (WebP, até 512 KiB) e `board-content` privado (gzip, até 4 MiB). `avatars` é o bucket legado configurável. As rotas atuais de avatar/banner reencodam a imagem para `profile-media`.
+
+Quadros salvos usam arquivos imutáveis `BOARD_ID/revisions/REVISION_ID.json.gz`, metadados versionados e as últimas dez revisões recuperáveis pelo dono. O arquivo legado `BOARD_ID.json.gz` permanece até sair da retenção. Nunca tornar `board-content` público. Um conflito 409 exige exportar a cópia local e reabrir a versão atual.
+
+Os JWTs de quadros expiram em 60 segundos e incluem usuário, sessão, sala e versão de acesso. A conexão renova autenticação e membros; uma moderação muda o nome dos canais. Clientes normais migram na próxima atualização (até cerca de cinco segundos). Validar esse comportamento no serviço real antes de considerar a revogação operacional comprovada.
+
+## Áudio
+
+Sem `JAPANESE_AUDIO_BASE_URL`, o fallback legado usa o endpoint de voz do Google Translate e continua sujeito a indisponibilidade. Para substituir essa dependência, hospedar pronúncias próprias/licenciadas: o nome de cada MP3 é o SHA-256 em hexadecimal do texto após `normalizeTtsText`, seguido de `.mp3`. O servidor consulta `BASE_URL/HASH.mp3`; manter o catálogo completo e versionar o caminho-base ao trocar gravações.
+
+Não houve produção nem publicação de um catálogo de gravações nesta entrega. O Karuta agora pré-carrega as leituras possíveis e exige testar/ouvir a amostra antes de enviar `ready`. Falhas de preparação oferecem retry; a preparação pode durar até um minuto. Interrupção de áudio no meio de uma partida ainda precisa do ensaio em dois navegadores e de uma política de recuperação de partida.
+
+## Qualidade e observabilidade
+
+```sh
+npm ci
+npm run lint -- --max-warnings=0
+npm run typecheck
+npm test -- --maxWorkers=2
+npm run build
+```
+
+O workflow `.github/workflows/quality.yml` roda esses comandos no Node 22/Linux em PR e push para main. Configurar `Quality / check` como obrigatório na proteção da branch depois da primeira execução hospedada.
+
+Com `APP_METRICS=1`, operações de conclusão/resposta, revisão de flashcard, leitura/save de quadro e comando de duelo emitem `app.operation`: operação, status, duração, quantidade/tempo de chamadas ao banco e erros. Não incluem URL da consulta, cookie, senha, identificador de pessoa, resposta ou desenho. Agregar p50/p95 e taxa de erro nos logs da hospedagem antes/depois do deploy, com janela e volume comparáveis. Tempo de banco é soma das chamadas e pode exceder a duração total quando há paralelismo. Esses logs não são métricas de aprendizagem e não cobrem todas as telas.
+
+## Manutenção e recuperação
+
+A função `run_app_maintenance(1000)` remove lotes limitados de sessões expiradas e limites antigos; não apaga tentativas oficiais, RP, recibos nem conteúdo. A migração agenda execução a cada 30 minutos se `pg_cron` já estiver habilitado. Caso contrário, habilitar Cron e agendar ou executar manualmente com a credencial de serviço:
+
+```sql
+select public.run_app_maintenance(1000);
+```
+
+Inspecionar os contadores retornados e `cron.job_run_details`, quando disponível. O tamanho de tabelas e a necessidade de retenção de recibos devem ser acompanhados; ainda não há exclusão automática desses recibos.
+
+```sh
+npm run storage:report
+```
+
+Esse comando só lê metadados e grava `reports/storage-*.json` local, ignorado pelo Git. Lista arquivos sem referência atual conhecidos há mais de 30 dias em `profile-media`, `avatars` e `board-content`. São candidatos para revisão, não uma autorização para apagar: conferir URLs externas/CDN, exportações, uploads em andamento e referências fora das tabelas consultadas. O script não elimina arquivos.
+
+Para backup, usar exportação lógica com a CLI/pg_dump de um ambiente autorizado e cópia separada dos objetos de Storage. Criptografar e restringir as cópias: o banco contém hashes e dados pessoais. Política inicial proposta para aprovação operacional: uma cópia diária, sete diárias e quatro semanais, mais uma antes de migrações. A disponibilidade de backups gerenciados depende da configuração/plano do projeto; não presumir que estejam ativos.
+
+Ensaio necessário no ambiente de teste: restaurar dump em banco vazio e arquivos em buckets privados correspondentes; comparar quantidades, constraints, políticas, revisão de quadro, conclusão/RP e login; comprovar acesso negado com chave pública. Registrar tempo e data do ensaio. A suíte faz dump/restauração do banco PGlite com dados sintéticos; backup e restauração do Supabase real/Storage continuam pendentes.
+
+Rollback: conservar a cópia anterior e restaurar em ambiente controlado. Não remover às pressas colunas, recibos ou funções para voltar o código antigo: o cliente antigo usa contratos diferentes e quadros públicos. Se a entrega falhar, manter manutenção até recompor um par consistente de banco/aplicação/configuração.

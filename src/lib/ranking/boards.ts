@@ -29,9 +29,14 @@ async function students(): Promise<Person[]> {
     const { localDb } = await import('@/lib/db');
     return [...localDb.profiles.values()].filter(isStudent).map((p) => ({ id: p.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url }));
   }
-  const { data, error } = await supabase.from('profiles').select('id,username,display_name,avatar_url,role');
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as (Person & { role?: string })[]).filter(isStudent);
+  const people:Person[]=[];
+  for(let from=0;;from+=1000){
+    const { data, error } = await supabase.from('profiles').select('id,username,display_name,avatar_url,role').order('id').range(from,from+999);
+    if(error)throw new Error(error.message);
+    people.push(...((data??[]) as (Person&{role?:string})[]).filter(isStudent));
+    if((data?.length??0)<1000)break;
+  }
+  return people;
 }
 
 async function loadModulesAndExercises(people: Person[]): Promise<Map<string, { modules: number; exercises: number }>> {
@@ -47,20 +52,9 @@ async function loadModulesAndExercises(people: Person[]): Promise<Map<string, { 
     return stats;
   }
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from('rp_module_completions').select('user_id,module_id').order('user_id').order('module_id').range(from, from + 999);
+    const { data, error } = await supabase.rpc('get_study_record_totals').order('user_id').range(from,from+999);
     if (error) throw new Error(error.message);
-    for (const row of (data ?? []) as { user_id: string }[]) { const e = stats.get(row.user_id); if (e) e.modules++; }
-    if ((data?.length ?? 0) < 1000) break;
-  }
-  const seen = new Set<string>();
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from('exercise_attempts').select('id,user_id,exercise_id').eq('is_completed', true).eq('status', 'completed').order('id').range(from, from + 999);
-    if (error) throw new Error(error.message);
-    for (const row of (data ?? []) as { user_id: string; exercise_id: string }[]) {
-      const key = `${row.user_id}|${row.exercise_id}`;
-      const e = stats.get(row.user_id);
-      if (e && !seen.has(key)) { seen.add(key); e.exercises++; }
-    }
+    for (const row of (data ?? []) as { user_id: string; modules:number;exercises:number }[]) { const e = stats.get(row.user_id); if (e) {e.modules=Number(row.modules);e.exercises=Number(row.exercises);} }
     if ((data?.length ?? 0) < 1000) break;
   }
   return stats;

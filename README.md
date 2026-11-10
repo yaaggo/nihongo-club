@@ -27,7 +27,9 @@ Tudo é em português do Brasil, pensado para quem está começando pelo **hirag
 | ✍️ **Caligrafia** | Escreva cada caractere com o pincel em três fases: siga o traço, copie e faça de cabeça. |
 | 🏆 **Rankings e elo** | Pontos de ranking (RP), 21 classificações e um ranking global entre os amigos. |
 | 🔁 **Revisões de memorização** | Ficou dias sem praticar um módulo? Uma revisão curta recupera os pontos suspensos. |
-| ⚔️ **Duelos ao vivo** | Cinco questões, 60 segundos e vida de 1.000 HP, com o tempo controlado pelo servidor. |
+| ⚔️ **Duelos ao vivo** | Quiz de 1.000 HP, Karuta e KanaClimb, com o tempo e a correção controlados pelo servidor. |
+| 🗒️ **Quadros** | Salas colaborativas e quadros salvos, com controle de versão e recuperação dos últimos dez salvamentos. |
+| 🃏 **Flashcards** | Revisão de palavras liberadas, com fila local por conta e reenvio após reconexão. |
 | 🛠️ **Laboratório do admin** | Escolha qualquer tipo de exercício e veja uma instância aleatória, com o conteúdo de qualquer módulo. |
 
 ## Uma jornada, não uma lista
@@ -69,16 +71,16 @@ Concluir módulos rende **RP**, e o RP define a sua classificação, de *Hiyoko-
 
 ![Ranking global](docs/screenshots/ranking.webp)
 
-Depois do primeiro módulo concluído, a arena de **duelos** abre: partidas síncronas de cinco questões, com a correção feita no servidor e sem acesso aos gabaritos pelo cliente.
+Depois do primeiro módulo concluído, a arena de **duelos** abre com Quiz, Karuta e KanaClimb. No Karuta, os dois jogadores conferem o áudio antes de iniciar. A correção fica no servidor; o conteúdo visível de um jogo continua acessível a ferramentas de automação.
 
 ## Como rodar
 
-Você precisa do Node.js 20.9 ou mais novo.
+Use Node.js 22 ou mais novo (CI: Node 22).
 
 ```bash
 git clone https://github.com/yaaggo/nihongo-club.git
 cd nihongo-club
-npm install
+npm ci
 npm run dev
 ```
 
@@ -92,6 +94,8 @@ Copie `.env.example` para `.env.local` e preencha:
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Chave de serviço (somente servidor) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Conexão Realtime do navegador; sem acesso aos dados privados |
+| `SUPABASE_JWT_SECRET` | Segredo aceito pelo Supabase para JWTs dos canais privados (somente servidor) |
 | `AUTH_SECRET` | Segredo que assina o cookie de sessão |
 | `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET` | Bucket dos avatares (`avatars`) |
 | `SESSION_MAX_AGE` | Duração da sessão, em segundos |
@@ -100,10 +104,12 @@ Depois aplique as migrações:
 
 ```bash
 npm run db:link   # uma vez, vincula ao projeto
-npm run db:push   # aplica as migrações e o seed
+npm run db:push:dry
+npm run db:push   # aplica as migrações pendentes; não executa seed.sql automaticamente
+npm run admin:password -- admin  # define a senha em prompt oculto e revoga sessões
 ```
 
-O passo a passo de publicação, incluindo a Vercel e a ação do GitHub para migrações, está em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+O processo de publicação está em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). A CI verifica o código; migrações são uma etapa explícita. A conta administrativa de uma instalação nova fica desabilitada até definir sua senha. As contas demonstrativas locais servem apenas para desenvolvimento.
 
 ## Scripts
 
@@ -113,12 +119,16 @@ O passo a passo de publicação, incluindo a Vercel e a ação do GitHub para mi
 | `npm run build` / `npm start` | Build e servidor de produção |
 | `npm test` | Suíte de testes (Vitest, Testing Library e PostgreSQL embutido) |
 | `npm run lint` | ESLint |
+| `npm run typecheck` | Verificação TypeScript |
+| `npm run admin:password -- admin` | Troca administrativa em terminal, sem senha em argumentos ou arquivos |
+| `npm run storage:report` | Relatório local de possíveis mídias órfãs; não apaga arquivos |
 | `npm run db:push:dry` | Mostra as migrações pendentes sem aplicar |
 
 ## Por dentro
 
 - **Conteúdo é dado**: etapas, módulos, caracteres, palavras e exercícios ficam em `src/lib/content`. Acrescentar um módulo não exige mexer nas páginas.
-- **Gerador de exercícios** (`src/lib/exercises`): um gerador único alimenta exercícios, desafios, revisões, duelos e o laboratório do admin. O servidor corrige, e o cliente só recebe hashes para dar retorno imediato.
+- **Gerador de exercícios** (`src/lib/exercises`): um gerador único alimenta exercícios, desafios, revisões, duelos e o laboratório do admin. Exercícios de alunos e desafios competitivos recebem perguntas sem hashes nem gabaritos; treino e laboratório podem conferir respostas localmente.
+- **Persistência**: sessões revogáveis, limites compartilhados e recibos idempotentes de conclusões/revisões ficam no PostgreSQL. Quadros usam canais privados por remetente, versões no banco e arquivos imutáveis no Storage.
 - **Regras puras e testadas**: desbloqueio de etapas, RP, revisões e duelos têm testes, inclusive contra um PostgreSQL embutido (PGlite).
 - **Padrão visual único**: toda pergunta passa pelo componente `QuestionStage`, e um teste falha se alguém montar o layout à mão.
 
@@ -126,7 +136,7 @@ A documentação mais detalhada fica em [`docs/`](docs): [arquitetura](docs/ARCH
 
 ## Roadmap
 
-Hiragana está completo. Os próximos passos são Katakana, Vocabulário, Gramática e Kanji, as outras etapas já previstas na tela Aprender. Veja o [ROADMAP](docs/ROADMAP.md).
+Hiragana tem 26 módulos disponíveis. A prioridade atual é concluir a estabilização e a validação operacional antes de ampliar Katakana, Vocabulário, Gramática e Kanji. Veja o [plano de ação](docs/PLANO_ACAO_2026-11-10.md), o [estado da implementação](docs/IMPLEMENTACAO_2026-11-10.md) e o [ROADMAP](docs/ROADMAP.md).
 
 ---
 

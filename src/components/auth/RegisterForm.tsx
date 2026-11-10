@@ -1,4 +1,5 @@
 'use client';
+import { PASSWORD_MAX_LENGTH, USERNAME_MAX_LENGTH } from '@/lib/auth/validation';
 import { BrandName } from '@/components/ui/BrandName';
 
 import React, { useState } from 'react';
@@ -81,17 +82,24 @@ export function RegisterForm() {
 
       {/* Alerta de erro */}
       {error && (
-        <div className="mb-4 p-3 text-xs rounded-[12px] bg-[#B83C45]/15 border border-[#B83C45]/30 text-[#D15A61] text-center">
+        <div id="auth-error" role="alert" className="mb-4 p-3 text-xs rounded-[12px] bg-[#B83C45]/15 border border-[#B83C45]/30 text-[#D15A61] text-center">
           {error}
         </div>
       )}
 
       {/* Formulário */}
       <form onSubmit={handleSubmit} className="space-y-3">
+        <label htmlFor="auth-username" className="block text-xs text-[#A1A3AA]">Usuário</label>
         {/* Campo Usuário */}
         <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors overflow-hidden">
           <UserRound className="w-[19px] h-[19px] text-[#85878D] shrink-0" strokeWidth={1.75} />
           <input
+            id="auth-username"
+            aria-label="Usuário"
+            aria-invalid={!!error}
+            aria-describedby={error ? "auth-error" : undefined}
+            minLength={3}
+            maxLength={USERNAME_MAX_LENGTH}
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -102,10 +110,16 @@ export function RegisterForm() {
           />
         </div>
 
+        <label htmlFor="auth-password" className="block text-xs text-[#A1A3AA]">Senha</label>
         {/* Campo Senha */}
         <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors overflow-hidden">
           <LockKeyhole className="w-[19px] h-[19px] text-[#85878D] shrink-0" strokeWidth={1.75} />
           <input
+            id="auth-password"
+            aria-label="Senha"
+            aria-invalid={!!error}
+            aria-describedby={error ? "auth-error" : undefined}
+            maxLength={PASSWORD_MAX_LENGTH}
             type={showPassword ? 'text' : 'password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -128,10 +142,14 @@ export function RegisterForm() {
           </button>
         </div>
 
+        <label htmlFor="auth-confirm-password" className="block text-xs text-[#A1A3AA]">Confirmar senha</label>
         {/* Campo Confirmar Senha */}
         <div className="h-[50px] bg-[#1D1F23] rounded-[15px] px-4 flex items-center gap-3.5 border border-transparent focus-within:border-[#292B30] transition-colors overflow-hidden">
           <LockKeyhole className="w-[19px] h-[19px] text-[#85878D] shrink-0" strokeWidth={1.75} />
           <input
+            id="auth-confirm-password"
+            aria-label="Confirmar senha"
+            maxLength={PASSWORD_MAX_LENGTH}
             type={showConfirmPassword ? 'text' : 'password'}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}

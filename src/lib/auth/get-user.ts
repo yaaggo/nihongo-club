@@ -1,8 +1,10 @@
 import { cache } from 'react';
 import { cookies } from 'next/headers';
-import { verifySessionToken, SESSION_COOKIE_NAME } from './session';
+import { readSessionToken, SESSION_COOKIE_NAME } from './session';
+import { sessionIsActive } from './store';
 import { SessionUser } from '@/types';
 import { getProfileById } from '@/lib/db';
+import {RequestError} from '@/lib/http/request';
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   // Keep Next.js request-time rendering signals outside the authentication fallback.
@@ -11,12 +13,12 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!sessionCookie) return null;
 
-    const session = verifySessionToken(sessionCookie);
+    const session = readSessionToken(sessionCookie);
     if (!session) return null;
 
     // Fetch latest profile to ensure up-to-date display_name and avatar_url
-    const profile = await getProfileById(session.id);
-    if (!profile) return null;
+    const [profile, active] = await Promise.all([getProfileById(session.user.id), sessionIsActive(session.sid, session.user.id)]);
+    if (!profile || !active) return null;
 
     return {
       id: profile.id,
@@ -26,6 +28,6 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
       role: profile.role ?? 'student',
     };
   } catch {
-    return null;
+    throw new RequestError('Não foi possível verificar sua sessão. Tente novamente em instantes.',503);
   }
 });

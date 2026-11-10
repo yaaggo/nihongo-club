@@ -34,7 +34,7 @@ export type BoardMessage =
   | { t: 'ping'; user: BoardUser }
   | { t: 'bye'; id: string }
   | { t: 'sync-req'; from: string }
-  | { t: 'sync'; to: string; items: readonly BoardItem[]; muted: string[] }
+  | { t: 'sync'; by?:string; to: string; items: readonly BoardItem[]; muted: string[] }
   | { t: 'add'; item: BoardItem }
   | { t: 'upd'; id: string; by: string; patch: ItemPatch }
   | { t: 'del'; ids: string[]; by: string }

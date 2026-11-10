@@ -83,7 +83,8 @@ describe('buffered timed game API',()=>{
 
   it('does not accept a body that finishes arriving after the deadline',async()=>{
     stored!.startedAt=Date.now()-59000;
-    const slowBody={json:async()=>{vi.setSystemTime(Date.now()+2000);return {attemptId:'attempt',answers:[{questionId:'q-0',selectedOption:questions[0].correctAnswer}]};}} as Request;
+    const stream=new ReadableStream({start(controller){vi.setSystemTime(Date.now()+2000);controller.enqueue(new TextEncoder().encode(JSON.stringify({attemptId:'attempt',answers:[{questionId:'q-0',selectedOption:questions[0].correctAnswer}]})));controller.close();}});
+    const slowBody=new Request('http://localhost/api/challenges/timed/answer',{method:'POST',headers:{'content-type':'application/json'},body:stream,duplex:'half'} as RequestInit);
     const data=await (await POST(slowBody,params)).json();
     expect(data.timedOut).toBe(true);expect(data.correctCount).toBe(0);
   });

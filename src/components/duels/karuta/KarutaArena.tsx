@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Layers, LoaderCircle, MousePointerClick, Shield, Snowflake, Swords, Trophy, Volume2, WifiOff, X } from 'lucide-react';
 import { playSfx } from '@/lib/audio/sfx';
-import { playJapaneseText, preloadJapaneseText } from '@/lib/audio/speech';
+import { playJapaneseText, preloadJapaneseText, prepareJapaneseText } from '@/lib/audio/speech';
 import { KARUTA, type DuelCommand, type DuelSnapshot, type PublicKaruta } from '@/lib/duels/types';
 import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
 import { JankenTiebreak } from './JankenTiebreak';
@@ -37,6 +37,12 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
   // Quem chegou pelo botão "Buscar partida" já interagiu com a página: o navegador deixa tocar sem pedir toque.
   // Só quem abre a partida recarregando a página precisa tocar uma vez (regra do próprio navegador).
   const [audioReady, setAudioReady] = useState(() => typeof navigator === 'undefined' || (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive !== false);
+  const [preparation, setPreparation] = useState<{key:string;error?:string}>();
+  const [audioRetry, setAudioRetry] = useState(0);
+  const [testedMatch, setTestedMatch] = useState('');
+  const [confirmedMatch, setConfirmedMatch] = useState('');
+  const audioKey = JSON.stringify([game.id,audioRetry,...game.cards.map(card=>card.text)]);
+  const prepared = preparation?.key === audioKey && !preparation.error;
   const cardsRef = useRef(new Map<string, HTMLButtonElement>());
   const meCard = useRef<HTMLDivElement>(null), rivalCard = useRef<HTMLDivElement>(null);
 
@@ -67,12 +73,26 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
     return () => clearTimeout(timer);
   }, [game.reading, game.turn, game.readAt, serverNow]);
 
-  // pronto assim que a tela carrega
+  // Preparation includes all possible readings; a failed download never marks this player ready.
   useEffect(() => {
-    if (game.phase !== 'preparing' || game.players[me].ready || !data.controller) return;
+    if (game.phase !== 'preparing') return;
+    const request = new AbortController();
+    let active = true;
+    const timeout = setTimeout(()=>request.abort(new Error('O áudio demorou demais. Tente novamente.')),10000);
+    const [, , ...texts] = JSON.parse(audioKey) as string[];
+    void Promise.all([...new Set(texts)].map(text=>prepareJapaneseText(text,request.signal)))
+      .then(()=>{if(active)setPreparation({key:audioKey});})
+      .catch(error=>{if(active)setPreparation({key:audioKey,error:error instanceof Error?error.message:'Áudio indisponível.'});})
+      .finally(()=>clearTimeout(timeout));
+    return ()=>{active=false;clearTimeout(timeout);request.abort();};
+  }, [audioKey,game.phase]);
+
+  // Only an explicit confirmation after hearing the sample permits the match to start.
+  useEffect(() => {
+    if (game.phase !== 'preparing' || game.players[me].ready || !data.controller || !prepared || confirmedMatch !== game.id) return;
     const timer = setTimeout(() => { void send({ action: 'ready', tab, matchId: game.id }).catch(() => undefined); }, 400);
     return () => clearTimeout(timer);
-  }, [game.phase, game.players, me, data.controller, send, tab, game.id]);
+  }, [game.phase, game.players, me, data.controller, send, tab, game.id, prepared,confirmedMatch]);
 
   // a carta pega voa até o card de quem pegou: mede o caminho quando o resultado chega
   // (é uma medida de tela, não estado: vai direto nas variáveis CSS da carta que a animação usa)
@@ -146,7 +166,13 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
     </div>}
 
     <section className="duel-center karuta-center">
-      {game.phase === 'preparing' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><small>ARRUMANDO A MESA</small><h2>Aguardando os dois jogadores</h2><p>As cartas são distribuídas assim que os dois estiverem prontos.</p></div>
+      {game.phase === 'preparing' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><small>ARRUMANDO A MESA</small><h2>Confira o áudio antes de jogar</h2><p>As cartas são distribuídas quando os dois confirmarem que conseguem ouvir.</p>
+        {preparation?.key===audioKey && preparation.error ? <><p role="alert">{preparation.error}</p><button className="duel-button" onClick={()=>setAudioRetry(value=>value+1)}>Tentar carregar novamente</button></>
+        : !prepared ? <p role="status">Carregando as pronúncias…</p>
+        : game.players[me].ready || confirmedMatch===game.id ? <p role="status">Você está pronto. Aguardando o outro jogador…</p>
+        : <div className="duel-actions"><button className="duel-button secondary" onClick={()=>{setAudioReady(true);if(playJapaneseText(game.cards[0]?.text ?? 'あ'))setTestedMatch(game.id);}}>Testar áudio</button>
+          <button className="duel-button" disabled={testedMatch!==game.id || !data.controller} onClick={()=>setConfirmedMatch(game.id)}>Ouvi. Estou pronto</button></div>}
+      </div>
       : terminal ? <div className="duel-panel duel-message duel-final"><Trophy size={40} /><small>{game.phase === 'cancelled' ? 'PARTIDA CANCELADA' : game.reason === 'draw' ? '引き分け' : won ? '勝利' : '敗北'}</small>
           <h2>{game.phase === 'cancelled' ? 'Até a próxima partida.' : game.reason === 'draw' ? 'Empate na mesa' : game.reason === 'janken' ? (won ? 'Vitória no desempate!' : 'Derrota no desempate') : won ? 'Vitória no karuta!' : 'Derrota'}</h2>
           <p>{game.reason === 'connection' ? 'A partida terminou por perda de conexão.' : game.reason === 'surrender' ? 'A partida terminou por desistência.' : game.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : game.reason === 'janken' ? `${game.players[me].cards} × ${game.players[rival].cards} em cartas, decidido no jo-ken-pô contra ${game.players[rival].name}.` : `${game.players[me].cards} × ${game.players[rival].cards} em cartas contra ${game.players[rival].name}.`}</p>

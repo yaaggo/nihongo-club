@@ -1,127 +1,76 @@
-# ARCHITECTURE — NihongoClimb
+# Arquitetura — NihongoClimb
 
-## 1. Visão Arquitetural
+Estado do código em 10/11/2026. Consulte [implementação](IMPLEMENTACAO_2026-11-10.md) para distinguir código validado localmente de implantação/ensaios pendentes.
 
-A arquitetura do **NihongoClimb** segue os princípios de separação de responsabilidades, previsibilidade e autoridade do servidor (*server-authoritative design*).
+## Componentes e limites
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                       Client (Browser)                      │
-│   Next.js App Router UI (React Components / Tailwind CSS)    │
-│   - Minimalist Dark UI (#101114, #191B20, #22252B, #A78BFA) │
-│   - Exercise Runner (Local Timer Display, Instant Feedback) │
-│   - Challenge Runner (Hearts/Strikes UI, Realtime Counter)  │
-└──────────────┬──────────────────────────────▲───────────────┘
-               │ HTTP Requests                │ Responses
-               ▼                              │
-┌─────────────────────────────────────────────────────────────┐
-│                 Next.js Server (App Router)                 │
-│  ┌───────────────────────┐      ┌────────────────────────┐  │
-│  │   Auth & Middleware   │      │   Anti-Cheat Session   │  │
-│  │   (Session Cookies)   │      │   Attempt Validation   │  │
-│  └───────────┬───────────┘      └───────────┬────────────┘  │
-│              │                              │               │
-│  ┌───────────▼───────────┐      ┌───────────▼────────────┐  │
-│  │ Educational Content   │      │ Storage Service        │  │
-│  │ Data-driven registry  │      │ (Supabase Avatars)     │  │
-│  └───────────┬───────────┘      └───────────┬────────────┘  │
-└──────────────┼──────────────────────────────┼───────────────┘
-               │ Database Queries             │ S3 Storage API
-               ▼                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     Supabase Infrastructure                 │
-│  - PostgreSQL Database (Tables, Constraints, Indexes)       │
-│  - Leaderboard Views (Window functions for top records)     │
-│  - Row Level Security (RLS) policies                        │
-│  - Storage Bucket ("avatars" with MIME & size restrictions) │
-└─────────────────────────────────────────────────────────────┘
+Next.js 16.4.3 App Router, React 19.3.0, TypeScript estrito e Tailwind 4. A interface é em português, com `QuestionStage` compartilhado para exercícios. O conteúdo é um catálogo carregado pelo servidor em `src/lib/content`, ampliado por migrações: 26 módulos disponíveis de hiragana, 243 palavras e três modos de duelo. Katakana e outras etapas ainda são expansão planejada.
+
+```mermaid
+flowchart LR
+  UI[Interface React] -->|cookie HttpOnly| API[Route Handlers Next.js]
+  API -->|service role| DB[(PostgreSQL privado)]
+  API --> Storage[Storage: perfil e revisões de quadro]
+  API -->|JWT de sala e sessão| UI
+  UI -->|canais privados por remetente| RT[Supabase Realtime]
+  RT -->|políticas de autorização| DB
 ```
 
-## 2. Estrutura de Pastas
+O navegador não recebe service role nem segredo de assinatura. Todas as leituras privadas passam pelo servidor e sua autorização. RLS sozinha não representa o login próprio: não há correspondência automática entre cookie do app e Supabase Auth. A chave pública lê apenas conteúdo publicado e participa de canais autorizados por JWT curto.
 
-```
-├── .env.example              # Modelo de variáveis de ambiente
-├── docs/                     # Documentação viva do sistema
-│   ├── AI_CONTEXT.md
-│   ├── ARCHITECTURE.md
-│   ├── CHANGELOG.md
-│   ├── DATABASE.md
-│   ├── PROJECT_OVERVIEW.md
-│   ├── ROADMAP.md
-│   └── superpowers/plans/
-├── public/                   # Recursos estáticos
-├── src/
-│   ├── app/                  # Next.js App Router
-│   │   ├── (auth)/           # Rotas de login e cadastro
-│   │   │   ├── login/
-│   │   │   └── register/
-│   │   ├── (dashboard)/      # Rotas autenticadas
-│   │   │   ├── dashboard/
-│   │   │   ├── profile/
-│   │   │   ├── stage/
-│   │   │   │   └── [stageSlug]/
-│   │   │   │       ├── exercise/[exerciseId]/
-│   │   │   │       ├── challenge/[challengeId]/
-│   │   │   │       └── learn/[moduleId]/
-│   │   │   └── leaderboard/
-│   │   ├── api/              # Endpoints da API REST
-│   │   │   ├── auth/         # Register, Login, Logout, Me
-│   │   │   ├── profile/      # Update, Avatar
-│   │   │   ├── exercises/    # Start, Finish, Leaderboards
-│   │   │   └── challenges/   # Start, Answer, Finish, Leaderboards
-│   │   ├── layout.tsx        # Layout raiz dark mode
-│   │   └── page.tsx          # Redirecionamento inteligente
-│   ├── components/           # Componentes modulares
-│   │   ├── ui/               # Botões, inputs, cards, modais
-│   │   ├── auth/             # Formulários de auth
-│   │   ├── dashboard/        # Cards de progresso, status de etapas
-│   │   ├── exercises/        # Runner cronometrado, tela de resultados
-│   │   ├── challenge/        # Runner com 3 erros, contador de acertos
-│   │   └── leaderboard/      # Tabelas de ranking formatadas
-│   ├── lib/                  # Utilitários e serviços
-│   │   ├── auth/             # Lógica de sessões, hashing, validação
-│   │   ├── content/          # Registro estático/dinâmico de etapas e módulos
-│   │   ├── db/               # Cliente Supabase e queries
-│   │   └── storage/          # Upload e manipulação de avatares
-│   └── types/                # Definições TypeScript globais
-```
+## Organização
 
-## 3. Decisões Arquiteturais Relevantes
+| Diretório | Responsabilidade |
+|---|---|
+| `src/app/api` | Autenticação, validação e contratos HTTP |
+| `src/lib/auth` | Cookies v2, sessões revogáveis, scrypt assíncrono, limites compartilhados |
+| `src/lib/http` | Origem, Content-Type, parse e limite real de corpo transmitido |
+| `src/lib/content` | Catálogo pedagógico e repositório de conteúdo |
+| `src/lib/journey` | Configuração, desbloqueio, etapas e snapshot de progresso |
+| `src/lib/exercises` | Geração, correção, sessões ativas e recibos de conclusão |
+| `src/lib/ranking`, `src/lib/reviews` | RP, recordes, suspensão e recuperação |
+| `src/lib/duels` | Coordenador versionado e regras de Quiz, Karuta e KanaClimb |
+| `src/lib/boards` | Presença, moderação, validação de mensagens, canais e revisões |
+| `src/lib/flashcards` | Seleção de palavras, correção e fila de revisão |
+| `src/lib/profile` | Estatísticas, presença e processamento de mídia |
+| `src/lib/db` | Acesso ao banco e fallback demonstrativo em memória |
+| `src/lib/observability.ts` | Diagnóstico por operação sem payloads pessoais |
+| `supabase/migrations` | Histórico SQL; usar CLI instalada para criar migrações |
 
-### 3.1. Autoridade do Servidor e Integridade Competitiva (Anti-Cheat)
-- **Exercícios Cronometrados**:
-  1. O cliente chama `POST /api/exercises/[id]/start`. O servidor cria a tentativa no banco e registra `started_at = NOW()`.
-  2. O cliente joga com cronômetro visual em tempo real no browser para fluidez perfeita.
-  3. Ao finalizar, o cliente envia as respostas via `POST /api/exercises/[id]/finish`.
-  4. O servidor valida a integridade: confere o gabarito de cada resposta, calcula `duration_ms = NOW() - started_at` diretamente no servidor, e armazena o resultado oficial. Qualquer tentativa de enviar tempo falsificado pelo frontend é rejeitada.
-- **Desafio Geral (3 Erros)**:
-  1. O servidor mantém o estado da tentativa. A cada resposta enviada via `POST /api/challenges/[id]/answer`, o servidor valida se o caractere confere e incrementa os erros ou acertos.
-  2. Ao atingir o 3º erro, o servidor encerra a sessão imediatamente, marca o timestamp de encerramento e não aceita mais respostas para aquele `attempt_id`.
+## Identidade
 
-### 3.2. Separação de Conteúdo e Regras de Negócio
-- Todo o conteúdo pedagógico é modelado como dados puros (`Stage`, `Module`, `Character`, `Exercise`).
-- A adição de novos módulos (ex: Linha K) é feita adicionando os caracteres e exercícios à tabela ou arquivo de registro, sem alterar as páginas de renderização ou as rotas da aplicação.
+`users.username_normalized` é único e usa igualdade literal, inclusive underscores. Conta e perfil são criados na mesma transação. Senhas possuem limites compartilhados entre formulários/rotas; hashing e conferência scrypt são assíncronos, com concorrência e fila limitadas. Limites de tentativa usam buckets atômicos no PostgreSQL e chaves HMAC; IP só é confiável quando fornecido pela infraestrutura reconhecida.
 
-### 3.3. Autenticação Simples com Username
-- Usuários autenticam-se com `username` e `password`.
-- Para integrações e provedores que exigem sintaxe de e-mail válida internamente, utilizamos o formato determinístico `[username]@nihongo.local`. O e-mail nunca é exposto na interface do usuário nem solicitado durante o cadastro.
+O cookie assinado tem identificador de sessão v2, criação e expiração. A requisição consulta a sessão revogável e o perfil atual. Trocar senha faz CAS do hash, revoga sessões e abre outra para o dispositivo atual. Logout revoga o identificador atual; sair de todos os dispositivos revoga todos. Uma falha de consulta não vira sessão válida nem logout aparente: operações atualizadas apresentam erro temporário.
 
-### 3.4. Sistema de Design Japonês Noturno
-- **Tokens de Cor**:
-  - Fundo principal: `#0B0C0F`
-  - Fundo secundário: `#111318`
-  - Superfícies: `#171A20`
-  - Superfícies elevadas: `#1E222A`
-  - Bordas discretas: `#292D35`
-  - Texto principal: `#F1F0ED`
-  - Texto secundário: `#A1A3AA`
-  - Texto desabilitado: `#666A73`
-  - Vermelho destaque (lua/carimbo Hanko): `#B8323C` (Hover: `#D15A61`, Active: `#81242D`)
-  - Sucesso: `#6F9B80`
-  - Aviso / Medalha 3: `#C49A5A`
-- **Tipografia**:
-  - `Noto Serif JP`: Utilizada para títulos e destaque dos caracteres japoneses nos cartões de estudo e desafios.
-  - `Geist` / `Noto Sans JP`: Interface geral, formulários, botões e texto auxiliar.
-- **Identidade de Entrada**:
-  - Fundo noturno japonês (`japanese-night-bg.png` em `public/images/`) com overlay gradiente atmosférico nas páginas de Login e Cadastro, preservando a visão de Monte Fuji, Torii e lua vermelha.
-  - Símbolo Hanko vermelho (`日`) com tipografia nítida e tagline "Aprenda japonês. Supere seus amigos."
+A administração continua identificada pelos nomes reservados `admin`/`adm`; os cargos de professor/aluno são campos do perfil. Provisionamento usa terminal com entrada oculta, sem senha administrativa fixa funcional em produção após as novas migrações.
+
+## Exercícios, revisão e competição
+
+Perguntas completas e respostas aceitas ficam no servidor. O serializer competitivo usa allowlist e remove hashes, pares verificadores e gabarito selado. Alunos em exercícios com resultado oficial enviam cada resposta antes do feedback; o servidor registra a escolha de forma ordenada e idempotente. Desafios/Modo Tempo também aguardam correção do servidor. Treinos e laboratório podem manter verificadores para feedback local, sem prometer proteção contra automação.
+
+Conclusão oficial usa lock da sessão, registra resultado/etapa e grava recibo antes de excluir a sessão. Reenvios retornam o mesmo resultado, inclusive após perda da resposta. Apresentação de recompensa e ranking não devem apagar uma conclusão confirmada. A duração oficial parte dos horários do servidor; o contador visual é auxiliar.
+
+Flashcards usam uma chave UUID por revisão. A fila persiste cada item separadamente no localStorage da conta, reenvia após reconexão e remove só após confirmação HTTP. O servidor valida palavra liberada e resposta efetiva, sem confiar no booleano de acerto do cliente. O recibo evita contabilização dupla. O localStorage é uma fila deste aparelho: bloqueio de armazenamento ou limpar dados do navegador limita sua durabilidade.
+
+## Duelo
+
+Um coordenador PostgreSQL com versão serializa transições, matchmaking e posse de aba. Os modos são Quiz (HP), Karuta (leitura/cartas e desempate) e KanaClimb (digitação). Polling HTTP é autoritativo; Realtime de duelo é um sinal para acelerar atualização. Duas telas não elegem o vencedor por mensagens entre si.
+
+Karuta pré-carrega todas as pronúncias possíveis e pede testar/confirmar áudio antes de enviar `ready`. O texto da leitura chega pouco antes do instante marcado pelo servidor. Fonte externa de áudio, vozes e latência ainda impõem limites; a auditoria de dois navegadores/dispositivos continua necessária.
+
+## Quadros
+
+Os canais privados têm nome `board:SALA:VERSAO_DE_ACESSO:REMETENTE`. O JWT vincula sala, usuário, sessão e versão; INSERT só permite o próprio remetente, SELECT exige participação ativa e sessão vigente. O recebimento valida estrutura e substitui campos de identidade pelos do remetente do canal. Uma pessoa não consegue se passar pelo dono para moderar. Mute/kick alteram atomicamente a versão de acesso; o cliente renova membros e canais periodicamente.
+
+Há limite de participantes garantido por lock na entrada. Quadros salvos possuem versão monotônica, arquivo gzip imutável por UUID e metadados no banco. `If-Match` detecta gravação atrasada; `Idempotency-Key` permite recuperar um save confirmado. As últimas dez versões são recuperáveis pelo dono. Storage e banco não compartilham transação: uploads sem metadados podem virar órfãos; o relatório de manutenção é somente leitura.
+
+## Consultas e operação
+
+Snapshots de jornada agrupam leituras de configurações, progresso, recordes e finais aprovados por operação, reutilizados em desbloqueio de duelo, flashcards e perfil. Rankings de duelo/estudo recebem agregados do PostgreSQL em vez do histórico completo. Leituras que precisam de todos os perfis ou registros usam páginas determinísticas, evitando o corte em 1.000 linhas. O painel administrativo ainda transfere histórico completo paginado e pode precisar de agregação/limite próprio com crescimento real.
+
+`APP_METRICS=1` mede operações críticas, número de chamadas ao banco e duração, sem registrar payloads. Não existe ainda baseline de p95 em produção. Manutenção limitada remove sessões expiradas; mídia e backups exigem operação explícita.
+
+A suíte oficial inclui somente `src/**/*.test.{ts,tsx}`. Há testes DOM, regras puras e PostgreSQL PGlite, inclusive replay completo de migrações, concorrência/idempotência e dump/restauração sintética. A CI roda lint sem avisos, tipos, testes e build. Ensaios reais de Realtime, mobile, zoom, navegadores e restauração de Storage complementam a suíte.
+
+Detalhes de implantação, limitações e configuração ficam em [DEPLOYMENT.md](DEPLOYMENT.md). A auditoria original é um retrato anterior às correções e permanece em [AUDITORIA_2026-11-10.md](AUDITORIA_2026-11-10.md).

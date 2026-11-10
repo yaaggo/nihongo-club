@@ -1,22 +1,19 @@
 'use client';
+import Image from 'next/image';
 import { playJapaneseText } from '@/lib/audio/speech';
 
 import React, { useState } from 'react';
 import type { AdminDashboardData } from '@/lib/db';
 import {
   Users,
-  CheckCircle2,
   XCircle,
   TrendingUp,
   Clock,
   Search,
   ChevronRight,
-  Volume2,
   AlertTriangle,
   Award,
-  Calendar,
   X,
-  Target,
   BarChart3,
   Activity,
 } from 'lucide-react';
@@ -26,7 +23,7 @@ interface StudentAnalyticsViewProps {
   onRefresh: () => void;
 }
 
-export function StudentAnalyticsView({ data, onRefresh }: StudentAnalyticsViewProps) {
+export function StudentAnalyticsView({ data }: StudentAnalyticsViewProps) {
   const [search, setSearch] = useState('');
   const [selectedStudent, setSelectedStudent] = useState<AdminDashboardData['students'][0] | null>(null);
 
@@ -302,7 +299,7 @@ export function StudentAnalyticsView({ data, onRefresh }: StudentAnalyticsViewPr
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-[#1F1F24] border border-white/[0.1] flex items-center justify-center overflow-hidden text-xs font-semibold text-white">
                           {st.avatar_url ? (
-                            <img src={st.avatar_url} alt={st.display_name} className="w-full h-full object-cover" />
+                            <Image unoptimized width={96} height={96} src={st.avatar_url} alt={st.display_name} className="w-full h-full object-cover" />
                           ) : (
                             st.display_name.slice(0, 2).toUpperCase()
                           )}
@@ -399,7 +396,7 @@ export function StudentAnalyticsView({ data, onRefresh }: StudentAnalyticsViewPr
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-white/[0.05] border border-white/[0.1] flex items-center justify-center overflow-hidden text-xs font-semibold text-white">
                     {act.avatar_url ? (
-                      <img src={act.avatar_url} alt={act.display_name} className="w-full h-full object-cover" />
+                      <Image unoptimized width={96} height={96} src={act.avatar_url} alt={act.display_name} className="w-full h-full object-cover" />
                     ) : (
                       act.display_name.slice(0, 2).toUpperCase()
                     )}
@@ -448,7 +445,7 @@ export function StudentAnalyticsView({ data, onRefresh }: StudentAnalyticsViewPr
             <div className="flex items-center gap-4 pb-6 border-b border-white/[0.08]">
               <div className="w-16 h-16 rounded-full bg-[#1F1F24] border-2 border-[#EF4444]/40 flex items-center justify-center text-lg font-bold text-white overflow-hidden shadow-lg">
                 {selectedStudent.avatar_url ? (
-                  <img
+                  <Image unoptimized width={96} height={96}
                     src={selectedStudent.avatar_url}
                     alt={selectedStudent.display_name}
                     className="w-full h-full object-cover"

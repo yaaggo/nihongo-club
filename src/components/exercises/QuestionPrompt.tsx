@@ -59,7 +59,7 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false
   ) : (
     <div data-testid="question-prompt" className="relative z-10 flex flex-col items-center justify-center">
       <div
-        className={`${promptSizeClass} whitespace-nowrap ${/[ゃゅょ]/.test(currentQ.prompt ?? '') ? 'kana-tight' : ''} leading-none font-bold font-sans-jp text-white mt-5 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)] break-words text-center`}
+        className={`qp-prompt-text ${promptSizeClass} whitespace-nowrap ${/[ゃゅょ]/.test(currentQ.prompt ?? '') ? 'kana-tight' : ''} leading-none font-bold font-sans-jp text-white mt-5 select-none tracking-normal drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)] break-words text-center`}
       >
         {currentQ?.prompt}
       </div>

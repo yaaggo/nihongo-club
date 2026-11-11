@@ -1,9 +1,10 @@
 import { renderToString } from 'react-dom/server';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DuelArena } from '../DuelArena';
 import { DuelHub } from '../DuelHub';
-import type { DuelCommand } from '@/lib/duels/types';
+import { TugArena } from '../TugArena';
+import type { DuelCommand, DuelSnapshot, PublicTug } from '@/lib/duels/types';
 
 vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn() }));
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -14,7 +15,7 @@ describe('modos de duelo', () => {
   it('o seletor mostra os três modos (mais o "Em breve") e o treino só do KanaClimb', () => {
     render(<DuelHub eligible />);
     const links = screen.getAllByRole('link', { name: /buscar partida/ }).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/duels/buscar?modo=quiz', '/duels/buscar?modo=karuta', '/duels/buscar?modo=typing']);
+    expect(links).toEqual(['/duels/buscar?modo=quiz', '/duels/buscar?modo=karuta', '/duels/buscar?modo=tug', '/duels/buscar?modo=typing']);
     expect(screen.getAllByRole('link', { name: /Treinar/ }).map((a) => a.getAttribute('href'))).toEqual(['/duels/treino?modo=typing']);
   });
 
@@ -35,5 +36,28 @@ describe('modos de duelo', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(50); });
     expect(commands.find((c) => c.action === 'join')).toMatchObject({ action: 'join', mode: 'typing' });
     vi.useRealTimers();
+  });
+
+  it('mantém a pergunta jogável quando uma tentativa de desistência falha', async () => {
+    const now = Date.now();
+    const game: PublicTug = {
+      id: 'tug-match', mode: 'tug', createdAt: now - 5000, phase: 'playing', me: 0,
+      players: [
+        { id: 'a', name: 'Sora', avatar: null, ready: true, connected: true },
+        { id: 'b', name: 'Kaito', avatar: null, ready: true, connected: true },
+      ],
+      startsAt: now - 1000, deadlineAt: now + 89000, position: 0, answered: 0, myAnswers: [],
+      question: { id: 'q1', format: 'choice', kind: 'char-choice-romaji', type: 'char_to_romaji', prompt: 'あ', promptSubtext: 'Qual é a leitura?', options: ['a', 'i'] },
+    };
+    const data: DuelSnapshot = { serverNow: now, version: 1, local: true, queueSince: null, controller: true, match: null, tug: game };
+    const send = vi.fn<(command: DuelCommand) => Promise<DuelSnapshot>>().mockRejectedValueOnce(new Error('Sem conexão')).mockResolvedValue(data);
+    render(<TugArena data={data} game={game} now={now} tab="tab-test" send={send} error="" viewport={null} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sair do duelo' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Desistir' })); });
+    expect(screen.getByRole('alert').textContent).toContain('Sem conexão');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar duelo' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^a$/ })); });
+    expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'answer', questionId: 'q1', value: 'a' }));
   });
 });

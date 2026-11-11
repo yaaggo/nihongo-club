@@ -8,10 +8,10 @@ export interface RoundResult { at: number; scores: number[]; winner: number | nu
 export interface DuelRound { number: number; startsAt: number; deadlineAt: number; questions: GeneratedQuestion[]; answers: DuelAnswer[][]; availableAt: number[]; result?: RoundResult }
 export interface DuelMatch { mode?: 'quiz'; id: string; createdAt: number; modules: string[]; players: DuelPlayer[]; phase: 'preparing' | 'playing' | 'results' | 'finished' | 'cancelled'; rounds: DuelRound[]; winner?: string; reason?: 'hp' | 'surrender' | 'connection' | 'preparation'; finishedAt?: number }
 export interface QueueEntry extends DuelIdentity { modules: string[]; joinedAt: number; seenAt: number; tab: string; leaseAt: number; /** Modo procurado (sem campo = perguntas e respostas). */ mode?: DuelMode }
-export interface DuelStore { queue: QueueEntry[]; matches: (DuelMatch | TypingMatch | KarutaMatch)[]; traffic?: Record<string, { since: number; count: number }> }
+export interface DuelStore { queue: QueueEntry[]; matches: (DuelMatch | TypingMatch | KarutaMatch | TugMatch)[]; traffic?: Record<string, { since: number; count: number }> }
 export interface DuelStats { rounds: number; correct: number; total: number; accuracy: number; averageMs: number | null; damage: number; multiplier: number }
 export interface PublicMatch { id: string; createdAt: number; modules: string[]; phase: DuelMatch['phase']; players: (DuelIdentity & { hp: number; multiplier: number; ready: boolean; connected: boolean })[]; me: number; round: number; startsAt: number; deadlineAt: number; answered: number; /** Acerto (true) ou erro (false) de cada resposta SUA na rodada atual, em ordem. Nunca traz a alternativa certa nem nada do adversário. */ myAnswers: boolean[]; question: ClientQuestion | null; result: RoundResult | null; winner?: string; reason?: DuelMatch['reason']; stats: DuelStats[] }
-export interface DuelSnapshot { serverNow: number; version: number; local: boolean; queueSince: number | null; /** Modo da busca em andamento. */ queueMode?: DuelMode; match: PublicMatch | null; typing?: PublicTyping | null; karuta?: PublicKaruta | null; controller: boolean }
+export interface DuelSnapshot { serverNow: number; version: number; local: boolean; queueSince: number | null; /** Modo da busca em andamento. */ queueMode?: DuelMode; match: PublicMatch | null; typing?: PublicTyping | null; karuta?: PublicKaruta | null; tug?: PublicTug | null; controller: boolean }
 export type DuelCommand =
   | { action: 'sync' | 'join' | 'cancel' | 'ready' | 'leave'; tab: string; matchId?: string; mode?: DuelMode; progress?: TypingProgress }
   | { action: 'answer'; tab: string; matchId: string; round: number; questionId: string; requestId: string; value: string }
@@ -19,8 +19,8 @@ export type DuelCommand =
   | { action: 'grab'; tab: string; matchId: string; turn: number; cardId: string; requestId: string }
   | { action: 'janken'; tab: string; matchId: string; round: number; pick: JankenPick };
 
-/** Modos de duelo: perguntas e respostas (o original) e a corrida de digitação KanaClimb. */
-export type DuelMode = 'quiz' | 'typing' | 'karuta';
+/** Modos de duelo com filas independentes. */
+export type DuelMode = 'quiz' | 'typing' | 'karuta' | 'tug';
 
 /**
  * KanaClimb: cinco fases (checkpoints) de palavras — e, quando os dois já sabem o bastante, frases — até o topo.
@@ -73,3 +73,7 @@ export interface PublicTyping {
   /** Vencedor de cada fase já decidida (índice do jogador ou null = empate). */ checkpoints: (number | null)[];
   result: TypingStageResult | null; winner?: string; reason?: TypingMatch['reason']; stats: TypingStats[];
 }
+
+export const TUG = { target: 8, durationMs: 90_000, settleMs: 300 } as const;
+export interface TugMatch { mode: 'tug'; id: string; createdAt: number; modules: string[]; players: { id: string; name: string; avatar: string | null; ready: boolean; seenAt: number; tab: string; leaseAt: number }[]; phase: 'preparing' | 'playing' | 'finished' | 'cancelled'; startsAt: number; deadlineAt: number; questions: GeneratedQuestion[]; answers: DuelAnswer[][]; position: number; winner?: string; reason?: 'pull' | 'time' | 'draw' | 'surrender' | 'connection' | 'preparation'; finishedAt?: number }
+export interface PublicTug { id: string; mode: 'tug'; createdAt: number; phase: TugMatch['phase']; me: number; players: (DuelIdentity & { ready: boolean; connected: boolean })[]; startsAt: number; deadlineAt: number; position: number; answered: number; myAnswers: boolean[]; question: ClientQuestion | null; winner?: string; reason?: TugMatch['reason']; finishedAt?: number }

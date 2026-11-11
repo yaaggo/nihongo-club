@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, CircleHelp, Hourglass, Keyboard, Layers, LockKeyhole, MessageCircleQuestion, Play, Swords, Target, Timer, TrendingDown, Trophy, X } from 'lucide-react';
+import { ChevronRight, CircleHelp, Keyboard, Layers, LockKeyhole, MessageCircleQuestion, Play, Swords, Target, Timer, TrendingDown, Trophy, X } from 'lucide-react';
 import { PageHeading } from '@/components/ui/PageHeading';
 import { formatClock, readRecord, type PracticeRecord } from './typing/kana-typing';
 import './DuelHub.css';
@@ -15,10 +15,15 @@ function CardsIcon() {
   </svg>;
 }
 
-type Mode = { id: 'quiz' | 'karuta' | 'typing'; title: string; ja: string; description: string; icon: React.ReactNode };
+function RopeIcon() {
+  return <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 21h13m16 0h13M3 27h13m16 0h13M7 21l3 6m3-6 3 6m16-6 3 6m3-6 3 6"/><path d="M19 18c-6 0-6 12 0 12 4 0 10-12 14-12 5 0 5 12 0 12-4 0-10-12-14-12Z"/><path d="m22 30-3 7m8-7 3 7"/></svg>;
+}
+
+type Mode = { id: 'quiz' | 'karuta' | 'typing' | 'tug'; title: string; ja: string; description: string; icon: React.ReactNode };
 const MODES: Mode[] = [
   { id: 'quiz', title: 'Perguntas e respostas', ja: 'クイズ', description: 'As mesmas cinco questões para os dois. Acerto rápido vira dano: quem zerar a vida do outro vence.', icon: <MessageCircleQuestion strokeWidth={1.6} /> },
   { id: 'karuta', title: 'Karuta', ja: 'かるた', description: 'Ouça a palavra e seja o mais rápido para encontrar a carta correspondente. Errar congela por um segundo.', icon: <CardsIcon /> },
+  { id: 'tug', title: 'Cabo de guerra', ja: '綱引き', description: 'Acerte para puxar a corda ao seu lado. Erros ajudam o adversário; alcance a marca para vencer.', icon: <RopeIcon /> },
   { id: 'typing', title: 'KanaClimb', ja: 'タイピング', description: 'Corrida de digitação até o topo do Fuji: digite o que aparece o mais rápido e com precisão.', icon: <Keyboard strokeWidth={1.6} /> },
 ];
 
@@ -55,13 +60,6 @@ export function DuelHub({ eligible, wins = 0, losses = 0 }: { eligible: boolean;
             {eligible ? <Link href={`/duels/buscar?modo=${mode.id}`} aria-label={`${mode.title}: buscar partida`}>{body}</Link> : <div aria-disabled="true">{body}</div>}
           </li>;
         })}
-        <li className="duel-hub-card" data-mode="soon">
-          <div aria-disabled="true">
-            <span className="duel-hub-icon" aria-hidden="true"><Hourglass strokeWidth={1.6} /></span>
-            <h3>Em breve…<small lang="ja">近日公開</small></h3>
-            <p>Um novo modo de duelo está sendo preparado. Fique de olho!</p>
-          </div>
-        </li>
       </ul>
     </section>
 
@@ -89,6 +87,7 @@ export function DuelHub({ eligible, wins = 0, losses = 0 }: { eligible: boolean;
         <li><strong>Perguntas e respostas</strong> — as mesmas cinco questões para os dois. Acerto rápido vira dano; quem zerar a vida do outro (ou tiver mais vida ao fim dos 60 s) vence.</li>
         <li><strong>Karuta</strong> — dez cartas na mesa e uma voz lê uma delas. Quem clicar primeiro na carta certa leva; clique errado congela por 1 s. Empate vai para um jo-ken-pô.</li>
         <li><strong>KanaClimb</strong> — corrida de digitação até o topo do Fuji, em cinco fases. Digite em romaji e o hiragana aparece; quem vencer três fases primeiro chega ao topo.</li>
+        <li><strong>Cabo de guerra</strong> — acertos puxam a corda, erros a empurram. Alcance sua marca ou termine os 90 segundos na frente.</li>
         <li><strong>Treino</strong> — pratique o KanaClimb sozinho, contra o seu próprio recorde.</li>
       </ul>
       <p className="duel-hub-dialog-note">Vitórias e derrotas aparecem no topo da página.</p>

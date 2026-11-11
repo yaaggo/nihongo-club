@@ -1,0 +1,254 @@
+.duel-arena .tug-center {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+}
+.duel-arena .tug-center.has-rope {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.tug-content {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tug-content.is-playing { justify-content: safe flex-start; padding-top: clamp(8px, 3vh, 28px); }
+.tug-content > .duel-stage {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+.tug-rope-field {
+  --tug-red: #ef6672;
+  --tug-blue: #6baeff;
+  --pull-duration: 560ms;
+  --finish: 24%;
+  --sprite-width: 1800px;
+  --sprite-height: 132px;
+  --sprite-axis: 44px;
+  --sprite-top: 12px;
+  --axis: calc(var(--sprite-top) + var(--sprite-axis));
+  position: relative;
+  width: min(100%, 1160px);
+  height: calc(var(--sprite-top) + var(--sprite-height));
+  overflow: hidden;
+}
+
+.tug-player {
+  --side: var(--tug-red);
+  position: absolute;
+  z-index: 2;
+  top: var(--axis);
+  left: 5px;
+  /* Keep the badge outside the knot even when the rope reaches this side's mark. */
+  width: min(calc(25% - 5px), calc(50% - var(--finish) - var(--sprite-width) * .03 - 9px));
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.tug-player.is-rival { --side: var(--tug-blue); left: auto; right: 5px; flex-direction: row-reverse; }
+.tug-player-photo { position: relative; flex: none; z-index: 1; border-radius: 50%; box-shadow: 0 0 0 2px #17131a, 0 0 0 4px var(--side), 0 0 18px color-mix(in srgb, var(--side) 45%, transparent); }
+.tug-player-picture { display: flex; }
+.tug-player-picture > * { width: 84px !important; height: 84px !important; font-size: 26px; }
+.tug-player-name { min-width: 0; display: flex; align-items: center; gap: 5px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--side) 50%, transparent); border-radius: 999px; background: #17141dea; color: #fff; }
+.tug-player-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 23px; }
+.tug-player-offline { position: absolute; right: -3px; bottom: -3px; padding: 2px; border: 1px solid var(--side); border-radius: 50%; background: #17141d; color: #e3dbe0; }
+.tug-player.is-rival .tug-player-offline { right: auto; left: -3px; }
+.tug-mark {
+  position: absolute;
+  top: calc(var(--axis) - 24px);
+  height: 48px;
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 13px currentColor;
+  opacity: .8;
+}
+.tug-mark.is-left { left: calc(50% - var(--finish)); color: #ed6674; }
+.tug-mark.is-right { left: calc(50% + var(--finish)); color: #7db6ff; }
+.tug-mark.is-center {
+  left: 50%;
+  top: calc(var(--axis) - 32px);
+  height: 69px;
+  width: 0;
+  border-left: 1px dashed #c8c5cc;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.tug-strand-window {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.tug-carriage {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--pull) * var(--finish)));
+  transition: transform var(--pull-duration) cubic-bezier(.2,.74,.34,1);
+  pointer-events: none;
+}
+.tug-feedback { z-index: 3; }
+.tug-rope {
+  position: absolute;
+  left: 50%;
+  top: var(--sprite-top);
+  width: var(--sprite-width);
+  height: var(--sprite-height);
+  translate: -50% 0;
+  background: url('/images/duel-tug-rope.webp') center top / var(--sprite-width) auto no-repeat;
+  transform-origin: 50% var(--sprite-axis);
+}
+.tug-left { clip-path: inset(23% 49.5% 55% 0); animation: tug-sway 2.8s ease-in-out infinite alternate; }
+.tug-right { clip-path: inset(23% 0 55% 49.5%); animation: tug-sway 2.8s ease-in-out infinite alternate-reverse; }
+.tug-knot {
+  clip-path: inset(0 46.5% 0 46.5%);
+  /* Feather the junction over the strands, keeping the hanging tassels opaque. */
+  mask-image: linear-gradient(90deg, transparent 46.5%, #000 48%, #000 52%, transparent 53.5%),
+    linear-gradient(180deg, transparent 43%, #000 48%);
+  animation: tug-knot-sway 2.8s ease-in-out infinite alternate;
+}
+.tug-wind {
+  --wind-width: clamp(70px, 16vw, 182px);
+  --wind-height: clamp(44px, 7vw, 80px);
+  --wind-gap: calc(var(--sprite-width) * .01);
+  position: absolute;
+  top: calc(var(--axis) - var(--wind-height) / 2);
+  left: 50%;
+  width: var(--wind-width);
+  height: var(--wind-height);
+  margin-left: var(--wind-gap);
+  color: var(--tug-red);
+}
+.tug-wind[data-direction="right"] {
+  margin-left: calc(-1 * (var(--wind-width) + var(--wind-gap)));
+  scale: -1 1;
+  color: var(--tug-blue);
+}
+.tug-wind svg {
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent, #000 20%, #000 48%, transparent 100%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 40%, transparent));
+  transform-origin: left center;
+  animation: tug-wind var(--pull-duration) ease-out both;
+}
+.tug-wind path:nth-child(even) { opacity: .53; }
+.tug-cue {
+  position: absolute;
+  left: 50%;
+  top: max(0px, calc(var(--axis) - 45px));
+  padding: 2px 11px;
+  border: 1px solid #b84857;
+  border-radius: 999px;
+  background: #3b141ce8;
+  color: #ffdce0;
+  white-space: nowrap;
+  font-size: clamp(11px, 2vw, 14px);
+  font-weight: 700;
+  transform: translateX(-50%);
+  animation: tug-cue 1s ease-out both;
+}
+.tug-cue.is-wrong { background: #142139eb; border-color: #638bc5; color: #d8e8ff; }
+
+@keyframes tug-sway { from { transform: rotate(-.32deg); } to { transform: rotate(.32deg); } }
+@keyframes tug-knot-sway { from { transform: rotate(-1.35deg); } to { transform: rotate(1.35deg); } }
+@keyframes tug-wind {
+  0% { opacity: 0; transform: scaleX(.65); }
+  19% { opacity: .82; }
+  55% { opacity: .46; }
+  100% { opacity: 0; transform: translateX(12px) scaleX(1.08); }
+}
+@keyframes tug-cue {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(.92); }
+  17%, 68% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -10px); }
+}
+@media (min-width: 701px) and (max-width: 1000px) and (min-height: 551px) {
+  .tug-rope-field { --finish: 21%; --sprite-width: 1460px; --sprite-height: 107px; --sprite-axis: 36px; }
+  .tug-player-picture > * { width: 64px !important; height: 64px !important; font-size: 20px; }
+  .tug-player-name { padding-inline: 9px; }
+  .tug-player-name strong { font-size: 18px; }
+}
+@media (max-width: 700px), (max-height: 550px) {
+  .tug-rope-field {
+    --finish: 18%;
+    --sprite-width: 1080px;
+    --sprite-height: 79px;
+    --sprite-axis: 26px;
+    --sprite-top: 5px;
+    width: min(100%, 710px);
+  }
+  .tug-mark { top: calc(var(--axis) - 18px); height: 40px; }
+  .tug-mark.is-center { top: calc(var(--axis) - 26px); height: 57px; }
+  .tug-content .choice-grid-words { gap: 8px; }
+  .tug-content .choice-grid-words .choice-option { min-height: 52px; padding: 7px 14px; gap: 10px; font-size: 16px; }
+  .tug-content .choice-index { width: 26px; height: 26px; }
+  .tug-content .question-stage > :last-child { margin-top: 14px; }
+  .tug-content .qp-prompt-text { margin-top: 10px; }
+}
+@media (max-height: 470px) {
+  .tug-rope-field {
+    --sprite-width: 980px;
+    --sprite-height: 72px;
+    --sprite-axis: 24px;
+    --sprite-top: 2px;
+    width: min(100%, 650px);
+  }
+  .tug-content .qp-prompt-text { font-size: clamp(32px, 10vh, 52px); }
+  .tug-content .qp-audio-btn { width: 54px; height: 54px; }
+  .tug-content .qp-audio-btn svg { width: 24px; height: 24px; }
+  .tug-content .question-instruction { font-size: 17px; }
+}
+@media (min-width: 701px) and (max-height: 550px) {
+  .tug-rope-field { --sprite-top: 15px; }
+  .tug-player-picture > * { width: 68px !important; height: 68px !important; font-size: 21px; }
+  .tug-player-name { padding-inline: 9px; }
+  .tug-player-name strong { font-size: 18px; }
+}
+@media (max-width: 700px), (max-width: 1000px) and (max-height: 550px) and (pointer: coarse) {
+  .tug-player-picture > * { width: 44px !important; height: 44px !important; font-size: 15px; }
+  .tug-player-name { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+}
+@media (max-width: 430px) {
+  .tug-rope-field { --finish: 15%; --sprite-width: 800px; --sprite-height: 59px; --sprite-axis: 19px; --sprite-top: 12px; }
+  .tug-player { width: min(calc(28% - 5px), calc(50% - var(--finish) - var(--sprite-width) * .03 - 9px)); }
+}
+@media (max-width: 360px) {
+  .tug-arena .duel-header { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 60px; }
+  .tug-arena .duel-title h1 { gap: 6px; font-size: clamp(15px, 4.8vw, 17px); }
+  .tug-arena .duel-title h1 svg { width: 18px; height: 18px; flex: none; }
+  .tug-arena .duel-clock { padding: 6px 9px; font-size: 14px; }
+  .tug-rope-field {
+    --sprite-width: 680px;
+    --sprite-height: 50px;
+    --sprite-axis: 17px;
+    --sprite-top: 14px;
+  }
+  .tug-player-picture > * { width: 38px !important; height: 38px !important; }
+  .tug-cue { padding: 1px 6px; font-size: 10px; }
+}
+@media (min-width: 650px) and (max-height: 470px) {
+  .tug-content :is([data-format="choice"], [data-audio]) .question-stage {
+    display: grid;
+    grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
+    align-items: center;
+    gap: 8px 18px;
+  }
+  .tug-content :is([data-format="choice"], [data-audio]) .connection-context { grid-column: 1 / -1; }
+  .tug-content :is([data-format="choice"], [data-audio]) .question-stage > :last-child { margin-top: 0; }
+  .tug-content .choice-grid-words .choice-option { min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tug-carriage { transition: none; }
+  .tug-rope, .tug-cue { animation: none; }
+  .tug-wind { display: none; }
+}

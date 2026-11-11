@@ -1,1 +1,1 @@
-Leia `docs/AI_CONTEXT.md` antes de qualquer coisa (resumo curto do projeto). Não leia os outros arquivos de `docs/` a menos que a tarefa exija. Veja também `AGENTS.md` (Next.js 16 tem mudanças: consulte `node_modules/next/dist/docs/` antes de usar APIs novas).
+Siga [AGENTS.md](AGENTS.md). Use [docs/AI_CONTEXT.md](docs/AI_CONTEXT.md) para localizar o assunto da tarefa e abra apenas os trechos necessários da documentação.

@@ -2,7 +2,7 @@ import {observeRoute} from '@/lib/observability';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getStageChallengeLeaderboard, getUserChallengeBest } from '@/lib/db';
-import { generateSingleChallengeQuestion, generateTimeModeQuestion, toCompetitiveQuestion, getCumulativeCharacters, getCumulativeWords } from '@/lib/exercises/generator';
+import { generateSingleChallengeQuestion, generateTimeModeQuestion, toClientQuestion, getCumulativeCharacters, getCumulativeWords } from '@/lib/exercises/generator';
 import { readJson, requestErrorResponse } from '@/lib/http/request';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { getContent } from '@/lib/content/repository';
@@ -75,7 +75,7 @@ async function handlePOST(request: Request, { params }: { params: Promise<{ id: 
       if (!updated) return NextResponse.json({ error: 'Resposta já processada.' }, { status: 409 });
     }
     return NextResponse.json({ success: true, isCorrect, correctOption, isFinished: false,
-      nextQuestion: toCompetitiveQuestion(session.currentQuestion), upcomingQuestions: session.upcomingQuestions?.map(toCompetitiveQuestion),
+      nextQuestion: toClientQuestion(session.currentQuestion), upcomingQuestions: session.upcomingQuestions?.map(toClientQuestion),
       remainingTimeMs: timeLimit ? Math.max(0, session.startedAt + timeLimit - Date.now()) : null,
       correctCount: session.correctAnswers, incorrectCount: session.incorrectAnswers });
   } catch (error: unknown) {

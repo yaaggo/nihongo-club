@@ -22,16 +22,21 @@ export function publicQuestion(q: GeneratedQuestion): ClientQuestion {
     ...(q.connections ? { connections: { tiles: q.connections.tiles.map(t => ({...t})), requiredPairs: q.connections.requiredPairs, pairHashes: [] } } : {}) };
 }
 
-export function makeQuestions(content: LearningContent, modules: string[], recent: string[] = []): GeneratedQuestion[] {
+export function makeQuestions(content: LearningContent, modules: string[], recent: string[] = [], fastOnly = false): GeneratedQuestion[] {
   const allowed = new Set(modules);
   const characters = content.CHARACTERS.filter(c => allowed.has(c.module_id));
   const kana = new Set(characters.map(c => c.japanese_character));
   const words = content.WORDS.filter(w => allowed.has(w.module_id) && [...w.kana].every(c => kana.has(c)));
   const candidates = new Map<string, GeneratedQuestion>();
+  const settings = {
+    modules: content.MODULES.filter(m => allowed.has(m.id)),
+    connections: fastOnly ? false as const : { requiredPairs: 3, tileCount: 12 },
+    wordSearch: fastOnly ? false as const : { words: 3 },
+  };
   // Draw a broad existing mixed bank, then randomize it without quotas on kind/format.
   for (let batch = 0; batch < 3; batch++) {
-    for (const q of generateExerciseQuestions('mixed', 36, characters, words, { modules: content.MODULES.filter(m => allowed.has(m.id)), connections: { requiredPairs: 3, tileCount: 12 }, wordSearch: { words: 3 } })) {
-      candidates.set(questionIdentity(q), q);
+    for (const q of generateExerciseQuestions('mixed', 36, characters, words, settings)) {
+      if (!fastOnly || q.format === 'choice' || q.format === 'typed') candidates.set(questionIdentity(q), q);
     }
   }
   const pool = [...candidates.entries()];

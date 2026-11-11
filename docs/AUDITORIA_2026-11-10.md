@@ -20,7 +20,7 @@ Os testes HTTP de cadastro e troca de senha usaram contas descartáveis no servi
 
 **Limitação visual:** o navegador integrado falhou ao conectar a aba local em duas tentativas. A página de login respondeu HTTP 200, mas não houve inspeção visual atual em desktop/mobile. Responsividade, contraste, toque, leitor de tela, reprodução real de áudio e experiência com dois dispositivos permanecem pendentes. As capturas antigas em `docs/screenshots/` não foram tratadas como retrato atual.
 
-Não foram medidos Core Web Vitals, latência de produção, custo real, comportamento sob carga ou recuperação de backup. Não houve auditoria de configuração da Vercel, inspeção de logs de incidentes nem teste invasivo contra produção. A ferramenta ai-memory não estava disponível; contexto histórico veio do Git e dos documentos locais.
+Não foram medidos Core Web Vitals, latência de produção, custo real, comportamento sob carga ou recuperação de backup. Não houve auditoria de configuração da Vercel, inspeção de logs de incidentes nem teste invasivo contra produção. O contexto histórico veio do Git e dos documentos locais.
 
 ## 3. Estado atual verificado
 

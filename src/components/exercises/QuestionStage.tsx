@@ -27,6 +27,8 @@ type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disa
  *  2. o conteúdo japonês em tamanho grande, com o selo ⇄ de conversão logo abaixo (no som, o botão de áudio);
  *  3. as respostas logo em seguida (a página nunca rola).
  * Digitação, a partir de tablet (md), põe o caractere à esquerda e a resposta à direita; no celular tudo empilha.
+ * A coluna do celular precisa de largura fixa (minmax(0,1fr)): sem ela, a ViewportFit (que nasce com 880px) estica a
+ * coluna e vai encolhendo 4px por quadro, e o caractere desliza da direita até o centro.
  * Toda atividade nova que mostre perguntas deve usar este componente, nunca montar o layout por conta própria.
  */
 export function QuestionStage({ question, srTitle, invalid = false, between, fitViewport = true, onAnswer, onIncorrectAttempt, disabled, highlight, serverOnly }: Props) {
@@ -49,7 +51,7 @@ export function QuestionStage({ question, srTitle, invalid = false, between, fit
     {between}
     <div className="w-full">{answer}</div>
   </div>;
-  if (lateral) return <div className="question-stage w-full max-w-[860px] mx-auto grid md:grid-cols-[minmax(0,200px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:gap-x-10 lg:gap-x-14 gap-y-5 items-center" data-invalid={invalid || undefined} data-testid="question-card">
+  if (lateral) return <div className="question-stage w-full max-w-[860px] mx-auto grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,200px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:gap-x-10 lg:gap-x-14 gap-y-5 items-center" data-invalid={invalid || undefined} data-testid="question-card">
     {srTitle && <span className="sr-only">{srTitle}</span>}
     <div className="md:row-span-2"><QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} large /></div>
     <div className="md:self-end"><QuestionInstruction question={question} /></div>

@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import type { LearningContent } from '@/lib/content/repository';
 import { makeQuestions, publicQuestion, questionIdentity, scoreAnswer, statsFor } from './rules';
-import { DUEL, type DuelStore, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch, type TypingMatch, type PublicTyping, type KarutaMatch, type PublicKaruta } from './types';
+import { DUEL, TUG, type DuelStore, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch, type TypingMatch, type PublicTyping, type KarutaMatch, type PublicKaruta, type TugMatch, type PublicTug } from './types';
 import { endKaruta, grabCard, isKaruta, KarutaError, newKarutaMatch, pickJanken, publicKaruta, reconcileKaruta } from './karuta';
 import { commitWord, endTyping, isTyping, newTypingMatch, publicTyping, reconcileTyping, TypingError, updateProgress } from './typing';
 
 export class DuelError extends Error { constructor(message: string, public status = 409) { super(message); } }
 export interface DuelActor extends DuelIdentity { modules: string[] }
-const terminal = (m: DuelMatch | TypingMatch | KarutaMatch) => m.phase === 'finished' || m.phase === 'cancelled';
+const terminal = (m: DuelMatch | TypingMatch | KarutaMatch | TugMatch) => m.phase === 'finished' || m.phase === 'cancelled';
 
 function end(match: DuelMatch, now: number, winner: number | null, reason: DuelMatch['reason']) {
   match.phase = winner === null ? 'cancelled' : 'finished'; match.winner = winner === null ? undefined : match.players[winner].id;
@@ -28,6 +28,7 @@ export function reconcile(store: DuelStore, now: number, content: LearningConten
   store.queue = store.queue.filter(q => now - q.seenAt <= DUEL.queueMs);
   for (const match of store.matches) {
     if (terminal(match)) continue;
+    if (match.mode === 'tug') { reconcileTug(match, now); continue; }
     if (isTyping(match)) { reconcileTyping(match, now); continue; }
     if (isKaruta(match)) { reconcileKaruta(match, now); continue; }
     if (match.phase === 'preparing') {
@@ -83,7 +84,7 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     if (active) return;
     if (!actor.modules.includes('hiragana-vogais')) throw new DuelError('Conclua todas as atividades do primeiro módulo de Hiragana para desbloquear os duelos.', 403);
     if (queue && queue.tab !== cmd.tab && now - queue.leaseAt < DUEL.leaseMs) throw new DuelError('A busca está aberta em outra aba.');
-    const mode = cmd.mode === 'typing' || cmd.mode === 'karuta' ? cmd.mode : 'quiz';
+    const mode = cmd.mode === 'typing' || cmd.mode === 'karuta' || cmd.mode === 'tug' ? cmd.mode : 'quiz';
     if (!queue) store.queue.push({ ...actor, joinedAt: now, seenAt: now, tab: cmd.tab, leaseAt: now, mode });
     // trocar de modo recomeça a espera (a pessoa entra no fim da fila do novo modo)
     else { if ((queue.mode ?? 'quiz') !== mode) queue.joinedAt = now; queue.modules = actor.modules; queue.tab = cmd.tab; queue.seenAt = now; queue.leaseAt = now; queue.mode = mode; }
@@ -92,7 +93,10 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     const opponent = store.queue.filter(q => q.id !== actor.id && (q.mode ?? 'quiz') === mode && q.modules.includes('hiragana-vogais')).sort((a, b) => a.joinedAt - b.joinedAt)[0];
     if (opponent) {
       const modules = actor.modules.filter(m => opponent.modules.includes(m));
-      if (mode === 'typing' || mode === 'karuta') {
+      if (mode === 'tug') {
+        const questions = makeQuestions(content, modules, [], true);
+        store.matches.push({ mode: 'tug', id: randomUUID(), createdAt: now, modules, players: [own, opponent].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, ready: false, seenAt: now, tab: p.tab, leaseAt: now })), phase: 'preparing', startsAt: 0, deadlineAt: 0, questions, answers: [[], []], position: 0 });
+      } else if (mode === 'typing' || mode === 'karuta') {
         let match: TypingMatch | KarutaMatch;
         try { match = mode === 'typing' ? newTypingMatch([own, opponent], modules, content, now) : newKarutaMatch([own, opponent], modules, content, now); }   // falha antes de tirar alguém da fila
         catch (error) { throw new DuelError(error instanceof Error ? error.message : 'Não foi possível montar a partida.'); }
@@ -118,7 +122,8 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     if (cmd.action === 'sync') return;
     if (cmd.action === 'type' && isTyping(previous) && previous.stages.some(s => s.commits[previous.players.findIndex(p => p.id === actor.id)].some(c => c.requestId === cmd.requestId))) return;
     if ((cmd.action === 'grab' || cmd.action === 'janken') && isKaruta(previous)) return;
-    if (cmd.action === 'answer' && !isTyping(previous) && !isKaruta(previous) && previous.rounds.some(r => r.answers[previous.players.findIndex(p => p.id === actor.id)].some(v => v.requestId === cmd.requestId && v.questionId === cmd.questionId && v.value === cmd.value))) return;
+    if (cmd.action === 'answer' && previous.mode === 'tug' && previous.answers[previous.players.findIndex(p => p.id === actor.id)].some(a => a.requestId === cmd.requestId && a.questionId === cmd.questionId && a.value === cmd.value)) return;
+    if (cmd.action === 'answer' && previous.mode !== 'tug' && !isTyping(previous) && !isKaruta(previous) && previous.rounds.some(r => r.answers[previous.players.findIndex(p => p.id === actor.id)].some(v => v.requestId === cmd.requestId && v.questionId === cmd.questionId && v.value === cmd.value))) return;
     throw new DuelError('Esta partida já foi encerrada.');
   }
   if (!active) {
@@ -133,6 +138,28 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
   }
   // presença renovada a cada ~2 s na consulta periódica (não a cada consulta): menos gravações, menos colisões
   if (cmd.action !== 'sync' || player.tab !== cmd.tab || now - player.seenAt >= DUEL.heartbeatMs) { player.tab = cmd.tab; player.leaseAt = now; player.seenAt = now; }
+  if (active.mode === 'tug') {
+    if (cmd.action === 'leave') {
+      if (active.phase === 'preparing') endTug(active, now, null, 'preparation');
+      else if (now < active.deadlineAt) endTug(active, now, 1 - index, 'surrender');
+      return;
+    }
+    if (cmd.action === 'ready' && active.phase === 'preparing') active.players[index].ready = true;
+    if (cmd.action === 'answer') {
+      const answers = active.answers[index];
+      const duplicate = answers.find(a => a.requestId === cmd.requestId);
+      if (duplicate) { if (duplicate.questionId === cmd.questionId && duplicate.value === cmd.value) return; throw new DuelError('Resposta duplicada inválida.'); }
+      if (active.phase !== 'playing' || receivedAt < active.startsAt || receivedAt >= active.deadlineAt) throw new DuelError('A partida não está aceitando respostas.');
+      const q = active.questions[answers.length];
+      if (!q || q.id !== cmd.questionId || cmd.round !== 1) throw new DuelError('Responda à questão atual.');
+      const correct = isAnswerCorrect(q.format, cmd.value, q.accepted);
+      answers.push({ requestId: cmd.requestId, questionId: q.id, value: cmd.value, correct, points: correct ? 1 : -1, elapsedMs: 0, receivedAt });
+      active.position += (index === 0 ? 1 : -1) * (correct ? 1 : -1);
+      if (Math.abs(active.position) >= TUG.target) endTug(active, now, active.position > 0 ? 0 : 1, 'pull');
+      else if (answers.length >= active.questions.length) active.questions.push(...makeQuestions(content, active.modules, active.questions.slice(-5).map(questionIdentity), true));
+    } else if (cmd.action === 'type' || cmd.action === 'grab' || cmd.action === 'janken') throw new DuelError('Comando inválido para cabo de guerra.');
+    reconcileTug(active, now); return;
+  }
   if (isKaruta(active)) {
     if (cmd.action === 'leave') { endKaruta(active, now, active.phase === 'preparing' ? null : 1 - index, active.phase === 'preparing' ? 'preparation' : 'surrender'); return; }
     if (cmd.action === 'ready' && active.phase === 'preparing') active.players[index].ready = true;
@@ -190,9 +217,21 @@ export function snapshot(store: DuelStore, userId: string, tab: string, now: num
   const own = store.queue.find(q => q.id === userId);
   const matches = store.matches.filter(m => m.players.some(p => p.id === userId));
   const match = matchId ? matches.find(m => m.id === matchId) : matches.find(m => !terminal(m));
+  let tug: PublicTug | null = null;
   let view: PublicMatch | null = null, typing: PublicTyping | null = null, karuta: PublicKaruta | null = null;
   let controller = !own || own.tab === tab || now - own.leaseAt >= DUEL.leaseMs;
-  if (match && isKaruta(match)) {
+  if (match && match.mode === 'tug') {
+    const me = match.players.findIndex(p => p.id === userId), answered = match.answers[me].length;
+    controller = match.players[me].tab === tab || now - match.players[me].leaseAt >= DUEL.leaseMs;
+    tug = {
+      id: match.id, mode: 'tug', createdAt: match.createdAt, phase: match.phase, me,
+      players: match.players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, ready: p.ready, connected: now - p.seenAt < 6000 })),
+      startsAt: match.startsAt, deadlineAt: match.deadlineAt, position: match.position,
+      answered, myAnswers: match.answers[me].map(a => a.correct),
+      question: controller && match.phase === 'playing' && now >= match.startsAt && now < match.deadlineAt ? publicQuestion(match.questions[answered]) : null,
+      winner: match.winner, reason: match.reason, finishedAt: match.finishedAt,
+    };
+  } else if (match && isKaruta(match)) {
     const me = match.players.findIndex(p => p.id === userId);
     controller = match.players[me].tab === tab || now - match.players[me].leaseAt >= DUEL.leaseMs;
     karuta = publicKaruta(match, me, now, controller);
@@ -212,5 +251,27 @@ export function snapshot(store: DuelStore, userId: string, tab: string, now: num
     // Stats reveal partial results; only publish them after the entire match.
     if (!terminal(match)) view.stats = [];
   }
-  return { serverNow: now, version, local, queueSince: own?.joinedAt ?? null, queueMode: own ? own.mode ?? 'quiz' : undefined, match: view, typing, karuta, controller };
+  return { serverNow: now, version, local, queueSince: own?.joinedAt ?? null, queueMode: own ? own.mode ?? 'quiz' : undefined, match: view, typing, karuta, tug, controller };
+}
+
+function endTug(match: TugMatch, now: number, winner: number | null, reason: TugMatch['reason']) {
+  match.phase = winner === null && reason !== 'draw' ? 'cancelled' : 'finished'; match.winner = winner === null ? undefined : match.players[winner].id; match.reason = reason; match.finishedAt = now;
+}
+function reconcileTug(match: TugMatch, now: number) {
+  if (terminal(match)) return;
+  if (match.phase === 'preparing') {
+    if (now - match.createdAt >= DUEL.preparationMs) endTug(match, now, null, 'preparation');
+    else if (match.players.every(p => p.ready)) { match.phase = 'playing'; match.startsAt = now + DUEL.countdownMs; match.deadlineAt = match.startsAt + TUG.durationMs; }
+    return;
+  }
+  if (now >= match.deadlineAt) {
+    // Give pre-deadline commands a short window to retry a contested database write.
+    // No new answer or forfeit can change the result once the clock reaches zero.
+    if (now >= match.deadlineAt + TUG.settleMs) {
+      endTug(match, match.deadlineAt, match.position === 0 ? null : match.position > 0 ? 0 : 1, match.position === 0 ? 'draw' : 'time');
+    }
+    return;
+  }
+  const absent = match.players.map(p => now - p.seenAt > DUEL.absenceMs);
+  if (absent.some(Boolean)) endTug(match, now, absent.every(Boolean) ? null : absent[0] ? 1 : 0, 'connection');
 }

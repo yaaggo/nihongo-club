@@ -8,7 +8,6 @@ import {isAdministrator} from '@/lib/auth/admin';
 import {
   generateExerciseQuestions,
   toClientQuestion,
-  toCompetitiveQuestion,
   getCumulativeCharacters,
   getCumulativeWords,
 } from '@/lib/exercises/generator';
@@ -65,7 +64,7 @@ export async function POST(
 
     // Strip answers before sending to client
     const competitive=!isAdministrator(user);
-    const clientQuestions = questions.map(competitive?toCompetitiveQuestion:toClientQuestion);
+    const clientQuestions = questions.map(toClientQuestion);
 
     return NextResponse.json({
       success: true,

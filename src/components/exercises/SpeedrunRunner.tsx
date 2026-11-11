@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS,sealAnswer } from '@/lib/exercises/answers';
+import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { useRestartShortcut } from './useRestartShortcut';
 import { playSfx } from '@/lib/audio/sfx';
@@ -46,14 +46,16 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [retryingAnswer,setRetryingAnswer]=useState(false);
 
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [questions, setQuestions] = useState<ClientQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<SubmittedAnswer[]>([]);
-  const [serverGraded,setServerGraded]=useState(false),[answering,setAnswering]=useState(false);
-  const answeringRef=useRef(false),pendingAnswer=useRef<{value:string;questionId:string}|null>(null);
+  // Ranqueado: a correção aparece na hora (no aparelho) e cada resposta segue para o servidor
+  // numa fila em segundo plano, sem esperar a rede. O servidor corrige de novo e é quem vale.
+  const [serverGraded, setServerGraded] = useState(false);
+  const unsentAnswers = useRef<SubmittedAnswer[]>([]);
+  const flushing = useRef<Promise<boolean> | null>(null);
 
   // Timer states
   const [startTime, setStartTime] = useState<number | null>(null);
@@ -87,7 +89,8 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   // Start exercise session
   const startSession = useCallback(async () => {
     const run = ++runRef.current;
-    answeringRef.current=false;pendingAnswer.current=null;setAnswering(false);setRetryingAnswer(false);
+    unsentAnswers.current = [];
+    flushing.current = null;
     pendingTimers.current.forEach((timer) => clearTimeout(timer));
     pendingTimers.current.clear();
     setLoading(true);
@@ -156,6 +159,36 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     };
   }, [isRunning, startTime]);
 
+  /** Envia as respostas pendentes em ordem; tenta de novo falhas de rede. */
+  const flushAnswers = useCallback((): Promise<boolean> => {
+    if (flushing.current) return flushing.current;
+    const run = runRef.current;
+    const task = (async () => {
+      while (unsentAnswers.current.length && run === runRef.current) {
+        const next = unsentAnswers.current[0];
+        let ok = false;
+        for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+          try {
+            const response = await fetch(`/api/exercises/${exerciseId}/answer`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ attemptId, questionId: next.questionId, selectedOption: next.selectedOption }),
+              keepalive: true,
+              signal: AbortSignal.timeout(8000),
+            });
+            ok = response.ok;
+            if (!ok && response.status < 500 && response.status !== 429) break;
+          } catch { /* rede instável: tenta de novo */ }
+        }
+        if (!ok) return false;
+        if (run === runRef.current && unsentAnswers.current[0] === next) unsentAnswers.current.shift();
+      }
+      return true;
+    })().finally(() => { if (flushing.current === task) flushing.current = null; });
+    flushing.current = task;
+    return task;
+  }, [attemptId, exerciseId]);
+
   // Finish submission to server
   const finishExercise = useCallback(
     async (completedAnswers: SubmittedAnswer[]) => {
@@ -165,6 +198,15 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       setSubmitting(true);
 
       try {
+        while (serverGraded && unsentAnswers.current.length) {
+          const sent = await flushAnswers();
+          if (run !== runRef.current) return;
+          if (!sent) {
+            setError('Não foi possível enviar suas respostas. Verifique a conexão e reenvie.');
+            setSubmitting(false);
+            return;
+          }
+        }
         const res = await fetch(`/api/exercises/${exerciseId}/finish`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -198,26 +240,18 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         setSubmitting(false);
       }
     },
-    [attemptId, exerciseId]
+    [attemptId, exerciseId, serverGraded, flushAnswers]
   );
 
-  async function handleSelectOption(option: string) {
-    if (selectedFeedback || submitting || !isRunning||answeringRef.current) return;
+  function handleSelectOption(option: string) {
+    if (selectedFeedback || submitting || !isRunning) return;
 
     const currentQ = questions[currentIndex];
-    let isCorrect:boolean;
-    const run=runRef.current;
-    if(serverGraded){
-      answeringRef.current=true;setAnswering(true);pendingAnswer.current={value:option,questionId:currentQ.id};
-      try{
-        const response=await fetch(`/api/exercises/${exerciseId}/answer`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({attemptId,questionId:currentQ.id,selectedOption:option}),signal:AbortSignal.timeout(8000)});
-        const result=await response.json();if(run!==runRef.current)return;
-        if(!response.ok||typeof result.isCorrect!=='boolean')throw new Error(result.error||'Não foi possível confirmar a resposta.');
-        isCorrect=result.isCorrect;pendingAnswer.current=null;setRetryingAnswer(false);
-        if(!isCorrect&&currentQ.format==='typed'&&typeof result.correctAnswer==='string')setQuestions(items=>items.map(item=>item.id===currentQ.id?{...item,revealSealed:sealAnswer(result.correctAnswer)}:item));
-      }catch(error){if(run===runRef.current){setError(error instanceof Error?error.message:'Não foi possível confirmar a resposta.');setRetryingAnswer(true);}return;}
-      finally{if(run===runRef.current){answeringRef.current=false;setAnswering(false);}}
-    }else isCorrect=isClientAnswerCorrect(currentQ.format, option, currentQ.acceptedHashes, currentQ.connections)??true;
+    const isCorrect = isClientAnswerCorrect(currentQ.format, option, currentQ.acceptedHashes, currentQ.connections) ?? true;
+    if (serverGraded) {
+      unsentAnswers.current.push({ questionId: currentQ.id, selectedOption: option });
+      void flushAnswers();
+    }
 
     setSelectedFeedback({ value: option, isCorrect });
     playSfx(isCorrect ? 'correct' : 'wrong');
@@ -232,7 +266,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     // Se acertar: transição ágil (180ms) sem travar a velocidade.
     // Se errar: pausa de 650ms para aviso minimalista e percepção clara do erro.
     // Errou uma digitação: tempo para ler o que escreveu e a resposta certa.
-    const delay = isCorrect ? 180 : (serverGraded&&currentQ.format==='typed'||revealsTypedAnswer(currentQ)) ? TYPED_REVEAL_MS : 650;
+    const delay = isCorrect ? 180 : revealsTypedAnswer(currentQ) ? TYPED_REVEAL_MS : 650;
 
     const timer = setTimeout(() => {
       pendingTimers.current.delete(timer);
@@ -301,10 +335,10 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
           {error}
         </div>
         <button
-          onClick={() => { setError(null); if(pendingAnswer.current)void handleSelectOption(pendingAnswer.current.value);else if (attemptId && answers.length === questions.length && questions.length > 0) void finishExercise(answers); else void startSession(); }}
+          onClick={() => { setError(null); if (attemptId && answers.length === questions.length && questions.length > 0) void finishExercise(answers); else void startSession(); }}
           className="px-4 py-2 bg-[#151619] border border-[#292B30] text-sm text-[#E8E8E8] rounded-xl hover:bg-[#1D1F23]"
         >
-          {retryingAnswer?'Reenviar resposta':attemptId && answers.length === questions.length && questions.length > 0 ? 'Reenviar resultado' : 'Tentar novamente'}
+          {attemptId && answers.length === questions.length && questions.length > 0 ? 'Reenviar resultado' : 'Tentar novamente'}
         </button>
       </div>
     );
@@ -393,13 +427,12 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
           srTitle={exerciseTitle}
           invalid={showErrorNotice}
           onAnswer={handleSelectOption}
-          serverOnly={serverGraded}
           onIncorrectAttempt={() => {
             setErrorCount((count) => count + 1);
             setShowErrorNotice(true);
             setTimeout(() => setShowErrorNotice(false), 650);
           }}
-          disabled={!!selectedFeedback || submitting||answering}
+          disabled={!!selectedFeedback || submitting}
           highlight={selectedFeedback}
         />
       )}

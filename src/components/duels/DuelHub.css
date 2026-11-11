@@ -35,6 +35,7 @@
 .duel-hub-card::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 52% 52% at 84% 22%, rgba(190, 60, 80, .05), transparent 72%), radial-gradient(ellipse 80% 55% at 12% 118%, rgba(200, 40, 60, .04), transparent 70%); }
 .duel-hub-card[data-mode="karuta"]::before { background-image: url('/images/duel-flowers.webp'); background-size: 88% auto; background-position: right calc(var(--u) * -2) top calc(var(--u) * -3.4); }
 .duel-hub-card[data-mode="typing"]::before { background-image: url('/images/duel-keys.webp'); background-size: 88% auto; background-position: right calc(var(--u) * -2.2) top calc(var(--u) * -1.2); }
+.duel-hub-card[data-mode="tug"]::before { background-image: url('/images/duel-tug-bg.webp'); background-size: 92% auto; background-position: right calc(var(--u) * -1.4) top calc(var(--u) * -.6); }
 .duel-hub-card[data-mode="quiz"]::before { background-image: url('/images/duel-quiz-bg.webp'); background-size: 150% auto; background-position: 92% 6%; opacity: .8; }
 .duel-hub-card[data-mode="soon"] { background: rgba(15, 12, 15, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .06); opacity: .9; }
 .duel-hub-card[data-mode="soon"] > div { cursor: default; }
@@ -46,6 +47,8 @@
 
 .duel-hub-icon { grid-row: 1; color: #ff5a5f; display: grid; place-items: center; width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); filter: drop-shadow(0 0 12px rgba(239, 68, 68, .5)); }
 .duel-hub-icon svg { width: 100%; height: 100%; }
+.duel-hub-mask-icon { width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.duel-hub-mask-icon.is-rope { --icon: url('/images/duels/tug-icon.webp'); }
 .duel-hub-card h3 { grid-row: 1; font-size: calc(var(--u) * 1.5); font-weight: 650; color: #fff; line-height: 1.2; }
 .duel-hub-card h3 small { display: block; margin-top: 2px; color: #bdb4b8; font-size: calc(var(--u) * 1.3); font-weight: 400; letter-spacing: .06em; }
 .duel-hub-card p { grid-column: 1 / -1; align-self: start; max-width: 82%; color: #dad2d6; font-size: calc(var(--u) * 1.05); line-height: 1.55; }

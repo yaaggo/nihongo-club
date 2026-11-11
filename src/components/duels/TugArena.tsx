@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Swords, Timer, Trophy, WifiOff } from 'lucide-react';
+import { ArrowLeft, Swords, Timer, WifiOff } from 'lucide-react';
+import { DuelResult, countLabel, type DuelOutcome, type DuelResultSide } from './result/DuelResult';
+import { JankenTiebreak } from './janken/JankenTiebreak';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { TUG, type DuelCommand, type DuelSnapshot, type PublicTug } from '@/lib/duels/types';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
@@ -69,15 +70,32 @@ function Rope({ position, cue, player, rival }: { position: number; cue: Cue | n
   </div>;
 }
 
-function resultMessage(reason: PublicTug['reason'], won: boolean) {
-  switch (reason) {
-    case 'connection': return 'A partida terminou por perda de conexão.';
-    case 'surrender': return 'A partida terminou por desistência.';
-    case 'time': return won ? 'O tempo acabou com a corda do seu lado.' : 'O tempo acabou com a corda do lado adversário.';
-    case 'pull': return 'A corda alcançou a marca de vitória.';
-    case 'draw': return 'O tempo acabou com a corda no centro.';
-    default: return 'A partida não chegou a começar.';
-  }
+function resultOutcome(game: PublicTug, won: boolean): DuelOutcome {
+  if (game.phase === 'cancelled') return 'cancelled';
+  if (game.reason === 'draw') return 'draw';
+  return won ? 'victory' : 'defeat';
+}
+
+function resultMessage(game: PublicTug, outcome: DuelOutcome) {
+  if (outcome === 'cancelled') return game.reason === 'connection' ? 'A partida foi cancelada por perda de conexão.' : 'A partida não chegou a começar.';
+  if (outcome === 'draw') return 'O tempo acabou com a corda no centro.';
+  const winner = game.players.find(p => p.id === game.winner), loser = game.players.find(p => p.id !== game.winner);
+  const base = `${winner?.name ?? 'Alguém'} venceu o duelo de cabo de guerra.`;
+  if (game.reason === 'surrender') return `${loser?.name ?? 'O adversário'} desistiu. ${base}`;
+  if (game.reason === 'connection') return `${loser?.name ?? 'O adversário'} perdeu a conexão. ${base}`;
+  if (game.reason === 'janken') return `A corda terminou no centro. ${winner?.name ?? 'Alguém'} venceu no jo-ken-pô.`;
+  return base;
+}
+
+function resultSides(game: PublicTug): [DuelResultSide, DuelResultSide] | undefined {
+  if (!game.tally) return undefined;
+  const order = [game.me, 1 - game.me];
+  const [me, rival] = order.map(index => {
+    const person = game.players[index], { correct, wrong } = game.tally![index];
+    return { id: person.id, name: person.name, winner: game.winner === person.id, value: correct,
+      label: countLabel(correct, 'acerto', 'acertos'), detail: `${wrong} ${countLabel(wrong, 'erro', 'erros')}` };
+  });
+  return [me, rival];
 }
 
 export function TugArena({ data, game, now, tab, send, error, viewport }: Props) {
@@ -107,6 +125,7 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
   const currentSubmission = submission?.questionId === question?.id ? submission : null;
   const position = game.position * (game.me === 0 ? 1 : -1);
   const won = game.winner === player.id;
+  const outcome = resultOutcome(game, won);
   const dialogOpen = confirm && !terminal;
 
   useEffect(() => {
@@ -218,18 +237,16 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
         <Timer size={23} /><span>{`${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}`}</span>
       </div>
     </header>
-    <section className="duel-center tug-center has-rope">
+    {terminal ? <section className="duel-center tug-center is-result">
+      <DuelResult outcome={outcome} message={resultMessage(game, outcome)} sides={resultSides(game)} againHref="/duels/buscar?modo=tug"
+        scene={outcome === 'cancelled' ? undefined : <Rope position={position} cue={null} player={player} rival={rival} />} />
+    </section> : game.phase === 'janken' && game.janken && data.controller ? <section className="duel-center tug-center">
+      <JankenTiebreak matchId={game.id} janken={game.janken} me={game.me} names={game.players.map(p => p.name)}
+        tieText="A corda terminou no centro." now={now} tab={tab} send={send} />
+    </section> : <section className="duel-center tug-center has-rope">
       <Rope position={position} cue={cue} player={player} rival={rival} />
-      <div ref={content} className={`tug-content ${!terminal && data.controller && !preparing && !countdown && remaining > 0 && question ? 'is-playing' : ''}`}>
-      {terminal ? <div className="duel-panel duel-message duel-final">
-        <Trophy size={40} /><small>CABO DE GUERRA</small>
-        <h2 role="status">{game.phase === 'cancelled' ? 'Partida cancelada' : game.reason === 'draw' ? 'Empate!' : won ? 'Vitória!' : 'Derrota'}</h2>
-        <p>{resultMessage(game.reason, won)}</p>
-        <div className="duel-actions">
-          <Link className="duel-button" href="/duels/buscar?modo=tug">Jogar novamente</Link>
-          <Link className="duel-button secondary" href="/duels">Escolher outro modo</Link>
-        </div>
-      </div> : !data.controller ? <div className="duel-panel duel-message">
+      <div ref={content} className={`tug-content ${data.controller && !preparing && !countdown && remaining > 0 && question ? 'is-playing' : ''}`}>
+      {!data.controller ? <div className="duel-panel duel-message">
         <h2>Duelo aberto em outra aba</h2><p>Continue na aba original ou aguarde esta assumir o controle.</p>
       </div> : preparing ? <div className="duel-panel duel-message">
         <h2>Aguardando os jogadores</h2><p>Prepare-se para puxar a corda!</p>
@@ -248,7 +265,7 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
           : <span className="duel-saving">Enviando resposta...</span>)}
       </div> : null}
       </div>
-    </section>
+    </section>}
     {visibleError && <div className="duel-error" role="alert"><WifiOff size={16} />{visibleError}</div>}
     {dialogOpen && <div className="duel-dialog-backdrop">
       <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="tug-exit-title" className="duel-panel duel-dialog">

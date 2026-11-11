@@ -40,6 +40,8 @@ export const KARUTA = { cards: 10, minCards: 6, preparationMs: 60_000, countdown
 export const JANKEN = { introMs: 3200, pickMs: 6000, revealMs: 3400 } as const;
 export type JankenPick = 'rock' | 'paper' | 'scissors';
 export interface JankenRound { number: number; startsAt: number; deadlineAt: number; picks: (JankenPick | null)[]; result?: { at: number; picks: JankenPick[]; winner: number | null; auto: boolean[] } }
+/** Desempate visto por um jogador (Karuta, Cabo de guerra): a rodada atual mostra só se o adversário JÁ escolheu, nunca o quê. */
+export interface PublicJanken { round: number; startsAt: number; deadlineAt: number; myPick: JankenPick | null; rivalPicked: boolean; history: NonNullable<JankenRound['result']>[] }
 export interface KarutaCard { id: string; text: string; owner: number | null; resolvedAt: number | null }
 export interface KarutaTurn { number: number; cardId: string; readAt: number; deadlineAt: number; result?: { at: number; winner: number | null } }
 export interface KarutaPlayer extends DuelIdentity { ready: boolean; seenAt: number; tab: string; leaseAt: number; frozenUntil: number; wrong: number; lastGrab?: string }
@@ -52,7 +54,7 @@ export interface PublicKaruta {
   result: { at: number; winner: number | null; cardId: string } | null;
   /** Cliques errados recentes (para o selo "−1s" na carta). */ misses: { by: number; cardId: string; at: number }[];
   /** Desempate (só com empate em cartas): a rodada atual mostra só se o adversário JÁ escolheu, nunca o quê. */
-  janken: { round: number; startsAt: number; deadlineAt: number; myPick: JankenPick | null; rivalPicked: boolean; history: NonNullable<JankenRound['result']>[] } | null;
+  janken: PublicJanken | null;
   winner?: string; reason?: KarutaMatch['reason'];
 }
 
@@ -75,5 +77,6 @@ export interface PublicTyping {
 }
 
 export const TUG = { target: 8, durationMs: 90_000, settleMs: 300 } as const;
-export interface TugMatch { mode: 'tug'; id: string; createdAt: number; modules: string[]; players: { id: string; name: string; avatar: string | null; ready: boolean; seenAt: number; tab: string; leaseAt: number }[]; phase: 'preparing' | 'playing' | 'finished' | 'cancelled'; startsAt: number; deadlineAt: number; questions: GeneratedQuestion[]; answers: DuelAnswer[][]; position: number; winner?: string; reason?: 'pull' | 'time' | 'draw' | 'surrender' | 'connection' | 'preparation'; finishedAt?: number }
-export interface PublicTug { id: string; mode: 'tug'; createdAt: number; phase: TugMatch['phase']; me: number; players: (DuelIdentity & { ready: boolean; connected: boolean })[]; startsAt: number; deadlineAt: number; position: number; answered: number; myAnswers: boolean[]; question: ClientQuestion | null; winner?: string; reason?: TugMatch['reason']; finishedAt?: number }
+export interface TugMatch { mode: 'tug'; id: string; createdAt: number; modules: string[]; players: { id: string; name: string; avatar: string | null; ready: boolean; seenAt: number; tab: string; leaseAt: number }[]; phase: 'preparing' | 'playing' | 'janken' | 'finished' | 'cancelled'; startsAt: number; deadlineAt: number; questions: GeneratedQuestion[]; answers: DuelAnswer[][]; position: number; /** Desempate quando a corda termina no centro. */ janken?: JankenRound[]; winner?: string; reason?: 'pull' | 'time' | 'janken' | 'draw' | 'surrender' | 'connection' | 'preparation'; finishedAt?: number }
+export interface PublicTug { id: string; mode: 'tug'; createdAt: number; phase: TugMatch['phase']; me: number; players: (DuelIdentity & { ready: boolean; connected: boolean })[]; startsAt: number; deadlineAt: number; position: number; answered: number; myAnswers: boolean[]; question: ClientQuestion | null; winner?: string; reason?: TugMatch['reason']; finishedAt?: number; /** Depois do tempo (desempate ou fim): acertos e erros de cada jogador, na ordem de players. */ tally?: DuelTally[]; /** Jo-ken-pô quando a corda termina no centro. */ janken?: PublicJanken | null }
+export interface DuelTally { correct: number; wrong: number }

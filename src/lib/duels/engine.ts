@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import type { LearningContent } from '@/lib/content/repository';
 import { makeQuestions, publicQuestion, questionIdentity, scoreAnswer, statsFor } from './rules';
-import { DUEL, TUG, type DuelStore, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch, type TypingMatch, type PublicTyping, type KarutaMatch, type PublicKaruta, type TugMatch, type PublicTug } from './types';
-import { endKaruta, grabCard, isKaruta, KarutaError, newKarutaMatch, pickJanken, publicKaruta, reconcileKaruta } from './karuta';
+import { DUEL, JANKEN, TUG, type DuelStore, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch, type TypingMatch, type PublicTyping, type KarutaMatch, type PublicKaruta, type TugMatch, type PublicTug } from './types';
+import { endKaruta, grabCard, isKaruta, KarutaError, newKarutaMatch, publicKaruta, reconcileKaruta } from './karuta';
+import { advanceJanken, JankenError, pickJanken, publicJanken, startJanken } from './janken';
 import { commitWord, endTyping, isTyping, newTypingMatch, publicTyping, reconcileTyping, TypingError, updateProgress } from './typing';
 
 export class DuelError extends Error { constructor(message: string, public status = 409) { super(message); } }
@@ -122,6 +123,7 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     if (cmd.action === 'sync') return;
     if (cmd.action === 'type' && isTyping(previous) && previous.stages.some(s => s.commits[previous.players.findIndex(p => p.id === actor.id)].some(c => c.requestId === cmd.requestId))) return;
     if ((cmd.action === 'grab' || cmd.action === 'janken') && isKaruta(previous)) return;
+    if (cmd.action === 'janken' && previous.mode === 'tug') return;
     if (cmd.action === 'answer' && previous.mode === 'tug' && previous.answers[previous.players.findIndex(p => p.id === actor.id)].some(a => a.requestId === cmd.requestId && a.questionId === cmd.questionId && a.value === cmd.value)) return;
     if (cmd.action === 'answer' && previous.mode !== 'tug' && !isTyping(previous) && !isKaruta(previous) && previous.rounds.some(r => r.answers[previous.players.findIndex(p => p.id === actor.id)].some(v => v.requestId === cmd.requestId && v.questionId === cmd.questionId && v.value === cmd.value))) return;
     throw new DuelError('Esta partida já foi encerrada.');
@@ -141,7 +143,7 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
   if (active.mode === 'tug') {
     if (cmd.action === 'leave') {
       if (active.phase === 'preparing') endTug(active, now, null, 'preparation');
-      else if (now < active.deadlineAt) endTug(active, now, 1 - index, 'surrender');
+      else if (now < active.deadlineAt || active.phase === 'janken') endTug(active, now, 1 - index, 'surrender');
       return;
     }
     if (cmd.action === 'ready' && active.phase === 'preparing') active.players[index].ready = true;
@@ -157,7 +159,12 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
       active.position += (index === 0 ? 1 : -1) * (correct ? 1 : -1);
       if (Math.abs(active.position) >= TUG.target) endTug(active, now, active.position > 0 ? 0 : 1, 'pull');
       else if (answers.length >= active.questions.length) active.questions.push(...makeQuestions(content, active.modules, active.questions.slice(-5).map(questionIdentity), true));
-    } else if (cmd.action === 'type' || cmd.action === 'grab' || cmd.action === 'janken') throw new DuelError('Comando inválido para cabo de guerra.');
+    } else if (cmd.action === 'janken') {
+      reconcileTug(active, now);
+      if (active.phase !== 'janken') throw new DuelError('Esta rodada não está aceitando escolhas.');
+      try { pickJanken(active, index, cmd, now); }
+      catch (error) { if (error instanceof JankenError) throw new DuelError(error.message, error.status); throw error; }
+    } else if (cmd.action === 'type' || cmd.action === 'grab') throw new DuelError('Comando inválido para cabo de guerra.');
     reconcileTug(active, now); return;
   }
   if (isKaruta(active)) {
@@ -170,8 +177,9 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
     }
     if (cmd.action === 'janken') {
       reconcileKaruta(active, now);
+      if (active.phase !== 'janken') throw new DuelError('Esta rodada não está aceitando escolhas.');
       try { pickJanken(active, index, cmd, now); }
-      catch (error) { if (error instanceof KarutaError) throw new DuelError(error.message, error.status); throw error; }
+      catch (error) { if (error instanceof JankenError) throw new DuelError(error.message, error.status); throw error; }
     }
     if (cmd.action === 'answer' || cmd.action === 'type') throw new DuelError('Esta partida é de karuta.');
     reconcileKaruta(active, now);
@@ -230,6 +238,8 @@ export function snapshot(store: DuelStore, userId: string, tab: string, now: num
       answered, myAnswers: match.answers[me].map(a => a.correct),
       question: controller && match.phase === 'playing' && now >= match.startsAt && now < match.deadlineAt ? publicQuestion(match.questions[answered]) : null,
       winner: match.winner, reason: match.reason, finishedAt: match.finishedAt,
+      janken: publicJanken(match, me),
+      ...(match.phase === 'finished' || match.phase === 'janken' ? { tally: match.answers.map(list => ({ correct: list.filter(a => a.correct).length, wrong: list.filter(a => !a.correct).length })) } : {}),
     };
   } else if (match && isKaruta(match)) {
     const me = match.players.findIndex(p => p.id === userId);
@@ -264,11 +274,20 @@ function reconcileTug(match: TugMatch, now: number) {
     else if (match.players.every(p => p.ready)) { match.phase = 'playing'; match.startsAt = now + DUEL.countdownMs; match.deadlineAt = match.startsAt + TUG.durationMs; }
     return;
   }
+  if (match.phase === 'janken') {
+    const absent = match.players.map(p => now - p.seenAt > DUEL.absenceMs);
+    if (absent.some(Boolean)) { endTug(match, now, absent.every(Boolean) ? null : absent[0] ? 1 : 0, 'connection'); return; }
+    const done = advanceJanken(match, now);
+    if (done) endTug(match, done.at, done.winner, 'janken');
+    return;
+  }
   if (now >= match.deadlineAt) {
     // Give pre-deadline commands a short window to retry a contested database write.
     // No new answer or forfeit can change the result once the clock reaches zero.
     if (now >= match.deadlineAt + TUG.settleMs) {
-      endTug(match, match.deadlineAt, match.position === 0 ? null : match.position > 0 ? 0 : 1, match.position === 0 ? 'draw' : 'time');
+      // Corda no centro: o desempate é o jo-ken-pô, como em todos os duelos.
+      if (match.position === 0) { startJanken(match, now + JANKEN.introMs); match.phase = 'janken'; return; }
+      endTug(match, match.deadlineAt, match.position > 0 ? 0 : 1, 'time');
     }
     return;
   }

@@ -15,8 +15,9 @@ function CardsIcon() {
   </svg>;
 }
 
+/** Desenho em PNG usado como máscara: pinta com a cor do texto, como os ícones em SVG dos outros cards. */
 function RopeIcon() {
-  return <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 21h13m16 0h13M3 27h13m16 0h13M7 21l3 6m3-6 3 6m16-6 3 6m3-6 3 6"/><path d="M19 18c-6 0-6 12 0 12 4 0 10-12 14-12 5 0 5 12 0 12-4 0-10-12-14-12Z"/><path d="m22 30-3 7m8-7 3 7"/></svg>;
+  return <span className="duel-hub-mask-icon is-rope" aria-hidden="true" />;
 }
 
 type Mode = { id: 'quiz' | 'karuta' | 'typing' | 'tug'; title: string; ja: string; description: string; icon: React.ReactNode };

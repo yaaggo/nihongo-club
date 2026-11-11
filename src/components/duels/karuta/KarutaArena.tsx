@@ -8,7 +8,7 @@ import { playSfx } from '@/lib/audio/sfx';
 import { playJapaneseText, preloadJapaneseText, prepareJapaneseText } from '@/lib/audio/speech';
 import { KARUTA, type DuelCommand, type DuelSnapshot, type PublicKaruta } from '@/lib/duels/types';
 import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
-import { JankenTiebreak } from './JankenTiebreak';
+import { JankenTiebreak } from '../janken/JankenTiebreak';
 import './Karuta.css';
 
 const ME_COLOR = '#ef4444', RIVAL_COLOR = '#5aa9ff';
@@ -179,7 +179,7 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
           <div className="duel-final-stats karuta-final-stats"><div><strong>{game.players[me].cards}</strong><span>Cartas</span></div><div><strong>{game.players[me].wrong}</strong><span>Cliques errados</span></div><div><strong>{game.cards.filter((c) => c.resolvedAt !== null && c.owner === null).length}</strong><span>Ninguém pegou</span></div></div>
           <div className="duel-actions"><Link className="duel-button" href="/duels/buscar?modo=karuta">Jogar novamente</Link><Link className="duel-button secondary" href="/duels">Escolher outro modo</Link></div>
         </div>
-      : game.phase === 'janken' && data.controller ? <JankenTiebreak game={game} now={now} tab={tab} send={send} />
+      : game.phase === 'janken' && data.controller ? <JankenTiebreak matchId={game.id} janken={game.janken!} me={game.me} names={game.players.map((p) => p.name)} score={[game.players[0].cards, game.players[1].cards]} now={now} tab={tab} send={send} />
       : !data.controller ? <div className="duel-panel duel-message"><Shield /><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
       : <div className="karuta-board">
           <div className={`karuta-reader ${reading && now - game.readAt < 1800 ? 'is-speaking' : ''} ${result ? (result.winner === me ? 'is-me' : result.winner === null ? 'is-none' : 'is-rival') : ''}`}>

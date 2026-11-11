@@ -1,3 +1,4 @@
+import { validWordExample } from './word-validation';
 import { cache } from 'react';
 import crypto from 'crypto';
 import { supabase } from '@/lib/db/client';
@@ -60,12 +61,7 @@ function validate(table: keyof Entities, row: Record<string, unknown>) {
       (typeof value !== 'string' || value.length > 2000)) throw new Error(`Campo inválido: ${key}.`);
     if (key === 'aliases' && (!Array.isArray(value) || value.length > 30 || value.some((v) => typeof v !== 'string' || v.length > 150))) throw new Error('Sinônimos inválidos.');
     if (key === 'kanji' && value !== null && (typeof value !== 'string' || value.length > 150)) throw new Error('Kanji inválido.');
-    if (key === 'example' && value !== null) {
-      if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Exemplo inválido.');
-      const example = value as Record<string, unknown>;
-      if (['japanese', 'romaji', 'translation', 'tip'].some((field) => typeof example[field] !== 'string' || !(example[field] as string).trim() || (example[field] as string).length > 1000) ||
-        !Array.isArray(example.vocabulary) || example.vocabulary.length === 0 || example.vocabulary.length > 30 || example.vocabulary.some((entry: unknown) => !entry || typeof entry !== 'object' || typeof (entry as Record<string, unknown>).text !== 'string' || typeof (entry as Record<string, unknown>).meaning !== 'string' || !(entry as { text: string }).text.trim() || !(entry as { meaning: string }).meaning.trim())) throw new Error('Exemplo inválido.');
-    }
+    if (key === 'example' && !validWordExample(value)) throw new Error('Exemplo inválido.');
     if (key === 'slug' && !/^[a-z0-9-]+$/.test(String(value))) throw new Error('Use letras minúsculas, números e hífens no slug.');
   }
   if (table === 'exercises' && row.exercise_type && !['char_to_romaji', 'romaji_to_char', 'mixed', 'word'].includes(String(row.exercise_type))) throw new Error('Tipo de exercício inválido.');

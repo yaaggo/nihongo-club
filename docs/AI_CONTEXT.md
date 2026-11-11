@@ -18,6 +18,8 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - **KanaClimb (09/11/2026)**: erro agora custa 3 s (era 1,5 s). No treino só a largada tem contagem; ao terminar a fase (ou o tempo acabar) a próxima começa na hora, sem pausa nem tela de checkpoint (o resultado por fase aparece no fim). Recordes antigos foram feitos com a regra de 1,5 s, então ficam mais difíceis de bater. Testes: `practice-flow.test.tsx`, `typing.test.ts`.
 - Testes: `npm test -- src` (347 passaram na verificação de duelos, incluindo PostgreSQL embutido para RP, revisões e duelos). Em ambiente com restrição a workers, usar `--maxWorkers=2`. Build: `npm run build`. Dev: `npm run dev`.
 
+- **Administração**: visão geral, conteúdo/jornadas, pessoas, caligrafia e laboratório; métricas verificáveis e galeria paginada. Regras, limitações e rotas em [ADMIN.md](ADMIN.md).
+
 ## Mapa de código
 - `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
 - `src/lib/db/index.ts` — persistência. `getProfileById`, `getExerciseLeaderboard`, `getStageChallengeLeaderboard` e `getCurrentUser` usam `react.cache` (dedupe por renderização). `getAllUserStats` roda em paralelo.

@@ -17,6 +17,7 @@ import { seedDemoLeaderboards } from './demo';
 import { CHARACTERS, EXERCISES, MODULES, STAGE_CHALLENGES } from '@/lib/content/data';
 import { getJourneySteps } from '@/lib/journey/steps';
 import { finalMaxErrors, passesFinal } from '@/lib/journey/pass';
+import { isAdministrator } from '@/lib/auth/admin';
 
 // ==============================================================================
 // IN-MEMORY / PERSISTENT LOCAL FALLBACK STORE (For tests & offline dev)
@@ -1160,11 +1161,12 @@ export interface AdminDashboardData {
     accuracyPercent: number;
     completedSteps: number;
     bestTimeMs: number | null;
-    lastActive: string;
+    lastActive: string | null;
     mnemonicsCount: number;
     attempts: Array<{
       id: string;
       exercise_id: string;
+      exercise_title: string;
       started_at: string;
       completed_at?: string | null;
       duration_ms?: number | null;
@@ -1176,7 +1178,6 @@ export interface AdminDashboardData {
   }>;
   errorAnalysis: {
     byExerciseType: Array<{ type: string; label: string; totalAttempts: number; errorRate: number; totalErrors: number }>;
-    trickyCharacters: Array<{ character: string; romaji: string; errorCount: number; accuracyPercent: number }>;
   };
   recentActivity: Array<{
     id: string;
@@ -1220,7 +1221,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     }
   }
 
-  const studentIds = new Set(rawProfiles.filter((p) => p.username !== 'admin').map((p) => p.id));
+  const studentProfiles = rawProfiles.filter((p) => !isAdministrator(p) && p.role !== 'teacher');
+  const studentIds = new Set(studentProfiles.map((p) => p.id));
+  rawAttempts.sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
   rawAttempts = rawAttempts.filter((a) => studentIds.has(a.user_id));
   const { getContent } = await import('@/lib/content/repository');
   const { EXERCISES } = await getContent();
@@ -1231,7 +1234,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   }
 
   // Agrupamento por aluno
-  const students = rawProfiles.filter((p) => p.username.toLowerCase() !== 'admin').map((p) => {
+  const students = studentProfiles.map((p) => {
     const userAttempts = rawAttempts.filter((a) => a.user_id === p.id);
     const completedAttempts = userAttempts.filter((a) => a.is_completed);
     const totalCorrect = userAttempts.reduce((sum, a) => sum + (a.correct_answers || 0), 0);
@@ -1247,7 +1250,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     const userSteps = rawSteps.filter((s) => s.user_id === p.id);
     const userMnemonics = rawMnemonics.filter((m) => m.user_id === p.id);
 
-    const latestAttemptDate = userAttempts[0]?.started_at || p.created_at;
+    const latestAttemptDate = userAttempts[0]?.started_at ?? null;
 
     return {
       id: p.id,
@@ -1267,6 +1270,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       attempts: userAttempts.slice(0, 10).map((a) => ({
         id: a.id,
         exercise_id: a.exercise_id,
+        exercise_title: EXERCISES.find(e => e.id === a.exercise_id)?.title ?? a.exercise_id,
         started_at: a.started_at,
         completed_at: a.completed_at,
         duration_ms: a.duration_ms,
@@ -1295,7 +1299,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const typeMap: Record<string, { totalAttempts: number; totalErrors: number; totalCorrect: number; label: string }> = {
     'char_to_romaji': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Leitura em Romaji (Hiragana → Romaji)' },
     'romaji_to_char': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Reconhecimento (Romaji → Hiragana)' },
-    'word': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Palavras com Vogais' },
+    'word': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Vocabulário' },
     'mixed': { totalAttempts: 0, totalErrors: 0, totalCorrect: 0, label: 'Desafio Misto (Ambos os Sentidos)' },
   };
 
@@ -1321,15 +1325,6 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     };
   });
 
-  // Caracteres com Maior Dificuldade (Estimado pelos erros de tentativas)
-  const trickyCharacters = [
-    { character: 'お', romaji: 'o', errorCount: Math.round(allIncorrect * 0.32), accuracyPercent: 74 },
-    { character: 'あ', romaji: 'a', errorCount: Math.round(allIncorrect * 0.28), accuracyPercent: 78 },
-    { character: 'う', romaji: 'u', errorCount: Math.round(allIncorrect * 0.18), accuracyPercent: 86 },
-    { character: 'え', romaji: 'e', errorCount: Math.round(allIncorrect * 0.14), accuracyPercent: 89 },
-    { character: 'い', romaji: 'i', errorCount: Math.round(allIncorrect * 0.08), accuracyPercent: 94 },
-  ];
-
   // Feed de Atividades Recentes
   const recentActivity: AdminDashboardData['recentActivity'] = [];
 
@@ -1344,7 +1339,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       display_name: prof?.display_name || 'Aluno',
       avatar_url: prof?.avatar_url || null,
       type: 'exercise',
-      title: a.is_completed ? 'Completou exercício' : 'Iniciou exercício',
+      title: `${EXERCISES.find(e => e.id === a.exercise_id)?.title ?? a.exercise_id} · ${a.is_completed ? 'Finalizada' : 'Não finalizada'}`,
       detail: `${a.correct_answers} acertos • ${a.incorrect_answers} erros (${acc}% de precisão)`,
       timestamp: a.completed_at || a.started_at,
       accuracy: acc,
@@ -1363,7 +1358,6 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     students,
     errorAnalysis: {
       byExerciseType,
-      trickyCharacters,
     },
     recentActivity,
   };

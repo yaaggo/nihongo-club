@@ -1,0 +1,12 @@
+@media (max-width: 639px) {
+  .admin-heading {
+    flex-wrap: wrap;
+  }
+  .admin-heading > :last-child {
+    flex-basis: 100%;
+    margin-left: 50px;
+  }
+  .admin-dashboard .admin-input {
+    min-width: 0;
+  }
+}

@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Layers, LoaderCircle, MousePointerClick, Shield, Snowflake, Swords, Trophy, Volume2, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, Layers, LoaderCircle, MousePointerClick, Shield, Snowflake, Swords, Volume2, WifiOff, X } from 'lucide-react';
 import { playSfx } from '@/lib/audio/sfx';
 import { playJapaneseText, preloadJapaneseText, prepareJapaneseText } from '@/lib/audio/speech';
 import { KARUTA, type DuelCommand, type DuelSnapshot, type PublicKaruta } from '@/lib/duels/types';
 import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
+import { DuelResult, countLabel, type DuelOutcome, type DuelResultSide } from '../result/DuelResult';
 import { JankenTiebreak } from '../janken/JankenTiebreak';
 import './Karuta.css';
 
@@ -148,6 +148,20 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
     const p = game.players[index];
     return <><span><Layers size={15} aria-hidden="true" />{p.cards} {p.cards === 1 ? 'carta' : 'cartas'}</span><i aria-hidden="true" /><span><X size={15} aria-hidden="true" />{p.wrong} {p.wrong === 1 ? 'erro' : 'erros'}</span></>;
   };
+  const outcome: DuelOutcome = game.phase === 'cancelled' ? 'cancelled' : game.reason === 'draw' ? 'draw' : won ? 'victory' : 'defeat';
+  const winner = game.players.find(player => player.id === game.winner);
+  const loser = game.players.find(player => player.id !== game.winner);
+  const resultMessage = outcome === 'cancelled' ? 'Não foi possível preparar os dois jogadores a tempo.'
+    : game.reason === 'janken' ? `As cartas empataram. ${won ? 'Você venceu' : `${winner?.name ?? 'O adversário'} venceu`} no jo-ken-pô.`
+    : game.reason === 'surrender' ? `${loser?.name ?? 'O adversário'} desistiu.`
+    : game.reason === 'connection' ? `${loser?.name ?? 'O adversário'} perdeu a conexão.`
+    : outcome === 'draw' ? 'O duelo de Karuta terminou empatado.'
+    : won ? 'Você venceu o duelo de Karuta.' : `${winner?.name ?? 'O adversário'} venceu o duelo de Karuta.`;
+  const resultSides: [DuelResultSide, DuelResultSide] | undefined = outcome === 'cancelled' ? undefined : [me, rival].map(index => {
+    const player = game.players[index];
+    return { id: player.id, name: player.name, avatar: player.avatar, winner: game.winner === player.id,
+      value: player.cards, label: countLabel(player.cards, 'carta', 'cartas') };
+  }) as [DuelResultSide, DuelResultSide];
   const showPlayers = game.phase !== 'preparing' && !terminal;
 
   return <main className={`duel-arena karuta-arena ${showPlayers ? 'has-players' : ''}`}>
@@ -173,12 +187,8 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
         : <div className="duel-actions"><button className="duel-button secondary" onClick={()=>{setAudioReady(true);if(playJapaneseText(game.cards[0]?.text ?? 'あ'))setTestedMatch(game.id);}}>Testar áudio</button>
           <button className="duel-button" disabled={testedMatch!==game.id || !data.controller} onClick={()=>setConfirmedMatch(game.id)}>Ouvi. Estou pronto</button></div>}
       </div>
-      : terminal ? <div className="duel-panel duel-message duel-final"><Trophy size={40} /><small>{game.phase === 'cancelled' ? 'PARTIDA CANCELADA' : game.reason === 'draw' ? '引き分け' : won ? '勝利' : '敗北'}</small>
-          <h2>{game.phase === 'cancelled' ? 'Até a próxima partida.' : game.reason === 'draw' ? 'Empate na mesa' : game.reason === 'janken' ? (won ? 'Vitória no desempate!' : 'Derrota no desempate') : won ? 'Vitória no karuta!' : 'Derrota'}</h2>
-          <p>{game.reason === 'connection' ? 'A partida terminou por perda de conexão.' : game.reason === 'surrender' ? 'A partida terminou por desistência.' : game.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : game.reason === 'janken' ? `${game.players[me].cards} × ${game.players[rival].cards} em cartas, decidido no jo-ken-pô contra ${game.players[rival].name}.` : `${game.players[me].cards} × ${game.players[rival].cards} em cartas contra ${game.players[rival].name}.`}</p>
-          <div className="duel-final-stats karuta-final-stats"><div><strong>{game.players[me].cards}</strong><span>Cartas</span></div><div><strong>{game.players[me].wrong}</strong><span>Cliques errados</span></div><div><strong>{game.cards.filter((c) => c.resolvedAt !== null && c.owner === null).length}</strong><span>Ninguém pegou</span></div></div>
-          <div className="duel-actions"><Link className="duel-button" href="/duels/buscar?modo=karuta">Jogar novamente</Link><Link className="duel-button secondary" href="/duels">Escolher outro modo</Link></div>
-        </div>
+      : terminal ? <DuelResult outcome={outcome} message={resultMessage} sides={resultSides} againHref="/duels/buscar?modo=karuta"
+          headDecoration={<div className="karuta-result-decoration" aria-hidden="true">{[0, 1].map(side => <div className="karuta-result-pair" key={side}>{game.cards.slice(side * 2, side * 2 + 2).map(card => <div className="karuta-result-card" key={card.id} lang="ja"><span className={`karuta-text is-${Math.min([...card.text].length, 5)}`}>{card.text}</span></div>)}</div>)}</div>} />
       : game.phase === 'janken' && data.controller ? <JankenTiebreak matchId={game.id} janken={game.janken!} me={game.me} names={game.players.map((p) => p.name)} score={[game.players[0].cards, game.players[1].cards]} now={now} tab={tab} send={send} />
       : !data.controller ? <div className="duel-panel duel-message"><Shield /><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
       : <div className="karuta-board">

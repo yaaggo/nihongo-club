@@ -25,7 +25,7 @@ describe('tela de resultado do cabo de guerra', () => {
     expect(screen.getByAltText(/Vitória/)).toBeDefined();
     expect(document.querySelector('.duel-result-title')?.textContent).toBe('Você venceu!');
     expect(screen.getByText('Yago venceu o duelo de cabo de guerra.')).toBeDefined();
-    const sides = [...document.querySelectorAll('.duel-result-side')].map(side => side.textContent);
+    const sides = [...document.querySelectorAll('.duel-result-side-content')].map(side => side.textContent);
     expect(sides).toEqual(['Yago12 acertos1 erro', 'Aiko9 acertos3 erros']);
     expect(document.querySelector('.duel-result-side.is-me [aria-label="Vencedor"]')).not.toBeNull();
     expect(document.querySelector('.tug-rope-field')).not.toBeNull();
@@ -38,7 +38,7 @@ describe('tela de resultado do cabo de guerra', () => {
     expect(screen.getByAltText(/Derrota/)).toBeDefined();
     expect(document.querySelector('.duel-result-title')?.textContent).toBe('Você perdeu!');
     expect(screen.getByText('Aiko desistiu. Yago venceu o duelo de cabo de guerra.')).toBeDefined();
-    const sides = [...document.querySelectorAll('.duel-result-side')].map(side => side.textContent);
+    const sides = [...document.querySelectorAll('.duel-result-side-content')].map(side => side.textContent);
     expect(sides).toEqual(['Aiko9 acertos3 erros', 'Yago12 acertos1 erro']);
     expect(document.querySelector('.duel-result-side.is-rival [aria-label="Vencedor"]')).not.toBeNull();
   });

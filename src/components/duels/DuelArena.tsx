@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Heart, LoaderCircle, LockKeyhole, Shield, Swords, Timer, Trophy, WifiOff } from 'lucide-react';
+import { ArrowLeft, Heart, LoaderCircle, LockKeyhole, Shield, Swords, Timer, WifiOff } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { DUEL, KARUTA, type DuelCommand, type DuelMode, type DuelSnapshot, type TypingProgress } from '@/lib/duels/types';
@@ -12,6 +12,7 @@ import { TugArena } from './TugArena';
 import { KarutaArena } from './karuta/KarutaArena';
 import { openDuelSignal, type DuelSignal } from '@/lib/duels/signal';
 import { DuelPlayerCard, DuelVersus } from './DuelPlayerCard';
+import { DuelResult, type DuelResultSide } from './result/DuelResult';
 import { playSfx } from '@/lib/audio/sfx';
 import './DuelArena.css';
 
@@ -250,7 +251,6 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
     const timer = setTimeout(() => setFlash(null), 850);
     return () => clearTimeout(timer);
   }, [flash]);
-  const stats = match?.stats[me];
   const won = match?.winner === match?.players[me].id;
   const finished = terminal && !showingResult;
   // Sons do duelo: contagem, largada, golpe de dano e resultado final.
@@ -270,15 +270,15 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
   if (data?.karuta) return <KarutaArena data={data} game={data.karuta} now={now} tab={tab.current} send={send} serverNow={serverNow} error={error} />;
   if (data?.typing) return <KanaClimbArena data={data} race={data.typing} now={now} tab={tab.current} send={send} onProgress={setTypingProgress} error={error} />;
 
-  return <main className={`duel-arena ${match ? 'has-players' : ''} ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>
-    <header className="duel-header"><button type="button" className="duel-exit" onClick={() => data && !data.controller ? router.push('/duels') : match && !terminal ? setConfirmExit(true) : data?.queueSince ? void action('cancel') : router.push('/duels')}><ArrowLeft size={21}/><span>{match ? 'Duelo ao vivo' : 'Voltar'}</span></button>
-      <div className="duel-title"><h1><Swords size={25}/> Duelo</h1><p>{match?.round ? `Rodada ${match.round}` : 'NihongoClimb'}</p>
-        {match && <div className="duel-progress" aria-label={`${match.answered} de 5 questões respondidas`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < match.answered ? `done ${myAnswers[i] === true ? 'right' : myAnswers[i] === false ? 'wrong' : ''}` : i === match.answered ? 'current' : ''}/>)}</div>}
+  return <main className={`duel-arena ${match && !finished ? 'has-players' : ''} ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>
+    <header className="duel-header"><button type="button" className="duel-exit" onClick={() => data && !data.controller ? router.push('/duels') : match && !terminal ? setConfirmExit(true) : data?.queueSince ? void action('cancel') : router.push('/duels')}><ArrowLeft size={21}/><span>{match && !finished ? 'Duelo ao vivo' : 'Voltar'}</span></button>
+      <div className="duel-title"><h1><Swords size={25}/> Duelo</h1><p>{finished ? 'Perguntas e respostas' : match?.round ? `Rodada ${match.round}` : 'NihongoClimb'}</p>
+        {match && !finished && <div className="duel-progress" aria-label={`${match.answered} de 5 questões respondidas`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < match.answered ? `done ${myAnswers[i] === true ? 'right' : myAnswers[i] === false ? 'wrong' : ''}` : i === match.answered ? 'current' : ''}/>)}</div>}
       </div>
-      <div className={`duel-clock ${remaining <= 10 && match?.phase === 'playing' && !countdown ? 'is-urgent' : ''}`}><Timer size={23}/><span>{match?.phase === 'playing' && !countdown ? `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}` : '01:00'}</span></div>
+      {!finished && <div className={`duel-clock ${remaining <= 10 && match?.phase === 'playing' && !countdown ? 'is-urgent' : ''}`}><Timer size={23}/><span>{match?.phase === 'playing' && !countdown ? `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}` : '01:00'}</span></div>}
     </header>
     {/* quem disputa fica no topo, logo abaixo da barra */}
-    {match && <div className="duel-players">{hud(me, true)}<DuelVersus />{hud(opponent, false)}</div>}
+    {match && !finished && <div className="duel-players">{hud(me, true)}<DuelVersus />{hud(opponent, false)}</div>}
 
     <section className="duel-center">
       {!eligible ? <div className="duel-panel duel-message"><LockKeyhole/><small>ARENA BLOQUEADA</small><h2>O primeiro passo vem antes do duelo.</h2><p>Conclua todas as atividades do primeiro módulo de Hiragana para enfrentar seus amigos.</p><Link href="/dashboard" className="duel-button">Voltar à jornada</Link></div>
@@ -288,10 +288,16 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
         {error && (matchId ? <Link className="duel-button" href="/dashboard">Voltar ao início</Link> : <button className="duel-button" disabled={busy} onClick={() => void action('join')}>Tentar novamente</button>)}
       </div>
       : intro ? <div className="duel-intro" aria-label="Adversário encontrado"><div><Avatar src={match.players[me].avatar} name={match.players[me].name} size="xl"/><h2>{match.players[me].name}</h2></div><strong>VS</strong><div><Avatar src={match.players[opponent].avatar} name={match.players[opponent].name} size="xl"/><h2>{match.players[opponent].name}</h2></div></div>
-      : finished ? <div className="duel-panel duel-message duel-final"><Trophy size={40}/><small>{match.phase === 'cancelled' ? 'PARTIDA CANCELADA' : won ? '勝利' : '敗北'}</small><h2>{match.phase === 'cancelled' ? 'Até o próximo encontro.' : won ? 'Vitória!' : 'Derrota'}</h2><p>{match.reason === 'connection' ? 'A partida terminou por perda de conexão.' : match.reason === 'surrender' ? 'A partida terminou por desistência.' : match.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : `Um bom confronto com ${match.players[opponent].name}.`}</p>
-        {stats && <div className="duel-final-stats"><div><strong>{stats.rounds}</strong><span>Rodadas</span></div><div><strong>{stats.correct}/{stats.total}</strong><span>Acertos</span></div><div><strong>{stats.accuracy}%</strong><span>Precisão</span></div><div><strong>{stats.averageMs === null ? '—' : `${(stats.averageMs / 1000).toFixed(1)}s`}</strong><span>Tempo médio</span></div><div><strong>{number(stats.damage)}</strong><span>Dano causado</span></div><div><strong>{multi(stats.multiplier)}</strong><span>Maior dano ×</span></div></div>}
-        <div className="duel-actions"><button className="duel-button" disabled={busy} onClick={() => void action('join')}>Jogar novamente</button><Link className="duel-button secondary" href="/dashboard">Voltar ao início</Link></div>
-      </div>
+      : finished ? <DuelResult outcome={match.phase === 'cancelled' ? 'cancelled' : won ? 'victory' : 'defeat'}
+        message={match.phase === 'cancelled' ? 'Não foi possível preparar os dois jogadores a tempo.'
+          : match.reason === 'surrender' ? `${match.players.find(p => p.id !== match.winner)?.name ?? 'O adversário'} desistiu.`
+          : match.reason === 'connection' ? `${match.players.find(p => p.id !== match.winner)?.name ?? 'O adversário'} perdeu a conexão.`
+          : won ? 'Você venceu o duelo de perguntas e respostas.' : `${match.players[opponent].name} venceu o duelo de perguntas e respostas.`}
+        sides={match.phase === 'cancelled' ? undefined : [me, opponent].map(index => {
+          const player = match.players[index];
+          return { id: player.id, name: player.name, avatar: player.avatar, winner: match.winner === player.id,
+            value: player.hp, label: 'HP', healthMax: DUEL.hp };
+        }) as [DuelResultSide, DuelResultSide]} againHref="/duels/buscar?modo=quiz" />
       : !data?.controller ? <div className="duel-panel duel-message"><Shield/><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
       : match.phase === 'preparing' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin"/><small>PREPARANDO A ARENA</small><h2>Aguardando os dois jogadores</h2><p>A rodada começa ao mesmo tempo para vocês.</p><div className="duel-ready">{match.players.map(p => <span key={p.id}>{p.name}: {p.ready ? 'pronto' : 'carregando'}</span>)}</div></div>
       : countdown ? <div className="duel-countdown"><small>PREPARE-SE</small><strong key={Math.ceil((match.startsAt - now) / 1000)}>{match.startsAt - now > 3000 ? '準備' : Math.ceil((match.startsAt - now) / 1000)}</strong><span>As mesmas questões. O seu ritmo.</span></div>

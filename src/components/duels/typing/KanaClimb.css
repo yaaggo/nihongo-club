@@ -124,3 +124,13 @@
 }
 .kc-hud-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--flag) 14%, #141317); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--flag) 45%, transparent); color: var(--flag); }
 @media (max-width: 700px) { .kc-hud-icon { width: 29px; height: 29px; } .kc-hud-icon svg { width: 15px; height: 15px; } }
+
+/* Resultado do duelo: a ilustração do teclado integra a cena central. */
+.kc-arena .duel-result { gap: clamp(8px, 1.4vh, 14px); }
+.kc-result-keyboard { width: min(100%, 610px); height: auto; max-height: 19vh; object-fit: contain; user-select: none; }
+.kc-arena .duel-result-card { width: min(100%, 650px); }
+@media (max-width: 700px) { .kc-result-keyboard { width: min(100%, 390px); max-height: 17vh; } }
+
+.kc-arena .duel-result-side small { width: min(100%, 190px); }
+.kc-result-flags { display: flex; justify-content: center; gap: 5px; color: #69636c; }
+.kc-result-flags .is-won { color: var(--side); }

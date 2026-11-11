@@ -49,6 +49,13 @@ describe('efeitos sonoros', () => {
     const count = started.length;
     setSfxSettings({ enabled: true, volume: 0 }); playSfx('wrong'); expect(started).toHaveLength(count);
   });
+  it('não acumula sons enquanto o contexto está suspenso', () => {
+    const createGain = vi.fn();
+    class SuspendedContext { state = 'suspended'; currentTime = 0; resume = vi.fn(async () => undefined); createGain = createGain; }
+    Object.defineProperty(window, 'AudioContext', { value: SuspendedContext, configurable: true });
+    playSfx('rankdown'); playSfx('correct');
+    expect(createGain).not.toHaveBeenCalled();
+  });
   it('nunca lança erro, mesmo sem suporte a áudio', () => {
     expect(() => playSfx('win')).not.toThrow();
   });

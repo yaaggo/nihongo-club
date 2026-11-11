@@ -96,3 +96,22 @@
   .karuta-card, .karuta-card.is-taken, .karuta-card.is-missed, .karuta-card.is-wrong, .karuta-reader.is-speaking .karuta-waves i, .karuta-speaker.needs-tap { animation: none; }
   .karuta-card.is-taken { opacity: .6; }
 }
+
+/* Resultado: pares de cartas ladeiam o título sem disputar espaço com o placar. */
+.karuta-result-decoration { position: absolute; inset: 0; pointer-events: none; }
+.karuta-result-pair { position: absolute; top: 8%; right: calc(100% + 24px); width: clamp(90px, 13vw, 180px); height: clamp(100px, 18vh, 190px); }
+.karuta-result-pair + .karuta-result-pair { right: auto; left: calc(100% + 24px); }
+.karuta-result-card { position: absolute; width: 62%; aspect-ratio: 360 / 531; display: grid; place-items: center; container-type: inline-size; background: url('/images/karuta-card.webp') center / contain no-repeat; color: #1d1311; filter: drop-shadow(0 8px 8px #0009); transform: rotate(-17deg); top: 15%; left: 0; }
+.karuta-result-card + .karuta-result-card { left: 38%; top: 0; transform: rotate(12deg); }
+.karuta-result-pair + .karuta-result-pair .karuta-result-card { transform: rotate(-12deg); }
+.karuta-result-pair + .karuta-result-pair .karuta-result-card + .karuta-result-card { transform: rotate(17deg); }
+@media (max-width: 700px) {
+  .karuta-result-pair { width: 58px; height: 85px; right: calc(100% + 2px); top: 22%; }
+  .karuta-result-pair + .karuta-result-pair { left: calc(100% + 2px); }
+  .karuta-result-head .duel-result-banner { width: min(50vw, 230px); }
+}
+@media (max-width: 700px) {
+  .karuta-result-decoration .karuta-result-pair { left: 2px; right: auto; width: 48px; }
+  .karuta-result-decoration .karuta-result-pair + .karuta-result-pair { left: auto; right: 2px; }
+  .karuta-center .duel-result-head { width: 100%; }
+}

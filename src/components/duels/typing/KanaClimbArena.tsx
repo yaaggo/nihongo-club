@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Flag, Gauge, LoaderCircle, Shield, Swords, Target, Timer, Trophy, WifiOff } from 'lucide-react';
+import { ArrowLeft, Flag, Gauge, LoaderCircle, Shield, Swords, Target, Timer, WifiOff } from 'lucide-react';
 import { DuelPlayerCard, DuelVersus } from '../DuelPlayerCard';
+import { DuelResult, countLabel, type DuelOutcome, type DuelResultSide } from '../result/DuelResult';
 import { playSfx } from '@/lib/audio/sfx';
 import { TYPING, type DuelCommand, type DuelSnapshot, type PublicTyping, type TypingProgress } from '@/lib/duels/types';
 import { KanaClimbTrack } from './KanaClimbTrack';
@@ -129,7 +129,20 @@ export function KanaClimbArena({ data, race, now, tab, send, onProgress, error }
   const breakInfo = race.phase === 'break' && race.result ? race.result : null;
   const nextStart = breakInfo ? breakInfo.at + TYPING.breakMs : 0;
   const breakCount = breakInfo && nextStart - now <= 3000 ? Math.max(1, Math.ceil((nextStart - now) / 1000)) : 0;
-  const stats = race.stats[me];
+  const outcome: DuelOutcome = race.phase === 'cancelled' ? 'cancelled' : race.reason === 'draw' ? 'draw' : won ? 'victory' : 'defeat';
+  const winner = race.players.find(player => player.id === race.winner);
+  const loser = race.players.find(player => player.id !== race.winner);
+  const message = outcome === 'cancelled' ? 'Não foi possível preparar os dois jogadores a tempo.'
+    : outcome === 'draw' ? 'A corrida terminou empatada.'
+    : race.reason === 'surrender' ? `${loser?.name ?? 'O adversário'} desistiu.`
+    : race.reason === 'connection' ? `${loser?.name ?? 'O adversário'} perdeu a conexão.`
+    : won ? 'Você venceu o duelo de KanaClimb.' : `${winner?.name ?? 'O adversário'} venceu o duelo de KanaClimb.`;
+  const sides: [DuelResultSide, DuelResultSide] | undefined = outcome === 'cancelled' || !race.stats[me] || !race.stats[rival] ? undefined : [me, rival].map(index => {
+    const player = race.players[index], stats = race.stats[index];
+    return { id: player.id, name: player.name, avatar: player.avatar, winner: race.winner === player.id,
+      value: stats.accuracy, label: '% precisão', extra: `${stats.kpm} kana/min`,
+      detail: <span className="kc-result-flags" role="img" aria-label={`${stats.checkpoints} ${countLabel(stats.checkpoints, 'fase vencida', 'fases vencidas')}`}>{Array.from({ length: TYPING.winsNeeded }, (_, i) => <Flag key={i} size={17} className={i < stats.checkpoints ? 'is-won' : ''} fill={i < stats.checkpoints ? 'currentColor' : 'none'} aria-hidden="true" />)}</span> };
+  }) as [DuelResultSide, DuelResultSide];
 
   function hud(index: number, own: boolean) {
     const p = race.players[index];
@@ -153,12 +166,9 @@ export function KanaClimbArena({ data, race, now, tab, send, onProgress, error }
 
     <section className="duel-center kc-center">
       {race.phase === 'preparing' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><small>PREPARANDO A SUBIDA</small><h2>Aguardando os dois jogadores</h2><p>A primeira fase começa ao mesmo tempo para vocês.</p></div>
-      : terminal ? <div className="duel-panel duel-message duel-final kc-final"><Trophy size={40} /><small>{race.phase === 'cancelled' ? 'PARTIDA CANCELADA' : race.reason === 'draw' ? '引き分け' : won ? '勝利' : '敗北'}</small>
-          <h2>{race.phase === 'cancelled' ? 'Até a próxima subida.' : race.reason === 'draw' ? 'Empate no topo' : won ? 'Você chegou ao topo!' : 'Derrota'}</h2>
-          <p>{race.reason === 'connection' ? 'A partida terminou por perda de conexão.' : race.reason === 'surrender' ? 'A partida terminou por desistência.' : race.reason === 'preparation' ? 'Não foi possível preparar os dois jogadores a tempo.' : `${race.players[me].checkpoints} × ${rivalPlayer.checkpoints} em fases contra ${rivalPlayer.name}.`}</p>
-          {stats && <div className="duel-final-stats"><div><strong>{stats.checkpoints}</strong><span>Fases vencidas</span></div><div><strong>{stats.kpm}</strong><span>Kana/min</span></div><div><strong>{stats.accuracy}%</strong><span>Precisão</span></div><div><strong>{stats.correctWords}/{stats.totalWords}</strong><span>Palavras certas</span></div></div>}
-          <div className="duel-actions"><Link className="duel-button" href="/duels/buscar?modo=typing">Jogar novamente</Link><Link className="duel-button secondary" href="/duels">Escolher outro modo</Link></div>
-        </div>
+      : terminal ? <DuelResult outcome={outcome} message={message} sides={sides} againHref="/duels/buscar?modo=typing"
+          /* eslint-disable-next-line @next/next/no-img-element -- arte decorativa local, dimensionada no CSS */
+          scene={outcome === 'cancelled' ? undefined : <img className="kc-result-keyboard" src="/images/duels/typing-result-keyboard.webp" alt="" width={1200} height={400} draggable={false} />} />
       : !data.controller ? <div className="duel-panel duel-message"><Shield /><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>
       : <div className="kc-board">
           <KanaClimbTrack stages={race.totalStages} owners={owners} current={race.stage}

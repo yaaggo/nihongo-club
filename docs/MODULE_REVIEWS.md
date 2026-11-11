@@ -15,6 +15,12 @@ A regra foi solicitada e esclarecida pelo usuário em 04/11/2026. Ela complement
 - Uma nova tentativa perfeita no desafio final original também recupera os pontos se tiver começado após o vencimento. Uma tentativa antiga não pode recuperar um ciclo novo. Repetir o desafio original antes do vencimento atualiza a última prática sem adicionar 12h ao intervalo.
 - Os módulos seguintes continuam liberados: os guardas educacionais seguem usando conclusões e tentativas já registradas, sem consultar pontos suspensos.
 
+## Interface e feedback
+
+`ReviewRunner` usa `FocusScreen` desde a preparação até o resultado: apresenta a quantidade de questões e o percentual necessário antes de começar; no fim mostra acertos, precisão, RP recuperados ou o caminho de recuperação. A correção oficial continua no servidor. Escolhas, digitação e montagem mostram feedback antes de avançar; tabuleiros sinalizam o erro na primeira tentativa e mantêm essa tentativa para a avaliação, mesmo após corrigir os pares. No caça-palavras, uma seleção incorreta também toca o som de erro.
+
+Os efeitos sonoros são preparados no primeiro gesto em `SfxUnlock`; `playSfx` não agenda efeitos enquanto o contexto está suspenso, impedindo que sons antigos se acumulem e toquem depois do primeiro clique. A reprodução automática antes de qualquer interação depende da política do navegador. O gesto inicial pode retomar o contexto e efeitos posteriores acompanham suas telas.
+
 ## Persistência e integridade
 
 Migração: `supabase/migrations/20261104115007_module_review_retention.sql`. Aplicada no Supabase remoto em 04/11/2026. A regra está implementada e ativa.

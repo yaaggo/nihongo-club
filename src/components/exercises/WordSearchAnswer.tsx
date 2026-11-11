@@ -59,6 +59,7 @@ export function WordSearchAnswer({ question, onAnswer, disabled, fitViewport }: 
     const reading = (candidate: string) => words.find(word => word.kana === candidate && !found.some(item => item.kana === word.kana));
     const hit = reading(text) ?? reading([...text].reverse().join(''));
     if (!hit) {
+      playSfx('wrong');
       setWrong(range);
       setMessage('Essa sequência não é uma das palavras. Tente de novo.');
       later(() => setWrong(null), 550);

@@ -92,7 +92,7 @@ function resultSides(game: PublicTug): [DuelResultSide, DuelResultSide] | undefi
   const order = [game.me, 1 - game.me];
   const [me, rival] = order.map(index => {
     const person = game.players[index], { correct, wrong } = game.tally![index];
-    return { id: person.id, name: person.name, winner: game.winner === person.id, value: correct,
+    return { id: person.id, name: person.name, avatar: person.avatar, winner: game.winner === person.id, value: correct,
       label: countLabel(correct, 'acerto', 'acertos'), detail: `${wrong} ${countLabel(wrong, 'erro', 'erros')}` };
   });
   return [me, rival];

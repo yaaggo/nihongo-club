@@ -59,7 +59,6 @@ function audio(): Ctx | null {
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
   try { context ??= new Ctor(); } catch { return null; }
-  if (context.state === 'suspended') void context.resume().catch(() => undefined);
   return context;
 }
 
@@ -196,6 +195,12 @@ const RECIPES: Record<SfxName, (ctx: Ctx, out: AudioNode, t: number, offset?: nu
   rankdown: (c, o, t, offset) => renderScore(c, o, t, rankDownScore(), SPACE_DOWN, offset),
 };
 
+/** Chamado por um gesto do usuário: prepara o áudio antes de efeitos automáticos posteriores. */
+export function unlockSfx() {
+  const ctx = audio();
+  if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+}
+
 /** Toca um efeito, se o som estiver ligado. Nunca lança erro: sem áudio disponível, simplesmente não toca. */
 export function playSfx(name: SfxName, options: { force?: boolean; /** Segundos a pular do começo (só rankup/rankdown). */ offset?: number } = {}) {
   try {
@@ -203,6 +208,16 @@ export function playSfx(name: SfxName, options: { force?: boolean; /** Segundos 
     if ((!settings.enabled && !options.force) || settings.volume <= 0) return;
     const ctx = audio();
     if (!ctx) return;
+    // Não agendar sons em um relógio suspenso: eles seriam reproduzidos todos juntos no próximo gesto.
+    if (ctx.state !== 'running') {
+      if (ctx.state === 'suspended' && navigator.userActivation?.isActive) {
+        const requestedAt = performance.now();
+        void ctx.resume().then(() => {
+          if (ctx.state === 'running' && performance.now() - requestedAt < 300) playSfx(name, options);
+        }).catch(() => undefined);
+      }
+      return;
+    }
     const master = ctx.createGain();
     master.gain.value = settings.volume * 0.5;
     master.connect(ctx.destination);

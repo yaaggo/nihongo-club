@@ -30,6 +30,25 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.mocke
 async function mount() { await act(async () => { render(<DuelArena eligible matchId={id}/>); }); }
 
 describe('duel arena integration', () => {
+  it('mostra a vida final e o vencedor depois da última rodada', async () => {
+    match!.phase = 'finished'; match!.winner = 'a'; match!.reason = 'hp';
+    match!.players[0].hp = 780; match!.players[1].hp = 0; match!.question = null;
+    await mount();
+    expect(screen.getByText('Você venceu o duelo de perguntas e respostas.')).toBeDefined();
+    expect(screen.getByRole('meter', { name: 'Vida de Sora' }).getAttribute('aria-valuenow')).toBe('780');
+    expect(screen.getByRole('meter', { name: 'Vida de Kaito' }).getAttribute('aria-valuenow')).toBe('0');
+    expect(document.querySelector('.duel-result-side.is-me [aria-label="Vencedor"]')).not.toBeNull();
+    expect(document.querySelector('.duel-players')).toBeNull();
+  });
+  it('mostra a vida preservada na desistência e mantém o jogador atual à esquerda', async () => {
+    match!.phase = 'finished'; match!.me = 1; match!.winner = 'a'; match!.reason = 'surrender';
+    match!.players[0].hp = 620; match!.players[1].hp = 440; match!.question = null;
+    await mount();
+    expect(screen.getByText('Kaito desistiu.')).toBeDefined();
+    expect(document.querySelector('.duel-result-side.is-me .duel-result-name')?.textContent).toBe('Kaito');
+    expect(screen.getByRole('meter', { name: 'Vida de Kaito' }).getAttribute('aria-valuenow')).toBe('440');
+    expect(document.querySelector('.duel-result-side.is-rival [aria-label="Vencedor"]')).not.toBeNull();
+  });
   it('lets the player leave and come back, or give up and hand the win to the opponent', async () => {
     nav.push.mockClear();
     await mount();

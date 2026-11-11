@@ -15,8 +15,8 @@ describe('review test flow',()=>{
     });
     vi.stubGlobal('fetch',fetchMock);
     render(<ReviewRunner moduleId="hiragana-vogais" title="Vogais"/>);
-    await screen.findByText('Pergunta 1');
-    for(let i=0;i<3;i++)fireEvent.click(screen.getByRole('button',{name:/^a$/}));
+    fireEvent.click(await screen.findByRole('button',{name:/Começar revisão/}));
+    for(let i=0;i<3;i++){ await screen.findByText(`Pergunta ${i+1}`); fireEvent.click(screen.getByRole('button',{name:/^a$/})); }
     await screen.findByText('Vamos reforçar esse conteúdo.');
     const call=fetchMock.mock.calls.find(([url])=>url==='/api/reviews/finish');
     expect(call).toBeDefined();
@@ -26,8 +26,8 @@ describe('review test flow',()=>{
     expect(screen.getByText(/55 RP/)).toBeDefined();
     fireEvent.click(screen.getByRole('button',{name:'Fazer teste completo'}));
     await waitFor(()=>expect(starts).toBe(2));
-    await screen.findByText('Pergunta 1');
-    for(let i=0;i<3;i++)fireEvent.click(screen.getByRole('button',{name:/^a$/}));
+    fireEvent.click(await screen.findByRole('button',{name:/Começar revisão/}));
+    for(let i=0;i<3;i++){ await screen.findByText(`Pergunta ${i+1}`); fireEvent.click(screen.getByRole('button',{name:/^a$/})); }
     await screen.findByText('Conteúdo em dia!');
     expect(screen.getByText(/55 RP recuperados/)).toBeDefined();
     expect(screen.getAllByRole('link',{name:'Voltar aos módulos'}).every((link)=>link.getAttribute('href')==='/stage/hiragana')).toBe(true);
@@ -42,6 +42,7 @@ describe('review question screen',()=>{
     ];
     vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,json:async()=>({attemptId:'x',mode:'short',questions})})));
     render(<ReviewRunner moduleId="hiragana-vogais" title="Vogais"/>);
+    fireEvent.click(await screen.findByRole('button',{name:/Começar revisão/}));
     await screen.findByText('Ouça a palavra e escolha');
     expect(screen.getByRole('button',{name:/Ouvir pronúncia/})).toBeDefined();
     // O prompt visual (あい) só aparece como opção de resposta, nunca como enunciado.
@@ -60,6 +61,7 @@ describe('review sounds',()=>{
     vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.endsWith('/start')?{ok:true,json:async()=>({attemptId:'x',mode:'short',questions})}:{ok:true,json:async()=>({mode:'short',passed:true,correct_answers:1,total:2,restored_rp:0})}));
     vi.mocked(playSfx).mockClear();
     render(<ReviewRunner moduleId="hiragana-vogais" title="Vogais"/>);
+    fireEvent.click(await screen.findByRole('button',{name:/Começar revisão/}));
     await screen.findByText('Som 1');
     fireEvent.click(screen.getByRole('button',{name:/^a$/}));
     expect(playSfx).toHaveBeenLastCalledWith('correct');
@@ -75,9 +77,25 @@ describe('review title',()=>{
     const questions=[{id:'t1',format:'choice',prompt:'Título',options:['a','i'],type:'char_to_romaji'}];
     vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,json:async()=>({attemptId:'x',mode:'short',questions})})));
     render(<ReviewRunner moduleId="hiragana-vogais" title="Vogais"/>);
+    fireEvent.click(await screen.findByRole('button',{name:/Começar revisão/}));
     await screen.findByText('Título');
     const heading=screen.getByRole('heading',{level:1});
     expect(heading.textContent).toBe('Revisão·Vogais');
     expect(screen.queryByText(/Versão simplificada|para recuperar/)).toBeNull();
+  });
+});
+
+
+describe('feedback visual da revisão',()=>{
+  it('mostra a escolha errada e a correta antes de avançar',async()=>{
+    const { hashAnswer }=await import('@/lib/exercises/answers');
+    const questions=[{id:'one',format:'choice',prompt:'あ',options:['a','i'],type:'char_to_romaji',acceptedHashes:[hashAnswer('a','choice')]},{id:'two',format:'choice',prompt:'い',options:['a','i'],type:'char_to_romaji',acceptedHashes:[hashAnswer('i','choice')]}];
+    vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,json:async()=>({attemptId:'x',mode:'short',questions})})));
+    render(<ReviewRunner moduleId="hiragana-vogais" title="Vogais"/>);
+    fireEvent.click(await screen.findByRole('button',{name:/Começar revisão/}));
+    fireEvent.click(screen.getByRole('button',{name:'i'}));
+    expect(screen.getByRole('button',{name:/i/}).getAttribute('data-state')).toBe('wrong');
+    expect(screen.getByLabelText('Esta era a resposta certa').closest('button')?.getAttribute('data-state')).toBe('reveal');
+    await screen.findByText('い');
   });
 });

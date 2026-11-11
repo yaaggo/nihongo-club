@@ -115,7 +115,7 @@ export function FlashcardsStudy({ words: allWords, modules = [], initialStats, b
     const online=()=>void box.flush();window.addEventListener('online',online);
     return()=>{window.removeEventListener('online',online);box.stop();outbox.current=null;};
   },[userId]);
-  const syncNotice=sync.pending>0?<p className="fc-sub" role="status">{sync.error||`${sync.pending} resposta(s) aguardando sincronização…`}<button type="button" className="profile-text-button" onClick={()=>void outbox.current?.flush()}>Tentar sincronizar</button></p>:null;
+  const syncNotice=sync.pending>0&&sync.error?<p className="fc-sub" role="status">{sync.error}<button type="button" className="profile-text-button" onClick={()=>void outbox.current?.flush()}>Tentar sincronizar</button></p>:null;
   // O modo lembrado só aparece depois que as cartas são montadas no navegador (antes disso a tela mostra "Preparando"), então não há descompasso na hidratação.
   const [mode, setModeState] = useState<FlashMode>(() => (typeof window === 'undefined' ? 'jp-pt' : readMode()));
   // Voz automática (interruptor): ligada, a palavra em hiragana é falada sozinha sempre que aparece. Lembrada entre visitas.
@@ -261,7 +261,6 @@ export function FlashcardsStudy({ words: allWords, modules = [], initialStats, b
   const answered = phase !== 'asking';
   return <FocusScreen {...frame} value={Math.min(firstTries, cards)} max={cards} center={header} right={<span className="fc-top-right">{score}{loopSwitch}</span>}>
     <section className="fc-stage" data-direction={direction} aria-label="Flashcard">
-      {syncNotice}
       <p className="fc-kicker"><span>Flashcards</span></p>
       <p className="fc-meta"><SquareStack size={18} aria-hidden="true"/>{current.repeat ? 'Revendo uma que você errou' : `Palavra ${Math.min(answered ? firstTries : firstTries + 1, cards)} de ${cards}`}</p>
       <div className="fc-prompt">

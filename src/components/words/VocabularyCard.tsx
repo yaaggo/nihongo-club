@@ -7,30 +7,33 @@ import { breakdownWord } from '@/lib/words/tutorial';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { ViewportFit } from '@/components/exercises/ViewportFit';
 
-type Marker = 'plain' | 'word' | 'hover';
+type SentencePart = { text: string; isWord: boolean; playable: boolean };
 
-/**
- * Divide a frase em trechos marcados: a palavra estudada em vermelho e, ao passar o mouse (ou tocar) num item do
- * "Vocabulário da frase", o trecho correspondente num vermelho mais claro, com fundo suave.
- */
-export function highlightSentence(sentence: string, word: string, hovered: string | null): Array<{ text: string; marker: Marker }> {
-  const kinds: Marker[] = Array.from(sentence, () => 'plain');
+function splitSentence(sentence: string, word: string, vocabulary: string[]): SentencePart[] {
+  // A longer entry takes precedence over particles or other entries at the same position.
+  const terms = vocabulary.map(text => text.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
   const wordAt = word ? sentence.indexOf(word) : -1;
-  if (wordAt >= 0) for (let i = wordAt; i < wordAt + word.length; i++) kinds[i] = 'word';
-  const hoverAt = hovered ? sentence.indexOf(hovered) : -1;
-  if (hovered && hoverAt >= 0) for (let i = hoverAt; i < hoverAt + hovered.length; i++) kinds[i] = 'hover';
-  const chars = Array.from(sentence), parts: Array<{ text: string; marker: Marker }> = [];
-  chars.forEach((char, i) => {
-    const last = parts[parts.length - 1];
-    if (last && last.marker === kinds[i]) last.text += char; else parts.push({ text: char, marker: kinds[i] });
-  });
+  const parts: SentencePart[] = [];
+  for (let start = 0; start < sentence.length;) {
+    const term = terms.find(text => sentence.startsWith(text, start));
+    const text = term ?? sentence[start];
+    const end = start + text.length;
+    const isWord = wordAt >= 0 && start < wordAt + word.length && end > wordAt;
+    const previous = parts.at(-1);
+    if (!term && previous && !previous.playable && previous.isWord === isWord) {
+      previous.text += text;
+    } else {
+      parts.push({ text, isWord, playable: term !== undefined });
+    }
+    start = end;
+  }
   return parts;
 }
 
-const MARKER_CLASS: Record<Marker, string> = {
-  plain: '',
-  word: 'text-[#e5484d]',
-  hover: 'text-[#ff9fa2] bg-[#ff8a8e]/[0.16] rounded-md px-0.5 -mx-0.5',
+const PARTICLE_READINGS: Record<string, string> = {
+  は: 'わ',
+  へ: 'え',
+  を: 'お',
 };
 
 export function VocabularyCard({ word, characters, index, count, onPrev, onNext, onSkip }: {
@@ -41,8 +44,25 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
   const parts = breakdownWord(word, characters);
   const example = word.example;
   const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
-  const active = hovered ?? pinned;
+  const active = hovered ?? focused ?? pinned;
+  const sentenceParts = example ? splitSentence(example.japanese, word.kana, example.vocabulary.map(entry => entry.text)) : [];
+
+  function fragmentHandlers(text: string) {
+    return {
+      onMouseEnter: () => setHovered(text),
+      onMouseLeave: () => setHovered(null),
+      onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
+        if (event.currentTarget.matches(':focus-visible')) setFocused(text);
+      },
+      onBlur: () => setFocused(null),
+      onClick: () => {
+        playJapaneseText(PARTICLE_READINGS[text] ?? text);
+        setPinned(value => value === text ? null : text);
+      },
+    };
+  }
   return <div className="w-full">
     <div className="flex items-center justify-between gap-3 pb-2">
       <span className="inline-flex items-center gap-2 text-sm text-[#d1d5db]"><BookOpen size={18} className="text-[#e5484d]"/>Palavra {index + 1} de {count}</span>
@@ -79,18 +99,33 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
       <section className="py-2 sm:py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-[#e5e7eb]"><MessageSquare size={18} className="text-[#e5484d]"/>Exemplo de uso</h2>
         <div className="mt-2 rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] p-3 sm:p-4"><div className="border-l-2 border-[#e5484d] pl-3 sm:pl-4">
-          <div className="flex items-center gap-2"><p lang="ja" data-testid="example-sentence" className="font-sans-jp font-medium text-[22px] sm:text-[28px] leading-snug">{highlightSentence(example.japanese, word.kana, active).map((part, i) => <span key={i} data-marker={part.marker} className={`transition-colors duration-150 ${MARKER_CLASS[part.marker]}`}>{part.text}</span>)}</p><button type="button" aria-label="Ouvir frase de exemplo" onClick={() => playJapaneseText(example.japanese)} className="shrink-0 rounded-full bg-[#e5484d]/15 p-2 text-[#e5484d] hover:bg-[#e5484d]/30 transition-colors"><Volume2 size={16}/></button></div>
+          <div className="flex items-center gap-2">
+            <p lang="ja" data-testid="example-sentence" className="group/sentence font-sans-jp font-medium text-[22px] sm:text-[28px] leading-snug whitespace-pre-wrap">
+              {sentenceParts.map(({ text, isWord, playable }, i) => {
+                const isActive = playable && active === text;
+                const wordColor = isWord ? 'text-[#e5484d]' : '';
+                if (!playable) return <span key={i} className={wordColor}>{text}</span>;
+                return <button type="button" key={i} aria-label={`Ouvir trecho: ${text}`} aria-pressed={pinned === text}
+                  {...fragmentHandlers(text)}
+                  className={`cursor-pointer rounded-md ring-1 ring-inset ring-transparent group-hover/sentence:ring-[#ff9fa2]/35 transition-colors ${isActive ? 'text-[#ff9fa2] bg-[#ff8a8e]/[0.16]' : wordColor}`}>
+                  {text}
+                </button>;
+              })}
+            </p>
+            <button type="button" aria-label="Ouvir frase de exemplo" onClick={() => playJapaneseText(example.japanese)} className="shrink-0 rounded-full bg-[#e5484d]/15 p-2 text-[#e5484d] hover:bg-[#e5484d]/30 transition-colors"><Volume2 size={16}/></button>
+          </div>
           <p className="mt-1 text-sm text-[#9ca3af]">{example.romaji}</p><p className="mt-1 text-base font-medium text-white">{example.translation}</p>
         </div></div>
       </section>
       {example.vocabulary.length > 0 && <div className="flex flex-wrap items-center gap-2 py-2 text-sm" role="group" aria-label="Vocabulário da frase">
         <span className="inline-flex items-center gap-2 mr-1 text-[#e5e7eb]"><BookOpen size={18} className="text-[#e5484d]"/>Vocabulário da frase:</span>
         {example.vocabulary.map((entry, i) => {
-          const on = active === entry.text;
-          return <button type="button" key={i} aria-pressed={pinned === entry.text}
-            onMouseEnter={() => setHovered(entry.text)} onMouseLeave={() => setHovered(null)} onFocus={() => setHovered(entry.text)} onBlur={() => setHovered(null)}
-            onClick={() => setPinned(value => value === entry.text ? null : entry.text)}
+          const text = entry.text.trim();
+          const on = active === text;
+          return <button type="button" key={i} aria-pressed={pinned === text}
+            {...fragmentHandlers(text)}
             className={`rounded-full px-3 py-1.5 ring-1 transition-colors cursor-pointer ${on ? 'bg-[#ff8a8e]/[0.18] ring-[#ff9fa2]/60 text-white' : 'bg-white/[0.05] ring-white/[0.08] text-[#d1d5db] hover:bg-white/[0.1]'}`}>
+            <Volume2 size={14} aria-hidden="true" className="inline-block mr-1.5 text-[#ff9fa2]"/>
             <span lang="ja" className="text-[#ff9fa2] font-medium">{entry.text}</span> = {entry.meaning}
           </button>;
         })}
@@ -107,5 +142,5 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
 
 /** A apresentação cabe sempre na tela: encolhe só se faltar altura (mínimo 60%). */
 export function VocabularyScreen(props: React.ComponentProps<typeof VocabularyCard>) {
-  return <ViewportFit enabled fill={false}><VocabularyCard {...props} /></ViewportFit>;
+  return <ViewportFit enabled fill={false}><VocabularyCard key={props.word.id} {...props} /></ViewportFit>;
 }

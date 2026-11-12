@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { VocabularyCard, highlightSentence } from '../VocabularyCard';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { VocabularyCard } from '../VocabularyCard';
 import type { Character, Word } from '@/types';
+import * as speech from '@/lib/audio/speech';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const word = {
   id: 'w', module_id: 'm', kana: 'あかい', romaji: 'akai', meaning: 'vermelho', kanji: '赤い',
@@ -13,35 +17,43 @@ const word = {
 const characters = ['あ', 'か', 'い'].map((c, i) => ({ id: c, module_id: 'm', japanese_character: c, romaji: ['a', 'ka', 'i'][i] })) as unknown as Character[];
 const setup = (extra: Partial<React.ComponentProps<typeof VocabularyCard>> = {}) =>
   render(<VocabularyCard word={word} characters={characters} index={0} count={14} onPrev={() => undefined} onNext={() => undefined} {...extra} />);
-const markers = () => [...document.querySelectorAll('[data-testid=example-sentence] span')].map(span => `${span.getAttribute('data-marker')}:${span.textContent}`);
-
-describe('destaque da frase', () => {
-  it('marca a palavra estudada e, separado, o trecho do vocabulário em foco', () => {
-    expect(highlightSentence('あかいかさです。', 'あかい', null)).toEqual([{ text: 'あかい', marker: 'word' }, { text: 'かさです。', marker: 'plain' }]);
-    expect(highlightSentence('あかいかさです。', 'あかい', 'かさ')).toEqual([{ text: 'あかい', marker: 'word' }, { text: 'かさ', marker: 'hover' }, { text: 'です。', marker: 'plain' }]);
-    expect(highlightSentence('あかいかさです。', 'あかい', 'あかい')).toEqual([{ text: 'あかい', marker: 'hover' }, { text: 'かさです。', marker: 'plain' }]);
-    expect(highlightSentence('あかいかさです。', 'あかい', 'ほし')).toHaveLength(2);
-  });
-});
-
 describe('tela de vocabulário', () => {
-  it('passar o mouse num item do vocabulário pinta o trecho na frase; tirar o mouse volta ao normal', () => {
+  it('destaca o trecho e o item de vocabulário juntos ao passar o mouse em qualquer um', () => {
     setup();
-    expect(markers()).toEqual(['word:あかい', 'plain:かさです。']);
+    const fragment = screen.getByRole('button', { name: 'Ouvir trecho: かさ' });
     const chip = screen.getByRole('button', { name: /かさ = guarda-chuva/ });
     fireEvent.mouseEnter(chip);
-    expect(markers()).toEqual(['word:あかい', 'hover:かさ', 'plain:です。']);
+    expect(fragment.className).toContain('bg-[#ff8a8e]');
     fireEvent.mouseLeave(chip);
-    expect(markers()).toEqual(['word:あかい', 'plain:かさです。']);
+    expect(fragment.className).not.toContain('bg-[#ff8a8e]');
+    fireEvent.mouseEnter(fragment);
+    expect(chip.className).toContain('bg-[#ff8a8e]');
   });
-  it('tocar fixa o destaque (celular) e tocar de novo solta', () => {
+  it('reproduz o mesmo trecho pela frase e pela lista, e sincroniza o destaque fixado', () => {
+    const play = vi.spyOn(speech, 'playJapaneseText').mockReturnValue(true);
     setup();
+    const fragment = screen.getByRole('button', { name: 'Ouvir trecho: です' });
     const chip = screen.getByRole('button', { name: /です = é/ });
-    fireEvent.click(chip);
-    expect(markers()).toContain('hover:です。'.replace('。', ''));
+    fireEvent.click(fragment);
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(chip);
-    expect(markers()).toEqual(['word:あかい', 'plain:かさです。']);
+    expect(fragment.getAttribute('aria-pressed')).toBe('false');
+    expect(play.mock.calls).toEqual([['です'], ['です']]);
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvir frase de exemplo' }));
+    expect(play).toHaveBeenLastCalledWith('あかいかさです。');
+  });
+  it('preserva os espaços e a pontuação, e lê a partícula は como wa', () => {
+    const play = vi.spyOn(speech, 'playJapaneseText').mockReturnValue(true);
+    setup({ word: { ...word, example: {
+      ...word.example!,
+      japanese: 'きょうは はれです。',
+      vocabulary: [{ text: 'きょう', meaning: 'hoje' }, { text: 'は', meaning: 'marca o tópico' }, { text: 'はれ', meaning: 'tempo limpo' }],
+    } } });
+    const sentence = screen.getByTestId('example-sentence');
+    expect(sentence.textContent).toBe('きょうは はれです。');
+    expect(within(sentence).getAllByRole('button').map(button => button.textContent)).toEqual(['きょう', 'は', 'はれ']);
+    fireEvent.click(within(sentence).getByRole('button', { name: 'Ouvir trecho: は' }));
+    expect(play).toHaveBeenCalledWith('わ');
   });
   it('tem o botão de vidro para pular a apresentação e ir para a prática', () => {
     const onSkip = vi.fn();

@@ -71,7 +71,7 @@ No exercício de fios, completar o último par correto confirma o tabuleiro imed
 
 ## Resultado dos exercícios
 
-A barra de desempenho mostra tempo oficial, acertos, precisão e posição no ranking da etapa. O primeiro lugar usa o troféu dourado e as demais posições usam o prateado. **Melhor tempo** é o tempo do líder quando o resultado é emitido. **Recorde pessoal** marca o primeiro tempo válido para o ranking ou uma melhora no próprio tempo. O cartão do ranking abre o placar da etapa. No celular, tempo e acertos ficam lado a lado e o cartão do ranking ocupa a linha seguinte.
+A barra de desempenho mostra tempo oficial, acertos, precisão e posição no ranking da etapa. Os tempos da barra são exibidos em segundos com duas casas decimais, inclusive acima de um minuto. O primeiro lugar usa o troféu dourado e as demais posições usam o prateado. **Melhor tempo** é o tempo do líder quando o resultado é emitido. **Recorde pessoal** marca o primeiro tempo válido para o ranking ou uma melhora no próprio tempo. O cartão do ranking abre o placar da etapa. No celular, tempo e acertos ficam lado a lado e o cartão do ranking ocupa a linha seguinte.
 
 ## Desafios e revisões
 

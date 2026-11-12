@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn() }));
 
 const question = (id: string) => ({ id, kind: 'char-choice-romaji', format: 'choice', type: 'char_to_romaji', prompt: 'あ', options: ['a', 'i'], acceptedHashes: [hashAnswer('a', 'choice')] });
-const done = { attempt: { duration_ms: 5000, correct_answers: 1, incorrect_answers: 0, completed_at: '2026-01-01' }, feedback: [], personalBest: { duration_ms: 5000, correct_answers: 1 }, isNewPersonalBest: true, rankPosition: 7, leaderboardBestMs: 4210, passed: true, completion: null };
+const done = { attempt: { duration_ms: 120500, correct_answers: 1, incorrect_answers: 0, completed_at: '2026-01-01' }, feedback: [], personalBest: { duration_ms: 120500, correct_answers: 1 }, isNewPersonalBest: true, rankPosition: 7, leaderboardBestMs: 92440, passed: true, completion: null };
 let answerResolvers: (() => void)[] = [];
 let calls: string[] = [];
 
@@ -37,10 +37,10 @@ describe('exercício ranqueado', () => {
     await act(async () => { answerResolvers[0](); });
     await waitFor(() => expect(calls).toContain('finish'));
     expect(await screen.findByText('Recorde pessoal')).toBeDefined();
-    expect(screen.getByText('5.00s')).toBeDefined();
+    expect(screen.getByText('120.50s').hasAttribute('data-long')).toBe(true);
     const ranking = screen.getByRole('link', { name: /Ranking da etapa.*#7/ });
     expect(ranking.getAttribute('href')).toBe('/leaderboard?exercise=ex1');
-    expect(within(ranking).getByText('4.21s')).toBeDefined();
+    expect(within(ranking).getByText('92.44s')).toBeDefined();
     expect(ranking.querySelector('img')?.getAttribute('src')).toBe('/images/exercise-trophy-silver.webp');
   });
 });

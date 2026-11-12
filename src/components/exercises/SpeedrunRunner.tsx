@@ -347,12 +347,12 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     return <ActivityCelebration completion={completionReceipt} title="Exercício concluído!" activityTitle={exerciseTitle}
       character={moduleCharacter} journeyHref={exitHref}
       performance={<ExercisePerformance
-        time={result.duration_ms === null ? '—' : formatDuration(result.duration_ms)}
+        timeMs={result.duration_ms}
         correct={result.correct_answers}
         total={result.correct_answers + result.incorrect_answers}
         personalRecord={isNewPersonalBest}
         rank={rankPosition ?? null}
-        leaderboardBest={leaderboardBestMs === null ? null : formatDuration(leaderboardBestMs)}
+        leaderboardBestMs={leaderboardBestMs}
         rankingHref={`/leaderboard?exercise=${encodeURIComponent(exerciseId)}`}
       />}>
       {!qualifiesForRanking && <span>Você passou! O ranking de tempo só aceita tentativas com <strong>100% de acerto</strong>.</span>}

@@ -51,7 +51,7 @@ A jornada padrão dos módulos de vogais, linha K e linha S contém as seguintes
 6. **Palavras contra o tempo:** rodada cronometrada com questões de leitura, significado, montagem e áudio de palavras.
 7. **Desafio final:** exercício misto e progressivo com caracteres, sequências e palavras. Na configuração padrão são 32 questões para vogais, 40 para a linha K e 48 para a linha S.
 
-Na apresentação de Palavras, passar o mouse pela frase de exemplo contorna os trechos que aparecem em **Vocabulário da frase**. Passar o mouse ou navegar com Tab até um trecho ou até seu item na lista destaca os dois. Clicar, tocar ou ativar qualquer um dos dois pelo teclado reproduz o trecho e alterna seu destaque fixo. O botão de som ao lado da frase reproduz a frase inteira. Ao ouvir partículas isoladas, は, へ e を são lidas como *wa*, *e* e *o*.
+Na apresentação de Palavras, passar o mouse ou navegar com Tab até um trecho da frase ou até seu item em **Vocabulário da frase** aplica um fundo suave só a esse par. Clicar, tocar ou ativar qualquer um dos dois pelo teclado reproduz o trecho e alterna seu destaque fixo. O botão de som ao lado da frase reproduz a frase inteira. Ao ouvir partículas isoladas, は, へ e を são lidas como *wa*, *e* e *o*. As setas ← e → navegam entre os cards. Na última palavra, use **Praticar com ajuda** para iniciar a prática.
 
 ## Dificuldade e seleção do conteúdo
 

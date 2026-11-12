@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronsRight, Layers, Lightbulb, MessageSquare, Volume2 } from 'lucide-react';
 import type { Character, Word } from '@/types';
 import { breakdownWord } from '@/lib/words/tutorial';
@@ -48,6 +48,24 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
   const [pinned, setPinned] = useState<string | null>(null);
   const active = hovered ?? focused ?? pinned;
   const sentenceParts = example ? splitSentence(example.japanese, word.kana, example.vocabulary.map(entry => entry.text)) : [];
+
+  useEffect(() => {
+    function handleArrow(event: KeyboardEvent) {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return;
+
+      const previous = event.key === 'ArrowLeft';
+      if (previous ? index === 0 : index >= count - 1) return;
+      event.preventDefault();
+      if (previous) onPrev();
+      else onNext();
+    }
+
+    window.addEventListener('keydown', handleArrow);
+    return () => window.removeEventListener('keydown', handleArrow);
+  }, [index, count, onPrev, onNext]);
 
   function fragmentHandlers(text: string) {
     return {
@@ -100,14 +118,14 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
         <h2 className="flex items-center gap-2 text-sm font-semibold text-[#e5e7eb]"><MessageSquare size={18} className="text-[#e5484d]"/>Exemplo de uso</h2>
         <div className="mt-2 rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] p-3 sm:p-4"><div className="border-l-2 border-[#e5484d] pl-3 sm:pl-4">
           <div className="flex items-center gap-2">
-            <p lang="ja" data-testid="example-sentence" className="group/sentence font-sans-jp font-medium text-[22px] sm:text-[28px] leading-snug whitespace-pre-wrap">
+            <p lang="ja" data-testid="example-sentence" className="font-sans-jp font-medium text-[22px] sm:text-[28px] leading-snug whitespace-pre-wrap">
               {sentenceParts.map(({ text, isWord, playable }, i) => {
                 const isActive = playable && active === text;
                 const wordColor = isWord ? 'text-[#e5484d]' : '';
                 if (!playable) return <span key={i} className={wordColor}>{text}</span>;
                 return <button type="button" key={i} aria-label={`Ouvir trecho: ${text}`} aria-pressed={pinned === text}
                   {...fragmentHandlers(text)}
-                  className={`cursor-pointer rounded-md ring-1 ring-inset ring-transparent group-hover/sentence:ring-[#ff9fa2]/35 transition-colors ${isActive ? 'text-[#ff9fa2] bg-[#ff8a8e]/[0.16]' : wordColor}`}>
+                  className={`cursor-pointer rounded-md transition-colors ${isActive ? 'bg-[#ff8a8e]/[0.12]' : ''} ${wordColor}`}>
                   {text}
                 </button>;
               })}
@@ -124,7 +142,7 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
           const on = active === text;
           return <button type="button" key={i} aria-pressed={pinned === text}
             {...fragmentHandlers(text)}
-            className={`rounded-full px-3 py-1.5 ring-1 transition-colors cursor-pointer ${on ? 'bg-[#ff8a8e]/[0.18] ring-[#ff9fa2]/60 text-white' : 'bg-white/[0.05] ring-white/[0.08] text-[#d1d5db] hover:bg-white/[0.1]'}`}>
+            className={`rounded-full px-3 py-1.5 ring-1 ring-white/[0.08] text-[#d1d5db] transition-colors cursor-pointer ${on ? 'bg-[#ff8a8e]/[0.12]' : 'bg-white/[0.05] hover:bg-white/[0.1]'}`}>
             <Volume2 size={14} aria-hidden="true" className="inline-block mr-1.5 text-[#ff9fa2]"/>
             <span lang="ja" className="text-[#ff9fa2] font-medium">{entry.text}</span> = {entry.meaning}
           </button>;

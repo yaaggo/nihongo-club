@@ -61,6 +61,24 @@ describe('tela de vocabulário', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pular a apresentação/ }));
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
+  it('usa as setas para navegar entre as palavras sem iniciar a prática', () => {
+    const onPrev = vi.fn();
+    const onNext = vi.fn();
+    setup({ index: 0, count: 2, onPrev, onNext });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    fireEvent.keyDown(window, { key: 'ArrowRight', altKey: true });
+    expect(onPrev).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(onNext).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    setup({ index: 1, count: 2, onPrev, onNext });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(onPrev).toHaveBeenCalledTimes(1);
+  });
   it('não mostra o botão de pular quando não há para onde ir, e não tem o antigo indicador em retângulos', () => {
     setup();
     expect(screen.queryByRole('button', { name: /Pular/ })).toBeNull();

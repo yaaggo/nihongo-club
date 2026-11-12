@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { localDb } from '@/lib/db';
 import { supabase } from '@/lib/db/client';
 import { localDuelActivity } from '@/lib/duels/service';
@@ -5,6 +6,23 @@ import { localFlashcardActivity } from '@/lib/flashcards/service';
 import { activityDay } from './daily';
 import { dashboardActivity, emptyActivityPoint, shiftDay, type ActivityPoint } from './dashboard-activity';
 import { localProfileActivityDays } from './service';
+
+async function readLocalPreviewActivity(userId: string, today: string) {
+  if (process.env.NODE_ENV !== 'development') return null;
+  try {
+    const fixture = JSON.parse(await readFile('scratch/dashboard-activity.json', 'utf8')) as {
+      userId: string; activeDays: string[]; points: ActivityPoint[];
+    };
+    if (fixture.userId !== userId) return null;
+    const points = new Map(fixture.points.map(point => [point.day, point]));
+    return dashboardActivity(today, fixture.activeDays, Array.from({ length: 30 }, (_, index) => {
+      const day = shiftDay(today, index - 29);
+      return points.get(day) ?? emptyActivityPoint(day);
+    }));
+  } catch {
+    return null;
+  }
+}
 
 export async function getDashboardActivity(userId: string) {
   if (supabase) {
@@ -15,6 +33,8 @@ export async function getDashboardActivity(userId: string) {
   }
 
   const today = activityDay(new Date());
+  const preview = await readLocalPreviewActivity(userId, today);
+  if (preview) return preview;
   const points = Array.from({ length: 30 }, (_, index) => emptyActivityPoint(shiftDay(today, index - 29)));
   const byDay = new Map(points.map(point => [point.day, point]));
   const active = localProfileActivityDays(userId);

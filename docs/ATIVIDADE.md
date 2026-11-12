@@ -19,3 +19,5 @@ Abre em **Exercícios tentados** nos últimos 30 dias e permite mudar para 7. Es
 `GET /api/profile/activity` usa apenas a sessão da conta e retorna a semana e 30 pontos agregados. Os dados são atualizados ao abrir o Início, ao voltar à aba e a cada minuto com a aba visível. `get_dashboard_activity` é acessível ao papel de serviço.
 
 A migração `20261112231030_dashboard_activity.sql` cria os contadores diários de exercícios e os alimenta a partir das tentativas ainda disponíveis nos últimos 30 dias. Inícios removidos anteriormente pela limpeza do admin não podem ser recuperados. O gatilho mantém os novos totais mesmo depois dessa limpeza. A migração também adiciona o identificador de rodada aos recibos idempotentes de flashcards. Aplique a migração antes de publicar o código.
+
+Para prévias no servidor de desenvolvimento sem Supabase, `scratch/dashboard-activity.json` pode fornecer uma atividade fictícia para uma conta local. O arquivo, ignorado pelo Git, contém `userId`, `activeDays` (datas ISO) e `points` (a mesma estrutura do gráfico). A prévia fica restrita à conta com esse ID.

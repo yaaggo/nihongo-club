@@ -147,17 +147,17 @@
   left: 50%;
   top: max(0px, calc(var(--axis) - 45px));
   padding: 2px 11px;
-  border: 1px solid #b84857;
+  border: 1px solid #4ade80;
   border-radius: 999px;
-  background: #3b141ce8;
-  color: #ffdce0;
+  background: #133324ed;
+  color: #dcfce7;
   white-space: nowrap;
   font-size: clamp(11px, 2vw, 14px);
   font-weight: 700;
   transform: translateX(-50%);
   animation: tug-cue 1s ease-out both;
 }
-.tug-cue.is-wrong { background: #142139eb; border-color: #638bc5; color: #d8e8ff; }
+.tug-cue.is-wrong { background: #3b141ced; border-color: #ff6b70; color: #ffdce0; }
 
 @keyframes tug-sway { from { transform: rotate(-.32deg); } to { transform: rotate(.32deg); } }
 @keyframes tug-knot-sway { from { transform: rotate(-1.35deg); } to { transform: rotate(1.35deg); } }

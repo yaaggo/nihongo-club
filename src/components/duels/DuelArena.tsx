@@ -266,7 +266,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
   const damageProgress = Math.max(0, Math.min(1, (resultElapsed - 2900) / 500));
   const damageStyle = { '--flight-x': `${trajectory.x * damageProgress}px`, '--flight-y': `${trajectory.y * damageProgress}px`, '--boost': resultElapsed >= 2400 && resultElapsed < 2750 ? '1.22' : '1' } as CSSProperties;
 
-  if (data?.tug) return <TugArena data={data} game={data.tug} now={now} tab={tab.current} send={send} error={error} viewport={viewport} />;
+  if (data?.tug) return <TugArena key={data.tug.id} data={data} game={data.tug} now={now} tab={tab.current} send={send} error={error} viewport={viewport} />;
   if (data?.karuta) return <KarutaArena data={data} game={data.karuta} now={now} tab={tab.current} send={send} serverNow={serverNow} error={error} />;
   if (data?.typing) return <KanaClimbArena data={data} race={data.typing} now={now} tab={tab.current} send={send} onProgress={setTypingProgress} error={error} />;
 

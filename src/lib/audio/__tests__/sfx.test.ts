@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SFX_STORAGE_KEY, getSfxSettings, playSfx, resetSfxCache, setSfxSettings, subscribeSfx, type SfxName } from '../sfx';
+import { SFX_STORAGE_KEY, getSfxSettings, playSfx, preloadTugPull, resetSfxCache, setSfxSettings, subscribeSfx, type SfxName } from '../sfx';
 
 const NAMES: SfxName[] = ['correct', 'wrong', 'link', 'complete', 'fail', 'tick', 'go', 'hit', 'win', 'lose', 'tap'];
 
@@ -17,7 +17,7 @@ function fakeAudio() {
 }
 
 beforeEach(() => { localStorage.clear(); resetSfxCache(); });
-afterEach(() => { Object.defineProperty(window, 'AudioContext', { value: undefined, configurable: true }); });
+afterEach(() => { Object.defineProperty(window, 'AudioContext', { value: undefined, configurable: true }); vi.unstubAllGlobals(); });
 
 describe('efeitos sonoros', () => {
   it('começa ligado, com volume médio, e guarda as preferências neste aparelho', () => {
@@ -55,6 +55,30 @@ describe('efeitos sonoros', () => {
     Object.defineProperty(window, 'AudioContext', { value: SuspendedContext, configurable: true });
     playSfx('rankdown'); playSfx('correct');
     expect(createGain).not.toHaveBeenCalled();
+  });
+  it('reaproveita o WAV do puxão e respeita o volume e o mudo do perfil', async () => {
+    const start = vi.fn();
+    const gain = { value: 0 };
+    const fetchSample = vi.fn(async () => new Response(new ArrayBuffer(8)));
+    class SampleContext {
+      state = 'running'; destination = {};
+      decodeAudioData = vi.fn(async () => ({}));
+      createGain() { return { gain, connect: vi.fn() }; }
+      createBufferSource() { return { start, connect: (next: unknown) => next }; }
+    }
+    Object.defineProperty(window, 'AudioContext', { value: SampleContext, configurable: true });
+    vi.stubGlobal('fetch', fetchSample);
+    preloadTugPull();
+    setSfxSettings({ volume: 0.5 });
+    playSfx('tugPull');
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    expect(fetchSample).toHaveBeenCalledExactlyOnceWith('/audio/tug-pull.wav');
+    expect(gain.value).toBeCloseTo(0.0875);
+
+    playSfx('tugPull');
+    setSfxSettings({ enabled: false });
+    await Promise.resolve();
+    expect(start).toHaveBeenCalledTimes(1);
   });
   it('nunca lança erro, mesmo sem suporte a áudio', () => {
     expect(() => playSfx('win')).not.toThrow();

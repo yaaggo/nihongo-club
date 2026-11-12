@@ -5,11 +5,12 @@ import { DuelArena } from '../DuelArena';
 import { DuelHub } from '../DuelHub';
 import { TugArena } from '../TugArena';
 import type { DuelCommand, DuelSnapshot, PublicTug } from '@/lib/duels/types';
+import { playSfx } from '@/lib/audio/sfx';
 
-vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn() }));
+vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn(), preloadTugPull: vi.fn() }));
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => nav }));
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.mocked(playSfx).mockClear(); });
 
 describe('modos de duelo', () => {
   it('o seletor mostra os três modos (mais o "Em breve") e o treino só do KanaClimb', () => {
@@ -59,5 +60,43 @@ describe('modos de duelo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar duelo' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^a$/ })); });
     expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'answer', questionId: 'q1', value: 'a' }));
+  });
+
+  it('toca a corda quando o nó se move e dá feedback só das novas respostas do jogador', async () => {
+    vi.useFakeTimers();
+    const now = Date.now();
+    const game: PublicTug = {
+      id: 'tug-match', mode: 'tug', createdAt: now - 5000, phase: 'playing', me: 0,
+      players: [
+        { id: 'a', name: 'Sora', avatar: null, ready: true, connected: true },
+        { id: 'b', name: 'Kaito', avatar: null, ready: true, connected: true },
+      ],
+      startsAt: now - 1000, deadlineAt: now + 89000, position: 1, answered: 1, myAnswers: [true], question: null,
+    };
+    const data: DuelSnapshot = { serverNow: now, version: 1, local: true, queueSince: null, controller: true, match: null };
+    const send = vi.fn();
+    const arena = (tug: PublicTug) => <TugArena data={data} game={tug} now={now} tab="tab-test" send={send} error="" viewport={null} />;
+    const { rerender } = render(arena(game));
+    expect(playSfx).not.toHaveBeenCalled();
+
+    rerender(arena({ ...game, position: 0 }));
+    expect(playSfx).toHaveBeenCalledExactlyOnceWith('tugPull');
+
+    const wrong = { ...game, position: -1, answered: 2, myAnswers: [true, false] };
+    rerender(arena(wrong));
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(screen.getByText('Errou! −1 passo')).toBeTruthy();
+    expect(document.querySelector('.duel-edge.is-wrong')).toBeTruthy();
+    expect(playSfx).toHaveBeenLastCalledWith('wrong');
+
+    rerender(arena({ ...wrong }));
+    expect(playSfx).toHaveBeenCalledTimes(3);
+
+    rerender(arena({ ...wrong, position: 8, answered: 3, myAnswers: [true, false, true], phase: 'finished', winner: 'a' }));
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(document.querySelector('.duel-edge.is-correct')).toBeTruthy();
+    expect(playSfx).toHaveBeenLastCalledWith('correct');
+    await act(async () => vi.advanceTimersByTimeAsync(450));
+    expect(playSfx).toHaveBeenLastCalledWith('win');
   });
 });

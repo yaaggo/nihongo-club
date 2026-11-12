@@ -1,5 +1,5 @@
 /**
- * Efeitos sonoros do NihongoClimb, sintetizados na hora com a Web Audio API (sem arquivos de áudio).
+ * Efeitos sonoros do NihongoClimb, tocados pela Web Audio API.
  * O timbre lembra um koto/pluck em escala pentatônica (dó, ré, mi, sol, lá): curto, suave e coeso com o site.
  * As preferências (ligado e volume) ficam só neste aparelho, em localStorage.
  */
@@ -12,6 +12,7 @@ export type SfxName =
   | 'tick'      // contagem regressiva
   | 'go'        // largada
   | 'hit'       // dano no duelo
+  | 'tugPull'   // puxão de corda gravado
   | 'win'       // vitória no duelo
   | 'lose'      // derrota no duelo
   | 'tap'       // toque discreto
@@ -50,16 +51,36 @@ export function setSfxSettings(next: Partial<SfxSettings>) {
 export function subscribeSfx(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
 
 /** Só para testes: esquece as preferências em memória. */
-export function resetSfxCache() { cached = null; context = null; }
+export function resetSfxCache() { cached = null; context = null; tugPullBuffer = null; }
 
 type Ctx = AudioContext;
 let context: Ctx | null = null;
+let tugPullBuffer: Promise<AudioBuffer> | null = null;
 function audio(): Ctx | null {
   if (typeof window === 'undefined') return null;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
   try { context ??= new Ctor(); } catch { return null; }
   return context;
+}
+
+function loadTugPull(ctx: Ctx) {
+  tugPullBuffer ??= fetch('/audio/tug-pull.wav')
+    .then(response => {
+      if (!response.ok) throw new Error('Falha ao carregar o som da corda.');
+      return response.arrayBuffer();
+    })
+    .then(bytes => ctx.decodeAudioData(bytes))
+    .catch(error => {
+      tugPullBuffer = null;
+      throw error;
+    });
+  return tugPullBuffer;
+}
+
+export function preloadTugPull() {
+  const ctx = audio();
+  if (ctx) void loadTugPull(ctx).catch(() => undefined);
 }
 
 /** Nota "pluck": ataque rápido e queda suave, como corda beliscada. */
@@ -179,7 +200,7 @@ export function renderScore(ctx: BaseAudioContext, out: AudioNode, t: number, sc
 }
 export const RANK_UP_SPACE = SPACE_UP, RANK_DOWN_SPACE = SPACE_DOWN;
 
-const RECIPES: Record<SfxName, (ctx: Ctx, out: AudioNode, t: number, offset?: number) => void> = {
+const RECIPES: Record<Exclude<SfxName, 'tugPull'>, (ctx: Ctx, out: AudioNode, t: number, offset?: number) => void> = {
   correct: (c, o, t) => { note(c, o, E5, t, 0.22, 0.5); note(c, o, A5, t + 0.09, 0.3, 0.45); },
   wrong: (c, o, t) => { note(c, o, A4 / 2, t, 0.26, 0.35, 'sine'); note(c, o, E4 / 2, t + 0.11, 0.34, 0.32, 'sine'); },
   link: (c, o, t) => { note(c, o, G5, t, 0.16, 0.32); },
@@ -216,6 +237,22 @@ export function playSfx(name: SfxName, options: { force?: boolean; /** Segundos 
           if (ctx.state === 'running' && performance.now() - requestedAt < 300) playSfx(name, options);
         }).catch(() => undefined);
       }
+      return;
+    }
+    if (name === 'tugPull') {
+      const requestedAt = performance.now();
+      void loadTugPull(ctx).then(buffer => {
+        const latest = getSfxSettings();
+        if ((!latest.enabled && !options.force) || latest.volume <= 0
+          || ctx.state !== 'running' || performance.now() - requestedAt >= 250) return;
+        const gain = ctx.createGain();
+        gain.gain.value = latest.volume * 0.175;
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gain).connect(ctx.destination);
+        source.onended = () => { source.disconnect(); gain.disconnect(); };
+        source.start();
+      }).catch(() => undefined);
       return;
     }
     const master = ctx.createGain();

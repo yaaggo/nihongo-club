@@ -6,6 +6,7 @@ import { ArrowLeft, Swords, Timer, WifiOff } from 'lucide-react';
 import { DuelResult, countLabel, type DuelOutcome, type DuelResultSide } from './result/DuelResult';
 import { JankenTiebreak } from './janken/JankenTiebreak';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
+import { playSfx, preloadTugPull } from '@/lib/audio/sfx';
 import { TUG, type DuelCommand, type DuelSnapshot, type PublicTug } from '@/lib/duels/types';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { Avatar } from '@/components/ui/Avatar';
@@ -56,7 +57,7 @@ function Rope({ position, cue, player, rival }: { position: number; cue: Cue | n
     </div>
     <div className="tug-carriage tug-feedback" style={displacement} aria-hidden="true">
       {cue && <b key={cue.answer} className={`tug-cue ${cue.correct ? 'is-correct' : 'is-wrong'}`}>
-        {cue.correct ? '+1 puxada' : '−1 puxada'}
+        {cue.correct ? 'Acertou! +1 passo' : 'Errou! −1 passo'}
       </b>}
     </div>
     {[player, rival].map((person, index) => <div key={person.id} className={`tug-player ${index === 0 ? 'is-me' : 'is-rival'}`} role="group" aria-label={index === 0 ? 'Seu lado' : 'Lado adversário'}>
@@ -66,7 +67,6 @@ function Rope({ position, cue, player, rival }: { position: number; cue: Cue | n
       </div>
       <span className="tug-player-name"><strong>{person.name}</strong></span>
     </div>)}
-    <span className="sr-only" role="status">{cue ? cue.correct ? 'Acerto. Você puxou a corda.' : 'Erro. Você cedeu um passo.' : ''}</span>
   </div>;
 }
 
@@ -108,6 +108,8 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
   const pending = useRef<Answer | null>(null);
   const sending = useRef<Answer | null>(null);
   const previousAnswer = useRef(game.answered);
+  const previousPosition = useRef(game.position);
+  const wasCounting = useRef(false);
   const content = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLElement>(null);
   const exit = useRef<HTMLButtonElement>(null);
@@ -117,6 +119,7 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
   const preparing = game.phase === 'preparing';
   const intro = preparing && now < game.createdAt + 2500;
   const countdown = game.startsAt > now;
+  const countSecond = countdown && game.startsAt - now <= 3000 ? Math.ceil((game.startsAt - now) / 1000) : 0;
   const question = game.question;
   const lastCorrect = game.myAnswers.at(-1);
   const remaining = game.deadlineAt
@@ -127,6 +130,36 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
   const won = game.winner === player.id;
   const outcome = resultOutcome(game, won);
   const dialogOpen = confirm && !terminal;
+
+  useEffect(() => {
+    if (data.controller && !terminal) preloadTugPull();
+  }, [data.controller, terminal]);
+
+  useEffect(() => {
+    if (game.phase !== 'playing' || !data.controller) {
+      wasCounting.current = false;
+      return;
+    }
+    if (countSecond > 0) {
+      wasCounting.current = true;
+      playSfx('tick');
+    } else if (!countdown && wasCounting.current) {
+      wasCounting.current = false;
+      playSfx('go');
+    }
+  }, [countSecond, countdown, data.controller, game.phase]);
+
+  useEffect(() => {
+    const moved = previousPosition.current !== game.position;
+    previousPosition.current = game.position;
+    if (moved && data.controller && game.phase !== 'cancelled') playSfx('tugPull');
+  }, [data.controller, game.position, game.phase]);
+
+  useEffect(() => {
+    if (!data.controller || (outcome !== 'victory' && outcome !== 'defeat') || !terminal) return;
+    const timer = setTimeout(() => playSfx(won ? 'win' : 'lose'), 450);
+    return () => clearTimeout(timer);
+  }, [data.controller, outcome, terminal, won]);
 
   useEffect(() => {
     if (content.current) content.current.scrollTop = 0;
@@ -152,12 +185,14 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
 
   useEffect(() => {
     if (game.answered <= previousAnswer.current || lastCorrect === undefined) return;
+    previousAnswer.current = game.answered;
+    if (!data.controller) return;
+    playSfx(lastCorrect ? 'correct' : 'wrong');
     const timer = setTimeout(() => {
-      previousAnswer.current = game.answered;
       setCue({ correct: lastCorrect, answer: game.answered });
     }, 0);
     return () => clearTimeout(timer);
-  }, [game.answered, lastCorrect]);
+  }, [data.controller, game.answered, lastCorrect]);
 
   useEffect(() => {
     if (!cue) return;
@@ -266,6 +301,8 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
       </div> : null}
       </div>
     </section>}
+    {cue && <div key={cue.answer} className={`duel-edge ${cue.correct ? 'is-correct' : 'is-wrong'}`} aria-hidden="true" />}
+    <span className="sr-only" role="status">{cue ? `Questão ${cue.answer}. ${cue.correct ? 'Acerto. Você puxou a corda.' : 'Erro. Você cedeu um passo.'}` : ''}</span>
     {visibleError && <div className="duel-error" role="alert"><WifiOff size={16} />{visibleError}</div>}
     {dialogOpen && <div className="duel-dialog-backdrop">
       <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="tug-exit-title" className="duel-panel duel-dialog">

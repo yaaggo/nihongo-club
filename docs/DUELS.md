@@ -93,6 +93,7 @@ A ilustração em `public/images/duel-tug-rope.webp` usa a corda fornecida como 
 
 Quando a posição muda, o nó deixa um rastro curto de vento logo atrás dele, na cor do lado favorecido pela puxada. O efeito é vermelho quando o nó vai para a esquerda e azul quando vai para a direita, inclusive quando volta ao centro. O rastro desaparece no tempo da transição da corda e fica oculto com movimento reduzido.
 
+A arena carrega antecipadamente `public/audio/tug-pull.wav` e toca o puxão a cada mudança observada da posição, de qualquer lado. O WAV usa ganho menor que os efeitos sintetizados e segue a opção de ligar/desligar e o volume em Editar perfil → Sons. A arena reaproveita os sons da contagem, largada, acerto, erro, vitória e derrota. A resposta confirmada pelo servidor acende as bordas em verde ou vermelho, mostra o passo junto à corda e é anunciada ao leitor de tela sem atrasar a próxima pergunta. Ao reabrir a partida, a posição e as respostas já recebidas não disparam efeitos.
 
 ## Tela de resultado padrão (11/11/2026)
 

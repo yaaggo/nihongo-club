@@ -8,6 +8,7 @@ import { useRestartShortcut } from './useRestartShortcut';
 import { playSfx } from '@/lib/audio/sfx';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import { ActivityFailure, type ExerciseFeedback } from './ActivityFailure';
+import { ErrorPractice } from './ErrorPractice';
 import { ExercisePerformance } from './ExercisePerformance';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
@@ -61,6 +62,10 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   // Cada recomeço (botão ou tecla R) abre uma nova corrida: respostas e temporizadores da anterior são descartados.
   const runRef = useRef(0);
   const pendingTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  // Erro de digitação com o gabarito na tela: Enter chama isto para seguir sem esperar o tempo de leitura.
+  const skipReveal = useRef<(() => void) | null>(null);
+  // Treino dos erros: as questões erradas da última tentativa, repetidas sem valer tempo nem RP.
+  const [practice, setPractice] = useState<ClientQuestion[] | null>(null);
 
   // Result modal
   const [submitting, setSubmitting] = useState(false);
@@ -89,6 +94,8 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     flushing.current = null;
     pendingTimers.current.forEach((timer) => clearTimeout(timer));
     pendingTimers.current.clear();
+    skipReveal.current = null;
+    setPractice(null);
     setLoading(true);
     setError(null);
     setResult(null);
@@ -130,7 +137,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   }, [exerciseId]);
 
   // Tecla R: volta ao começo, como se tivesse acabado de abrir o exercício (não vale dentro de caixas de digitação).
-  useRestartShortcut(() => void startSession(), !loading);
+  useRestartShortcut(() => void startSession(), !loading && !practice);
 
   useEffect(() => {
     const kickoff = setTimeout(() => void startSession(), 0);
@@ -268,8 +275,10 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     // Errou uma digitação: tempo para ler o que escreveu e a resposta certa.
     const delay = isCorrect ? 180 : revealsTypedAnswer(currentQ) ? TYPED_REVEAL_MS : 650;
 
-    const timer = setTimeout(() => {
+    const advance = () => {
+      clearTimeout(timer);
       pendingTimers.current.delete(timer);
+      skipReveal.current = null;
       setSelectedFeedback(null);
       setShowErrorNotice(false);
       if (isLastQuestion) {
@@ -277,8 +286,10 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       } else {
         setCurrentIndex((prev) => prev + 1);
       }
-    }, delay);
+    };
+    const timer = setTimeout(advance, delay);
     pendingTimers.current.add(timer);
+    skipReveal.current = !isCorrect && revealsTypedAnswer(currentQ) ? advance : null;
   }
 
   // Super Admin God Mode Actions
@@ -350,9 +361,15 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     </ActivityCelebration>;
   }
 
+  if (result && practice) {
+    return <ErrorPractice questions={practice} activityTitle={exerciseTitle} journeyHref={exitHref} onRetry={() => void startSession()} />;
+  }
+
   if (result) {
+    const missed = questions.filter((q) => feedback.some((item) => item.questionId === q.id && !item.isCorrect));
     return <ActivityFailure activityTitle={exerciseTitle} completion={completionReceipt} feedback={feedback} questions={questions}
-      incorrect={result.incorrect_answers} correct={result.correct_answers} journeyHref={exitHref} onRetry={startSession} finalRequirement={finalRequirement}/>;
+      incorrect={result.incorrect_answers} correct={result.correct_answers} journeyHref={exitHref} onRetry={startSession} finalRequirement={finalRequirement}
+      onPractice={missed.length ? () => setPractice(missed) : undefined}/>;
   }
 
   const currentQ = questions[currentIndex];
@@ -426,6 +443,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
           }}
           disabled={!!selectedFeedback || submitting}
           highlight={selectedFeedback}
+          onSkipReveal={() => skipReveal.current?.()}
         />
       )}
     </div>

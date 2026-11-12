@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, BookOpen, Check, RotateCcw, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, BookOpen, Check, RotateCcw, Target, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { playSfx } from '@/lib/audio/sfx';
 import type { ActivityCompletion } from '@/lib/journey/completion';
@@ -19,9 +19,11 @@ function displayAnswer(value: string, question?: ClientQuestion) {
   return pairs.map(pair => pair.map(id => question.connections?.tiles.find(tile => tile.id === id)?.text ?? '?').join(' ↔ ')).join(' · ');
 }
 
-export function ActivityFailure({ activityTitle, completion, feedback, questions, incorrect, correct, journeyHref, onRetry, finalRequirement = null }: {
+export function ActivityFailure({ activityTitle, completion, feedback, questions, incorrect, correct, journeyHref, onRetry, onPractice, finalRequirement = null }: {
   activityTitle: string; completion: ActivityCompletion | null; feedback: ExerciseFeedback[]; questions: ClientQuestion[];
   incorrect: number; correct: number; journeyHref: string; onRetry: () => void;
+  /** Abre o treino só com as questões erradas (sem tempo nem RP). Sem isto o botão não aparece. */
+  onPractice?: () => void;
   /** No desafio final a aprovação é por porcentagem (não 100%). */
   finalRequirement?: { percent: number; minCorrect: number } | null;
 }) {
@@ -97,6 +99,6 @@ export function ActivityFailure({ activityTitle, completion, feedback, questions
     {steps.length > 0 && <div className="failure-panel failure-journey"><p className="failure-journey-caption">Sua jornada permanece como estava</p><div className="failure-journey-scroll"><ol style={journeyStyle} aria-label="Etapas do módulo">{steps.map((step, index) => <li key={step.key} className={`${step.completed ? 'is-done' : ''} ${step.key === completion?.stepKey ? 'is-attempted' : ''}`} aria-current={step.key === completion?.stepKey ? 'step' : undefined}>
       <span className="failure-node">{step.completed ? <Check size={16}/> : step.key === completion?.stepKey ? <X size={16}/> : index + 1}</span><span>{step.title}</span><small>{step.key === completion?.stepKey && !step.completed ? `0${step.reward ? ` / ${step.reward}` : ''} RP nesta tentativa` : step.completed ? 'Concluída' : step.reward ? `+${step.reward} RP` : '—'}</small>
     </li>)}</ol></div></div>}
-    <div className="failure-actions"><button type="button" onClick={onRetry}><RotateCcw size={18}/>Tentar novamente</button><Link href={journeyHref}><ArrowLeft size={18}/>Voltar à jornada</Link></div>
+    <div className="failure-actions" data-count={onPractice ? 3 : undefined}><button type="button" onClick={onRetry}><RotateCcw size={18}/>Tentar novamente</button>{onPractice && <button type="button" className="failure-practice" onClick={onPractice}><Target size={18}/>Treinar meus erros</button>}<Link href={journeyHref}><ArrowLeft size={18}/>Voltar à jornada</Link></div>
   </section></div>;
 }

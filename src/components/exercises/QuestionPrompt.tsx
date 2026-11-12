@@ -17,7 +17,7 @@ function Waves({ active, pattern }: { active: boolean; pattern: number[] }) {
   </div>;
 }
 
-export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false }: { question: ClientQuestion; isPlayingAudio: boolean; onPlay: (text: string) => void; /** Caractere solto em destaque maior (digitação lateral no computador). */ large?: boolean }) {
+export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false, supportSound = true }: { question: ClientQuestion; isPlayingAudio: boolean; onPlay: (text: string) => void; /** Caractere solto em destaque maior (digitação lateral no computador). */ large?: boolean; /** Com `false`, some o botão "Ouvir som" de apoio (questões de áudio continuam com o botão grande). */ supportSound?: boolean }) {
   const currentQ = question;
   const isAudioOnly = isAudioQuestion(currentQ.kind);
   const handlePlayPromptAudio = onPlay;
@@ -64,7 +64,7 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false
         {currentQ?.prompt}
       </div>
       <div className="mt-4"><DirectionChip kind={currentQ.kind} inline /></div>
-      {currentQ?.audioPrompt && (
+      {supportSound && currentQ?.audioPrompt && (
         <button
           type="button"
           onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}

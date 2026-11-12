@@ -7,9 +7,9 @@ import { QuestionAnswer, type QuestionAnswerProps } from './QuestionAnswer';
 import { QuestionPrompt } from './QuestionPrompt';
 import { DirectionChip } from './DirectionChip';
 import { QuestionInstruction } from './QuestionInstruction';
-import { isAudioQuestion, isWordSearchKind } from '@/lib/exercises/difficulty';
+import { isAudioQuestion, isWordSearchKind, soundRevealsAnswer } from '@/lib/exercises/difficulty';
 
-type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disabled' | 'highlight' | 'serverOnly'> & {
+type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disabled' | 'highlight' | 'serverOnly' | 'onSkipReveal'> & {
   question: ClientQuestion;
   /** Título da atividade, só para leitores de tela (a linha visual de título foi retirada de propósito). */
   srTitle?: string;
@@ -19,6 +19,11 @@ type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disa
   between?: ReactNode;
   /** Encolhe a área de resposta para a página nunca rolar. Só desligue em telas que já têm outro ajuste. */
   fitViewport?: boolean;
+  /**
+   * Tela de estudo, onde nada está valendo (tempo, RP, revisão ou duelo): mantém o "Ouvir som" mesmo quando o som é a
+   * própria resposta. Fora dela esse botão some nessas questões (ver `soundRevealsAnswer`).
+   */
+  studyAid?: boolean;
 };
 
 /**
@@ -31,7 +36,7 @@ type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disa
  * coluna e vai encolhendo 4px por quadro, e o caractere desliza da direita até o centro.
  * Toda atividade nova que mostre perguntas deve usar este componente, nunca montar o layout por conta própria.
  */
-export function QuestionStage({ question, srTitle, invalid = false, between, fitViewport = true, onAnswer, onIncorrectAttempt, disabled, highlight, serverOnly }: Props) {
+export function QuestionStage({ question, srTitle, invalid = false, between, fitViewport = true, studyAid = false, onAnswer, onIncorrectAttempt, disabled, highlight, serverOnly, onSkipReveal }: Props) {
   const [playing, setPlaying] = useState(false);
   const play = (text: string) => { setPlaying(true); playJapaneseText(text); setTimeout(() => setPlaying(false), 900); };
   const search = isWordSearchKind(question.kind) && !!question.wordSearch;
@@ -39,7 +44,8 @@ export function QuestionStage({ question, srTitle, invalid = false, between, fit
   const board = question.format === 'connections' || search;
   const lateral = question.format === 'typed' && !isAudioQuestion(question.kind);
   const answer = <QuestionAnswer key={question.id} question={question} fitViewport={fitViewport} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt}
-    disabled={disabled} highlight={highlight} serverOnly={serverOnly} />;
+    disabled={disabled} highlight={highlight} serverOnly={serverOnly} onSkipReveal={onSkipReveal} />;
+  const supportSound = studyAid || !soundRevealsAnswer(question.kind);
   const head = <div className="connection-context flex flex-col items-center justify-center text-center">
     {srTitle && <span className="sr-only">{srTitle}</span>}
     <QuestionInstruction question={question} />
@@ -53,13 +59,13 @@ export function QuestionStage({ question, srTitle, invalid = false, between, fit
   </div>;
   if (lateral) return <div className="question-stage w-full max-w-[860px] mx-auto grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,200px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:gap-x-10 lg:gap-x-14 gap-y-5 items-center" data-invalid={invalid || undefined} data-testid="question-card">
     {srTitle && <span className="sr-only">{srTitle}</span>}
-    <div className="md:row-span-2"><QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} large /></div>
+    <div className="md:row-span-2"><QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} large supportSound={supportSound} /></div>
     <div className="md:self-end"><QuestionInstruction question={question} /></div>
     <div className="md:self-start w-full">{between}{answer}</div>
   </div>;
   return <div className="question-stage w-full" data-invalid={invalid || undefined} data-testid="question-card">
     {head}
-    <QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} />
+    <QuestionPrompt question={question} isPlayingAudio={playing} onPlay={play} supportSound={supportSound} />
     {between}
     <div className="w-full mt-6">{answer}</div>
   </div>;

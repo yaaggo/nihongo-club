@@ -4,8 +4,8 @@ Este documento descreve os exercícios e atividades implementados no código at�
 
 ## Formas de responder
 
-- **Múltipla escolha:** selecionar uma alternativa entre as apresentadas.
-- **Digitação:** escrever a resposta e confirmá-la. A correção ignora diferenças de maiúsculas, acentos, certos sinais de pontuação e espaços excedentes. Para significados, também são aceitos os sinônimos cadastrados para a palavra.
+- **Múltipla escolha:** selecionar uma alternativa entre as apresentadas. No computador, as teclas 1–9 escolhem a alternativa daquela posição (0 é a décima); vale em toda tela de pergunta, inclusive duelos.
+- **Digitação:** escrever a resposta e confirmá-la. A correção ignora diferenças de maiúsculas, acentos, certos sinais de pontuação e espaços excedentes. Para significados, também são aceitos os sinônimos cadastrados para a palavra. Depois de um erro, a resposta certa fica 2,2 s na tela; nos exercícios da jornada, na revisão e no treino dos erros, Enter segue antes disso.
 - **Montagem:** tocar nos caracteres do teclado virtual na ordem correta e confirmar. É possível apagar, limpar e repetir caracteres. A sequência deve corresponder exatamente à resposta esperada.
 - **Conexões:** encontrar quatro pares de hiragana e romaji em um tabuleiro 4×4 com peças extras. Pode haver mais de quatro pares válidos; qualquer conjunto de quatro conexões corretas é aceito. A posição das peças permanece fixa. Clicar novamente numa peça selecionada desmarca; tocar num par ou em uma de suas peças desfaz a conexão e libera sua cor. Limpar seleção fica no canto inferior esquerdo.
 
@@ -37,7 +37,7 @@ O tabuleiro só é conferido ao completar a meta. Conexões erradas são destaca
 | Áudio → palavra | Ouve a palavra e monta sua escrita em hiragana. |
 | Conexões de palavras curtas | Encontra quatro pares de palavras de dois ou três hiraganas e suas leituras em romaji, limitadas a seis letras. |
 
-Nas questões específicas de áudio, a interface apresenta o botão de áudio em vez do enunciado visual com a resposta. Algumas questões visuais de caracteres também oferecem áudio como apoio.
+Nas questões específicas de áudio, a interface apresenta o botão de áudio em vez do enunciado visual com a resposta. Algumas questões visuais de caracteres também oferecem o botão **Ouvir som** como apoio. Quando o som é a própria resposta (ver o kana e escolher ou digitar a leitura), o botão só aparece no treino dos erros: em exercícios, desafios, revisões e duelos ele some.
 
 ## Atividades da jornada
 
@@ -73,6 +73,10 @@ No exercício de fios, completar o último par correto confirma o tabuleiro imed
 
 A barra de desempenho mostra tempo oficial, acertos, precisão e posição no ranking da etapa. Os tempos da barra são exibidos em segundos com duas casas decimais, inclusive acima de um minuto. O primeiro lugar usa o troféu dourado e as demais posições usam o prateado. **Melhor tempo** é o tempo do líder quando o resultado é emitido. **Recorde pessoal** marca o primeiro tempo válido para o ranking ou uma melhora no próprio tempo. O cartão do ranking abre o placar da etapa. No celular, tempo e acertos ficam lado a lado e o cartão do ranking ocupa a linha seguinte.
 
+## Treino dos erros
+
+Na tela de falha de um exercício, **Treinar meus erros** repete só as questões erradas naquela tentativa. Não tem relógio, não vale ranking nem RP e nada vai ao servidor. Quem erra de novo vê a resposta certa e a questão volta para o fim da fila; o treino termina quando todas foram acertadas uma vez. Conexões, fios e caça-palavras contam como feitos ao serem resolvidos. A tecla R não recomeça o exercício durante o treino. Ao terminar, a pessoa refaz o exercício ou volta à jornada.
+
 ## Desafios e revisões
 
 - **Desafio geral de sobrevivência:** questões de múltipla escolha sobre caracteres; a partida termina após três erros.
@@ -83,6 +87,7 @@ A barra de desempenho mostra tempo oficial, acertos, precisão e posição no ra
 
 - Gerador e tipos de questão: `src/lib/exercises/generator.ts` e `src/lib/exercises/difficulty.ts`.
 - Correção das respostas: `src/lib/exercises/answers.ts`.
+- Atalhos e treino dos erros: `src/components/exercises/use-choice-shortcut.ts`, `QuestionAnswer.tsx` (`onSkipReveal`), `ErrorPractice.tsx` e `soundRevealsAnswer` em `src/lib/exercises/difficulty.ts`.
 - Etapas padrão: `src/lib/journey/steps.ts`.
 - Prática de palavras e escrita: `src/lib/words/tutorial.ts` e `src/components/writing/WritingPractice.tsx`.
 - Desafios e conteúdo inicial: `src/lib/content/data.ts` e `src/lib/content/linha-s.ts`.

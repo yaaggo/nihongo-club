@@ -39,6 +39,14 @@ export function isAudioQuestion(kind?: QuestionKind) {
   return kind?.startsWith('audio-') ?? false;
 }
 
+/**
+ * O botão "Ouvir som" entrega a resposta: a questão mostra o kana e pede justamente a leitura dele.
+ * Nessas questões o som é ajuda de estudo, então só aparece onde nada está valendo (treino dos erros).
+ */
+export function soundRevealsAnswer(kind?: QuestionKind) {
+  return kind === 'char-choice-romaji' || kind === 'char-type-romaji';
+}
+
 export const isWordSearchKind = (kind?: QuestionKind) => kind === 'word-search';
 
 /** Exercícios de fios: ligar 4 itens da esquerda a 4 da direita, sem botão de confirmar. */

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, CornerDownLeft, Delete, Eraser, X } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { ViewportFit } from './ViewportFit';
@@ -8,6 +8,7 @@ import { ConnectionsAnswer } from './ConnectionsAnswer';
 import { WiresAnswer } from './WiresAnswer';
 import { WordSearchAnswer } from './WordSearchAnswer';
 import { usePointerTap } from './use-pointer-tap';
+import { useChoiceShortcut } from './use-choice-shortcut';
 import { isWiresKind, isWordSearchKind } from '@/lib/exercises/difficulty';
 import { hashAnswer, openSealedAnswer } from '@/lib/exercises/answers';
 import './ChoiceFeedback.css';
@@ -23,10 +24,15 @@ export interface QuestionAnswerProps {
   serverOnly?: boolean;
   /** Resposta selecionada/enviada para feedback visual imediato (verde para acerto, vermelho para erro). */
   highlight?: { value: string; isCorrect?: boolean } | null;
+  /** Digitação errada com o gabarito na tela: Enter chama isto para seguir sem esperar o tempo de leitura. */
+  onSkipReveal?: () => void;
 }
 
+/** Tempo mínimo com o gabarito na tela antes de o Enter valer (o Enter que enviou a resposta não pode pular a leitura). */
+export const SKIP_REVEAL_GUARD_MS = 250;
+
 /** Área de resposta de uma pergunta: clicar numa opção, escrever ou montar como teclado virtual. */
-function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport, serverOnly }: QuestionAnswerProps) {
+function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highlight, fitViewport, serverOnly, onSkipReveal }: QuestionAnswerProps) {
   if (isWordSearchKind(question.kind) && question.wordSearch) {
     return <WordSearchAnswer key={question.id} question={question} onAnswer={onAnswer} disabled={disabled} fitViewport={fitViewport} serverOnly={serverOnly} />;
   }
@@ -37,11 +43,17 @@ function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highligh
     return <ConnectionsAnswer key={question.id} question={question} onAnswer={onAnswer} onIncorrectAttempt={onIncorrectAttempt} disabled={disabled} fitViewport={fitViewport} serverOnly={serverOnly} />;
   }
   if (question.format === 'typed') {
-    return <TypedAnswer question={question} onAnswer={onAnswer} disabled={disabled} highlight={highlight} />;
+    return <TypedAnswer question={question} onAnswer={onAnswer} disabled={disabled} highlight={highlight} onSkipReveal={onSkipReveal} />;
   }
   if (question.format === 'tiles') {
     return <TilesAnswer question={question} onAnswer={onAnswer} disabled={disabled} highlight={highlight} />;
   }
+  return <ChoiceAnswer question={question} onAnswer={onAnswer} disabled={disabled} highlight={highlight} />;
+}
+
+/** Alternativas: clicar ou apertar o número da posição (1–9, 0 para a décima). */
+function ChoiceAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswerProps) {
+  useChoiceShortcut(question.options, onAnswer, !disabled);
 
   // Detecta se as alternativas são palavras/frases (ex: significados em português ou palavras em romaji)
   const isWordGrid = question.options.some((opt) => opt.length > 3 || opt.includes(' ') || opt.includes('/'));
@@ -89,6 +101,7 @@ function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highligh
             className={`choice-option group rounded-2xl font-medium transition-colors flex items-center gap-4 ${isWordGrid ? '' : 'justify-center'} relative ${textClass} cursor-pointer active:scale-[0.98]`}
           >
             {isWordGrid && <span className="choice-index w-8 h-8 rounded-lg grid place-items-center text-[14px] font-bold tabular-nums shrink-0" aria-hidden>{idx + 1}</span>}
+            {!isWordGrid && idx < 10 && <span className="choice-key" aria-hidden>{(idx + 1) % 10}</span>}
             <span className={`select-none ${isWordGrid ? 'flex-1 text-left' : 'w-full text-center'}`}>{option}</span>
             {state === 'correct' && <Check className="choice-badge" strokeWidth={3.4} aria-label="Resposta certa" />}
             {state === 'reveal' && <Check className="choice-badge" strokeWidth={3.4} aria-label="Esta era a resposta certa" />}
@@ -100,9 +113,11 @@ function AnswerBody({ question, onAnswer, onIncorrectAttempt, disabled, highligh
   );
 }
 
-function TypedAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswerProps) {
+function TypedAnswer({ question, onAnswer, disabled, highlight, onSkipReveal }: QuestionAnswerProps) {
   const [value, setValue] = useState('');
   const sent = useRef(false);
+  const skip = useRef(onSkipReveal);
+  useEffect(() => { skip.current = onSkipReveal; });
 
   function submit() {
     if (disabled || sent.current || value.trim() === '') return;
@@ -114,6 +129,20 @@ function TypedAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
   // Erro com gabarito disponível: o que a pessoa escreveu fica riscado em vermelho e a resposta certa aparece em verde logo abaixo
   // (mesmo padrão das alternativas). Em duelos não há gabarito no cliente, então só a cor muda.
   const reveal = state === 'wrong' ? openSealedAnswer(question.revealSealed) : undefined;
+  // Com o gabarito na tela, Enter segue para a próxima sem esperar o tempo de leitura.
+  const skippable = !!reveal && !!onSkipReveal;
+  useEffect(() => {
+    if (!skippable) return;
+    const shownAt = performance.now();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (performance.now() - shownAt < SKIP_REVEAL_GUARD_MS) return;
+      event.preventDefault();
+      skip.current?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [skippable]);
   // No computador o botão fica dentro do campo (uma peça só); no celular o campo ocupa a linha e o botão vem abaixo.
   // Classes literais (o Tailwind só gera o que encontra escrito por inteiro).
   const form = {
@@ -170,6 +199,7 @@ function TypedAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
           <span className="sr-only">. Você escreveu {highlight?.value ?? value}.</span>
         </div>
       )}
+      {skippable && <p className="typed-skip-hint"><kbd>Enter</kbd> para continuar</p>}
     </div>
   );
 }

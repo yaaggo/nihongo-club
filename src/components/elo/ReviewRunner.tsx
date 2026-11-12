@@ -20,6 +20,7 @@ export function ReviewRunner({ moduleId, title }: { moduleId: string; title: str
   const [invalid, setInvalid] = useState(false);
   const sending = useRef(false), locked = useRef(false), boardMistake = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const skipReveal = useRef<(() => void) | null>(null);
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -52,18 +53,23 @@ export function ReviewRunner({ moduleId, title }: { moduleId: string; title: str
     if (correct === false && asked.format !== 'connections') setInvalid(true);
     const completed = [...answers, { questionId: asked.id, selectedOption: value }];
     const delay = asked.format === 'connections' || asked.wordSearch || correct === undefined ? 0 : correct ? 300 : revealsTypedAnswer(asked) ? TYPED_REVEAL_MS : 750;
-    timers.current.push(setTimeout(() => {
+    const advance = () => {
+      clearTimeout(timer); skipReveal.current = null;
       setFeedback(null); setInvalid(false); boardMistake.current = false; locked.current = false;
       setAnswers(completed); if (completed.length === questions.length) void submit(completed);
-    }, delay));
+    };
+    const timer = setTimeout(advance, delay);
+    timers.current.push(timer);
+    // Erro de digitação com o gabarito na tela: Enter segue sem esperar o tempo de leitura.
+    skipReveal.current = correct === false && revealsTypedAnswer(asked) ? advance : null;
   }
-  function restart() { timers.current.forEach(clearTimeout); timers.current = []; locked.current = false; boardMistake.current = false; setResult(null); setAnswers([]); setQuestions([]); setAttemptId(''); setStarted(false); setLoading(true); setError(null); setReload(n => n + 1); }
+  function restart() { timers.current.forEach(clearTimeout); timers.current = []; skipReveal.current = null; locked.current = false; boardMistake.current = false; setResult(null); setAnswers([]); setQuestions([]); setAttemptId(''); setStarted(false); setLoading(true); setError(null); setReload(n => n + 1); }
   const current = questions[answers.length];
   const heading = <h1 className="review-focus-title"><span>{mode === 'full' ? 'Recuperação' : 'Revisão'}</span><span aria-hidden="true">·</span><strong>{title}</strong></h1>;
   if (started && !result && current) return <FocusScreen backHref="/stage/hiragana" backLabel="Voltar aos módulos" value={answers.length + 1} max={questions.length} progressLabel="Progresso da revisão" center={heading} right={<FocusCounter current={answers.length + 1} total={questions.length} />}>
     <div className={`review-question w-full ${questionWidthClass(current)} mx-auto px-4 flex flex-col items-center`}>
       {error && <div className="review-error w-full" role="alert"><AlertCircle size={18} />{error}</div>}
-      <QuestionStage question={current} onAnswer={answer} onIncorrectAttempt={() => { boardMistake.current = true; playSfx('wrong'); setInvalid(true); timers.current.push(setTimeout(() => setInvalid(false), 650)); }} disabled={submitting || feedback !== null} highlight={feedback} invalid={invalid} />
+      <QuestionStage question={current} onAnswer={answer} onIncorrectAttempt={() => { boardMistake.current = true; playSfx('wrong'); setInvalid(true); timers.current.push(setTimeout(() => setInvalid(false), 650)); }} disabled={submitting || feedback !== null} highlight={feedback} invalid={invalid} onSkipReveal={() => skipReveal.current?.()} />
     </div>
   </FocusScreen>;
   const waitingForSubmit = started && !result && answers.length === questions.length && !!attemptId;

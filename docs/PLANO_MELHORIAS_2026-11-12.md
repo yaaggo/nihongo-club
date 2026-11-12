@@ -31,6 +31,8 @@ Todos `nav`.
 
 ## 2. Ritmo dos exercícios
 
+**Feitos em 12/11/2026:** 2.1, 2.3, 2.4 e 2.5 (regras em [EXERCICIOS.md](EXERCICIOS.md#treino-dos-erros)). Em 2.4 a escolha foi esconder o botão onde algo está valendo e mantê-lo no treino dos erros. Falta 2.2.
+
 | # | Ideia | Por quê | Custo | Tamanho |
 |---|---|---|---|---|
 | 2.1 | **Teclas 1–5 para escolher alternativa** | Não existe nenhum atalho nas alternativas (`components/exercises` só tem teclado no caça-palavras e a tecla R). Num app de speedrun, ir com o mouse custa tempo e favorece quem tem mão rápida, não quem sabe mais | nav | P |

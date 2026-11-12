@@ -1,0 +1,24 @@
+/* Treino dos erros: título no centro da barra e tela final, no mesmo desenho da revisão (ReviewRunner.css). */
+.error-practice-title { display:flex; align-items:center; gap:8px; min-width:0; font-size:clamp(16px,2vw,25px); font-weight:600; white-space:nowrap; }
+.error-practice-title > span:nth-child(2) { color:#8e898a; }
+.error-practice-title strong { max-width:40vw; overflow:hidden; text-overflow:ellipsis; color:#e64c60; }
+.error-practice-done { width:min(100%,640px); margin:auto; padding:24px 12px; display:flex; flex-direction:column; align-items:center; gap:clamp(12px,2vh,20px); text-align:center; }
+.error-practice-icon { display:grid; place-items:center; width:clamp(58px,9vh,76px); aspect-ratio:1; border:1px solid #70bd9870; border-radius:50%; background:#52b98218; color:#79dba5; }
+.error-practice-icon svg { width:42%; height:42%; }
+.error-practice-eyebrow { color:#e98995; font-size:13px; font-weight:600; letter-spacing:.18em; }
+.error-practice-done h2 { font-family:var(--font-title),serif; color:#f0e8e2; font-size:clamp(28px,4vw,42px); line-height:1.12; }
+.error-practice-description { max-width:550px; color:#b8b2b6; font-size:clamp(14px,1.5vw,16px); line-height:1.65; }
+.error-practice-description strong { color:#f0e8e2; font-weight:600; }
+.error-practice-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:4px; }
+.error-practice-actions > * { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; padding:10px 22px; border-radius:12px; font-size:15px; font-weight:600; cursor:pointer; background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); color:#e5e7eb; transition:filter .15s; }
+.error-practice-actions button { background:#ef4444; box-shadow:none; color:#fff; }
+.error-practice-actions > *:hover { filter:brightness(1.12); }
+.error-practice-actions > *:focus-visible { outline:2px solid #f2c5c1; outline-offset:3px; }
+@media(max-width:600px) {
+  /* No celular a barra só comporta "Treino dos erros": com o nome da atividade o título passava por cima da logo. */
+  .error-practice-title { font-size:15px; }
+  .error-practice-title > span:nth-child(2), .error-practice-title strong { display:none; }
+  .error-practice-done { gap:14px; padding:16px 4px; }
+  .error-practice-actions { width:100%; }
+  .error-practice-actions > * { width:100%; }
+}

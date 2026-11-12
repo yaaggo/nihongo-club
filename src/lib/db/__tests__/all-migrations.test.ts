@@ -34,8 +34,17 @@ describe('complete database installation',()=>{
     await expect(answer('one','i')).rejects.toThrow('already_answered');
     await Promise.all([answer('two','i'),answer('two','i')]);
     expect((await db.query<{count:number}>("select jsonb_array_length(payload->'submittedAnswers') count from active_attempt_sessions where attempt_id=$1",[attempt])).rows[0].count).toBe(2);
-    const completed=await db.query<{result:{attempt:{duration_ms:number}}}>("select finish_exercise_once($1,$2,$3,2,0,(select started_at from exercise_attempts where id=$1),null,'{}'::jsonb) result",[attempt,user,exercise]);
-    expect(completed.rows[0].result.attempt.duration_ms).toBeGreaterThanOrEqual(10000);
+    const { rows: [timing] } = await db.query<{duration_ms:number; submitted_at:Date}>(`
+      select floor(extract(epoch from ((s.payload->>'lastAnswerAt')::timestamptz - a.started_at)) * 1000)::bigint as duration_ms,
+        (s.payload->>'lastAnswerAt')::timestamptz + interval '3 seconds' as submitted_at
+      from exercise_attempts a join active_attempt_sessions s on s.attempt_id = a.id where a.id = $1
+    `, [attempt]);
+    const completed=await db.query<{result:{attempt:{duration_ms:number}}}>(
+      "select finish_exercise_once($1,$2,$3,2,0,$4,null,'{}'::jsonb) result",
+      [attempt,user,exercise,timing.submitted_at],
+    );
+    expect(timing.duration_ms).toBeGreaterThanOrEqual(10000);
+    expect(completed.rows[0].result.attempt.duration_ms).toBe(timing.duration_ms);
   });
   it('aggregates more than one API page of duel history without exposing it publicly',async()=>{
     const hash='a'.repeat(32)+':'+ 'b'.repeat(128);

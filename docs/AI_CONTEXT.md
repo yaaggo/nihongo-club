@@ -34,7 +34,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 
 ## Regras de negócio
 - RP fixo de aprendizado (150/módulo ativo), 21 classificações e requisitos educacionais em `src/lib/ranking/config.ts`; transações e histórico na migração de ranking. Top 3 usa RP base para ordenar e bônus temporário separado. Recordes de RP continuam desativados; duelos atuais não alteram RP. Sem badges N1–N5 na interface.
-- Speedrun: menor tempo; só tentativas com 0 erros entram no ranking da atividade. Desafio: mais acertos; desempate por tempo e data. Esses rankings existentes foram preservados.
+- Speedrun: menor tempo; só tentativas com 0 erros entram no ranking da atividade. O tempo competitivo termina na última resposta aceita pelo servidor. Veja [EXERCICIOS.md](EXERCICIOS.md#cronômetro-dos-exercícios). Desafio: mais acertos; desempate por tempo e data.
 - Servidor carimba `started_at`/`completed_at`.
 
 ## Convenções visuais (preferências do dono)

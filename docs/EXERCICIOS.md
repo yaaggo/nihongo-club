@@ -63,6 +63,10 @@ O conteúdo pode ser cumulativo: o gerador considera caracteres e palavras do m�
 
 As duas versões de Conexões são classificadas como difíceis (nível 3). Nos perfis progressivos entram a partir da segunda metade; nas rodadas equilibradas são reservadas para os 40% finais. A versão de palavras curtas aparece no máximo uma vez por rodada. A versão com caracteres aparece no máximo uma vez a cada dez questões (arredondando para cima). A geração exige pelo menos quatro leituras distintas disponíveis e garante a solução antes de adicionar peças extras; em alfabetos pequenos, símbolos podem se repetir e cada peça só pode ser usada uma vez. A meta e a quantidade de peças são parametrizáveis por `connections.requiredPairs` (2–8) e `connections.tileCount` (até 24) nas opções do gerador. A prática guiada inicial de palavras e a sobrevivência mantêm seus formatos anteriores.
 
+## Cronômetro dos exercícios
+
+Nos exercícios da jornada, incluindo Palavras contra o tempo e Desafio final, o cronômetro da tela começa quando o navegador carrega as questões e para na última resposta. O tempo oficial competitivo começa quando o servidor registra a tentativa, após preparar as questões, e termina na última resposta aceita pelo servidor. O envio de finalização e o feedback visual da última resposta ficam fora dessa duração. A entrega das questões e das respostas ainda depende da rede, incluindo a fila de respostas pendentes. Tentativas já finalizadas conservam o tempo gravado.
+
 ## Desafios e revisões
 
 - **Desafio geral de sobrevivência:** questões de múltipla escolha sobre caracteres; a partida termina após três erros.

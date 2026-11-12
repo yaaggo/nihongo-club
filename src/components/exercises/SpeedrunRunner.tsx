@@ -124,8 +124,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       setServerGraded(data.competitive===true);
       setQuestions(data.questions);
       setLoading(false);
-      const start = Date.now();
-      setStartTime(start);
+      setStartTime(performance.now());
       setIsRunning(true);
     } catch {
       if (run !== runRef.current) return;
@@ -147,9 +146,9 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
 
   // Stopwatch loop
   useEffect(() => {
-    if (isRunning && startTime) {
+    if (isRunning && startTime !== null) {
       timerRef.current = setInterval(() => {
-        setElapsedMs(Date.now() - startTime);
+        setElapsedMs(performance.now() - startTime);
       }, 30);
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -244,9 +243,14 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   );
 
   function handleSelectOption(option: string) {
-    if (selectedFeedback || submitting || !isRunning) return;
+    if (selectedFeedback || submitting || !isRunning || startTime === null) return;
 
     const currentQ = questions[currentIndex];
+    const isLastQuestion = currentIndex === questions.length - 1;
+    if (isLastQuestion) {
+      setElapsedMs(performance.now() - startTime);
+      setIsRunning(false);
+    }
     const isCorrect = isClientAnswerCorrect(currentQ.format, option, currentQ.acceptedHashes, currentQ.connections) ?? true;
     if (serverGraded) {
       unsentAnswers.current.push({ questionId: currentQ.id, selectedOption: option });
@@ -272,10 +276,10 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       pendingTimers.current.delete(timer);
       setSelectedFeedback(null);
       setShowErrorNotice(false);
-      if (currentIndex < questions.length - 1) {
-        setCurrentIndex((prev) => prev + 1);
-      } else {
+      if (isLastQuestion) {
         finishExercise(newAnswers);
+      } else {
+        setCurrentIndex((prev) => prev + 1);
       }
     }, delay);
     pendingTimers.current.add(timer);

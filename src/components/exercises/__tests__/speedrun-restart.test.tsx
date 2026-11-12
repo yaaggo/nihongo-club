@@ -50,7 +50,9 @@ describe('tecla R no exercício', () => {
     renderRunner();
     await waitStarts(1);
     fireEvent.click(await screen.findByText('a'));
+    const finalClock = screen.getByLabelText('Tempo decorrido').textContent;
     await waitFor(() => expect(finishResolvers.length).toBe(1), { timeout: 3000 });
+    expect(screen.getByLabelText('Tempo decorrido').textContent).toBe(finalClock);
     await act(async () => { finishResolvers[0](null); });
     await screen.findByText(/Tentar novamente|Refazer|Continuar tentando/i);
     fireEvent.keyDown(document.body, { key: 'R', shiftKey: true });

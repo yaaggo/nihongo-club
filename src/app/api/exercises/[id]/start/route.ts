@@ -35,9 +35,6 @@ export async function POST(
       return NextResponse.json({ error: 'Este nível ainda está bloqueado na jornada.' }, { status: 409 });
     }
 
-    // Start DB attempt (server recorded started_at)
-    const attempt = await startExerciseAttempt(user.id, exercise.id);
-
     // Generate questions with server-side secrets
     const availableCharacters = getCumulativeCharacters(exercise.module_id, content);
     const availableWords = getCumulativeWords(exercise.module_id, content);
@@ -52,6 +49,10 @@ export async function POST(
         connections: { requiredPairs: 4, tileCount: 16 } }
     );
 
+    const competitive = !isAdministrator(user);
+    const clientQuestions = questions.map(toClientQuestion);
+    const attempt = await startExerciseAttempt(user.id, exercise.id);
+
     // Save in active server session store
     await activeExercises.set(attempt.id, {
       attemptId: attempt.id,
@@ -59,12 +60,8 @@ export async function POST(
       exerciseId: exercise.id,
       startedAt: Date.parse(attempt.started_at),
       questions,
-      competitive:!isAdministrator(user),
+      competitive,
     });
-
-    // Strip answers before sending to client
-    const competitive=!isAdministrator(user);
-    const clientQuestions = questions.map(toClientQuestion);
 
     return NextResponse.json({
       success: true,

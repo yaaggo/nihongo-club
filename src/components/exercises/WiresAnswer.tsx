@@ -95,7 +95,7 @@ export function WiresAnswer({ question, onAnswer, onIncorrectAttempt, disabled, 
       setPhase('done');
       setMessage(firstMistake.current ? 'Tudo ligado! O erro desta questão continua registrado.' : 'Tudo certo! Todos os fios estão corretos.');
       // O primeiro tabuleiro errado segue como resposta oficial, mesmo após a nova tentativa.
-      timer.current = setTimeout(() => onAnswer(firstMistake.current ?? value), 650);
+      onAnswer(firstMistake.current ?? value);
       return;
     }
     setWrongLeft(wrong.map(wire => wire.left));

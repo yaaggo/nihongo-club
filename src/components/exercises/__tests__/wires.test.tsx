@@ -68,8 +68,6 @@ describe('exercício de fios: interação', () => {
     expect(screen.queryByRole('button', { name: /confirmar/i })).toBeNull();
     expect(document.body.textContent).not.toMatch(/\d{2}:\d{2}/);
     for (const l of left) connect(l.id, match(l.id));
-    expect(onAnswer).not.toHaveBeenCalled(); // espera a animação dos fios verdes
-    act(() => { vi.advanceTimersByTime(700); });
     expect(onAnswer).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll('.wires-path[data-done]')).toHaveLength(4);
   });
@@ -88,7 +86,6 @@ describe('exercício de fios: interação', () => {
     expect(onAnswer).not.toHaveBeenCalled();
     // Refaz os dois fios restantes: a resposta oficial continua sendo a do primeiro erro.
     connect(left[0].id, match(left[0].id)); connect(left[1].id, match(left[1].id));
-    act(() => { vi.advanceTimersByTime(700); });
     expect(onAnswer).toHaveBeenCalledTimes(1);
     expect(onAnswer.mock.calls[0][0]).toBe(onIncorrectAttempt.mock.calls[0][0]);
     expect(onIncorrectAttempt).toHaveBeenCalledTimes(1);
@@ -144,14 +141,12 @@ describe('fios de significado (português ↔ japonês)', () => {
   });
 
   it.each(['word-meaning-wires', 'meaning-word-wires'] as const)('%s confere os fios e aceita a resposta certa', kind => {
-    vi.useFakeTimers();
     const question = toClientQuestion(wiresQuestion(kind));
     const onAnswer = vi.fn();
     render(<WiresAnswer question={question} onAnswer={onAnswer} />);
     const sides = wiresSides(kind);
     const left = question.connections!.tiles.filter(t => t.script === sides.left), right = question.connections!.tiles.filter(t => t.script === sides.right);
     for (const l of left) connect(l.id, right.find(r => isPair(question, l.id, r.id))!.id);
-    act(() => { vi.advanceTimersByTime(700); });
     expect(onAnswer).toHaveBeenCalledTimes(1);
   });
 

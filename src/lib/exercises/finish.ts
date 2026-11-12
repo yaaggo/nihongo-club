@@ -11,6 +11,7 @@ export interface ExerciseReceipt {
   attempt: { id: string; duration_ms: number | null; correct_answers: number; incorrect_answers: number; completed_at: string | null };
   personalBest: { duration_ms: number | null; correct_answers: number } | null;
   isNewPersonalBest: boolean; rankPosition: number | null;
+  leaderboardBestMs?: number | null;
   feedback: { questionId: string; prompt: string; selected: string; correct: string; isCorrect: boolean }[];
 }
 type Saved = { userId: string; exerciseId: string; result: ExerciseReceipt };

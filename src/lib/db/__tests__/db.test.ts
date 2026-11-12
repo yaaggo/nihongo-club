@@ -5,6 +5,7 @@ import {
   startExerciseAttempt,
   finishExerciseAttempt,
   getExerciseLeaderboard,
+  getExerciseLeaderboardBestTime,
   startChallengeAttempt,
   updateChallengeAttempt,
   getStageChallengeLeaderboard,
@@ -73,6 +74,8 @@ describe('Database Layer & Leaderboard Calculations', () => {
       const leaderboard = await getExerciseLeaderboard('ex-test-leaderboard');
       expect(leaderboard.length).toBeGreaterThanOrEqual(2);
       expect(leaderboard[0].rank_position).toBe(1);
+      expect(await getExerciseLeaderboardBestTime('ex-test-leaderboard')).toBe(leaderboard[0].duration_ms);
+      expect(await getExerciseLeaderboardBestTime('ex-without-times')).toBeNull();
     });
 
     it('only includes attempts with 0 errors in the exercise leaderboard, excluding attempts with errors', async () => {

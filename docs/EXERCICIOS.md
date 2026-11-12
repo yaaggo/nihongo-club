@@ -69,6 +69,10 @@ Nos exercícios da jornada, incluindo Palavras contra o tempo e Desafio final, o
 
 No exercício de fios, completar o último par correto confirma o tabuleiro imediatamente. Ao refazer um tabuleiro, os fios corretos são mantidos e o primeiro erro continua registrado.
 
+## Resultado dos exercícios
+
+A barra de desempenho mostra tempo oficial, acertos, precisão e posição no ranking da etapa. O primeiro lugar usa o troféu dourado e as demais posições usam o prateado. **Melhor tempo** é o tempo do líder quando o resultado é emitido. **Recorde pessoal** marca o primeiro tempo válido para o ranking ou uma melhora no próprio tempo. O cartão do ranking abre o placar da etapa. No celular, tempo e acertos ficam lado a lado e o cartão do ranking ocupa a linha seguinte.
+
 ## Desafios e revisões
 
 - **Desafio geral de sobrevivência:** questões de múltipla escolha sobre caracteres; a partida termina após três erros.

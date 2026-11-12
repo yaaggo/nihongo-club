@@ -530,6 +530,22 @@ async function fetchExerciseLeaderboard(
 // Deduplica a leitura dentro da mesma renderização do servidor.
 export const getExerciseLeaderboard = cache(fetchExerciseLeaderboard);
 
+export async function getExerciseLeaderboardBestTime(exerciseId: string): Promise<number | null> {
+  if (!supabase) {
+    const board = await getExerciseLeaderboard(exerciseId);
+    return board.find((entry) => !isAdministrator(entry))?.duration_ms ?? null;
+  }
+  const { data, error } = await supabase.from('view_exercise_leaderboard')
+    .select('duration_ms')
+    .eq('exercise_id', exerciseId)
+    .not('username', 'ilike', 'adm')
+    .order('rank_position')
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`Não foi possível carregar o melhor tempo do placar: ${error.message}`);
+  return data?.duration_ms ?? null;
+}
+
 export async function getUserExerciseCompletion(userId: string, exerciseId: string): Promise<ExerciseAttempt | null> {
   if (supabase) {
     const { data, error } = await supabase.from('exercise_attempts').select('*')

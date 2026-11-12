@@ -2,6 +2,7 @@ import {observeRoute} from '@/lib/observability';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
+import { getExerciseLeaderboardBestTime } from '@/lib/db';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { activeExercises } from '@/lib/exercises/active-sessions';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
@@ -19,7 +20,12 @@ async function handlePOST(request: Request, { params }: { params: Promise<{ id: 
     const {id:exerciseId}=await params;
     if(typeof attemptId!=='string'||!Array.isArray(answers)||answers.length>100||answers.some(a=>!a||typeof a.questionId!=='string'||a.questionId.length>100||typeof a.selectedOption!=='string'||a.selectedOption.length>4096)||new Set(answers.map(a=>a.questionId)).size!==answers.length) throw new RequestError('Dados da tentativa inválidos.');
     const saved=await readExerciseReceipt(attemptId,user.id,exerciseId);
-    if(saved) return NextResponse.json(saved,{headers:{'Cache-Control':'no-store'}});
+    if(saved) {
+      if(saved.passed && saved.leaderboardBestMs === undefined) {
+        saved.leaderboardBestMs = await getExerciseLeaderboardBestTime(exerciseId).catch(() => undefined);
+      }
+      return NextResponse.json(saved,{headers:{'Cache-Control':'no-store'}});
+    }
     const session=await activeExercises.get(attemptId);
     if(!session||session.userId!==user.id||session.exerciseId!==exerciseId) throw new RequestError('Tentativa não encontrada ou expirada. Reabra a atividade.',400);
     if(session.competitive&&(session.submittedAnswers?.length??0)!==session.questions.length)throw new RequestError('Conclua as questões antes de enviar o resultado.',409);
@@ -37,7 +43,10 @@ async function handlePOST(request: Request, { params }: { params: Promise<{ id: 
       stepCompleted:!!step&&passed,completion:null,personalBest:null,isNewPersonalBest:false,rankPosition:null,feedback};
     const receipt=await commitExerciseReceipt({id:attemptId,userId:user.id,exerciseId,correct,incorrect,submittedAt,moduleId:exercise.module_id,step:passed&&step?step.key:null,result});
     try {
-      receipt.completion=await buildCompletion(user.id,exercise.module_id,step?.key??'',before);
+      [receipt.completion, receipt.leaderboardBestMs] = await Promise.all([
+        buildCompletion(user.id,exercise.module_id,step?.key??'',before),
+        passed ? getExerciseLeaderboardBestTime(exerciseId).catch(() => undefined) : undefined,
+      ]);
       await attachExercisePresentation(attemptId,user.id,receipt);
     } catch { /* The immutable official result is already recoverable after a network failure. */ }
     return NextResponse.json(receipt,{headers:{'Cache-Control':'no-store'}});

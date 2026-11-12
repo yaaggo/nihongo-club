@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import Link from 'next/link';
 import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { useRestartShortcut } from './useRestartShortcut';
 import { playSfx } from '@/lib/audio/sfx';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import { ActivityFailure, type ExerciseFeedback } from './ActivityFailure';
+import { ExercisePerformance } from './ExercisePerformance';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { questionWidthClass } from '@/components/exercises/question-meta';
@@ -30,15 +30,10 @@ interface SubmittedAnswer {
 }
 
 interface AttemptResult {
-  duration_ms: number;
+  duration_ms: number | null;
   correct_answers: number;
   incorrect_answers: number;
   completed_at: string;
-}
-
-interface PersonalBest {
-  duration_ms: number;
-  correct_answers: number;
 }
 
 export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref, isAdmin = false, moduleCharacter }: SpeedrunRunnerProps) {
@@ -73,7 +68,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [completionReceipt, setCompletionReceipt] = useState<ActivityCompletion | null>(null);
   const [feedback, setFeedback] = useState<ExerciseFeedback[]>([]);
-  const [personalBest, setPersonalBest] = useState<PersonalBest | null>(null);
+  const [leaderboardBestMs, setLeaderboardBestMs] = useState<number | null>(null);
   const [isNewPersonalBest, setIsNewPersonalBest] = useState(false);
   const [rankPosition, setRankPosition] = useState<number | null>(null);
   // Aprovação e regra do desafio final (90%), vindas do servidor; o ranking de tempo segue exigindo 100%.
@@ -226,7 +221,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
         setCompletionReceipt(data.completion ?? null);
         setFeedback(data.feedback ?? []);
         setResult(data.attempt);
-        setPersonalBest(data.personalBest);
+        setLeaderboardBestMs(data.leaderboardBestMs ?? null);
         setIsNewPersonalBest(data.isNewPersonalBest);
         setRankPosition(data.rankPosition);
         setPassed(typeof data.passed === 'boolean' ? data.passed : null);
@@ -349,16 +344,18 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
   }
 
   if (result && (passed ?? (result.incorrect_answers === 0 && result.correct_answers > 0))) {
-    const accuracy = Math.round(result.correct_answers / Math.max(1, result.correct_answers + result.incorrect_answers) * 100);
     return <ActivityCelebration completion={completionReceipt} title="Exercício concluído!" activityTitle={exerciseTitle}
-      character={moduleCharacter} journeyHref={exitHref}>
-      <span>Tempo oficial <strong>{formatDuration(result.duration_ms)}</strong></span>
-      <span><strong>{result.correct_answers} acertos · {accuracy}% de precisão</strong></span>
+      character={moduleCharacter} journeyHref={exitHref}
+      performance={<ExercisePerformance
+        time={result.duration_ms === null ? '—' : formatDuration(result.duration_ms)}
+        correct={result.correct_answers}
+        total={result.correct_answers + result.incorrect_answers}
+        personalRecord={isNewPersonalBest}
+        rank={rankPosition ?? null}
+        leaderboardBest={leaderboardBestMs === null ? null : formatDuration(leaderboardBestMs)}
+        rankingHref={`/leaderboard?exercise=${encodeURIComponent(exerciseId)}`}
+      />}>
       {!qualifiesForRanking && <span>Você passou! O ranking de tempo só aceita tentativas com <strong>100% de acerto</strong>.</span>}
-      {isNewPersonalBest && <span><strong>Novo recorde pessoal!</strong></span>}
-      {rankPosition && <span>Posição <strong>#{rankPosition}</strong></span>}
-      {personalBest && <span>Melhor tempo <strong>{formatDuration(personalBest.duration_ms)}</strong></span>}
-      <Link href={`/leaderboard?exercise=${encodeURIComponent(exerciseId)}`}>Ver ranking</Link>
     </ActivityCelebration>;
   }
 

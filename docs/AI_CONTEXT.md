@@ -38,6 +38,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - RP fixo de aprendizado (150/módulo ativo), 21 classificações e requisitos educacionais em `src/lib/ranking/config.ts`; transações e histórico na migração de ranking. Top 3 usa RP base para ordenar e bônus temporário separado. Recordes de RP continuam desativados; duelos atuais não alteram RP. Sem badges N1–N5 na interface.
 - Speedrun: menor tempo; só tentativas com 0 erros entram no ranking da atividade. O tempo competitivo termina na última resposta aceita pelo servidor. Veja [EXERCICIOS.md](EXERCICIOS.md#cronômetro-dos-exercícios). Desafio: mais acertos; desempate por tempo e data.
 - Servidor carimba `started_at`/`completed_at`.
+- Resultado dos exercícios mostra tempo, acertos e ranking da etapa em uma barra. Veja [EXERCICIOS.md](EXERCICIOS.md#resultado-dos-exercícios).
 
 ## Convenções visuais (preferências do dono)
 - Seguir EXATAMENTE o print/design enviado; não "mesclar" painéis por conta própria. Fundo ÚNICO e persistente: `components/ui/AppBackground.tsx` no layout raiz (`cover center`, lua) + camada fosca `.frost` (vidro jateado: tinta + blur + grão) cuja intensidade muda por rota (`frostLevelFor`: light = jornada/aprender/início, medium = login/rankings/perfil/flashcards, heavy = exercícios/desafio/escrita). Páginas NÃO criam fundo próprio nem usam `bg-[#101114]` no wrapper. O mapa SVG da jornada usa `slice` para alinhar com o fundo. Dev: ao editar CSS global, reinicie o servidor e apague `.next` (o dev serve CSS velho).

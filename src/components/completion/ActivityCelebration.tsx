@@ -17,6 +17,7 @@ interface Props {
   journeyHref: string;
   continueHref?: string;
   continueLabel?: string;
+  performance?: ReactNode;
   children?: ReactNode;
 }
 
@@ -44,7 +45,7 @@ function ModuleBadge({ character }: { character: string }) {
   </div>;
 }
 
-export function ActivityCelebration({ completion, activityTitle, title = 'Atividade concluída!', character = '学', journeyHref, continueHref, continueLabel = 'Continuar', children }: Props) {
+export function ActivityCelebration({ completion, activityTitle, title = 'Atividade concluída!', character = '学', journeyHref, continueHref, continueLabel = 'Continuar', performance: performanceSummary, children }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   // Concluir pode ter feito a pessoa subir de elo: pede ao vigia de elo (layout) para conferir.
@@ -86,6 +87,7 @@ export function ActivityCelebration({ completion, activityTitle, title = 'Ativid
         </li>)}
       </ol></div>
     </div>}
+    {performanceSummary}
     {children && <div className="completion-details">{children}</div>}
     <div className="completion-actions"><Link href={journeyHref}><ArrowLeft size={19}/>Voltar</Link><Link className="completion-continue" href={continueHref ?? completion?.nextHref ?? journeyHref}><Play size={18} fill="currentColor"/>{continueLabel}</Link></div>
   </section></div>;

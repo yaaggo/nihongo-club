@@ -71,6 +71,52 @@ describe('complete database installation',()=>{
     expect((await db.query<{count:number}>('select count(*)::integer count from modules')).rows[0].count).toBe(before);
     expect((await db.query("select password_hash from users where username='admin'")).rows).toEqual([{password_hash:'!password-setup-required'}]);
   });
+
+  it('aggregates private dashboard activity and keeps attempts after maintenance', async () => {
+    const hash = 'a'.repeat(32) + ':' + 'b'.repeat(128);
+    const { rows: [{ id: user }] } = await db.query<{ id: string }>(
+      "select (register_account('dashboard_owner',$1,'Dashboard Owner')->>'id')::uuid id", [hash],
+    );
+    const { rows: [{ id: other }] } = await db.query<{ id: string }>(
+      "select (register_account('dashboard_peer',$1,'Dashboard Peer')->>'id')::uuid id", [hash],
+    );
+    const { rows: [{ id: exercise }] } = await db.query<{ id: string }>('select id from exercises limit 1');
+    const { rows: [{ id: word }] } = await db.query<{ id: string }>('select id from words limit 1');
+    await db.query(`
+      insert into exercise_attempts(user_id,exercise_id,started_at,completed_at,correct_answers,is_completed,status)
+      values($1,$2,now(),now(),1,true,'completed'),($1,$2,now()-interval '2 days',null,0,false,'in_progress'),
+        ($3,$2,now(),now(),1,true,'completed')
+    `, [user, exercise, other]);
+    await db.query(`
+      insert into duel_results(id,winner_id,participant_ids,finished_at,summary)
+      values(gen_random_uuid(),$1,array[$1,$2]::uuid[],now(),'{"phase":"finished"}'),
+        (gen_random_uuid(),$2,array[$1,$2]::uuid[],now(),'{"phase":"finished"}'),
+        (gen_random_uuid(),null,array[$1,$2]::uuid[],now(),'{"phase":"finished"}'),
+        (gen_random_uuid(),null,array[$1,$2]::uuid[],now(),'{"phase":"cancelled"}')
+    `, [user, other]);
+    const round = randomUUID(), review = randomUUID();
+    const record = (id: string, roundId: string) => db.query(
+      'select record_flashcard_review_once($1,$2,$3,true,$4)', [id, user, word, roundId],
+    );
+    await record(review, round);
+    await record(review, round);
+    await expect(record(review, randomUUID())).rejects.toThrow('review_conflict');
+    await record(randomUUID(), round);
+    await record(randomUUID(), randomUUID());
+    await db.query('select run_app_maintenance(1000)');
+    const { rows: [{ activity }] } = await db.query<{
+      activity: { today: string; activeDays: string[]; points: Record<string, unknown>[] };
+    }>('select get_dashboard_activity($1) activity', [user]);
+    expect(activity.points).toHaveLength(30);
+    expect(activity.activeDays).toContain(activity.today);
+    expect(activity.points.at(-1)).toMatchObject({
+      day: activity.today, exercisesAttempted: 1, exercisesFinished: 1,
+      duelsPlayed: 3, duelsWon: 1, duelsLost: 1, flashcardsUnique: 1, flashcardRounds: 2,
+    });
+    expect(activity.points.at(-3)).toMatchObject({ exercisesAttempted: 1, exercisesFinished: 0 });
+    expect((await db.query("select has_function_privilege('anon','public.get_dashboard_activity(uuid)','EXECUTE') allowed")).rows[0]).toEqual({ allowed: false });
+    await db.query('delete from duel_results where participant_ids @> array[$1]::uuid[]', [user]);
+  });
   it('limits a private board token to its sender and invalidates its room epoch after moderation',async()=>{
     const hash='a'.repeat(32)+':'+ 'b'.repeat(128);
     const account=async(name:string)=>(await db.query<{id:string}>('select (register_account($1,$2,$1)->>\'id\')::uuid id',[name,hash])).rows[0].id;

@@ -27,6 +27,12 @@ export interface ProfileOverview {
 }
 type LocalStudy = { days: Map<string, number>; lastTick: number | null };
 const localPresence = globalThis as typeof globalThis & { __nihongoStudy?: Map<string, LocalStudy>; __nihongoPresence?: Map<string, string>; __nihongoProfileReviews?: Map<string, { userId: string; completedAt: string; correct: number; total: number }> };
+export function localProfileActivityDays(userId: string) {
+  const study = localPresence.__nihongoStudy?.get(userId)?.days.keys() ?? [];
+  const reviews = [...(localPresence.__nihongoProfileReviews?.values() ?? [])]
+    .filter((review) => review.userId === userId).map((review) => activityDay(review.completedAt));
+  return [...study, ...reviews];
+}
 export async function touchPresence(userId: string) {
   if (supabase) {
     const { error } = await supabase.rpc('touch_profile_presence', { p_user_id: userId });

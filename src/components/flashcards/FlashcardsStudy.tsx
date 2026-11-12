@@ -134,12 +134,14 @@ export function FlashcardsStudy({ words: allWords, modules = [], initialStats, b
   const [firstRight, setFirstRight] = useState(0);
   const [missed, setMissed] = useState<FlashWord[]>([]);
   const lastWordId = useRef<string | undefined>(undefined);
+  const roundId = useRef<string | undefined>(undefined);
 
   const total = words.length;
   // "Os dois" = duas passagens (uma em cada direção), então a rodada tem o dobro de cartas.
   const cards = mode === 'both' ? total * 2 : total;
   const firstTries = firstRight + missed.length;
   const startRound = useCallback(() => {
+    roundId.current = crypto.randomUUID();
     if (mode === 'both') setQueue(buildBothRound(words, stats.current, Date.now(), Math.random, lastWordId.current).map(({ word, dir }) => ({ word, dir, repeat: false, coin: Math.random() })));
     else setQueue(buildRound(words, stats.current, Date.now(), Math.random, lastWordId.current).map((word) => ({ word, repeat: false, coin: Math.random() })));
     setPos(0); setPhase('asking'); setValue(''); setGiven(''); setFirstRight(0); setMissed([]);
@@ -188,7 +190,7 @@ export function FlashcardsStudy({ words: allWords, modules = [], initialStats, b
     setGiven(typed); setPhase(correct ? 'right' : 'wrong'); playSfx(correct ? 'correct' : 'wrong');
     if (!card.repeat) {
       stats.current[card.word.id] = nextStat(stats.current[card.word.id], correct, Date.now());
-      outbox.current?.enqueue({reviewId:crypto.randomUUID(),wordId:card.word.id,direction,value:typed,correct,at:Date.now()});
+      outbox.current?.enqueue({reviewId:crypto.randomUUID(),wordId:card.word.id,direction,value:typed,correct,at:Date.now(),roundId:roundId.current});
       if (correct) setFirstRight((count) => count + 1); else setMissed((list) => [...list, card.word]);
     }
     if (!correct) {

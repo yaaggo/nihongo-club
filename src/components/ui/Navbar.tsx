@@ -1,6 +1,7 @@
 'use client';
 import { BrandName } from '@/components/ui/BrandName';
 import { isAdministrator } from '@/lib/auth/admin';
+import { ActivityStreak } from '@/components/profile/ActivityStreak';
 
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
@@ -21,9 +22,10 @@ import {
 
 interface NavbarProps {
   user: SessionUser;
+  showActivity?: boolean;
 }
 
-export function Navbar({ user }: NavbarProps) {
+export function Navbar({ user, showActivity = false }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -75,7 +77,7 @@ export function Navbar({ user }: NavbarProps) {
 
   return (
     <header className="site-navbar sticky top-0 z-50 w-full bg-gradient-to-b from-[rgba(4,4,6,.92)] via-[rgba(4,4,6,.55)] to-transparent">
-      <div className="mx-auto px-4 sm:px-6 lg:px-8 xl:px-16 h-[72px] sm:h-[88px] lg:h-[112px] flex items-center justify-between gap-4">
+      <div className={`mx-auto sm:px-6 lg:px-8 xl:px-16 h-[72px] sm:h-[88px] lg:h-[112px] flex items-center justify-between ${showActivity ? 'px-2 gap-1 sm:gap-4' : 'px-4 gap-4'}`}>
         {/* Lado Esquerdo: Logo oficial NihongoClimb */}
         <Link href="/dashboard" className="flex items-center gap-3 group transition-transform hover:scale-[1.01]">
           <Image
@@ -92,7 +94,7 @@ export function Navbar({ user }: NavbarProps) {
         </Link>
 
         {/* Navegação principal */}
-        <nav className="flex items-center gap-3 sm:gap-5 xl:gap-8 2xl:gap-12 h-full" aria-label="Navegação principal">
+        <nav className={`flex items-center ${showActivity ? 'gap-2 min-[370px]:gap-3' : 'gap-3'} sm:gap-5 xl:gap-8 2xl:gap-12 h-full`} aria-label="Navegação principal">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -136,6 +138,8 @@ export function Navbar({ user }: NavbarProps) {
         </nav>
 
         {/* Lado Direito: Avatar circular 36px com borda #52525B e ChevronDown */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        {showActivity && <ActivityStreak/>}
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -204,6 +208,7 @@ export function Navbar({ user }: NavbarProps) {
               </button>
             </div>
           )}
+        </div>
         </div>
       </div>
     </header>

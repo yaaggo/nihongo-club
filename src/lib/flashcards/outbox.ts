@@ -1,6 +1,6 @@
 import type { FlashDirection } from './deck';
 
-export interface PendingReview { reviewId:string;wordId:string;direction:FlashDirection;value:string;correct:boolean;at:number }
+export interface PendingReview { reviewId:string;wordId:string;direction:FlashDirection;value:string;correct:boolean;at:number;roundId?:string }
 export interface SyncState { pending:number;error:string }
 type ReviewStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'|'key'|'length'>;
 

@@ -4,6 +4,8 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 
 ## Estado
 
+- Sequência e gráfico de atividade no cabeçalho do Início. Veja [ATIVIDADE.md](ATIVIDADE.md).
+
 - **Fluxo de trabalho**: crie um commit local após cada alteração verificada. Veja [DEPLOYMENT.md](DEPLOYMENT.md#commits-locais).
 - Hiragana ativo localmente: os 12 módulos cadastrados, de Vogais até Combinações, estão disponíveis, sete níveis cada (Aprender, Perguntas, Escrita, Romaji, Palavras, Palavras contra o tempo, Desafio final). Conteúdo/jornadas são persistidos no Supabase; identificadores preservados.
 - Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).

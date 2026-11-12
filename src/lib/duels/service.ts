@@ -10,6 +10,11 @@ import { DUEL, type DuelCommand, type DuelStore } from './types';
 
 const memory = globalThis as typeof globalThis & { __nihongoDuels?: { version: number; state: DuelStore } };
 function localStore() { return memory.__nihongoDuels ??= { version: 0, state: { queue: [], matches: [] } }; }
+const localResults = new Map<string, { finishedAt: number; winner?: string; participants: string[] }>();
+
+export function localDuelActivity(userId: string) {
+  return [...localResults.values()].filter(({ participants }) => participants.includes(userId));
+}
 const localTestPlayer = (user: Pick<SessionUser, 'username'> | null) =>
   process.env.NODE_ENV === 'development' && !supabase && !!user && (isAdministrator(user) || user.username.toLowerCase() === 'teste');
 
@@ -83,7 +88,14 @@ export async function duelRequest(user: SessionUser, command: DuelCommand) {
       committed = data === true;
     } else {
       const local = localStore(); committed = local.version === version;
-      if (committed) { local.state = state; local.version++; }
+      if (committed) {
+        local.state = state;
+        local.version++;
+        for (const match of state.matches) {
+          if (match.phase !== 'finished' || !match.finishedAt || localResults.has(match.id)) continue;
+          localResults.set(match.id, { finishedAt: match.finishedAt, winner: match.winner, participants: match.players.map(({ id }) => id) });
+        }
+      }
     }
     if (committed) {
       if (rejected) throw rejected;

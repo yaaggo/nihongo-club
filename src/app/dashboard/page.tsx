@@ -45,7 +45,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="relative min-h-screen text-[#E8E8E8] overflow-x-hidden">
-<Navbar user={user} />
+      <Navbar user={user} showActivity />
 
       {/* 3. Conteúdo Principal Posicionado Harmoniosamente Mais Abaixo com Animação Fluida */}
       <main className="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:pl-[12vw] xl:pr-8 pt-6 sm:pt-8 lg:pt-10 xl:pt-12 pb-10 animate-page-enter">

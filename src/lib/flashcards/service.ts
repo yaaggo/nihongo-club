@@ -11,7 +11,11 @@ import { finalizeKana } from '@/lib/exercises/romaji-input';
 import { RequestError } from '@/lib/http/request';
 
 const local = globalThis as typeof globalThis & { __nihongoFlashcards?: Map<string, WordStat> };
-const receipts=new Map<string,{userId:string;wordId:string;correct:boolean;stat:WordStat}>();
+const receipts = new Map<string, {userId:string;wordId:string;correct:boolean;stat:WordStat;roundId?:string;at:string}>();
+
+export function localFlashcardActivity(userId: string) {
+  return [...receipts.values()].filter((receipt) => receipt.userId === userId);
+}
 
 /**
  * Baralho dos flashcards: as palavras dos módulos que a pessoa já conhece (chegou à prática com ajuda do nível Palavras ou o concluiu,
@@ -59,11 +63,11 @@ export async function flashcardStats(userId: string): Promise<Record<string, Wor
 }
 
 /** Registra a primeira tentativa de uma palavra na rodada. Devolve as estatísticas novas ou null se a palavra não existe. */
-export async function recordFlashcardReview(userId: string, wordId: string, correct: boolean, reviewId?:string): Promise<WordStat | null> {
+export async function recordFlashcardReview(userId: string, wordId: string, correct: boolean, reviewId?:string, roundId?:string): Promise<WordStat | null> {
   const content = await getContent();
   if (!content.WORDS.some((word) => word.id === wordId)) return null;
   if (supabase) {
-    const { data, error } = await supabase.rpc(reviewId?'record_flashcard_review_once':'record_flashcard_review', { ...(reviewId?{p_id:reviewId}:{}),p_user_id: userId, p_word_id: wordId, p_correct: correct });
+    const { data, error } = await supabase.rpc(reviewId?'record_flashcard_review_once':'record_flashcard_review', { ...(reviewId?{p_id:reviewId}:{}), ...(reviewId && roundId ? {p_round_id:roundId} : {}),p_user_id: userId, p_word_id: wordId, p_correct: correct });
     if(error?.code==='23505')throw new RequestError('Esta resposta já foi registrada com outros dados.',409);
     if (error || !data) throw new Error('Não foi possível registrar a resposta.');
     return statFromRow(data as Record<string, unknown>);
@@ -71,17 +75,18 @@ export async function recordFlashcardReview(userId: string, wordId: string, corr
   const store = (local.__nihongoFlashcards ??= new Map());
   const saved=reviewId?receipts.get(reviewId):undefined;
   if(saved){
-    if(saved.userId!==userId||saved.wordId!==wordId||saved.correct!==correct)throw new RequestError('Resposta já registrada.',409);
+    if(saved.userId!==userId||saved.wordId!==wordId||saved.correct!==correct||(roundId && saved.roundId && roundId !== saved.roundId))throw new RequestError('Resposta já registrada.',409);
+    saved.roundId ??= roundId;
     return structuredClone(saved.stat);
   }
   const key = `${userId}|${wordId}`;
   const stat = nextStat(store.get(key), correct, Date.now());
   store.set(key, stat);
-  if(reviewId)receipts.set(reviewId,{userId,wordId,correct,stat:structuredClone(stat)});
+  if(reviewId)receipts.set(reviewId,{userId,wordId,correct,stat:structuredClone(stat),roundId,at:new Date().toISOString()});
   return stat;
 }
 
-export async function gradeFlashcardReview(userId:string,review:{reviewId:string;wordId:string;direction:FlashDirection;value:string}):Promise<WordStat|null>{
+export async function gradeFlashcardReview(userId:string,review:{reviewId:string;wordId:string;direction:FlashDirection;value:string;roundId?:string}):Promise<WordStat|null>{
   const user=await getUserById(userId);
   if(!user)throw new RequestError('Não autorizado.',401);
   const content=await getContent();
@@ -89,5 +94,5 @@ export async function gradeFlashcardReview(userId:string,review:{reviewId:string
   const word=(await learnedWords(user)).find(word=>word.id===review.wordId);
   if(!word)throw new RequestError('Esta palavra ainda não foi liberada.',403);
   const correct=review.direction==='pt-ro'&&finalizeKana(review.value).trim()===word.kana||isFlashAnswerCorrect(word,review.direction,review.value);
-  return recordFlashcardReview(userId,review.wordId,correct,review.reviewId);
+  return recordFlashcardReview(userId,review.wordId,correct,review.reviewId,review.roundId);
 }

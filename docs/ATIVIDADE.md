@@ -1,0 +1,21 @@
+# Sequência e atividade no Início
+
+A chama e o número de dias aparecem ao lado do avatar em `/dashboard`. O hover ou o foco por teclado abre a semana de domingo a sábado. O clique ou toque troca a semana pelo gráfico. Escape, clique fora e o botão de fechar dispensam o painel. Em telas pequenas, a lista de métricas fica abaixo do gráfico. A animação da chama, a entrada escalonada dos dias e o traçado do gráfico respeitam a preferência por movimento reduzido.
+
+## Dias ativos
+
+Usa o calendário de `America/Bahia`. Um dia conta com tempo de estudo creditado, conclusão com respostas de exercício, desafio ou revisão, duelo finalizado ou resposta de flashcard registrada. A sequência de ontem fica visível enquanto ainda for possível mantê-la hoje. Cada dia da semana usa a sequência atingida naquele dia, inclusive quando ela começou antes do domingo. As chamas são cinza com zero, amarelas de 1 a 6, laranja de 7 a 14, vermelhas de 15 a 29 e vermelho intenso a partir de 30, com aumento gradual de tamanho.
+
+## Gráfico
+
+Abre em **Exercícios tentados** nos últimos 30 dias e permite mudar para 7. Escolher outra categoria mostra sua métrica atual. Clicar novamente na categoria selecionada avança pelo ciclo.
+
+- **Exercícios** alterna tentados e finalizados. O início conta no dia da abertura e a conclusão no dia registrado pelo servidor. Recomeçar abre outra tentativa.
+- **Duelos** alterna disputados, vencidos e perdidos. Empates entram só em disputados e partidas canceladas ficam fora.
+- **Flashcards** alterna palavras únicas respondidas e rodadas com ao menos uma resposta registrada no dia. Uma rodada que cruza a meia-noite pode aparecer nos dois dias. Recibos anteriores à migração contam para palavras únicas, mas não têm identificador de rodada.
+
+## Dados e publicação
+
+`GET /api/profile/activity` usa apenas a sessão da conta e retorna a semana e 30 pontos agregados. Os dados são atualizados ao abrir o Início, ao voltar à aba e a cada minuto com a aba visível. `get_dashboard_activity` é acessível ao papel de serviço.
+
+A migração `20261112231030_dashboard_activity.sql` cria os contadores diários de exercícios e os alimenta a partir das tentativas ainda disponíveis nos últimos 30 dias. Inícios removidos anteriormente pela limpeza do admin não podem ser recuperados. O gatilho mantém os novos totais mesmo depois dessa limpeza. A migração também adiciona o identificador de rodada aos recibos idempotentes de flashcards. Aplique a migração antes de publicar o código.

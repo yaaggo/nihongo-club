@@ -2,6 +2,10 @@
 
 Guia atualizado em 10/11/2026. O código usa login próprio; as contas de `public.users` não são usuários do Supabase Auth. A CI verifica qualidade e não aplica migrações nem publica alterações no banco.
 
+## Commits locais
+
+Ao concluir e verificar uma alteração, crie pelo menos um commit local, mesmo sem publicação. Inclua somente as mudanças da tarefa para que ela possa ser revertida de forma independente.
+
 ## Ambiente
 
 Use Node.js 22, `npm ci` e as variáveis de `.env.example`. No desenvolvimento sem Supabase, os dados ficam em memória e somem ao reiniciar. Esse modo não valida Realtime privado nem armazenamento remoto.

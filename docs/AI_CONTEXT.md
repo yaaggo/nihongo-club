@@ -3,6 +3,8 @@
 Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprenderem japonês, com speedruns e rankings. Busque neste índice pelo modo, rota ou componente em que vai trabalhar e siga o link correspondente. Abra documentos gerais de arquitetura, banco e implantação somente quando a tarefa exigir.
 
 ## Estado
+
+- **Fluxo de trabalho**: crie um commit local após cada alteração verificada. Veja [DEPLOYMENT.md](DEPLOYMENT.md#commits-locais).
 - Hiragana ativo localmente: os 12 módulos cadastrados, de Vogais até Combinações, estão disponíveis, sete níveis cada (Aprender, Perguntas, Escrita, Romaji, Palavras, Palavras contra o tempo, Desafio final). Conteúdo/jornadas são persistidos no Supabase; identificadores preservados.
 - Auth: username + senha, cookie HTTP-only. Banco: Supabase; sem variáveis de ambiente usa store em memória (`globalThis`).
 - Ranking global e RP implementados; migração `20261104110106_competitive_ranking.sql` aplicada no Supabase vinculado em 04/11/2026 após aprovação do usuário. Banco remoto verificado: histórico e saldos consistentes, backfill idempotente, nove tabelas com RLS e funções privadas. Leia `RANKING.md` para regras, segurança, ativação e expansão. O deploy do código da aplicação é separado da migração.

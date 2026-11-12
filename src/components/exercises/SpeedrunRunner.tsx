@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { isClientAnswerCorrect, revealsTypedAnswer, TYPED_REVEAL_MS } from '@/lib/exercises/answers';
+import { formatSeconds } from '@/lib/exercises/format-duration';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { useRestartShortcut } from './useRestartShortcut';
 import { playSfx } from '@/lib/audio/sfx';
@@ -308,16 +309,6 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
     } catch {}
   }
 
-  function formatDuration(ms: number) {
-    const totalSec = ms / 1000;
-    const minutes = Math.floor(totalSec / 60);
-    const seconds = (totalSec % 60).toFixed(2);
-    if (minutes > 0) {
-      return `${minutes}m ${seconds.padStart(5, '0')}s`;
-    }
-    return `${seconds}s`;
-  }
-
   if (loading) {
     return (
       <div className="max-w-md mx-auto text-center py-20">
@@ -373,7 +364,7 @@ export function SpeedrunRunner({ exerciseId, stageSlug, exerciseTitle, backHref,
       value={currentIndex + 1}
       max={questions.length}
       progressLabel="Progresso das questões"
-      center={<span className="font-mono font-semibold tabular-nums text-[26px] sm:text-[34px] tracking-tight" aria-label="Tempo decorrido">{formatDuration(elapsedMs)}</span>}
+      center={<span className="font-mono font-semibold tabular-nums text-[26px] sm:text-[34px] tracking-tight" aria-label="Tempo decorrido">{formatSeconds(elapsedMs)}</span>}
       right={<>
         {errorCount > 0 && (
           <span className="inline-flex items-center gap-1 font-mono text-xs sm:text-sm px-2.5 py-1 rounded-full bg-[#EF4444]/20 border border-[#EF4444]/40 text-[#ff8a8e] animate-in fade-in">

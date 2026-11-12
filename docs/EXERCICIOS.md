@@ -65,7 +65,7 @@ As duas versões de Conexões são classificadas como difíceis (nível 3). Nos 
 
 ## Cronômetro dos exercícios
 
-Nos exercícios da jornada, incluindo Palavras contra o tempo e Desafio final, o cronômetro da tela começa quando o navegador carrega as questões e para na última resposta. O tempo oficial competitivo começa quando o servidor registra a tentativa, após preparar as questões, e termina na última resposta aceita pelo servidor. O envio de finalização e o feedback visual da última resposta ficam fora dessa duração. A entrega das questões e das respostas ainda depende da rede, incluindo a fila de respostas pendentes. Tentativas já finalizadas conservam o tempo gravado.
+Nos exercícios da jornada, incluindo Palavras contra o tempo e Desafio final, o cronômetro da tela começa quando o navegador carrega as questões e para na última resposta. O visor mostra segundos com duas casas decimais, no mesmo formato do ranking. O tempo oficial competitivo começa quando o servidor registra a tentativa, após preparar as questões, e termina na última resposta aceita pelo servidor. O envio de finalização e o feedback visual da última resposta ficam fora dessa duração. A entrega das questões e das respostas ainda depende da rede, incluindo a fila de respostas pendentes. Tentativas já finalizadas conservam o tempo gravado.
 
 No exercício de fios, completar o último par correto confirma o tabuleiro imediatamente. Ao refazer um tabuleiro, os fios corretos são mantidos e o primeiro erro continua registrado.
 

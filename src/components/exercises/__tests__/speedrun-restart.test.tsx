@@ -24,6 +24,18 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const renderRunner = () => render(<SpeedrunRunner exerciseId="ex1" stageSlug="hiragana" exerciseTitle="Quiz" />);
 const waitStarts = (n: number) => waitFor(() => { expect(starts).toBe(n); });
 
+it('mostra o tempo decorrido em segundos mesmo depois de um minuto', async () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  try {
+    renderRunner();
+    await screen.findByText('a');
+    clock.mockReturnValue(93440);
+    await waitFor(() => expect(screen.getByLabelText('Tempo decorrido').textContent).toBe('92.44s'));
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 describe('tecla R no exercício', () => {
   it('durante a tentativa: volta ao começo com uma nova partida', async () => {
     renderRunner();

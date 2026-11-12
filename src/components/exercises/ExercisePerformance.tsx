@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, Target, Timer } from 'lucide-react';
+import { formatSeconds } from '@/lib/exercises/format-duration';
 import './ExercisePerformance.css';
 
 interface Props {
@@ -11,10 +12,6 @@ interface Props {
   rank: number | null;
   leaderboardBestMs: number | null;
   rankingHref: string;
-}
-
-function formatSeconds(ms: number | null) {
-  return ms === null ? '—' : `${(ms / 1000).toFixed(2)}s`;
 }
 
 export function ExercisePerformance({ timeMs, correct, total, personalRecord, rank, leaderboardBestMs, rankingHref }: Props) {

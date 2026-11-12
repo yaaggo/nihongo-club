@@ -10,7 +10,7 @@ Módulos, caracteres, palavras, exercícios e configurações de jornada continu
 
 ## Pessoas
 
-Alunos e progresso exclui as contas administrativas e professores. A precisão é a proporção entre respostas certas e todas as respostas registradas em tentativas de exercício; sem respostas não há amostra. A última atividade apresentada é a última tentativa de exercício, não a última visita ao site. Registros de etapas contam somente linhas gravadas em `module_step_progress`, não representam todos os níveis concluídos. Atividade recente é um retrato das últimas tentativas ao carregar ou atualizar, não um fluxo em tempo real. Não há dados por caractere: o antigo indicador era estimado artificialmente e foi retirado.
+Alunos e progresso exclui as contas administrativas e professores. Os totais, o histórico por aluno e a atividade recente de exercícios incluem somente tentativas finalizadas, inclusive as que terminaram com erros. A precisão divide os acertos pelo total de respostas dessas tentativas. O campo de última atividade usa a data de início da última tentativa finalizada. A lista é atualizada ao carregar a tela ou usar **Atualizar dados**. Registros de etapas contam as linhas de `module_step_progress`. A [manutenção do banco](DEPLOYMENT.md#manutenção-e-recuperação) remove tentativas de exercício incompletas elegíveis após a expiração.
 
 Caligrafia lê `writing_drawings` de pessoas não administrativas, com filtro por pessoa, caractere e fase (`trace`, `copy`, `memory`) antes da paginação de 24 itens. O desenho é mostrado por paths validados, sem injetar HTML. O sistema não reconhece formas nem determina acerto por número de traços; a galeria não atribui nota. Uma falha de consulta é exibida e pode ser repetida.
 

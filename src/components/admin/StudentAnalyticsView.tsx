@@ -38,19 +38,17 @@ export function StudentAnalyticsView({
         <div>
           <h2 className="text-xl font-semibold">Alunos e progresso</h2>
           <p className="mt-1 text-sm text-[#aaa]">
-            Dados de tentativas dos alunos; professores e administradores ficam
-            fora desta visão.
+            Resultados das tentativas finalizadas pelos alunos.
           </p>
         </div>
         <button className="admin-button" onClick={onRefresh}>
           Atualizar dados
         </button>
       </header>
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 xl:grid-cols-3 gap-3">
         {[
           ["Alunos", data.kpis.totalStudents],
-          ["Tentativas", data.kpis.totalAttempts],
-          ["Finalizadas", data.kpis.completedAttempts],
+          ["Tentativas finalizadas", data.kpis.totalAttempts],
           ["Precisão nas respostas", `${data.kpis.avgAccuracyPercent}%`],
         ].map(([label, value]) => (
           <div
@@ -82,7 +80,7 @@ export function StudentAnalyticsView({
               onChange={(e) => setFilter(e.target.value)}
             >
               <option value="all">Todos</option>
-              <option value="inactive">Sem tentativas</option>
+              <option value="inactive">Sem tentativas finalizadas</option>
             </select>
           </label>
           <label className="text-sm">
@@ -92,7 +90,7 @@ export function StudentAnalyticsView({
               value={sort}
               onChange={(e) => setSort(e.target.value)}
             >
-              <option value="recent">Última tentativa</option>
+              <option value="recent">Última tentativa finalizada</option>
               <option value="accuracy">Precisão</option>
               <option value="name">Nome</option>
             </select>
@@ -138,7 +136,6 @@ export function StudentAnalyticsView({
                         {s.attempts.map((a) => (
                           <li key={a.id} className="mt-1">
                             {a.exercise_title} ·{" "}
-                            {a.is_completed ? "Finalizada" : "Não finalizada"} ·{" "}
                             {new Date(a.started_at).toLocaleString("pt-BR")} ·{" "}
                             {a.correct_answers} acertos · {a.incorrect_answers}{" "}
                             erros

@@ -1203,7 +1203,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   if (supabase) {
     const [profiles, attempts, steps, mnemonics] = await Promise.all([
       readAllPages<Profile>((from,to)=>supabase!.from('profiles').select('*').order('id').range(from,to)),
-      readAllPages<ExerciseAttempt>((from,to)=>supabase!.from('exercise_attempts').select('*').order('started_at', { ascending: false }).order('id').range(from,to)),
+      readAllPages<ExerciseAttempt>((from,to)=>supabase!.from('exercise_attempts').select('*')
+        .eq('is_completed', true).eq('status', 'completed')
+        .order('started_at', { ascending: false }).order('id').range(from,to)),
       readAllPages<{user_id:string;module_id:string;step:string}>((from,to)=>supabase!.from('module_step_progress').select('user_id,module_id,step').order('user_id').order('module_id').order('step').range(from,to)),
       readAllPages<{user_id:string;character_id:string;mnemonic:string}>((from,to)=>supabase!.from('user_character_mnemonics').select('user_id,character_id,mnemonic').order('user_id').order('character_id').range(from,to)),
     ]);
@@ -1223,8 +1225,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   const studentProfiles = rawProfiles.filter((p) => !isAdministrator(p) && p.role !== 'teacher');
   const studentIds = new Set(studentProfiles.map((p) => p.id));
+  rawAttempts = rawAttempts.filter((a) => a.is_completed && a.status === 'completed' && studentIds.has(a.user_id));
   rawAttempts.sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
-  rawAttempts = rawAttempts.filter((a) => studentIds.has(a.user_id));
   const { getContent } = await import('@/lib/content/repository');
   const { EXERCISES } = await getContent();
   // Mapa de perfis
@@ -1236,13 +1238,12 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   // Agrupamento por aluno
   const students = studentProfiles.map((p) => {
     const userAttempts = rawAttempts.filter((a) => a.user_id === p.id);
-    const completedAttempts = userAttempts.filter((a) => a.is_completed);
     const totalCorrect = userAttempts.reduce((sum, a) => sum + (a.correct_answers || 0), 0);
     const totalIncorrect = userAttempts.reduce((sum, a) => sum + (a.incorrect_answers || 0), 0);
     const totalAnswers = totalCorrect + totalIncorrect;
     const accuracyPercent = totalAnswers > 0 ? Math.round((totalCorrect / totalAnswers) * 100) : 0;
 
-    const completedDurations = completedAttempts
+    const completedDurations = userAttempts
       .filter((a) => a.incorrect_answers === 0 && a.duration_ms)
       .map((a) => a.duration_ms as number);
     const bestTimeMs = completedDurations.length > 0 ? Math.min(...completedDurations) : null;
@@ -1259,7 +1260,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       avatar_url: p.avatar_url,
       created_at: p.created_at,
       totalAttempts: userAttempts.length,
-      completedAttempts: completedAttempts.length,
+      completedAttempts: userAttempts.length,
       totalCorrect,
       totalIncorrect,
       accuracyPercent,
@@ -1285,14 +1286,13 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   // KPIs Globais
   const totalStudents = students.length;
   const totalAttempts = rawAttempts.length;
-  const completedAttempts = rawAttempts.filter((a) => a.is_completed).length;
 
   const allCorrect = rawAttempts.reduce((s, a) => s + (a.correct_answers || 0), 0);
   const allIncorrect = rawAttempts.reduce((s, a) => s + (a.incorrect_answers || 0), 0);
   const totalAllAnswers = allCorrect + allIncorrect;
   const avgAccuracyPercent = totalAllAnswers > 0 ? Math.round((allCorrect / totalAllAnswers) * 100) : 0;
 
-  const validDurations = rawAttempts.filter((a) => a.is_completed && a.duration_ms).map((a) => a.duration_ms as number);
+  const validDurations = rawAttempts.filter((a) => a.duration_ms).map((a) => a.duration_ms as number);
   const avgSpeedrunTimeMs = validDurations.length > 0 ? Math.round(validDurations.reduce((a, b) => a + b, 0) / validDurations.length) : 0;
 
   // Análise de Erros por Tipo de Exercício
@@ -1339,7 +1339,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       display_name: prof?.display_name || 'Aluno',
       avatar_url: prof?.avatar_url || null,
       type: 'exercise',
-      title: `${EXERCISES.find(e => e.id === a.exercise_id)?.title ?? a.exercise_id} · ${a.is_completed ? 'Finalizada' : 'Não finalizada'}`,
+      title: EXERCISES.find(e => e.id === a.exercise_id)?.title ?? a.exercise_id,
       detail: `${a.correct_answers} acertos • ${a.incorrect_answers} erros (${acc}% de precisão)`,
       timestamp: a.completed_at || a.started_at,
       accuracy: acc,
@@ -1351,7 +1351,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     kpis: {
       totalStudents,
       totalAttempts,
-      completedAttempts,
+      completedAttempts: totalAttempts,
       avgAccuracyPercent,
       avgSpeedrunTimeMs,
     },

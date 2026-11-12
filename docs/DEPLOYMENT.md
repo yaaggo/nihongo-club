@@ -83,7 +83,7 @@ Com `APP_METRICS=1`, operações de conclusão/resposta, revisão de flashcard, 
 
 ## Manutenção e recuperação
 
-A função `run_app_maintenance(1000)` remove lotes limitados de sessões expiradas e limites antigos; não apaga tentativas oficiais, RP, recibos nem conteúdo. A migração agenda execução a cada 30 minutos se `pg_cron` já estiver habilitado. Caso contrário, habilitar Cron e agendar ou executar manualmente com a credencial de serviço:
+A função `run_app_maintenance(1000)` remove lotes limitados de sessões expiradas e limites antigos. A migração `20261112175534_expire_unfinished_exercise_attempts.sql` acrescenta um lote de tentativas de exercício iniciadas há mais de um dia, ainda em andamento e com placar zerado. A remoção exige que não haja sessão ativa, recibo de conclusão ou vínculo com recordes. O retorno inclui o contador `unfinishedExerciseAttempts`. Onde `pg_cron` está disponível, a migração habilita a extensão e cadastra a tarefa `nihongoclimb-maintenance` a cada 30 minutos se ela ainda não existir. A função também pode ser executada manualmente com a credencial de serviço:
 
 ```sql
 select public.run_app_maintenance(1000);

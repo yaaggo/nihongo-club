@@ -4,6 +4,8 @@ A chama e o número de dias aparecem ao lado do avatar em `/dashboard`. O hover 
 
 ## Dias ativos
 
+A fileira e o gráfico somem com uma transição curta de opacidade e deslocamento. Durante a saída, os controles do gráfico ficam indisponíveis.
+
 Usa o calendário de `America/Bahia`. Um dia conta com tempo de estudo creditado, conclusão com respostas de exercício, desafio ou revisão, duelo finalizado ou resposta de flashcard registrada. A sequência de ontem fica visível enquanto ainda for possível mantê-la hoje. Cada dia da semana usa a sequência atingida naquele dia, inclusive quando ela começou antes do domingo. As chamas são cinza com zero, amarelas de 1 a 6, laranja de 7 a 14, vermelhas de 15 a 29 e vermelho intenso a partir de 30, com aumento gradual de tamanho.
 
 ## Gráfico

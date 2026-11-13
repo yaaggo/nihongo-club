@@ -1,6 +1,6 @@
 # Sequência e atividade no Início
 
-A chama e o número de dias aparecem ao lado do avatar em `/dashboard`. O hover ou o foco por teclado abre a semana de domingo a sábado. O clique ou toque troca a semana pelo gráfico. Escape, clique fora e o botão de fechar dispensam o painel. Em telas pequenas, a lista de métricas fica abaixo do gráfico. A animação da chama, a entrada escalonada dos dias e o traçado do gráfico respeitam a preferência por movimento reduzido.
+A chama e o número de dias aparecem ao lado do avatar em `/dashboard`. O hover ou o foco por teclado abre somente a fileira de domingo a sábado, com o dia atual contornado na cor da chama. O clique ou toque abre o gráfico centralizado sobre o fundo desfocado do Início. Os ícones das categorias e o seletor de período ficam acima do gráfico em todas as larguras. Só a categoria selecionada mostra seu nome e a métrica atual. Escape, clique fora e o botão de fechar dispensam o gráfico. A chama, a entrada escalonada dos dias, os rótulos e a transição da linha respeitam a preferência por movimento reduzido.
 
 ## Dias ativos
 

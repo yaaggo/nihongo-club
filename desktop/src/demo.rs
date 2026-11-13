@@ -16,7 +16,7 @@ impl Demo {
         let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing");
         let mode = if std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") { Mode::PtRo } else { Mode::JpPt };
         // "mid" fotografa a ~40% da troca pergunta ⇄ resposta.
-        let shot_at = match script.as_str() { "mid" => 27, "resize" => 150, _ => 70 };
+        let shot_at = match script.as_str() { "mid" => 27, "resize" => 150, "strip-menu" => 90, _ => 70 };
         Some(Self { writing, mode, login: script == "login", script, frame: 0, shot: std::env::var("NIHONGO_SHOT").ok(), shot_at })
     }
 
@@ -34,6 +34,8 @@ impl Demo {
                 "modules" => cmds.push(Cmd::Open(crate::app::Panel::Modules)),
                 "mode" => cmds.push(Cmd::Open(crate::app::Panel::Mode)),
                 "menu" => cmds.push(Cmd::Open(crate::app::Panel::Menu)),
+                // Faixa pequena + abrir o menu: a janela precisa crescer e o painel aparecer sem travar nada.
+                "strip-menu" => { ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(340.0, 420.0))); cmds.push(Cmd::Open(crate::app::Panel::Menu)); }
                 _ => {}
             }
         }

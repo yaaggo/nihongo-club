@@ -21,6 +21,8 @@ const RADIUS: f32 = 8.0;
 const STRIP_BELOW: f32 = 190.0;
 const FULL_SIZE: [f32; 2] = [340.0, 420.0];
 const STRIP_SIZE: f32 = 104.0;
+/// Altura mínima da janela para mostrar os painéis (menu, módulos, modo).
+const PANEL_MIN_H: f32 = 300.0;
 /// Acertou digitando: tempo para ler o "Certo!". Acertou no modo de confiança: só o brilho verde.
 const ADVANCE_TYPED: Duration = Duration::from_millis(850);
 const ADVANCE_SELF: Duration = Duration::from_millis(320);
@@ -375,7 +377,11 @@ impl App {
         }
         let open = self.panel == Panel::Menu || self.panel == Panel::Modules;
         let (r, t) = hit(ui, menu, "menu"); hover_fill(&painter, menu, t.max(if open { 1.0 } else { 0.0 }), false); icon_menu(&painter, menu.center(), 15.0, col(t));
-        if r.on_hover_text("Conta, módulos e som").clicked() { self.panel = if open { Panel::None } else { Panel::Menu }; }
+        if r.on_hover_text("Conta, módulos e som").clicked() {
+            self.panel = if open { Panel::None } else { Panel::Menu };
+            // Na faixa compacta o painel não cabe: volta ao tamanho normal antes de mostrar.
+            if !open && rect.height() < PANEL_MIN_H { self.set_compact(ctx, false, rect.width()); }
+        }
 
         // Ponto de sincronização: verde = tudo salvo na conta; amarelo = respostas guardadas esperando a internet.
         if self.token.is_some() {
@@ -609,8 +615,12 @@ impl App {
 
     // ---------- painéis (por cima de tudo) ----------
 
-    fn popup<R>(ctx: &egui::Context, id: &str, at: Pos2, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
-        egui::Area::new(egui::Id::new(id)).order(Order::Foreground).fixed_pos(at).show(ctx, |ui| {
+    /// Painel por cima de tudo, preso à área ABAIXO da barra (`bounds`): nunca cobre os botões da barra,
+    /// então fechar e minimizar continuam clicáveis mesmo que o painel não caiba.
+    fn popup<R>(ctx: &egui::Context, id: &str, at: Pos2, width: f32, bounds: Rect, add: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
+        let width = width.min(bounds.width() - 12.0).max(120.0);
+        let at = pos2(at.x.clamp(bounds.left(), (bounds.right() - width - 12.0).max(bounds.left())), at.y.max(bounds.top()));
+        egui::Area::new(egui::Id::new(id)).order(Order::Foreground).fixed_pos(at).constrain_to(bounds).show(ctx, |ui| {
             egui::Frame::none().fill(Color32::from_rgba_unmultiplied(20, 15, 19, 250)).rounding(14.0).stroke(Stroke::new(1.0_f32, Color32::from_white_alpha(26)))
                 .shadow(egui::epaint::Shadow { offset: vec2(0.0, 10.0), blur: 28.0, spread: 0.0, color: Color32::from_black_alpha(140) })
                 .inner_margin(6.0).show(ui, |ui| { ui.set_width(width); add(ui) }).inner
@@ -631,6 +641,14 @@ impl App {
     }
 
     fn panels(&mut self, ctx: &egui::Context, rect: Rect) {
+        if self.panel == Panel::None { return; }
+        // Janela ainda pequena (crescendo depois do clique): não desenha o painel; Esc ou qualquer clique cancela.
+        if rect.height() < PANEL_MIN_H {
+            if ctx.input(|i| i.key_pressed(Key::Escape) || (i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|p| p.y > rect.top() + BAR_H))) { self.panel = Panel::None; }
+            ctx.request_repaint();
+            return;
+        }
+        let bounds = Rect::from_min_max(pos2(rect.left() + 4.0, rect.top() + BAR_H + 2.0), pos2(rect.right() - 4.0, rect.bottom() - 4.0));
         let mut close = false;
         let panel_rect = match self.panel {
             Panel::None => return,
@@ -638,7 +656,7 @@ impl App {
                 let at = pos2(rect.left() + 22.0, rect.top() + BAR_H + 66.0);
                 let current = self.mode;
                 let width = (rect.width() - 50.0).clamp(200.0, 262.0);
-                let resp = Self::popup(ctx, "mode-panel", at, width, |ui| {
+                let resp = Self::popup(ctx, "mode-panel", at, width, bounds, |ui| {
                     let mut chosen = None;
                     for (mode, hint) in [(Mode::JpPt, "Veja o hiragana, responda em português"), (Mode::PtRo, "Veja em português, responda em romaji"), (Mode::Both, "Alterna a cada palavra")] {
                         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::click());
@@ -664,7 +682,7 @@ impl App {
                 let has_modules = !self.modules.is_empty();
                 let sound = self.sfx.enabled;
                 let name = self.name.clone();
-                let resp = Self::popup(ctx, "menu-panel", at, 218.0, |ui| {
+                let resp = Self::popup(ctx, "menu-panel", at, 218.0, bounds, |ui| {
                     let mut action = 0;
                     if !name.is_empty() { ui.add_space(4.0); ui.label(egui::RichText::new(format!("   Conta: {name}")).color(MUTED).font(regular(11.5))); ui.add_space(2.0); }
                     if logged && has_modules && Self::row(ui, "m-mod", "Módulos", &modules_label, &|p, c, col| icon_layers(p, c, 16.0, col)).clicked() { action = 1; }
@@ -685,10 +703,10 @@ impl App {
             Panel::Modules => {
                 let width = (rect.width() - 36.0).clamp(190.0, 300.0);
                 let at = pos2(rect.center().x - width / 2.0 - 6.0, rect.top() + BAR_H + 6.0);
-                let max_h = (rect.height() - BAR_H - 110.0).max(60.0);
+                let max_h = (bounds.height() - 104.0).max(48.0);
                 let modules = self.modules.clone();
                 let mut selected = self.selected.clone();
-                let resp = Self::popup(ctx, "modules-panel", at, width, |ui| {
+                let resp = Self::popup(ctx, "modules-panel", at, width, bounds, |ui| {
                     let mut done = false;
                     ui.add_space(4.0);
                     ui.horizontal(|ui| { ui.add_space(8.0); ui.label(egui::RichText::new("De quais módulos você quer as palavras?").font(bold(12.0)).color(FG)); });
@@ -800,7 +818,9 @@ impl App {
     }
 
     fn keyboard(&mut self, ctx: &egui::Context) {
-        if !matches!(self.screen, Screen::Study) || self.panel != Panel::None { return; }
+        // Teclado só fica de lado enquanto um painel está realmente na tela (na faixa ele não aparece).
+        let panel_shown = self.panel != Panel::None && ctx.screen_rect().height() >= PANEL_MIN_H;
+        if !matches!(self.screen, Screen::Study) || panel_shown { return; }
         let typing = ctx.memory(|m| m.focused().is_some()) && self.writing && self.phase == Phase::Asking;
         let (up, right, left, enter, m, w) = ctx.input(|i| {
             let plain = !i.modifiers.ctrl && !i.modifiers.alt && !i.modifiers.command;

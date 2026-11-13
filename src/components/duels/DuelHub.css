@@ -60,7 +60,7 @@
 .duel-hub-card[data-locked] > div { cursor: not-allowed; }
 
 /* Treino: o torii é só um detalhe no canto direito */
-.duel-hub-practice { position: relative; padding: calc(var(--u) * 1.6) calc(var(--u) * 2) calc(var(--u) * 1.8); border-radius: calc(var(--u) * 1.4); overflow: hidden; isolation: isolate; box-shadow: inset 0 0 0 1px rgba(239, 68, 68, .3); background: linear-gradient(180deg, rgba(34, 12, 17, .62), rgba(22, 9, 13, .7)); }
+.duel-hub-practice { position: relative; padding: calc(var(--u) * 1.6) calc(var(--u) * 2) calc(var(--u) * 1.8); border-radius: calc(var(--u) * 1.4); overflow: hidden; isolation: isolate; background: linear-gradient(150deg, rgba(150, 30, 45, .07), rgba(90, 14, 26, .04) 55%, transparent), rgba(15, 11, 14, .68); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 170, 175, .06), 0 10px 28px rgba(0, 0, 0, .28); backdrop-filter: blur(5px) saturate(1.15); }
 .duel-hub-practice::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 30%; z-index: -1; pointer-events: none; background: url('/images/duel-torii-bg.webp') right bottom / auto 118% no-repeat; -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(180deg, transparent, #000 40%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(180deg, transparent, #000 40%); mask-composite: intersect; }
 .duel-hub-practice-head { display: flex; align-items: center; gap: calc(var(--u) * 1); }
 .duel-hub-practice-head svg { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); color: var(--red); }

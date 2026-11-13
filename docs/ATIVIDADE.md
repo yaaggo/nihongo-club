@@ -18,7 +18,7 @@ Os períodos de 7 e 30 dias são janelas móveis que terminam hoje. Quando o his
 
 - **Exercícios** alterna tentados e finalizados. O início conta no dia da abertura e a conclusão no dia registrado pelo servidor. Recomeçar abre outra tentativa.
 - **Duelos** alterna disputados, vencidos e perdidos. Empates entram só em disputados e partidas canceladas ficam fora.
-- **Flashcards** alterna palavras únicas respondidas e rodadas com ao menos uma resposta registrada no dia. Uma rodada que cruza a meia-noite pode aparecer nos dois dias. Recibos anteriores à migração contam para palavras únicas, mas não têm identificador de rodada.
+- **Flashcards** alterna **Respostas** (total de respostas registradas no dia: a primeira tentativa de cada palavra em cada rodada; a repetição de uma palavra errada na mesma rodada não conta), **Únicos** (palavras diferentes) e **Rodadas** com ao menos uma resposta registrada no dia; Respostas é a opção inicial. Ex.: duas rodadas com 58 palavras = 116 respostas, 58 únicos, 2 rodadas. A contagem de respostas vem da migração `20261113233900_flashcard_answers_activity.sql` (só substitui `get_dashboard_activity`); antes dela aplicada, o código completa o campo com 0. Uma rodada que cruza a meia-noite pode aparecer nos dois dias. Recibos anteriores à migração contam para palavras únicas, mas não têm identificador de rodada.
 
 ## Dados e publicação
 

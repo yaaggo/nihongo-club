@@ -28,8 +28,9 @@ export async function getDashboardActivity(userId: string) {
   if (supabase) {
     const { data, error } = await supabase.rpc('get_dashboard_activity', { p_user_id: userId });
     if (error || !data) throw new Error('Não foi possível carregar a atividade.');
-    const { today, activeDays, points } = data as { today: string; activeDays: string[]; points: ActivityPoint[] };
-    return dashboardActivity(today, activeDays, points);
+    const { today, activeDays, points } = data as { today: string; activeDays: string[]; points: (Partial<ActivityPoint> & { day: string })[] };
+    // Completa campos que uma versão mais antiga da função ainda não devolve (ex.: flashcardsAnswered antes da migração).
+    return dashboardActivity(today, activeDays, points.map(point => ({ ...emptyActivityPoint(point.day), ...point })));
   }
 
   const today = activityDay(new Date());
@@ -71,6 +72,7 @@ export async function getDashboardActivity(userId: string) {
     if (!point) continue;
     const seenWords = words.get(day) ?? new Set<string>();
     const seenRounds = rounds.get(day) ?? new Set<string>();
+    point.flashcardsAnswered++;
     seenWords.add(review.wordId);
     if (review.roundId) seenRounds.add(review.roundId);
     words.set(day, seenWords);

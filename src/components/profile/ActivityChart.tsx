@@ -10,6 +10,7 @@ const metrics = {
   duelsPlayed: ['Disputados', '#b9a4fc'],
   duelsWon: ['Vencidos', '#80dcb7'],
   duelsLost: ['Perdidos', '#f59da9'],
+  flashcardsAnswered: ['Respostas', '#ffe9a8'],
   flashcardsUnique: ['Únicos', '#ffd38b'],
   flashcardRounds: ['Rodadas', '#ffad79'],
 } satisfies Record<ActivityMetric, [string, string]>;
@@ -17,7 +18,7 @@ const metrics = {
 const categories: { title: string; icon: typeof BookOpen; options: ActivityMetric[] }[] = [
   { title: 'Exercícios', icon: BookOpen, options: ['exercisesAttempted', 'exercisesFinished'] },
   { title: 'Duelos', icon: Swords, options: ['duelsPlayed', 'duelsWon', 'duelsLost'] },
-  { title: 'Flashcards', icon: Layers, options: ['flashcardsUnique', 'flashcardRounds'] },
+  { title: 'Flashcards', icon: Layers, options: ['flashcardsAnswered', 'flashcardsUnique', 'flashcardRounds'] },
 ];
 
 const dateLabel = (day: string) => `${day.slice(8)}/${day.slice(5, 7)}`;
@@ -126,7 +127,7 @@ function ActivityLine({ points, metric, label }: { points: ActivityPoint[]; metr
 export function ActivityChart({ points }: { points: ActivityPoint[] }) {
   const [period, setPeriod] = useState<7 | 30>(30);
   const [metric, setMetric] = useState<ActivityMetric>('exercisesAttempted');
-  const [categoryMetrics, setCategoryMetrics] = useState<ActivityMetric[]>(['exercisesAttempted', 'duelsPlayed', 'flashcardsUnique']);
+  const [categoryMetrics, setCategoryMetrics] = useState<ActivityMetric[]>(['exercisesAttempted', 'duelsPlayed', 'flashcardsAnswered']);
   const visible = points.slice(-period);
   const category = categories.find(({ options }) => options.includes(metric))!;
 

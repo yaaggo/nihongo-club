@@ -1,4 +1,4 @@
-export type ActivityMetric = 'exercisesAttempted' | 'exercisesFinished' | 'duelsPlayed' | 'duelsWon' | 'duelsLost' | 'flashcardsUnique' | 'flashcardRounds';
+export type ActivityMetric = 'exercisesAttempted' | 'exercisesFinished' | 'duelsPlayed' | 'duelsWon' | 'duelsLost' | 'flashcardsAnswered' | 'flashcardsUnique' | 'flashcardRounds';
 
 export type ActivityPoint = { day: string } & Record<ActivityMetric, number>;
 export type ActivityWeekDay = { day: string; streak: number; today: boolean };
@@ -41,5 +41,5 @@ export function dashboardActivity(today: string, activeDays: string[], points: A
 }
 
 export function emptyActivityPoint(day: string): ActivityPoint {
-  return { day, exercisesAttempted: 0, exercisesFinished: 0, duelsPlayed: 0, duelsWon: 0, duelsLost: 0, flashcardsUnique: 0, flashcardRounds: 0 };
+  return { day, exercisesAttempted: 0, exercisesFinished: 0, duelsPlayed: 0, duelsWon: 0, duelsLost: 0, flashcardsAnswered: 0, flashcardsUnique: 0, flashcardRounds: 0 };
 }

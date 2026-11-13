@@ -111,7 +111,7 @@ describe('complete database installation',()=>{
     expect(activity.activeDays).toContain(activity.today);
     expect(activity.points.at(-1)).toMatchObject({
       day: activity.today, exercisesAttempted: 1, exercisesFinished: 1,
-      duelsPlayed: 3, duelsWon: 1, duelsLost: 1, flashcardsUnique: 1, flashcardRounds: 2,
+      duelsPlayed: 3, duelsWon: 1, duelsLost: 1, flashcardsAnswered: 3, flashcardsUnique: 1, flashcardRounds: 2,
     });
     expect(activity.points.at(-3)).toMatchObject({ exercisesAttempted: 1, exercisesFinished: 0 });
     expect((await db.query("select has_function_privilege('anon','public.get_dashboard_activity(uuid)','EXECUTE') allowed")).rows[0]).toEqual({ allowed: false });

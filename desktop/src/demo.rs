@@ -38,6 +38,12 @@ impl Demo {
             }
         }
         if self.script == "summary" && self.frame == 10 { cmds.push(Cmd::Right); }
+        // O Windows reaplica o tamanho padrão na abertura: reaplica NIHONGO_SIZE depois de alguns quadros.
+        if self.frame == 6 {
+            if let Some((w, h)) = std::env::var("NIHONGO_SIZE").ok().and_then(|v| v.split_once('x').and_then(|(w, h)| Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?)))) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, h)));
+            }
+        }
         // Roteiros de robustez: a janela precisa sobreviver a ficar pequena ou minimizada.
         if self.script == "shrink" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(160.0, 60.0))); }
         if self.script == "minimize" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)); }

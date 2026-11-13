@@ -88,6 +88,11 @@ pub fn icon_arrow_left(p: &Painter, c: Pos2, s: f32, col: Color32, w: f32) {
     p.line_segment([c + vec2(s * 0.36, 0.0), c - vec2(s * 0.34, 0.0)], st);
     p.add(Shape::line(vec![c + vec2(-s * 0.06, -s * 0.28), c - vec2(s * 0.36, 0.0), c + vec2(-s * 0.06, s * 0.28)], st));
 }
+pub fn icon_arrow_up(p: &Painter, c: Pos2, s: f32, col: Color32, w: f32) {
+    let st = Stroke::new(w, col);
+    p.line_segment([c + vec2(0.0, s * 0.36), c - vec2(0.0, s * 0.34)], st);
+    p.add(Shape::line(vec![c + vec2(-s * 0.28, -s * 0.06), c - vec2(0.0, s * 0.36), c + vec2(s * 0.28, -s * 0.06)], st));
+}
 pub fn icon_pencil(p: &Painter, c: Pos2, s: f32, col: Color32) {
     // Lápis inclinado 45°: corpo (dois lados paralelos), ponta e tampa.
     let st = Stroke::new(1.4_f32, col);
@@ -157,9 +162,9 @@ pub fn toggle(ui: &Ui, rect: Rect, on: bool, id: impl std::hash::Hash) -> egui::
     resp
 }
 
-/// Tecla desenhada (ex.: ←, Espaço) — devolve a largura usada.
+/// Tecla desenhada (ex.: ←, ↑, Enter) — devolve a largura usada.
 pub fn key_cap(p: &Painter, left_center: Pos2, label: &str, tone: Option<Color32>) -> f32 {
-    let arrow = matches!(label, "←" | "→");
+    let arrow = matches!(label, "←" | "→" | "↑");
     let galley = p.layout_no_wrap(if arrow { String::new() } else { label.to_string() }, regular(11.0), tone.unwrap_or(Color32::from_rgb(229, 231, 235)));
     let w = if arrow { 24.0 } else { galley.size().x + 14.0 };
     let r = Rect::from_min_size(pos2(left_center.x, left_center.y - 11.0), vec2(w, 22.0));
@@ -169,6 +174,7 @@ pub fn key_cap(p: &Painter, left_center: Pos2, label: &str, tone: Option<Color32
     let col = tone.unwrap_or(Color32::from_rgb(229, 231, 235));
     match label {
         "→" => icon_arrow_right(p, r.center(), 13.0, col, 1.5),
+        "↑" => icon_arrow_up(p, r.center(), 13.0, col, 1.5),
         "←" => icon_arrow_left(p, r.center(), 13.0, col, 1.5),
         _ => { p.galley(pos2(r.center().x - galley.size().x / 2.0, r.center().y - galley.size().y / 2.0), galley, col); }
     }
@@ -177,7 +183,7 @@ pub fn key_cap(p: &Painter, left_center: Pos2, label: &str, tone: Option<Color32
 
 /// Fileira de teclas centralizada: (tecla, legenda, cor).
 pub fn key_row(p: &Painter, center: Pos2, keys: &[(&str, &str, Option<Color32>)]) {
-    let measure = |k: &str| if matches!(k, "←" | "→") { 24.0 } else { p.layout_no_wrap(k.to_string(), regular(11.0), Color32::WHITE).size().x + 14.0 };
+    let measure = |k: &str| if matches!(k, "←" | "→" | "↑") { 24.0 } else { p.layout_no_wrap(k.to_string(), regular(11.0), Color32::WHITE).size().x + 14.0 };
     let widths: Vec<f32> = keys.iter().map(|(k, l, _)| measure(k) + if l.is_empty() { 0.0 } else { 6.0 + p.layout_no_wrap(l.to_string(), regular(11.5), MUTED).size().x }).collect();
     let gap = if keys.iter().all(|(_, l, _)| l.is_empty()) { 5.0 } else { 14.0 };
     let total: f32 = widths.iter().sum::<f32>() + gap * keys.len().saturating_sub(1) as f32;

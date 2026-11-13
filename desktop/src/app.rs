@@ -1,6 +1,6 @@
 //! Janela e rodada. Mesmo comportamento da janelinha do site (`/flashcards/mini`):
-//! escrevendo (Enter confere) ou no modo de confiança (espaço revela/volta, → acertei, ← não sei).
-//! Ctrl+Alt+→ ← Espaço funcionam com outro programa em foco; Ctrl+Alt+N minimiza/restaura.
+//! escrevendo (Enter confere) ou no modo de confiança (↑ revela/volta, → acertei, ← não sei: a mão não sai das setas).
+//! Ctrl+Alt+→ ← ↑ funcionam com outro programa em foco; Ctrl+Alt+N minimiza/restaura.
 
 use crate::api::{self, Api, PendingReview, Request, Response};
 use crate::audio::Sfx;
@@ -120,7 +120,7 @@ impl App {
         let hotkeys = GlobalHotKeyManager::new().ok().map(|manager| {
             let mods = Some(Modifiers::CONTROL | Modifiers::ALT);
             let mut ids = Vec::new();
-            for (code, action) in [(Code::ArrowRight, Action::Right), (Code::ArrowLeft, Action::Left), (Code::Space, Action::Reveal), (Code::KeyN, Action::ToggleWindow)] {
+            for (code, action) in [(Code::ArrowRight, Action::Right), (Code::ArrowLeft, Action::Left), (Code::ArrowUp, Action::Reveal), (Code::KeyN, Action::ToggleWindow)] {
                 let key = HotKey::new(mods, code);
                 if manager.register(key).is_ok() { ids.push((key.id(), action)); }
             }
@@ -489,8 +489,8 @@ impl App {
         else {
             let keys: Vec<(&str, &str, Option<Color32>)> = match (self.phase, self.revealed) {
                 (Phase::Wrong, _) => vec![("→", "próxima", None)],
-                (_, true) => vec![("←", "errei", Some(RED_SOFT)), ("Espaço", "voltar", None), ("→", "acertei", Some(GREEN))],
-                _ => vec![("←", "não sei", None), ("Espaço", "revelar", None), ("→", "acertei", None)],
+                (_, true) => vec![("←", "errei", Some(RED_SOFT)), ("↑", "voltar", None), ("→", "acertei", Some(GREEN))],
+                _ => vec![("←", "não sei", None), ("↑", "revelar", None), ("→", "acertei", None)],
             };
             key_row(&painter, pos2(body.center().x, bottom_y + 14.0), &keys);
             painter.text(pos2(body.center().x, bottom_y + 44.0), Align2::CENTER_CENTER, "Ctrl + Alt + teclas funcionam em qualquer programa", regular(10.5), alpha(MUTED, 0.85));
@@ -564,7 +564,7 @@ impl App {
         let left = x + 10.0;
         let c = pos2((left + area.right() - keys_w) / 2.0, area.center().y);
         self.morph(&painter, c, (area.right() - keys_w - left - 8.0).max(30.0), &word, cur.dir, (area.height() * 0.5).clamp(16.0, 32.0));
-        if keys_w > 0.0 { key_row(&painter, pos2(area.right() - keys_w / 2.0 - 2.0, area.center().y), &[("←", "", None), ("Espaço", "", None), ("→", "", None)]); }
+        if keys_w > 0.0 { key_row(&painter, pos2(area.right() - keys_w / 2.0 - 2.0, area.center().y), &[("←", "", None), ("↑", "", None), ("→", "", None)]); }
     }
 
     fn summary(&mut self, ui: &mut egui::Ui, body: Rect) {
@@ -798,16 +798,16 @@ impl App {
     fn keyboard(&mut self, ctx: &egui::Context) {
         if !matches!(self.screen, Screen::Study) || self.panel != Panel::None { return; }
         let typing = ctx.memory(|m| m.focused().is_some()) && self.writing && self.phase == Phase::Asking;
-        let (space, right, left, enter, m, w) = ctx.input(|i| {
+        let (up, right, left, enter, m, w) = ctx.input(|i| {
             let plain = !i.modifiers.ctrl && !i.modifiers.alt && !i.modifiers.command;
-            (plain && i.key_pressed(Key::Space), plain && i.key_pressed(Key::ArrowRight), plain && i.key_pressed(Key::ArrowLeft), i.key_pressed(Key::Enter), plain && i.key_pressed(Key::M), plain && i.key_pressed(Key::W))
+            (plain && i.key_pressed(Key::ArrowUp), plain && i.key_pressed(Key::ArrowRight), plain && i.key_pressed(Key::ArrowLeft), i.key_pressed(Key::Enter), plain && i.key_pressed(Key::M), plain && i.key_pressed(Key::W))
         });
         if enter && self.phase == Phase::Summary { self.start_round(); return; }
         if enter && self.phase == Phase::Wrong && self.phase_at.elapsed() > Duration::from_millis(150) { self.advance(); return; }
         if typing { return; }
         if m { let next = self.mode.next(); self.set_mode(next); return; }
         if w { let on = !self.writing; self.set_writing(on); return; }
-        if space { self.act(ctx, Action::Reveal); }
+        if up { self.act(ctx, Action::Reveal); }
         if right { self.act(ctx, Action::Right); }
         if left { self.act(ctx, Action::Left); }
     }

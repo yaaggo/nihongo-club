@@ -1,6 +1,6 @@
-# Sequência e atividade no Início
+# Sequência e atividade no cabeçalho
 
-A chama e o número de dias aparecem ao lado do avatar em `/dashboard`. O hover ou o foco por teclado abre somente a fileira de domingo a sábado, com o dia atual contornado na cor da chama. O clique ou toque troca a fileira por um gráfico compacto na mesma posição, abaixo da chama e ajustado à largura da tela. Os ícones das categorias e o seletor de período ficam acima do gráfico em todas as larguras. Só a categoria selecionada mostra seu nome e a métrica atual. Escape, clique fora e o botão de fechar dispensam o gráfico. A chama, a entrada escalonada dos dias, os rótulos e a transição da linha respeitam a preferência por movimento reduzido.
+A chama e o número de dias aparecem ao lado do avatar nas telas que usam o cabeçalho autenticado `Navbar`, incluindo Início, Aprender, Duelo, Rankings, Quadros e Perfil. O hover ou o foco por teclado abre somente a fileira de domingo a sábado, com o dia atual contornado na cor da chama. O clique ou toque troca a fileira por um gráfico compacto na mesma posição, abaixo da chama e ajustado à largura da tela. Os ícones das categorias e o seletor de período ficam acima do gráfico em todas as larguras. Só a categoria selecionada mostra seu nome e a métrica atual. Escape, clique fora e o botão de fechar dispensam o gráfico. A chama, a entrada escalonada dos dias, os rótulos e a transição da linha respeitam a preferência por movimento reduzido.
 
 ## Dias ativos
 
@@ -22,7 +22,7 @@ Os períodos de 7 e 30 dias são janelas móveis que terminam hoje. Quando o his
 
 ## Dados e publicação
 
-`GET /api/profile/activity` usa apenas a sessão da conta e retorna a semana e até 30 pontos agregados. Os dados são atualizados ao abrir o Início, ao voltar à aba e a cada minuto com a aba visível. `get_dashboard_activity` é acessível ao papel de serviço.
+`GET /api/profile/activity` usa apenas a sessão da conta e retorna a semana e até 30 pontos agregados. Os dados são atualizados quando o cabeçalho é montado, ao voltar à aba e a cada minuto com a aba visível. `get_dashboard_activity` é acessível ao papel de serviço.
 
 A migração `20261112231030_dashboard_activity.sql` cria os contadores diários de exercícios e os alimenta a partir das tentativas ainda disponíveis nos últimos 30 dias. Inícios removidos anteriormente pela limpeza do admin não podem ser recuperados. O gatilho mantém os novos totais mesmo depois dessa limpeza. A migração também adiciona o identificador de rodada aos recibos idempotentes de flashcards. Aplique a migração antes de publicar o código.
 

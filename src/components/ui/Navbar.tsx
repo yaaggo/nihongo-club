@@ -22,10 +22,9 @@ import {
 
 interface NavbarProps {
   user: SessionUser;
-  showActivity?: boolean;
 }
 
-export function Navbar({ user, showActivity = false }: NavbarProps) {
+export function Navbar({ user }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -76,8 +75,8 @@ export function Navbar({ user, showActivity = false }: NavbarProps) {
   ];
 
   return (
-    <header className="site-navbar sticky top-0 z-50 w-full bg-gradient-to-b from-[rgba(4,4,6,.92)] via-[rgba(4,4,6,.55)] to-transparent">
-      <div className={`mx-auto sm:px-6 lg:px-8 xl:px-16 h-[72px] sm:h-[88px] lg:h-[112px] flex items-center justify-between ${showActivity ? 'px-2 gap-1 sm:gap-4' : 'px-4 gap-4'}`}>
+    <header className="site-navbar sticky top-0 z-50 w-full bg-gradient-to-b from-[rgba(4,4,6,.92)] via-[rgba(4,4,6,.55)] to-transparent" data-admin={isAdministrator(user) || undefined}>
+      <div className="mx-auto px-2 sm:px-6 lg:px-8 xl:px-16 h-[72px] sm:h-[88px] lg:h-[112px] flex items-center justify-between gap-1 sm:gap-4">
         {/* Lado Esquerdo: Logo oficial NihongoClimb */}
         <Link href="/dashboard" className="flex items-center gap-3 group transition-transform hover:scale-[1.01]">
           <Image
@@ -94,7 +93,7 @@ export function Navbar({ user, showActivity = false }: NavbarProps) {
         </Link>
 
         {/* Navegação principal */}
-        <nav className={`flex items-center ${showActivity ? 'gap-2 min-[370px]:gap-3' : 'gap-3'} sm:gap-5 xl:gap-8 2xl:gap-12 h-full`} aria-label="Navegação principal">
+        <nav className="flex items-center gap-2 min-[410px]:gap-3 sm:gap-5 xl:gap-8 2xl:gap-12 h-full" aria-label="Navegação principal">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -139,7 +138,7 @@ export function Navbar({ user, showActivity = false }: NavbarProps) {
 
         {/* Lado Direito: Avatar circular 36px com borda #52525B e ChevronDown */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-        {showActivity && <ActivityStreak/>}
+        <ActivityStreak/>
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setDropdownOpen(!dropdownOpen)}

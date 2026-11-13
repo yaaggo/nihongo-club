@@ -163,6 +163,12 @@
   .activity-series { gap: 1px; }
   .activity-series-reveal > span { padding-right: 3px; }
 }
+@media (max-width: 409px) {
+  .site-navbar[data-admin] nav { gap: 5px; }
+  .site-navbar[data-admin] nav svg { width: 17px; height: 17px; }
+  .site-navbar[data-admin] img[alt="日"] { height: 34px; }
+  .site-navbar[data-admin] button[title="Menu do usuário"] > svg { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .activity-streak *, .activity-streak *::before,
   .activity-streak-trigger:hover .activity-flame:not([data-level="0"]) path { animation: none; transition: none; }

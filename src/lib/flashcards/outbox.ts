@@ -1,6 +1,6 @@
 import type { FlashDirection } from './deck';
 
-export interface PendingReview { reviewId:string;wordId:string;direction:FlashDirection;value:string;correct:boolean;at:number;roundId?:string }
+export interface PendingReview { reviewId:string;wordId:string;direction:FlashDirection;value:string;correct:boolean;at:number;roundId?:string;/** 'self' = nota do modo de confiança, sem texto para o servidor conferir. */ method?:'self' }
 export interface SyncState { pending:number;error:string }
 type ReviewStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'|'key'|'length'>;
 

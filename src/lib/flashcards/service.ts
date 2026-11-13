@@ -86,13 +86,13 @@ export async function recordFlashcardReview(userId: string, wordId: string, corr
   return stat;
 }
 
-export async function gradeFlashcardReview(userId:string,review:{reviewId:string;wordId:string;direction:FlashDirection;value:string;roundId?:string}):Promise<WordStat|null>{
+export async function gradeFlashcardReview(userId:string,review:{reviewId:string;wordId:string;direction:FlashDirection;value:string;roundId?:string;/** Nota do modo de confiança: grava como informada, sem conferir texto. */selfCorrect?:boolean}):Promise<WordStat|null>{
   const user=await getUserById(userId);
   if(!user)throw new RequestError('Não autorizado.',401);
   const content=await getContent();
   if(!content.WORDS.some(word=>word.id===review.wordId))return null;
   const word=(await learnedWords(user)).find(word=>word.id===review.wordId);
   if(!word)throw new RequestError('Esta palavra ainda não foi liberada.',403);
-  const correct=review.direction==='pt-ro'&&finalizeKana(review.value).trim()===word.kana||isFlashAnswerCorrect(word,review.direction,review.value);
+  const correct=review.selfCorrect!==undefined?review.selfCorrect:review.direction==='pt-ro'&&finalizeKana(review.value).trim()===word.kana||isFlashAnswerCorrect(word,review.direction,review.value);
   return recordFlashcardReview(userId,review.wordId,correct,review.reviewId,review.roundId);
 }

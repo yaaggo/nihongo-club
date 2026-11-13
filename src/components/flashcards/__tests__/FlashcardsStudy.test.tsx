@@ -16,12 +16,14 @@ const WORDS: FlashWord[] = [
   { id: 'w-oi', kana: 'おい', romaji: 'oi', meaning: 'sobrinho', aliases: [] },
 ];
 const fetchMock = vi.fn();
-const prompt = () => document.querySelector('.fc-prompt')!.textContent!.trim();
+const prompt = () => document.querySelector('.fc-face.is-front')!.textContent!.trim();
+const frontKana = () => !!document.querySelector('.fc-face.is-front .fc-kana');
+const openSettings = () => fireEvent.click(screen.getByRole('button', { name: /Configurações/ }));
 const currentWord = () => WORDS.find((w) => w.kana === prompt() || w.meaning === prompt())!;
 function seed(initial: number) { let state = initial; vi.spyOn(Math, 'random').mockImplementation(() => ((state = (state * 1664525 + 1013904223) >>> 0) / 2 ** 32)); }
 async function typeAnswer(text: string) {
   fireEvent.change(screen.getByRole('textbox'), { target: { value: text } });
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Verificar/ })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Confirmar/ })); });
 }
 const reviews = () => fetchMock.mock.calls.map(([, init]) => { const {wordId,correct}=JSON.parse(init.body as string) as {wordId:string;correct:boolean};return {wordId,correct}; });
 async function mount(words = WORDS, stats = {}) { await act(async () => { render(<FlashcardsStudy words={words} initialStats={stats} backHref="/stage/hiragana"/>); }); }
@@ -36,8 +38,9 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstub
 describe('flashcards de palavras', () => {
   it('mostra o hiragana, o contador e o seletor de modo, e começa em japonês → português', async () => {
     await mount();
-    expect(document.querySelector('.fc-kana')).not.toBeNull();
-    expect(screen.getByText('Palavra 1 de 5')).toBeDefined();
+    expect(frontKana()).toBe(true);
+    expect(screen.getByLabelText('Palavra 1 de 5')).toBeDefined();
+    expect(screen.getByRole('heading', { name: /Flashcards/ })).toBeDefined();
     expect(screen.getByRole('button', { name: /Modo dos flashcards: Japonês → Português/ })).toBeDefined();
     expect(screen.getByPlaceholderText('Digite a tradução...')).toBeDefined();
   });
@@ -92,7 +95,7 @@ describe('flashcards de palavras', () => {
     let comeback = -1;
     for (let i = 1; i <= WORDS.length + 2; i++) {
       const word = currentWord();
-      if (word.id === first.id) { comeback = i; expect(screen.getByText('Revendo uma que você errou')).toBeDefined(); await typeAnswer(word.meaning); await settle(); break; }
+      if (word.id === first.id) { comeback = i; expect(screen.getByLabelText('Revendo uma que você errou')).toBeDefined(); await typeAnswer(word.meaning); await settle(); break; }
       await typeAnswer(word.meaning); await settle();
     }
     expect(comeback).toBeGreaterThan(1);
@@ -111,28 +114,28 @@ describe('flashcards de palavras', () => {
     fireEvent.click(screen.getByRole('button', { name: /Modo dos flashcards/ }));
     fireEvent.click(screen.getByRole('button', { name: /Português → Romaji/ }));
     expect(localStorage.getItem('nihongo-flash-mode')).toBe('pt-ro');
-    expect(document.querySelector('.fc-pt')).not.toBeNull();
+    expect(frontKana()).toBe(false);
     expect(screen.getByPlaceholderText('Digite em romaji...')).toBeDefined();
     const word = currentWord();
     await typeAnswer(word.romaji.toUpperCase());
     expect(playSfx).toHaveBeenLastCalledWith('correct');
     cleanup(); await mount();
-    expect(document.querySelector('.fc-pt')).not.toBeNull();
+    expect(frontKana()).toBe(false);
   });
   it('português → romaji: ao errar mostra o romaji certo e o hiragana', async () => {
     localStorage.setItem('nihongo-flash-mode', 'pt-ro');
     await mount();
     const word = currentWord();
     await typeAnswer('nada');
-    const panel = screen.getByRole('alert').textContent!;
-    expect(panel).toContain(word.romaji); expect(panel).toContain(word.kana);
+    expect(screen.getByRole('alert').textContent).toContain(word.kana);
+    expect(document.querySelector('.fc-reveal-line')!.textContent).toContain(word.romaji);
   });
   it('"os dois" alterna entre japonês → português e português → romaji', async () => {
     localStorage.setItem('nihongo-flash-mode', 'both');
     await mount();
     const directions = new Set<string>();
     for (let i = 0; i < WORDS.length; i++) {
-      const inJapanese = !!document.querySelector('.fc-kana'); directions.add(inJapanese ? 'jp' : 'pt');
+      const inJapanese = frontKana(); directions.add(inJapanese ? 'jp' : 'pt');
       const word = currentWord();
       await typeAnswer(inJapanese ? word.meaning : word.romaji); await settle();
     }
@@ -147,12 +150,12 @@ describe('flashcards de palavras', () => {
   });
   it('não aceita resposta vazia', async () => {
     await mount();
-    expect((screen.getByRole('button', { name: /Verificar/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Confirmar/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
 describe('voz automática (interruptor)', () => {
-  const voiceSwitch = () => screen.getByRole('switch', { name: 'Voz automática' });
+  const voiceSwitch = () => { if (!screen.queryByRole('dialog')) openSettings(); return screen.getByRole('switch', { name: 'Voz automática' }); };
   it('começa ligada (vermelha) e fala cada palavra em hiragana que aparece', async () => {
     await mount();
     expect(voiceSwitch().getAttribute('aria-checked')).toBe('true');
@@ -186,7 +189,7 @@ describe('voz automática (interruptor)', () => {
 });
 
 describe('ciclo contínuo (interruptor)', () => {
-  const loopSwitch = () => screen.getByRole('switch', { name: 'Repetir sem parar' });
+  const loopSwitch = () => { if (!screen.queryByRole('dialog')) openSettings(); return screen.getByRole('switch', { name: 'Repetir sem parar' }); };
   const finishRound = async () => { for (let i = 0; i < WORDS.length; i++) { await typeAnswer(currentWord().meaning); await settle(); } };
   it('começa desligado (cinza) e o fim da rodada mostra o resumo', async () => {
     await mount();
@@ -201,7 +204,7 @@ describe('ciclo contínuo (interruptor)', () => {
     expect(loopSwitch().className).toContain('is-on');
     await finishRound();
     expect(screen.queryByText(/de primeira/)).toBeNull();
-    expect(screen.getByText('Palavra 1 de 5')).toBeDefined();
+    expect(screen.getByLabelText('Palavra 1 de 5')).toBeDefined();
     expect(screen.getByRole('textbox')).toBeDefined();
     cleanup();
     await mount();
@@ -217,7 +220,7 @@ describe('romaji que vira hiragana ao digitar', () => {
     const box = screen.getByRole('textbox') as HTMLInputElement;
     for (const key of word.romaji) fireEvent.change(box, { target: { value: box.value + key } });
     expect(box.value).toBe(word.kana);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Verificar/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Confirmar/ })); });
     expect(playSfx).toHaveBeenLastCalledWith('correct');
   });
   it('hiragana errado mostra o hiragana certo', async () => {
@@ -234,10 +237,10 @@ describe('modo "os dois": duas passagens', () => {
   it('a rodada tem 2 cartas por palavra, alternando as direções, e cada palavra aparece nas duas', async () => {
     localStorage.setItem('nihongo-flash-mode', 'both');
     await mount();
-    expect(screen.getByText('Palavra 1 de 10')).toBeDefined();
+    expect(screen.getByLabelText('Palavra 1 de 10')).toBeDefined();
     const seen: string[] = [];
     for (let i = 0; i < WORDS.length * 2; i++) {
-      const inJapanese = !!document.querySelector('.fc-kana');
+      const inJapanese = frontKana();
       const word = currentWord();
       seen.push(`${word.id}:${inJapanese ? 'jp' : 'pt'}`);
       await typeAnswer(inJapanese ? word.meaning : word.romaji); await settle();
@@ -255,15 +258,14 @@ describe('modo "os dois": duas passagens', () => {
       { id: 'linha-s', title: 'Linha S', kana: 'さ', words: 4, unlocked: false },
     ];
     const mountMixed = () => act(async () => { render(<FlashcardsStudy words={MIXED} modules={MODULES} initialStats={{}} backHref="/stage/hiragana"/>); });
-    const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Módulos das palavras/ }));
+    const openMenu = () => { openSettings(); fireEvent.click(screen.getByRole('button', { name: /Módulos das palavras/ })); };
 
-    it('fica ao lado do modo, começa em "Todos" e lista os módulos (bloqueado desabilitado com explicação)', async () => {
+    it('fica nas Configurações, começa em "Todos" e lista os módulos (bloqueado desabilitado com explicação)', async () => {
       await mountMixed();
-      const controls = document.querySelector('.fc-controls')!;
-      expect(controls.contains(screen.getByRole('button', { name: /Modo dos flashcards/ }))).toBe(true);
-      expect(controls.contains(screen.getByRole('button', { name: /Módulos das palavras: Todos/ }))).toBe(true);
-      expect(screen.getByText('Palavra 1 de 5')).toBeDefined();
-      openMenu();
+      openSettings();
+      expect(screen.getByRole('button', { name: /Módulos das palavras: Todos/ })).toBeDefined();
+      expect(screen.getByLabelText('Palavra 1 de 5')).toBeDefined();
+      fireEvent.click(screen.getByRole('button', { name: /Módulos das palavras/ }));
       expect((screen.getByRole('checkbox', { name: /Vogais/ }) as HTMLInputElement).disabled).toBe(false);
       const locked = screen.getByRole('checkbox', { name: /Linha S/ }) as HTMLInputElement;
       expect(locked.disabled).toBe(true);
@@ -273,20 +275,89 @@ describe('modo "os dois": duas passagens', () => {
       await mountMixed();
       openMenu();
       await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: /Linha K/ })); });
-      expect(screen.getByText('Palavra 1 de 2')).toBeDefined();
+      expect(screen.getByLabelText('Palavra 1 de 2')).toBeDefined();
       expect(['あお', 'おい']).toContain(prompt());
       expect(JSON.parse(localStorage.getItem('nihongo-flash-modules')!)).toEqual(['linha-k']);
       await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: /Vogais/ })); });
-      expect(screen.getByText('Palavra 1 de 5')).toBeDefined();
+      expect(screen.getByLabelText('Palavra 1 de 5')).toBeDefined();
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Usar todos os módulos' })); });
       expect(JSON.parse(localStorage.getItem('nihongo-flash-modules')!)).toEqual([]);
     });
     it('abre com a escolha salva, ignorando módulos bloqueados', async () => {
       localStorage.setItem('nihongo-flash-modules', JSON.stringify(['vogais', 'linha-s']));
       await mountMixed();
+      openSettings();
       expect(screen.getByRole('button', { name: /Módulos das palavras: Vogais/ })).toBeDefined();
-      expect(screen.getByText('Palavra 1 de 3')).toBeDefined();
+      expect(screen.getByLabelText('Palavra 1 de 3')).toBeDefined();
       expect(['あい', 'いえ', 'うえ']).toContain(prompt());
     });
+  });
+});
+
+describe('modo de confiança (sem escrever)', () => {
+  const key = (k: string) => act(async () => { fireEvent.keyDown(window, { key: k }); });
+  const revealed = () => document.querySelector('.fc-prompt')!.getAttribute('data-revealed');
+  const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string) as { wordId: string; correct: boolean; method?: string; value: string });
+  beforeEach(() => { localStorage.setItem('nihongo-flash-writing', 'off'); });
+
+  it('não mostra campo; espaço transforma a palavra na resposta e espaço de novo volta', async () => {
+    await mount();
+    const word = currentWord();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(revealed()).toBe('false');
+    await key(' ');
+    expect(revealed()).toBe('true');
+    expect(document.querySelector('.fc-face.is-back')!.textContent).toBe(word.meaning);
+    expect(document.querySelector('.fc-reveal-line')!.textContent).toContain(word.romaji);
+    await key(' ');
+    expect(revealed()).toBe('false');
+    expect(prompt()).toBe(word.kana);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('→ conta acerto como autoavaliação e segue sozinho', async () => {
+    await mount();
+    const word = currentWord();
+    await key('ArrowRight');
+    expect(playSfx).toHaveBeenLastCalledWith('correct');
+    await settle();
+    expect(prompt()).not.toBe(word.kana);
+    expect(bodies()).toEqual([expect.objectContaining({ wordId: word.id, correct: true, method: 'self', value: '' })]);
+  });
+  it('← com a carta oculta mostra a resposta, conta erro e espera a próxima tecla', async () => {
+    await mount();
+    const word = currentWord();
+    await key('ArrowLeft');
+    expect(revealed()).toBe('true');
+    expect(playSfx).toHaveBeenLastCalledWith('wrong');
+    await act(async () => { vi.advanceTimersByTime(5000); });
+    expect(prompt()).toBe(word.kana);
+    await key('ArrowRight');
+    expect(prompt()).not.toBe(word.kana);
+    expect(bodies()).toEqual([expect.objectContaining({ wordId: word.id, correct: false, method: 'self' })]);
+  });
+  it('depois de revelar, ← registra erro e já passa para a próxima', async () => {
+    await mount();
+    const word = currentWord();
+    await key(' '); await key('ArrowLeft');
+    expect(prompt()).not.toBe(word.kana);
+    expect(bodies()).toEqual([expect.objectContaining({ wordId: word.id, correct: false })]);
+  });
+  it('português → hiragana: o espaço revela o hiragana', async () => {
+    localStorage.setItem('nihongo-flash-mode', 'pt-ro');
+    await mount();
+    const word = currentWord();
+    expect(prompt()).toBe(word.meaning);
+    await key(' ');
+    expect(document.querySelector('.fc-face.is-back')!.textContent).toBe(word.kana);
+  });
+});
+
+describe('pular', () => {
+  it('na escrita, Pular conta como não sei e mostra a resposta', async () => {
+    await mount();
+    const word = currentWord();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Pular/ })); });
+    expect(screen.getByRole('alert').textContent).toContain(word.meaning);
+    expect(reviews()).toEqual([{ wordId: word.id, correct: false }]);
   });
 });

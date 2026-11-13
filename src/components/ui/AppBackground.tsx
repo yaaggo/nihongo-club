@@ -21,7 +21,7 @@ export function frostLevelFor(pathname: string): FrostLevel {
   ) {
     return 'light';
   }
-  if (/^\/stage\/[^/]+\/(exercise|challenge)\//.test(pathname) || pathname.endsWith('/write')) {
+  if (/^\/stage\/[^/]+\/(exercise|challenge)\//.test(pathname) || pathname.endsWith('/write') || pathname === '/flashcards/mini') {
     return 'heavy';
   }
   return 'medium';
@@ -38,7 +38,8 @@ export function AppBackground() {
     <div aria-hidden className="fixed inset-0 -z-10 pointer-events-none bg-[#07070a]">
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/images/japanese-night-bg.webp')" }}
+        // A janelinha de flashcards é estreita: o recorte fica na lua e no Fuji, que no centro da imagem ficariam de fora.
+        style={{ backgroundImage: "url('/images/japanese-night-bg.webp')", ...(pathname === '/flashcards/mini' ? { backgroundPosition: '74% 38%' } : {}) }}
       />
       <div
         className="absolute inset-0"

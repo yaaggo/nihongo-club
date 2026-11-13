@@ -28,6 +28,15 @@ describe('API de resposta dos flashcards', () => {
     expect(state.record).toHaveBeenCalledWith('u1', {wordId:'word-ai',reviewId:valid.reviewId,direction:'jp-pt',value:'amor'});
     expect((await response.json()).stat).toEqual({ seen: 1, box: 1 });
   });
+  it('modo de confiança: grava a nota informada (method self) sem texto para conferir', async () => {
+    expect((await post({ wordId: 'word-ai', value: '', method: 'self', correct: true })).status).toBe(200);
+    expect(state.record).toHaveBeenCalledWith('u1', expect.objectContaining({ wordId: 'word-ai', value: '', selfCorrect: true }));
+  });
+  it('rejeita método desconhecido ou autoavaliação sem nota', async () => {
+    expect((await post({ wordId: 'word-ai', method: 'outro', correct: true })).status).toBe(400);
+    expect((await post({ wordId: 'word-ai', method: 'self' })).status).toBe(400);
+    expect(state.record).not.toHaveBeenCalled();
+  });
   it('palavra inexistente é 404 e falha do banco é 503', async () => {
     state.record.mockResolvedValueOnce(null);
     expect((await post({ wordId: 'nao-existe', correct: true })).status).toBe(404);

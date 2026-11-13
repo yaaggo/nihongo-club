@@ -48,3 +48,7 @@ next-env.d.ts
 
 # anexos do Codex
 /.codex-remote-attachments/
+
+# app desktop (Electron)
+/desktop/node_modules/
+/desktop/dist/

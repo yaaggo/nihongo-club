@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { UserRound, LockKeyhole, Eye, EyeOff, Loader2 } from 'lucide-react';
 
-export function LoginForm() {
+export function LoginForm({ next = '/dashboard' }: { next?: string } = {}) {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +35,7 @@ export function LoginForm() {
         return;
       }
 
-      router.push('/dashboard');
+      router.push(next);
       router.refresh();
     } catch {
       setError('Erro de conexão ao servidor.');

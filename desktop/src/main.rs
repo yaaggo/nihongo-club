@@ -64,6 +64,24 @@ fn install_crash_log() {
     }));
 }
 
+/// Cantos arredondados nativos do Windows 11 (DWM), com suavização e sombra do sistema; no Windows 10 ficam retos.
+/// A janela é opaca: transparência com wgpu no Windows pode deixar os cantos pretos.
+fn round_corners(cc: &eframe::CreationContext<'_>) {
+    #[cfg(windows)]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+        if let Ok(handle) = cc.window_handle() {
+            if let RawWindowHandle::Win32(win) = handle.as_raw() {
+                let pref = DWMWCP_ROUND;
+                unsafe { DwmSetWindowAttribute(win.hwnd.get() as _, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &pref as *const _ as *const _, std::mem::size_of_val(&pref) as u32); }
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = cc;
+}
+
 fn main() -> eframe::Result<()> {
     install_crash_log();
     let mut viewport = egui::ViewportBuilder::default()
@@ -72,7 +90,6 @@ fn main() -> eframe::Result<()> {
         .with_inner_size([340.0, 420.0])
         .with_min_inner_size([200.0, 88.0])
         .with_decorations(false)
-        .with_transparent(true)
         .with_resizable(true)
         .with_taskbar(true)
         .with_window_level(egui::WindowLevel::AlwaysOnTop);
@@ -81,9 +98,11 @@ fn main() -> eframe::Result<()> {
         if let Some((w, h)) = size.split_once('x').and_then(|(w, h)| Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?))) { viewport = viewport.with_inner_size([w, h]); }
     }
     let demo = demo::Demo::from_env().is_some();
-    let options = eframe::NativeOptions { viewport, persist_window: !demo, ..Default::default() };
+    // wgpu (DirectX 12/Vulkan): o OpenGL (glow) caía com "segmentation fault" no driver ao mudar o tamanho da janela várias vezes seguidas.
+    let options = eframe::NativeOptions { viewport, persist_window: !demo, renderer: eframe::Renderer::Wgpu, ..Default::default() };
     eframe::run_native(if demo { "NihongoClimb Flashcards Demo" } else { "NihongoClimb Flashcards" }, options, Box::new(|cc| {
         install_fonts(&cc.egui_ctx);
+        round_corners(cc);
         ui::install_style(&cc.egui_ctx);
         Ok(Box::new(app::App::new(cc)))
     }))

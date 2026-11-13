@@ -15,7 +15,8 @@ use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
 const BAR_H: f32 = 34.0;
-const RADIUS: f32 = 14.0;
+/// Mesmo raio do arredondamento nativo do Windows 11 (8 px).
+const RADIUS: f32 = 8.0;
 /// Abaixo desta altura a janela vira a faixa compacta.
 const STRIP_BELOW: f32 = 190.0;
 const FULL_SIZE: [f32; 2] = [340.0, 420.0];
@@ -79,6 +80,9 @@ pub struct App {
     phase_at: Instant,
     flash: Option<(bool, Instant)>,
     focus_input: bool,
+    /// Redimensionamento pelo canto feito pelo próprio app: distância do ponteiro ao canto quando o arraste começou.
+    resize_anchor: Option<egui::Vec2>,
+    last_resize: Instant,
     /// Só no build de desenvolvimento: `NIHONGO_DEMO` + `NIHONGO_SHOT` para conferir o visual sem login.
     demo: Option<crate::demo::Demo>,
 }
@@ -139,7 +143,7 @@ impl App {
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
             queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, morph: 0.0, input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
-            phase_at: Instant::now(), flash: None, focus_input: true, demo: None,
+            phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, last_resize: Instant::now(), demo: None,
         };
         if !app.pinned { ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal)); }
         if let Some(demo) = crate::demo::Demo::from_env() {
@@ -822,7 +826,7 @@ pub fn module_label(modules: &[Module], selected: &[String]) -> String {
 }
 
 impl eframe::App for App {
-    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] { [0.0, 0.0, 0.0, 0.0] }
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] { [7.0 / 255.0, 7.0 / 255.0, 10.0 / 255.0, 1.0] }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         if self.demo.is_some() { return; }
@@ -908,7 +912,20 @@ impl eframe::App for App {
             let grip = Rect::from_min_size(rect.right_bottom() - vec2(18.0, 18.0), vec2(18.0, 18.0));
             let g = ui.interact(grip, ui.id().with("grip"), Sense::drag()).on_hover_cursor(CursorIcon::ResizeNwSe);
             for i in 0..2 { let d = 5.0 + i as f32 * 4.0; painter.line_segment([grip.right_bottom() - vec2(d, 4.0), grip.right_bottom() - vec2(4.0, d)], Stroke::new(1.2_f32, Color32::from_white_alpha(60))); }
-            if g.drag_started() { ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(egui::ResizeDirection::SouthEast)); }
+            // Não usa o "modo de redimensionar" do Windows (BeginResize): com janela transparente e OpenGL ele recria a superfície
+            // da placa de vídeo a cada passo e travava o computador. Aqui o canto acompanha o ponteiro e o app pede o tamanho novo,
+            // no máximo uma vez por quadro (~60/s), com o canto superior esquerdo parado.
+            if g.dragged() {
+                if let Some(p) = ctx.input(|i| i.pointer.latest_pos()) {
+                    let anchor = *self.resize_anchor.get_or_insert(rect.max - p);
+                    let want = (p + anchor - rect.min).max(vec2(200.0, 88.0)).round();
+                    if (want - rect.size()).length() >= 1.0 && self.last_resize.elapsed() >= Duration::from_millis(16) {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(want));
+                        self.last_resize = Instant::now();
+                    }
+                    ctx.request_repaint();
+                }
+            } else { self.resize_anchor = None; }
         });
         if screen.is_finite() && screen.width() >= 60.0 { self.panels(ctx, screen); }
     }

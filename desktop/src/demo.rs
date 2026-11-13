@@ -16,7 +16,7 @@ impl Demo {
         let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing");
         let mode = if std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") { Mode::PtRo } else { Mode::JpPt };
         // "mid" fotografa a ~40% da troca pergunta ⇄ resposta.
-        let shot_at = if script == "mid" { 27 } else { 70 };
+        let shot_at = match script.as_str() { "mid" => 27, "resize" => 150, _ => 70 };
         Some(Self { writing, mode, login: script == "login", script, frame: 0, shot: std::env::var("NIHONGO_SHOT").ok(), shot_at })
     }
 
@@ -46,6 +46,13 @@ impl Demo {
         }
         // Roteiros de robustez: a janela precisa sobreviver a ficar pequena ou minimizada.
         if self.script == "shrink" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(160.0, 60.0))); }
+        // Roteiro de estresse do redimensionamento: muda o tamanho a cada quadro, como um arraste rápido do canto.
+        if self.script == "resize" && (10..130).contains(&self.frame) {
+            let t = (self.frame - 10) as f32 / 120.0;
+            let h = 420.0 - 330.0 * (t * std::f32::consts::PI).sin().abs();
+            let w = 340.0 - 120.0 * (t * std::f32::consts::PI * 2.0).sin().abs();
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, h)));
+        }
         if self.script == "minimize" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)); }
         if self.script == "minimize" && self.frame == 60 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false)); }
         if self.frame == self.shot_at && self.shot.is_some() { ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot); }

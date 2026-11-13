@@ -7,7 +7,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - Hiragana completo: 26 módulos (Vogais até Combinações), sete atividades cada. Katakana, Vocabulário, Gramática, Kanji e Compreensão aparecem bloqueados. Veja [CONTEUDO.md](CONTEUDO.md).
 - Quatro modos de duelo (Perguntas e respostas, Karuta, Cabo de guerra, KanaClimb), ranking com RP e elos, revisões de módulo, flashcards de palavras e quadros colaborativos.
 - Sequência e gráfico de atividade no cabeçalho das telas autenticadas. Veja [ATIVIDADE.md](ATIVIDADE.md).
-- Banco: as 50 migrações até `20261112231030` constam no histórico do Supabase vinculado (conferido em 13/11/2026); `20261113233900_flashcard_answers_activity.sql` (Respostas no gráfico de atividade) ainda precisa ser aplicada. O que ainda falta validar da estabilização de 10/11/2026 está em [IMPLEMENTACAO_2026-11-10.md](IMPLEMENTACAO_2026-11-10.md) e [ROADMAP.md](ROADMAP.md).
+- Banco: as 51 migrações de `supabase/migrations` constam no histórico do Supabase vinculado (conferido em 13/11/2026, após aplicar `20261113233900_flashcard_answers_activity.sql`). O que ainda falta validar da estabilização de 10/11/2026 está em [IMPLEMENTACAO_2026-11-10.md](IMPLEMENTACAO_2026-11-10.md) e [ROADMAP.md](ROADMAP.md).
 - Ideias de produto e UX em aberto: [PLANO_MELHORIAS_2026-11-12.md](PLANO_MELHORIAS_2026-11-12.md).
 
 ## Como trabalhar

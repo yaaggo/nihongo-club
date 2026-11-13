@@ -93,12 +93,14 @@ export function ActivityStreak() {
     </button>
     <div className="activity-streak-position" data-expanded data-visible={expanded || undefined} inert={!expanded}>
       <section id={panelId} className="activity-streak-panel" aria-label="Atividade recente">
+        <div className="activity-streak-content">
         <button type="button" className="activity-streak-close" aria-label="Fechar atividade" onClick={() => {
           trigger.current?.focus({ preventScroll: true });
           setExpanded(false);
           setDismissed(true);
         }}><X size={16}/></button>
         {activity ? <ActivityChart points={activity.points}/> : message}
+        </div>
       </section>
     </div>
     <div className="activity-streak-position" data-visible={weekly || undefined} inert={!weekly}>

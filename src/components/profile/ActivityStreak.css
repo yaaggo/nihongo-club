@@ -20,23 +20,38 @@
 .activity-streak-trigger:hover .activity-flame:not([data-level="0"]) .activity-flame-core { transform-origin: 50% 91%; animation: activity-flame-sway .72s ease-in-out infinite alternate-reverse; }
 .activity-streak button:focus-visible { outline: 2px solid #ffaaa9; outline-offset: 3px; }
 .activity-streak-position {
+  --activity-exit: .32s;
   position: absolute; z-index: 60; top: 100%; right: -8px;
   padding-top: 10px; width: min(350px, calc(100vw - 32px));
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transform: translateY(-5px) scale(.98); transform-origin: top right;
-  transition: opacity .22s ease, transform .22s cubic-bezier(.3,0,.7,1), visibility 0s linear .22s;
+  visibility: hidden; pointer-events: none;
+  transition: visibility 0s linear var(--activity-exit);
 }
 .activity-streak-position[data-visible] {
-  opacity: 1; visibility: visible; pointer-events: auto; transform: none;
-  transition: opacity .24s ease, transform .3s cubic-bezier(.19,1,.22,1), visibility 0s;
+  visibility: visible; pointer-events: auto; transition-delay: 0s;
 }
 .activity-streak-position[data-expanded] { z-index: 61; width: min(406px, calc(100vw - 32px)); }
+.activity-streak-position > section:not(.activity-streak-panel),
+.activity-streak-content {
+  opacity: 0; transform: translateY(-4px);
+  transition: opacity var(--activity-exit) ease-in-out, transform var(--activity-exit) ease-in-out;
+}
+.activity-streak-position[data-visible] > section:not(.activity-streak-panel),
+.activity-streak-position[data-visible] .activity-streak-content {
+  opacity: 1; transform: none;
+}
 .activity-streak-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 1vw, 9px); }
 .activity-streak-week li {
   display: grid; justify-items: center; gap: 7px; color: #d4c8cb;
   font-size: 12px; line-height: 1.2; text-shadow: 0 1px 5px #0d090e;
 }
-.activity-streak-position[data-visible] .activity-streak-week li { animation: activity-day-in .42s calc(var(--day-index) * 34ms) cubic-bezier(.2,.75,.2,1) both; }
+.activity-streak-week li {
+  translate: 0 7px;
+  transition: translate 0s linear var(--activity-exit);
+}
+.activity-streak-position[data-visible] .activity-streak-week li {
+  translate: none;
+  transition: translate .42s calc(var(--day-index) * 34ms) cubic-bezier(.2,.75,.2,1);
+}
 .activity-streak-day {
   display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 13px;
   border: 1px solid color-mix(in srgb, var(--flame-ink) 29%, transparent);
@@ -59,10 +74,14 @@
 .activity-streak-panel::before {
   content: ''; position: absolute; z-index: -1; inset: -5px -7px -12px;
   background: linear-gradient(150deg, #43323f58, #20182370);
-  backdrop-filter: blur(11px) saturate(115%);
+  opacity: 0; backdrop-filter: blur(0) saturate(100%);
+  transition: opacity var(--activity-exit) ease-in-out, backdrop-filter var(--activity-exit) ease-in-out;
   mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 88%, transparent),
     linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
   mask-composite: intersect;
+}
+.activity-streak-position[data-visible] .activity-streak-panel::before {
+  opacity: 1; backdrop-filter: blur(11px) saturate(115%);
 }
 .activity-streak-close {
   position: absolute; top: 0; right: 4px; width: 30px; height: 30px;
@@ -111,15 +130,14 @@
 .activity-line svg { width: 100%; display: block; overflow: visible; touch-action: pan-y; }
 .activity-line svg text { fill: #eee1e7; font-size: 17px; font-variant-numeric: tabular-nums; }
 .activity-line svg line { stroke: #f9dae638; stroke-dasharray: 4 6; }
-.activity-streak-position[data-visible] .activity-line-stroke { stroke-dasharray: 1; animation: activity-line-in .68s cubic-bezier(.22,.85,.3,1) both; }
+.activity-line-stroke { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0s linear var(--activity-exit); }
+.activity-streak-position[data-visible] .activity-line-stroke { stroke-dashoffset: 0; transition: stroke-dashoffset .68s cubic-bezier(.22,.85,.3,1); }
 .activity-line-fill, .activity-line-marker { animation: activity-fill-in .5s ease-out both; }
 .activity-line-marker path { stroke: currentColor; opacity: .46; stroke-dasharray: 4 5; }
 .activity-line-marker circle { fill: currentColor; stroke: #1b141b; stroke-width: 2px; }
 .activity-line-access { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 .activity-line:focus-within { outline: 2px solid #ffaaa9; outline-offset: 5px; border-radius: 8px; }
-@keyframes activity-day-in { from { opacity: 0; transform: translateY(7px) scale(.82); } to { opacity: 1; transform: none; } }
 @keyframes activity-flame-sway { from { transform: skewX(-7deg) scale(.95,.93); } to { transform: skewX(6deg) scale(1.04,1.09); } }
-@keyframes activity-line-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes activity-fill-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes activity-label-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) {
@@ -146,6 +164,6 @@
   .activity-series-reveal > span { padding-right: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .activity-streak *,
+  .activity-streak *, .activity-streak *::before,
   .activity-streak-trigger:hover .activity-flame:not([data-level="0"]) path { animation: none; transition: none; }
 }

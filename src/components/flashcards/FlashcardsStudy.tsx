@@ -107,10 +107,18 @@ export function FlashcardsStudy({ words, modules = [], initialStats, backHref, u
       </button>
 
       <form className="fc-form" data-state={state} onSubmit={(event) => { event.preventDefault(); round.submit(); }}>
-        <input key={`${queue.length}-${round.pos}-${direction}`} className="fc-input" value={answered ? round.given : round.value} readOnly={answered}
+        {/* Errou: a caixa da resposta entra no lugar do campo (o que foi escrito aparece nela), então o cartão não cresce e a página não rola. */}
+        {phase === 'wrong' ? <div className="fc-answer-box" role="alert">
+          <p className="fc-answer-title"><X size={16} aria-hidden="true"/>Resposta certa</p>
+          <p className="fc-answer">{answer}</p>
+          {extras.length > 0 && <p className="fc-also">também: {extras.join(' · ')}</p>}
+          <p className="fc-reading"><span lang="ja">{current.word.kana}</span> · {current.word.romaji}
+            <button type="button" className="fc-speak-small" aria-label={`Ouvir a palavra ${current.word.kana}`} onClick={round.speak}><Volume2 size={16} aria-hidden="true"/></button></p>
+          <p className="fc-typed">{round.given ? <>Você escreveu: <s>{round.given}</s> · </> : null}Enter continua</p>
+        </div> : <input key={`${queue.length}-${round.pos}-${direction}`} className="fc-input" value={answered ? round.given : round.value} readOnly={answered}
           onChange={(event) => round.setValue(jp ? event.target.value : romajiToKana(event.target.value))} lang={jp ? undefined : 'ja'} data-kana={jp ? undefined : 'true'}
-          placeholder={answered && !round.given ? 'Você pulou esta' : jp ? 'Digite a tradução...' : 'Digite em romaji...'} aria-label={jp ? 'Tradução em português' : 'Leitura em romaji'}
-          maxLength={512} autoFocus autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"/>
+          placeholder={jp ? 'Digite a tradução...' : 'Digite em romaji...'} aria-label={jp ? 'Tradução em português' : 'Leitura em romaji'}
+          maxLength={512} autoFocus autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"/>}
         <div className="fc-actions">
           <button type="button" className="fc-square" aria-label="Embaralhar e recomeçar a rodada" title="Embaralhar e recomeçar a rodada" onClick={round.startRound}><Shuffle size={22} aria-hidden="true"/></button>
           <span className="fc-actions-gap"/>
@@ -122,14 +130,6 @@ export function FlashcardsStudy({ words, modules = [], initialStats, backHref, u
       </form>
 
       {phase === 'right' && <p className="fc-result is-right" role="status"><Check size={20} aria-hidden="true"/>Certo! <span>{current.word.kana} · {current.word.romaji}</span></p>}
-      {phase === 'wrong' && <div className="fc-answer-box" role="alert">
-        <p className="fc-answer-title"><X size={16} aria-hidden="true"/>Resposta certa</p>
-        <p className="fc-answer">{answer}</p>
-        {extras.length > 0 && <p className="fc-also">também: {extras.join(' · ')}</p>}
-        <p className="fc-reading"><span lang="ja">{current.word.kana}</span> · {current.word.romaji}
-          <button type="button" className="fc-speak-small" aria-label={`Ouvir a palavra ${current.word.kana}`} onClick={round.speak}><Volume2 size={16} aria-hidden="true"/></button></p>
-        <p className="fc-typed">{round.given ? <>Você escreveu: <s>{round.given}</s> · </> : null}Enter continua</p>
-      </div>}
       <span className="sr-only" aria-live="polite">{phase === 'right' ? 'Certo.' : phase === 'wrong' ? `Errado. A resposta certa é ${answer}.` : ''}</span>
     </section>
   </Frame>;

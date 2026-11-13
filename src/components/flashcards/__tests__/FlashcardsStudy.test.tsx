@@ -229,8 +229,9 @@ describe('romaji que vira hiragana ao digitar', () => {
     await mount();
     const word = currentWord();
     await typeAnswer('ka');
-    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('か');
+    expect(screen.getByRole('alert').textContent).toContain('か');
     expect(screen.getByRole('alert').textContent).toContain(word.kana);
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });
 

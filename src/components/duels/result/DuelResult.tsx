@@ -12,11 +12,11 @@ export interface DuelResultSide {
   avatar?: string | null;
   /** Marca a coroa ao lado do nome. */
   winner?: boolean;
-  /** Número em destaque dentro da caixa (ex.: acertos). */
+  /** Número em destaque (ex.: acertos). */
   value: number;
   /** Rótulo do número, já no singular/plural certo (ex.: "acertos"). */
   label: string;
-  /** Linha pequena sob a caixa (ex.: "3 erros"). */
+  /** Linha pequena sob o número (ex.: "3 erros"). */
   detail?: ReactNode;
   /** Segunda medida opcional para modos com mais de uma estatística. */
   extra?: string;
@@ -90,7 +90,7 @@ export function DuelResult({ outcome, message, scene, headDecoration, sides, aga
             <span className="duel-result-health-track" role="meter" aria-label={`Vida de ${side.name}`} aria-valuemin={0} aria-valuemax={side.healthMax} aria-valuenow={Math.max(0, Math.min(side.healthMax, side.value))}>
               <i style={{ width: `${Math.max(0, Math.min(100, side.value / side.healthMax * 100))}%` }} />
             </span>
-          </span> : <span className={`duel-result-score ${side.extra ? 'has-extra' : ''}`}><span><b>{side.value}</b>{side.label.startsWith('%') ? null : ' '}{side.label}</span>{side.extra && <span className="duel-result-score-extra">{side.extra}</span>}</span>}
+          </span> : <span className={`duel-result-score ${side.extra ? 'has-extra' : ''}`}><span><b>{side.value}</b>{side.label.startsWith('%') ? null : ' '}{side.label}</span>{side.extra && <span>{side.extra}</span>}</span>}
           {side.detail && <small>{side.detail}</small>}</div>
         </div>).flatMap((node, index) => index === 0 ? [node, <X key="versus" className="duel-result-versus" size={26} aria-hidden="true" />] : [node])}
       </div>

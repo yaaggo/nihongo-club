@@ -84,15 +84,12 @@
 .duel-result-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .duel-result-crown { flex: none; color: #f2c14e; filter: drop-shadow(0 0 6px #f2c14e66); }
 .duel-result-score {
-  width: min(100%, 145px);
-  padding: clamp(5px, .8vh, 8px) 8px;
-  border: 1.5px solid color-mix(in srgb, var(--side) 75%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--side) 13%, #0d0b10);
+  max-width: 100%;
   color: #f1ecef;
-  text-align: center;
+  text-align: left;
   font-size: clamp(16px, 2.2vh, 22px);
-  white-space: nowrap;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .duel-result-score b { color: var(--side); font-size: 1.22em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .duel-result-side small { color: #9d95a2; font-size: 13px; }
@@ -128,7 +125,7 @@
   .duel-result-message { font-size: 14px; padding-inline: 8px; }
   .duel-result-card { margin-top: 14px; padding: 26px 14px 14px; }
   .duel-result-name { font-size: 15px; }
-  .duel-result-score { font-size: 16px; padding-block: 9px; }
+  .duel-result-score { font-size: 16px; text-align: center; }
   .duel-result-actions { grid-template-columns: 1fr; gap: 10px; }
   .duel-result-button { min-height: 50px; font-size: 16px; }
 }
@@ -149,7 +146,7 @@
   .duel-result-message { margin-top: 2px; font-size: 14px; }
   .duel-result-card { margin-top: 10px; padding: 20px 24px 8px; }
   .duel-result-side { gap: 4px; }
-  .duel-result-score { padding-block: 6px; font-size: 16px; }
+  .duel-result-score { font-size: 16px; }
   .duel-result-button { min-height: 42px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -169,15 +166,13 @@
 }
 
 /* Segunda medida do placar (por exemplo, velocidade no KanaClimb). */
-.duel-result-score.has-extra { width: min(100%, 190px); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; font-size: clamp(13px, 1.6vh, 16px); }
-.duel-result-score-extra { white-space: nowrap; }
-@media (max-width: 700px) { .duel-result-score.has-extra { padding-block: 6px; font-size: 13px; } }
+.duel-result-score.has-extra { width: min(100%, 190px); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 10px; font-size: clamp(13px, 1.6vh, 16px); text-align: center; }
 
 /* Vida final no duelo de perguntas e respostas. */
 .duel-result-card.has-health { width: min(100%, 700px); }
 .duel-result-health { width: 100%; display: flex; flex-direction: column; gap: 7px; }
-.duel-result-health-label { color: #aaa3ae; font-size: clamp(14px, 1.8vh, 18px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.duel-result-health-label { color: #aaa3ae; font-size: clamp(14px, 1.8vh, 18px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .duel-result-health-label b { color: #f1ecef; font-weight: 600; }
 .duel-result-health-track { height: 14px; width: 100%; overflow: hidden; border: 1px solid color-mix(in srgb, var(--side) 65%, #777); border-radius: 999px; background: #ffffff0e; }
 .duel-result-health-track i { display: block; height: 100%; border-radius: inherit; background: var(--side); }
-@media (max-width: 700px) { .duel-result-health { align-items: center; } .duel-result-health-label { font-size: 14px; } .duel-result-health-track { height: 11px; } }
+@media (max-width: 700px) { .duel-result-health { align-items: center; } .duel-result-health-label { font-size: 14px; text-align: center; } .duel-result-health-track { height: 11px; } }

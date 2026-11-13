@@ -121,4 +121,6 @@ A arena carrega antecipadamente `public/audio/tug-pull.wav` e toca o puxão a ca
 
 O servidor só envia o placar dos dois (`PublicTug.tally`, de acertos e erros) depois do tempo, no desempate ou em `finished`. Durante o jogo, cada jogador continua vendo apenas os próprios acertos. Para adotar a tela em outro modo: inclua no snapshot público um placar apropriado e os números que fazem sentido nele.
 
+A pontuação de cada lado aparece como texto direto no quadro compartilhado, com o número na cor do jogador e quebra de linha quando a coluna fica estreita.
+
 A tela permite rolagem quando o conteúdo não cabe na altura disponível. Em telas baixas, a faixa e o título diminuem. Com movimento reduzido, as animações de entrada (carimbo da faixa e subida dos blocos) ficam desligadas.

@@ -80,7 +80,7 @@ Na tela de falha de um exercício, **Treinar meus erros** repete só as questõe
 ## Desafios e revisões
 
 - **Desafio geral de sobrevivência:** questões de múltipla escolha sobre caracteres; a partida termina após três erros.
-- **Modo tempo:** questões de diferentes formatos durante até 60 segundos; o primeiro erro encerra a partida. Há modos associados aos módulos implementados.
+- **Modo tempo:** questões de diferentes formatos durante até 60 segundos; o primeiro erro encerra a partida. Há modos associados aos módulos implementados. No resultado (`ChallengeResult`), acertos, tempo de jogo, ritmo e precisão aparecem como texto direto no painel de desempenho, em duas colunas no celular e quatro nas telas maiores, com quebra de linha onde faltar espaço.
 - **Revisão de módulo:** reaproveita as questões do exercício final com conteúdo acumulado. Pode ser curta ou completa, conforme o estado da revisão; a revisão completa usa progressão de dificuldade.
 
 ## Referências no código

@@ -54,11 +54,12 @@
 }
 .activity-streak-panel {
   position: relative; isolation: isolate; padding: 27px 8px 6px;
-  color: #f6eeed;
+  color: #f6eeed; text-shadow: 0 1px 5px #100b15b3;
 }
 .activity-streak-panel::before {
   content: ''; position: absolute; z-index: -1; inset: -5px -7px -12px;
-  background: #140d17e8; backdrop-filter: blur(9px);
+  background: linear-gradient(150deg, #43323f58, #20182370);
+  backdrop-filter: blur(11px) saturate(115%);
   mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 88%, transparent),
     linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
   mask-composite: intersect;
@@ -108,7 +109,7 @@
 .activity-line-readout span { color: #ded0d6; font-size: 13px; }
 .activity-line-readout strong { font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
 .activity-line svg { width: 100%; display: block; overflow: visible; touch-action: pan-y; }
-.activity-line svg text { fill: #d9c9d1; font-size: 17px; font-variant-numeric: tabular-nums; }
+.activity-line svg text { fill: #eee1e7; font-size: 17px; font-variant-numeric: tabular-nums; }
 .activity-line svg line { stroke: #f9dae638; stroke-dasharray: 4 6; }
 .activity-streak-position[data-visible] .activity-line-stroke { stroke-dasharray: 1; animation: activity-line-in .68s cubic-bezier(.22,.85,.3,1) both; }
 .activity-line-fill, .activity-line-marker { animation: activity-fill-in .5s ease-out both; }
@@ -126,7 +127,7 @@
   .activity-streak-trigger .activity-flame { width: calc(var(--flame-size) * .81); }
   .activity-streak-position { position: fixed; top: 62px; right: 16px; }
   .activity-streak-panel { padding-inline: 3px; }
-  .activity-streak-panel::before { background: #140d17f2; }
+  .activity-streak-panel::before { background: linear-gradient(150deg, #43323f78, #20182394); }
   .activity-series button { grid-template-columns: 26px 0fr; }
   .activity-series button[aria-pressed="true"] { grid-template-columns: 26px 1fr; }
   .activity-series-icon { width: 18px; }

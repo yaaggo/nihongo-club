@@ -10,6 +10,8 @@ Usa o calendário de `America/Bahia`. Um dia conta com tempo de estudo creditado
 
 ## Gráfico
 
+O gráfico usa vidro translúcido com desfoque e bordas esfumadas. No celular, a camada tem um pouco mais de contraste para manter os eixos legíveis sobre o conteúdo do Início.
+
 Abre em **Exercícios tentados** nos últimos 30 dias e permite mudar para 7. Escolher outra categoria mostra sua métrica atual. Clicar novamente na categoria selecionada avança pelo ciclo.
 
 - **Exercícios** alterna tentados e finalizados. O início conta no dia da abertura e a conclusão no dia registrado pelo servidor. Recomeçar abre outra tentativa.

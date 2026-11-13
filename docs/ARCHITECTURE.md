@@ -74,3 +74,29 @@ Snapshots de jornada agrupam leituras de configurações, progresso, recordes e 
 A suíte oficial inclui somente `src/**/*.test.{ts,tsx}`. Há testes DOM, regras puras e PostgreSQL PGlite, inclusive replay completo de migrações, concorrência/idempotência e dump/restauração sintética. A CI roda lint sem avisos, tipos, testes e build. Ensaios reais de Realtime, mobile, zoom, navegadores e restauração de Storage complementam a suíte.
 
 Detalhes de implantação, limitações e configuração ficam em [DEPLOYMENT.md](DEPLOYMENT.md). A auditoria original é um retrato anterior às correções e permanece em [AUDITORIA_2026-11-10.md](AUDITORIA_2026-11-10.md).
+
+---
+
+Trechos que antes ficavam no índice ([AI_CONTEXT.md](AI_CONTEXT.md)), movidos na íntegra em 12/11/2026. Cada item traz a data em que foi escrito; confira o código quando houver dúvida.
+
+## Mapa de código: conteúdo, persistência e jornada
+
+- `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).
+- `src/lib/db/index.ts` — persistência. `getProfileById`, `getExerciseLeaderboard`, `getStageChallengeLeaderboard` e `getCurrentUser` usam `react.cache` (dedupe por renderização). `getAllUserStats` roda em paralelo.
+- `src/lib/journey/steps.ts` (regras puras de desbloqueio) e `service.ts` (`getCompletedSteps`, `completeStep`): níveis com exercício são derivados de tentativas com 0 erros; só Aprender/Escrita gravam em `module_step_progress`. Tela: `src/app/stage/[stageSlug]/module/[moduleId]/page.tsx` + `components/journey/JourneyMap.tsx`.
+
+## Desempenho
+
+Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe com `cache`, `Promise.all`, `loading.tsx` com esqueleto. Se ainda lento na Vercel, alinhe a região da função com a do Supabase (`vercel.json` → `regions`).
+- **Revisão de desempenho (06/11/2026), tudo sem mudança visual ou de recurso:** (1) a tela Aprender/Módulo fazia uma consulta por exercício (mais de 200) e O(módulos²) para o desbloqueio; agora `getUserPerfectBests` (melhor tentativa sem erros de todos os exercícios, paginada), `getAllStoredSteps` (via `getStoredSteps`), `getAllJourneyRows` (via `getPersistedJourneyConfig`/`getPersistedJourneyConfigs`) e `getUserById` são uma consulta por renderização (`cache`); **`cache` do React NÃO deduplica em rotas de API** (verificado), por isso `isModuleUnlocked` lê jornadas e melhores tentativas uma vez antes do laço. Teste: `db/__tests__/batched-queries.test.ts`. (2) `getContent()` (~170 KB baixados do banco a cada página) fica 30 s na memória do servidor em produção com Supabase (`lib/cache/ttl.ts`), é descartado quando o próprio processo grava (`save`/`remove`/`createModule`) e vem congelado (alterar o conteúdo lança erro); em outras instâncias uma edição do admin aparece em até 30 s. (3) Imagens: Torii, borboleta do silabário e moldura de conclusão eram PNGs de 0,6–1,8 MB, agora WebP (125/28/322 KB; diferença média de pixel ≤ 1/255). (4) Fontes japonesas em `weight: 'variable'` (uma família por fonte em vez de 3 pesos): a CSS das fontes caiu de ~570 KB para ~200 KB (gzip 200 → 69 KB) e cada página transfere ~130 KB a menos; as telas ficaram pixel a pixel iguais. (5) `/images/*` com `Cache-Control` de 1 dia + 1 semana de revalidação (`next.config.ts`); ao trocar uma imagem use nome novo. (6) Dashboard consulta ranking e duelos em paralelo.
+
+## Estatísticas de visitas
+
+- **Estatísticas do site**: `@vercel/analytics` (`<Analytics />` no fim do `<body>` de `layout.tsx`). Gratuito no plano Hobby, sem cookies, carrega de forma assíncrona e só existe na Vercel (`/_vercel/insights/script.js`; fora dela dá 404 inofensivo, sem erro de JavaScript). Para ver os números: projeto na Vercel → Analytics → Enable. Bloqueadores de anúncio podem esconder parte das visitas.
+
+## Dívidas conhecidas
+
+- `stroke_count` é o número de `<path>` enviados e a ordem das fases não é validada no servidor (só afeta o próprio usuário; é treino).
+- Rascunho local perde para o desenho já salvo ao recarregar; `finishStroke` pode perder os últimos pontos; POST de conclusão do Aprender é fire-and-forget; `getWritingDrawings` esconde erro do Supabase; nó bloqueado do mapa sem `role`.
+- `JOURNEY_STEPS` fixa os exercícios das vogais (generalizar por `module_id` ao criar o módulo 2).
+- Jornada: mapa só em telas >= 16:10 (`.journey-map-svg`); senão lista.

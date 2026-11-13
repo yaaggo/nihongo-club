@@ -179,3 +179,36 @@ Os boards continuam desabilitados; esta mudança não ativa automaticamente os
 bônus nem atribui RP ao Modo Tempo (que não tem board de RP configurado). A interface
 mostra tanto o mínimo de jogadores quanto o estado real de ativação do board.
 Status remoto desta migração: pendente de confirmação do conector Supabase.
+
+---
+
+Trechos que antes ficavam no índice ([AI_CONTEXT.md](AI_CONTEXT.md)), movidos na íntegra em 12/11/2026. Cada item traz a data em que foi escrito; confira o código quando houver dúvida.
+
+## Resumo das regras de RP
+
+- Ranking global e RP implementados; migração `20261104110106_competitive_ranking.sql` aplicada no Supabase vinculado em 04/11/2026 após aprovação do usuário. Banco remoto verificado: histórico e saldos consistentes, backfill idempotente, nove tabelas com RLS e funções privadas. Leia `RANKING.md` para regras, segurança, ativação e expansão. O deploy do código da aplicação é separado da migração.
+- RP fixo de aprendizado (150/módulo ativo), 21 classificações e requisitos educacionais em `src/lib/ranking/config.ts`; transações e histórico na migração de ranking. Top 3 usa RP base para ordenar e bônus temporário separado. Recordes de RP continuam desativados; duelos atuais não alteram RP. Sem badges N1–N5 na interface.
+
+## Tela de Ranking (09/11/2026)
+
+- **Tela de Ranking reformulada (09/11/2026)** (`/leaderboard`, `components/leaderboard/RankingScreen.tsx/.css`, substitui `GlobalRanking`): três abas por URL (`?tab=geral|duelo|estudos&page=N`). **Geral** = RP (`getGlobalRanking`); **Duelo** = vitórias em duelos (derrotas na coluna ao lado); **Estudos** = módulos concluídos, desempate por exercícios feitos (`lib/ranking/boards.ts`: lê perfis, `duel_results`, `rp_module_completions` e `exercise_attempts` pelo servidor, soma em memória e guarda 30 s; só alunos, sem admin/professor, quem tem 0 não aparece; sem migração; para muitos jogadores vale trocar por RPC SQL). Top 3 usam `public/images/ranks/medal-1|2|3.webp` (recortadas e reduzidas de ~230 KB para ~25 KB). Painel "Sua classificação" (elo com barra de progresso e quanto falta), "Composição do seu RP" (fixo/tabelas/competitivo, conta da antiga tela de Elo), "Suas estatísticas", "Ganhe RP" (leva só a `/stage/hiragana`) e "Escala de ranks" (7 elos; sem divisão em botão nem N1–N5). No computador tudo escala por `--u` e a tela não rola; no celular/tablet os painéis se empilham e a página rola. `RankingInfo` ganhou `RankingInfo.css`; `GlobalRanking.css` segue em uso só pelo ranking de módulo.
+
+## Ranking do módulo: visual e recordes contestados
+
+- Visual compartilhado com o global; seletor à direita e paginação de dez resultados.
+- Migração `20261104131903_contested_module_records.sql`: exige dois competidores distintos válidos para RP de recordes; retira apenas esse bônus se a disputa deixar de existir. Boards seguem desabilitados; confirmar status remoto em `docs/RANKING.md`.
+
+## Ranking só com RP e subida de elo (06/11/2026)
+
+- **Ranking global exige pelo menos 1 RP base** (`20261106200000_ranking_requires_rp.sql`): `view_global_ranking.rank_position` fica nulo para quem tem 0 RP, `get_global_ranking` só lista/conta quem tem posição, mas `personal` continua vindo para todos (elo, educação, tela do Elo). Quem não pontuou aparece com "—" na posição, sem texto explicativo. O bônus do Top 3 já exigia base > 0. `RankingEntry.rank_position` é `number | null`.
+- **Tela de subida de elo** (`components/leaderboard/RankUpCelebration.tsx/.css`): sobreposição com desfoque; o emblema carrega, explode (flash, anéis, raios e faíscas na cor do elo, `Rank.color`) e vira o do elo novo, enquanto as letras do nome (romaji e japonês) se desfazem e as novas entram. Vale para todas as 21 evoluções (também I→II→III); se a pessoa pulou vários elos, mostra cada evolução em sequência. Não dá para pular antes do fim (~3,3 s); Esc/Continuar/clique depois. Respeita `prefers-reduced-motion`.
+- **Música** `rankup` em `lib/audio/sfx.ts`: fanfarra própria de ~4 s na escala hirajoshi (koto, sinos, bordão e eco), inspirada no gesto de "item conquistado" mas com melodia própria. Aparece em Editar perfil → Sons ("Ouvir: Subida de elo").
+- **Detecção**: `RankUpWatcher` (no layout) pergunta a `GET /api/profile/rank-up` ao entrar em cada página (1,2 s depois) e quando uma tela de resultado dispara `nihongo:rank-check` (`ActivityCelebration` faz isso). O servidor (`lib/ranking/rank-up.ts`) compara o elo atual com o MAIOR elo já visto (`profile_rank_seen`, mesma migração); a primeira consulta de uma conta só grava o ponto de partida; `POST` confirma (limitado ao elo atual). Perder e recuperar um elo não comemora de novo.
+- **Teste no admin**: aba "Subida de elo" (`admin/RankUpTestView.tsx`): escolhe o elo de partida, "Simular subida" mostra a tela exatamente como o aluno veria, com som mesmo se o som estiver desligado, e "Ouvir só a música". Não grava nada.
+
+## Descida de elo e sincronia música × animação (06/11/2026)
+
+- **Uma só linha do tempo** (`lib/ranking/timeline.ts`: `RANK_UP_TIMELINE` 800/1850/3300 ms e `RANK_DOWN_TIMELINE` 900/2100/3800 ms = carrega / clímax / assentado) é usada pela animação (`useRankSequence`) e pela música. As músicas são **partituras em dados** (`lib/audio/rank-scores.ts`: `rankUpScore`, `rankDownScore`, escritas sobre essa linha do tempo e renderizadas por `renderScore` em `sfx.ts`), então mudar um tempo move animação e música juntas. Em uma sequência de vários elos, cada evolução toca a música com `offset` (pula o começo calmo). Medido com `OfflineAudioContext`: o ponto mais forte cai no clímax (subida 1,95 s, descida 2,10 s), pico 0,45/0,29 no volume máximo, sem estouro. `rank-scores.test.ts` trava a sincronia.
+- **Descida de elo** (`RankDownCelebration`): paleta fria; o emblema perde o brilho, treme e trinca, quebra ao meio no clímax (estilhaços e cinzas caem) e o elo novo, mais baixo, surge apagado; nome e japonês trocam letra por letra; música `rankdown` (grave, batidas de coração, quebra e melodia solitária de flauta).
+- **Detecção** (`lib/ranking/rank-up.ts`, `profile_rank_seen`): agora guarda o ÚLTIMO elo mostrado e qualquer mudança é pendente (`to > from` subida, `to < from` descida; recuperar um elo perdido comemora de novo). `GET /api/profile/rank-up` devolve `{ rankChange }`; o `POST` só aceita avançar do elo visto na direção do elo atual. `RankUpWatcher` escolhe a tela.
+- **Admin → Subida de elo**: simula subida e descida de qualquer elo e toca as duas músicas.

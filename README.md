@@ -132,7 +132,7 @@ O processo de publicação está em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). A 
 - **Regras puras e testadas**: desbloqueio de etapas, RP, revisões e duelos têm testes, inclusive contra um PostgreSQL embutido (PGlite).
 - **Padrão visual único**: toda pergunta passa pelo componente `QuestionStage`, e um teste falha se alguém montar o layout à mão.
 
-A documentação mais detalhada fica em [`docs/`](docs): [arquitetura](docs/ARCHITECTURE.md), [banco de dados](docs/DATABASE.md), [ranking](docs/RANKING.md), [revisões](docs/MODULE_REVIEWS.md), [duelos](docs/DUELS.md) e [dificuldade dos exercícios](docs/DIFFICULTY.md).
+A documentação mais detalhada fica em [`docs/`](docs), com o índice em [AI_CONTEXT.md](docs/AI_CONTEXT.md): [arquitetura](docs/ARCHITECTURE.md), [banco de dados](docs/DATABASE.md), [ranking](docs/RANKING.md), [revisões](docs/MODULE_REVIEWS.md), [duelos](docs/DUELS.md) e [dificuldade dos exercícios](docs/DIFFICULTY.md).
 
 ## Roadmap
 

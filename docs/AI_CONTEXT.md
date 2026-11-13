@@ -42,6 +42,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 | RP, elos, Top 3, tela de Ranking, ranking do módulo, subida e descida de elo | [RANKING.md](RANKING.md) |
 | Revisões de módulo: suspensão e recuperação de RP, selo e bolinha em Aprender | [MODULE_REVIEWS.md](MODULE_REVIEWS.md) |
 | Flashcards de palavras e repetição espaçada | [FLASHCARDS.md](FLASHCARDS.md) |
+| Janelinha flutuante de flashcards (plano, não implementada) | [PLANO_JANELINHA_FLASHCARDS.md](PLANO_JANELINHA_FLASHCARDS.md) |
 | Quadros colaborativos: sala, tempo real, motor, quadros salvos | [QUADROS.md](QUADROS.md) |
 | Efeitos sonoros e voz japonesa | [AUDIO.md](AUDIO.md) |
 | Perfil: senha, tempo de estudo, cargo de professor | [PERFIL.md](PERFIL.md) |

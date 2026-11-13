@@ -41,7 +41,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 | Duelos: regras, modos, sincronização, desempate, tela de resultado, feedback por resposta | [DUELS.md](DUELS.md) |
 | RP, elos, Top 3, tela de Ranking, ranking do módulo, subida e descida de elo | [RANKING.md](RANKING.md) |
 | Revisões de módulo: suspensão e recuperação de RP, selo e bolinha em Aprender | [MODULE_REVIEWS.md](MODULE_REVIEWS.md) |
-| Flashcards de palavras, repetição espaçada, modo de confiança, janelinha flutuante e app desktop (`desktop/`) | [FLASHCARDS.md](FLASHCARDS.md) |
+| Flashcards de palavras, repetição espaçada, janelinha flutuante (modo de confiança) e app nativo em Rust (`desktop/`) | [FLASHCARDS.md](FLASHCARDS.md) |
 | Quadros colaborativos: sala, tempo real, motor, quadros salvos | [QUADROS.md](QUADROS.md) |
 | Efeitos sonoros e voz japonesa | [AUDIO.md](AUDIO.md) |
 | Perfil: senha, tempo de estudo, cargo de professor | [PERFIL.md](PERFIL.md) |
@@ -62,6 +62,6 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - Exercícios: `src/lib/exercises/` (gerador, respostas, dificuldade) e `components/exercises/` (`QuestionStage`, `SpeedrunRunner`, `ErrorPractice`); desafio e Modo Tempo em `components/challenge/`; revisão em `components/elo/`.
 - Aprender: `src/app/stage/[stageSlug]/page.tsx`, `components/stage/`, `components/learn/`, `components/words/`, `components/writing/`.
 - Duelos: `src/lib/duels/` e `components/duels/`. Ranking: `src/lib/ranking/` e `components/leaderboard/`.
-- Flashcards: `src/lib/flashcards/` e `components/flashcards/` (janelinha em `components/flashcards/mini/`); app desktop Electron em `desktop/`. Quadros: `src/lib/boards/` e `components/boards/`.
+- Flashcards: `src/lib/flashcards/` e `components/flashcards/` (janelinha em `components/flashcards/mini/`); app nativo em Rust em `desktop/` (`cargo build --release`). Quadros: `src/lib/boards/` e `components/boards/`.
 - Perfil e presença: `src/lib/profile/` e `components/profile/`. Áudio: `src/lib/audio/`.
 - Moldura e navegação: `components/ui/` (`Navbar`, `FocusScreen`, `PageHeading`, `AppBackground`).

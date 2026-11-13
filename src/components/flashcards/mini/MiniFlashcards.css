@@ -8,10 +8,6 @@ html:has(.mini), html:has(.mini) body { height: 100%; overflow: hidden; }
 .mini::before { content: ''; position: absolute; z-index: -1; top: 6px; right: -50px; width: 78%; aspect-ratio: 3 / 2; pointer-events: none; background: url('/images/duel-flowers.webp') no-repeat; background-size: contain; opacity: .42; -webkit-mask-image: radial-gradient(ellipse 70% 75% at 78% 22%, #000 30%, transparent 80%); mask-image: radial-gradient(ellipse 70% 75% at 78% 22%, #000 30%, transparent 80%); }
 
 .mini-bar { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 6px 0 12px; flex: none; font-size: 11.5px; color: #c9c1c4; background: linear-gradient(180deg, rgba(0, 0, 0, .32), rgba(0, 0, 0, .1)); border-bottom: 1px solid rgba(255, 255, 255, .06); }
-.mini[data-shell="desktop"] .mini-bar { -webkit-app-region: drag; app-region: drag; cursor: grab; background: #100c0f;
-  /* Os botões nativos de minimizar e fechar do Windows ficam por cima da barra, à direita (Window Controls Overlay). */
-  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 4px); }
-.mini[data-shell="desktop"] .mini-bar button { -webkit-app-region: no-drag; app-region: no-drag; }
 .mini-brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; letter-spacing: .02em; }
 .mini-brand svg { color: #f87171; }
 .mini-bar-actions { display: inline-flex; align-items: center; gap: 2px; }

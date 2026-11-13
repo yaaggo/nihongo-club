@@ -1,22 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Minimize2, Maximize2, Pencil, Pin, PinOff, RotateCcw, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Check, Minimize2, Maximize2, Pencil, RotateCcw, X } from 'lucide-react';
 import { romajiToKana } from '@/lib/exercises/romaji-input';
 import type { FlashWord } from '@/lib/flashcards/deck';
 import type { WordStat } from '@/lib/flashcards/srs';
 import type { FlashModule } from '@/lib/flashcards/modules';
 import { FlashMorph } from '../FlashMorph';
 import { ModeMenu } from '../FlashControls';
-import { runFlashAction, useFlashKeys, useFlashRound, type FlashAction } from '../useFlashRound';
+import { useFlashKeys, useFlashRound } from '../useFlashRound';
 import { Face, RevealLine } from '../FlashcardsStudy';
 import './MiniFlashcards.css';
 
-/** Ponte exposta pelo app desktop (Electron, `desktop/preload.js`). Ausente no navegador. */
-interface DesktopBridge { close(): void; minimize(): void; setAlwaysOnTop(on: boolean): void; isAlwaysOnTop(): Promise<boolean>; onAction(cb: (action: FlashAction) => void): () => void; openSite(): void }
-const desktop = (): DesktopBridge | undefined => (typeof window === 'undefined' ? undefined : (window as Window & { nihongoDesktop?: DesktopBridge }).nihongoDesktop);
-
-export type MiniShell = 'pip' | 'popup' | 'desktop' | 'page';
+export type MiniShell = 'pip' | 'popup' | 'page';
 
 function Torii() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M2 5c4 1.2 16 1.2 20 0"/><path d="M4 9.5h16"/><path d="M6.5 6.5V21M17.5 6.5V21"/><path d="M12 6.8v2.7"/></svg>;
@@ -24,18 +20,14 @@ function Torii() {
 
 /**
  * Janelinha de flashcards (`/flashcards/mini`): a mesma rodada da página (`useFlashRound`, mesma conta e mesmas estatísticas)
- * num formato de 320 px que fica num canto da tela. Roda dentro do Picture-in-Picture do Chrome/Edge, num popup ou no app desktop.
- * No app desktop, Ctrl+Alt+setas/espaço funcionam mesmo com outro programa em foco.
+ * num formato de 320 px que fica num canto da tela. Roda dentro do Picture-in-Picture do Chrome/Edge ou num popup.
+ * Escrevendo ou no modo de confiança (espaço revela/volta, → acertei, ← não sei). O app nativo fica em `desktop/` (Rust).
  */
 export function MiniFlashcards({ words, modules = [], initialStats, userId, shell = 'page' }: { words: FlashWord[]; modules?: FlashModule[]; initialStats: Record<string, WordStat>; userId: string; shell?: MiniShell }) {
   const round = useFlashRound({ words, modules, initialStats, userId });
   useFlashKeys(round);
-  const roundRef = useRef(round);
-  useEffect(() => { roundRef.current = round; });
   const [focused, setFocused] = useState(true);
   const [compact, setCompact] = useState(false);
-  const [pinned, setPinned] = useState(true);
-  const bridge = shell === 'desktop' ? desktop() : undefined;
 
   useEffect(() => {
     const update = () => setFocused(document.hasFocus());
@@ -48,14 +40,7 @@ export function MiniFlashcards({ words, modules = [], initialStats, userId, shel
     fit(); window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, []);
-  useEffect(() => {
-    if (!bridge) return;
-    void bridge.isAlwaysOnTop().then(setPinned);
-    return bridge.onAction((action) => runFlashAction(roundRef.current, action));
-  }, [bridge]);
-
-  const close = () => { if (bridge) bridge.close(); else try { (window.top ?? window).close(); } catch { window.close(); } };
-  const togglePin = () => { const next = !pinned; setPinned(next); bridge?.setAlwaysOnTop(next); };
+  const close = () => { try { (window.top ?? window).close(); } catch { window.close(); } };
 
   const { card, phase, queue, writing, revealed, direction, cards } = round;
   const jp = direction === 'jp-pt';
@@ -67,7 +52,6 @@ export function MiniFlashcards({ words, modules = [], initialStats, userId, shel
     <span className="mini-brand"><Torii/>NihongoClimb</span>
     <span className="mini-bar-actions">
       <span className={`mini-sync ${synced ? '' : 'is-pending'}`} title={synced ? 'Tudo salvo na sua conta' : round.sync.error || 'Salvando na sua conta…'} role="status" aria-label={synced ? 'Sincronizado' : 'Aguardando sincronizar'}/>
-      {bridge && <button type="button" className="mini-icon" onClick={togglePin} aria-label={pinned ? 'Deixar de ficar por cima' : 'Ficar por cima das outras janelas'} title={pinned ? 'Sempre por cima' : 'Fixar por cima'}>{pinned ? <Pin size={13}/> : <PinOff size={13}/>}</button>}
       <button type="button" className="mini-icon" onClick={() => setCompact((value) => !value)} aria-label={compact ? 'Expandir' : 'Compactar'} title={compact ? 'Expandir' : 'Compactar'}>{compact ? <Maximize2 size={13}/> : <Minimize2 size={13}/>}</button>
       {(shell === 'pip' || shell === 'popup') && <button type="button" className="mini-icon" onClick={close} aria-label="Fechar a janelinha" title="Fechar"><X size={14}/></button>}
     </span>
@@ -131,7 +115,7 @@ export function MiniFlashcards({ words, modules = [], initialStats, userId, shel
     </div>}
     {body}
     {!focused && phase !== 'summary' && <button type="button" className="mini-veil" onClick={() => window.focus()}>
-      <span>{bridge ? 'Ctrl+Alt+setas funcionam de qualquer lugar' : 'Clique para continuar'}</span>
+      <span>Clique para continuar</span>
     </button>}
   </div>;
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FlashcardsStudy } from '../FlashcardsStudy';
+import { MiniFlashcards } from '../mini/MiniFlashcards';
 import { playSfx } from '@/lib/audio/sfx';
 import { playJapaneseText } from '@/lib/audio/speech';
 import type { FlashWord } from '@/lib/flashcards/deck';
@@ -127,8 +128,8 @@ describe('flashcards de palavras', () => {
     await mount();
     const word = currentWord();
     await typeAnswer('nada');
-    expect(screen.getByRole('alert').textContent).toContain(word.kana);
-    expect(document.querySelector('.fc-reveal-line')!.textContent).toContain(word.romaji);
+    const panel = screen.getByRole('alert').textContent!;
+    expect(panel).toContain(word.romaji); expect(panel).toContain(word.kana);
   });
   it('"os dois" alterna entre japonês → português e português → romaji', async () => {
     localStorage.setItem('nihongo-flash-mode', 'both');
@@ -294,8 +295,24 @@ describe('modo "os dois": duas passagens', () => {
   });
 });
 
-describe('modo de confiança (sem escrever)', () => {
+describe('página: só escrita', () => {
+  it('o espaço não revela nada e não existe interruptor de escrita, mesmo com a janelinha em modo de confiança', async () => {
+    localStorage.setItem('nihongo-flash-writing', 'off');
+    await mount();
+    const word = currentWord();
+    expect(screen.getByRole('textbox')).toBeDefined();
+    await act(async () => { fireEvent.keyDown(window, { key: ' ' }); fireEvent.keyDown(window, { key: 'ArrowRight' }); });
+    expect(prompt()).toBe(word.kana);
+    expect(document.querySelector('.fc-face.is-back')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    openSettings();
+    expect(screen.queryByRole('switch', { name: 'Escrever a resposta' })).toBeNull();
+  });
+});
+
+describe('janelinha: modo de confiança (sem escrever)', () => {
   const key = (k: string) => act(async () => { fireEvent.keyDown(window, { key: k }); });
+  const mount = async (words = WORDS) => { await act(async () => { render(<MiniFlashcards words={words} initialStats={{}} userId="u1" shell="popup"/>); }); };
   const revealed = () => document.querySelector('.fc-prompt')!.getAttribute('data-revealed');
   const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string) as { wordId: string; correct: boolean; method?: string; value: string });
   beforeEach(() => { localStorage.setItem('nihongo-flash-writing', 'off'); });

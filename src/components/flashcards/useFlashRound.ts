@@ -43,7 +43,7 @@ export const directionOf = (mode: FlashMode, card: FlashCard): FlashDirection =>
  * Dois jeitos de responder: escrevendo (`submit`, o servidor confere o texto) ou no modo de confiança (`reveal` + `grade`,
  * o servidor grava a nota informada com `method: 'self'`).
  */
-export function useFlashRound({ words: allWords, modules = [], initialStats, userId = 'local' }: { words: FlashWord[]; modules?: FlashModule[]; initialStats: Record<string, WordStat>; userId?: string }) {
+export function useFlashRound({ words: allWords, modules = [], initialStats, userId = 'local', writingOnly = false }: { words: FlashWord[]; modules?: FlashModule[]; initialStats: Record<string, WordStat>; userId?: string; /** Página `/flashcards`: sempre escrevendo (o modo de confiança é só da janelinha). */ writingOnly?: boolean }) {
   const [sync, setSync] = useState<SyncState>({ pending: 0, error: '' });
   const outbox = useRef<ReviewOutbox | null>(null);
   useEffect(() => {
@@ -58,7 +58,8 @@ export function useFlashRound({ words: allWords, modules = [], initialStats, use
   const [mode, setModeState] = useState<FlashMode>(() => read(readMode, 'jp-pt'));
   const [voice, setVoice] = useState<boolean>(() => read(() => localStorage.getItem(VOICE_KEY) !== 'off', true));
   const [loop, setLoop] = useState<boolean>(() => read(() => localStorage.getItem(LOOP_KEY) === 'on', false));
-  const [writing, setWriting] = useState<boolean>(() => read(() => localStorage.getItem(WRITING_KEY) !== 'off', true));
+  const [writingPref, setWriting] = useState<boolean>(() => read(() => localStorage.getItem(WRITING_KEY) !== 'off', true));
+  const writing = writingOnly || writingPref;
   const [selectedModules, setSelectedModules] = useState<string[]>(() => read(() => sanitizeModuleSelection(JSON.parse(localStorage.getItem(FLASH_MODULES_KEY) ?? '[]'), modules), []));
   const words = useMemo(() => filterWordsByModules(allWords, selectedModules), [allWords, selectedModules]);
   const stats = useRef<Record<string, WordStat>>({ ...initialStats });
@@ -178,7 +179,7 @@ export type FlashRound = ReturnType<typeof useFlashRound>;
 /**
  * Teclado da rodada. Escrita: Enter continua depois de um erro e começa a próxima rodada no resumo.
  * Confiança: espaço revela/esconde, → acertei, ← não sei, ↑ ouvir, Enter segue.
- * Ignora as teclas enquanto se digita num campo ou com Ctrl/Alt/Cmd (exceto as da janelinha desktop, que chegam por `onAction`).
+ * Ignora as teclas enquanto se digita num campo ou com Ctrl/Alt/Cmd.
  */
 export function useFlashKeys(round: FlashRound, enabled = true) {
   const ref = useRef(round);

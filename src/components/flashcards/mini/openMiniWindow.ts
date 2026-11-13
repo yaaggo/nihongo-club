@@ -1,6 +1,6 @@
 'use client';
 
-/** Onde baixar o app desktop (instalador do Windows). Troque por `NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL` quando publicar em outro lugar. */
+/** Onde baixar o app nativo para Windows (`desktop/`, Rust). Defina `NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL` quando publicar o .exe num lugar público. */
 export const DESKTOP_DOWNLOAD_URL = process.env.NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL || 'https://github.com/yaaggo/nihongo-club/releases/latest';
 
 export const MINI_PATH = '/flashcards/mini';

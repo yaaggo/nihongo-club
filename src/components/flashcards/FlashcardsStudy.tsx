@@ -2,13 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Check, Eye, RotateCcw, Shuffle, SkipForward, SquareStack, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, RotateCcw, Shuffle, SkipForward, SquareStack, Volume2, X } from 'lucide-react';
 import { BrandName } from '@/components/ui/BrandName';
 import { romajiToKana } from '@/lib/exercises/romaji-input';
 import type { FlashWord } from '@/lib/flashcards/deck';
 import type { WordStat } from '@/lib/flashcards/srs';
 import type { FlashModule } from '@/lib/flashcards/modules';
-import { FlashMorph } from './FlashMorph';
 import { ModeMenu, SettingsMenu } from './FlashControls';
 import { useFlashKeys, useFlashRound, type FlashRound } from './useFlashRound';
 import './FlashcardsStudy.css';
@@ -52,18 +51,18 @@ export function RevealLine({ round }: { round: FlashRound }) {
 }
 
 /**
- * Flashcards de palavras (`/flashcards`): um laço de rodadas com todas as palavras já vistas (`useFlashRound`).
- * Escrevendo: digita e confirma; errou, mostra a resposta e espera. Modo de confiança (Configurações → Escrever a resposta):
- * espaço transforma a palavra na resposta e de volta, → acertei, ← não sei.
+ * Flashcards de palavras (`/flashcards`): um laço de rodadas com todas as palavras já vistas (`useFlashRound`), sempre escrevendo.
+ * A palavra fica parada; acertou, "Certo!" e segue sozinho; errou (ou Pular), a resposta aparece embaixo e espera o Enter.
+ * O modo de confiança (espaço revela) é só da janelinha (`/flashcards/mini`) e do app desktop.
  */
 export function FlashcardsStudy({ words, modules = [], initialStats, backHref, userId = 'local' }: { words: FlashWord[]; modules?: FlashModule[]; initialStats: Record<string, WordStat>; backHref: string; userId?: string }) {
-  const round = useFlashRound({ words, modules, initialStats, userId });
+  const round = useFlashRound({ words, modules, initialStats, userId, writingOnly: true });
   useFlashKeys(round);
-  const { card, phase, queue, writing, revealed, direction, cards } = round;
+  const { card, phase, queue, direction, cards } = round;
   const settings = <SettingsMenu round={round}/>;
   const syncNotice = round.sync.pending > 0 && round.sync.error ? <p className="fc-sync" role="status">{round.sync.error}<button type="button" onClick={round.flush}>Tentar sincronizar</button></p> : null;
 
-  if (round.total === 0 && words.length === 0) {
+  if (words.length === 0) {
     return <Frame backHref={backHref}>
       <section className="fcx-card fc-empty"><SquareStack size={34} aria-hidden="true"/><h2>Seus flashcards ainda estão vazios</h2>
         <p>Eles usam as palavras dos módulos que você já viu: chegue à <strong>prática com ajuda</strong> do nível Palavras de algum módulo e volte aqui para treinar.</p>
@@ -94,6 +93,8 @@ export function FlashcardsStudy({ words, modules = [], initialStats, backHref, u
   const answered = phase !== 'asking';
   const state = phase === 'right' ? 'right' : phase === 'wrong' ? 'wrong' : 'idle';
   const position = Math.min(answered ? round.firstTries : round.firstTries + 1, cards);
+  const answer = jp ? current.word.meaning : current.word.kana;
+  const extras = jp ? current.word.aliases.slice(0, 2) : [];
   return <Frame backHref={backHref} settings={settings}>
     <section className="fcx-card" data-state={state} data-direction={direction} aria-label="Flashcard">
       <div className="fcx-card-top">
@@ -101,11 +102,11 @@ export function FlashcardsStudy({ words, modules = [], initialStats, backHref, u
         <span className="fc-chip fc-counter" aria-label={current.repeat ? 'Revendo uma que você errou' : `Palavra ${position} de ${cards}`}>{current.repeat ? 'Revendo' : <>{position} <span>/</span> {cards}</>}</span>
       </div>
       {syncNotice}
-      <FlashMorph revealed={revealed} label={`Ouvir a palavra ${current.word.kana}`} onClick={round.speak}
-        front={<Face word={current.word} japanese={jp}/>} back={<Face word={current.word} japanese={!jp}/>}/>
-      <RevealLine round={round}/>
+      <button type="button" className="fc-prompt" tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={round.speak} aria-label={`Ouvir a palavra ${current.word.kana}`} title="Ouvir">
+        <span className="fc-face is-front"><Face word={current.word} japanese={jp}/></span>
+      </button>
 
-      {writing ? <form className="fc-form" data-state={state} onSubmit={(event) => { event.preventDefault(); round.submit(); }}>
+      <form className="fc-form" data-state={state} onSubmit={(event) => { event.preventDefault(); round.submit(); }}>
         <input key={`${queue.length}-${round.pos}-${direction}`} className="fc-input" value={answered ? round.given : round.value} readOnly={answered}
           onChange={(event) => round.setValue(jp ? event.target.value : romajiToKana(event.target.value))} lang={jp ? undefined : 'ja'} data-kana={jp ? undefined : 'true'}
           placeholder={answered && !round.given ? 'Você pulou esta' : jp ? 'Digite a tradução...' : 'Digite em romaji...'} aria-label={jp ? 'Tradução em português' : 'Leitura em romaji'}
@@ -118,26 +119,18 @@ export function FlashcardsStudy({ words, modules = [], initialStats, backHref, u
             <button type="submit" className="fc-confirm" disabled={answered || round.value.trim() === ''}><Check size={20} aria-hidden="true"/>Confirmar</button>
           </>}
         </div>
-      </form> : <div className="fc-form">
-        <div className="fc-actions">
-          <button type="button" className="fc-square" aria-label="Embaralhar e recomeçar a rodada" title="Embaralhar e recomeçar a rodada" onClick={round.startRound}><Shuffle size={22} aria-hidden="true"/></button>
-          <span className="fc-actions-gap"/>
-          {phase === 'wrong' ? <button type="button" className="fc-confirm" onClick={round.advance}><ArrowRight size={20} aria-hidden="true"/>Continuar</button>
-            : revealed ? <>
-              <button type="button" className="fc-ghost is-wrong" disabled={answered} onClick={() => round.grade(false)}><X size={20} aria-hidden="true"/>Errei</button>
-              <button type="button" className="fc-confirm is-right" disabled={answered} onClick={() => round.grade(true)}><Check size={20} aria-hidden="true"/>Acertei</button>
-            </> : <>
-              <button type="button" className="fc-ghost" disabled={answered} onClick={() => round.grade(false)}><X size={20} aria-hidden="true"/>Não sei</button>
-              <button type="button" className="fc-confirm" disabled={answered} onClick={round.reveal}><Eye size={20} aria-hidden="true"/>Revelar</button>
-            </>}
-        </div>
-        <p className="fc-keys" aria-hidden="true"><span><kbd>←</kbd>não sei</span><span><kbd>Espaço</kbd>{revealed ? 'voltar' : 'revelar'}</span><span><kbd>→</kbd>acertei</span><span><kbd>↑</kbd>ouvir</span></p>
-      </div>}
+      </form>
 
-      {writing && phase === 'right' && <p className="fc-result is-right" role="status"><Check size={20} aria-hidden="true"/>Certo!</p>}
-      {writing && phase === 'wrong' && <p className="fc-result is-wrong" role="alert"><X size={18} aria-hidden="true"/>Resposta certa: <strong>{jp ? current.word.meaning : current.word.kana}</strong>{round.given && <> · você escreveu <s>{round.given}</s></>}
-        <button type="button" className="fc-speak-small" aria-label={`Ouvir a palavra ${current.word.kana}`} onClick={round.speak}><Volume2 size={16} aria-hidden="true"/></button></p>}
-      <span className="sr-only" aria-live="polite">{phase === 'right' ? 'Certo.' : phase === 'wrong' ? `A resposta certa é ${jp ? current.word.meaning : current.word.kana}.` : revealed ? `Resposta: ${jp ? current.word.meaning : current.word.kana}.` : ''}</span>
+      {phase === 'right' && <p className="fc-result is-right" role="status"><Check size={20} aria-hidden="true"/>Certo! <span>{current.word.kana} · {current.word.romaji}</span></p>}
+      {phase === 'wrong' && <div className="fc-answer-box" role="alert">
+        <p className="fc-answer-title"><X size={16} aria-hidden="true"/>Resposta certa</p>
+        <p className="fc-answer">{answer}</p>
+        {extras.length > 0 && <p className="fc-also">também: {extras.join(' · ')}</p>}
+        <p className="fc-reading"><span lang="ja">{current.word.kana}</span> · {current.word.romaji}
+          <button type="button" className="fc-speak-small" aria-label={`Ouvir a palavra ${current.word.kana}`} onClick={round.speak}><Volume2 size={16} aria-hidden="true"/></button></p>
+        <p className="fc-typed">{round.given ? <>Você escreveu: <s>{round.given}</s> · </> : null}Enter continua</p>
+      </div>}
+      <span className="sr-only" aria-live="polite">{phase === 'right' ? 'Certo.' : phase === 'wrong' ? `Errado. A resposta certa é ${answer}.` : ''}</span>
     </section>
   </Frame>;
 }

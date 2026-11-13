@@ -1,7 +1,7 @@
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {RequestError,requestErrorResponse} from './http/request';
 
-type Operation = 'exercise.finish'|'exercise.answer'|'challenge.answer'|'board.load'|'board.save'|'flashcard.review'|'duel.command';
+type Operation = 'exercise.finish'|'exercise.answer'|'challenge.answer'|'board.load'|'board.save'|'flashcard.review'|'flashcard.deck'|'duel.command';
 type Measurements = {queries:number;databaseMs:number;databaseErrors:number};
 const current = new AsyncLocalStorage<Measurements>();
 

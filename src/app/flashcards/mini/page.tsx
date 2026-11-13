@@ -7,11 +7,11 @@ import { MiniFlashcards, type MiniShell } from '@/components/flashcards/mini/Min
 export const metadata: Metadata = { title: 'Flashcards · NihongoClimb', robots: { index: false } };
 export const viewport: Viewport = { themeColor: '#07070a' };
 
-const SHELLS: readonly MiniShell[] = ['pip', 'popup', 'desktop'];
+const SHELLS: readonly MiniShell[] = ['pip', 'popup'];
 
 /**
- * Janelinha de flashcards: aberta pelo Picture-in-Picture (`?shell=pip`), pelo popup (`?shell=popup`) ou pelo app desktop
- * (`?shell=desktop`). Mesma sessão do site: sem login, vai para o login e volta para cá.
+ * Janelinha de flashcards: aberta pelo Picture-in-Picture (`?shell=pip`) ou pelo popup (`?shell=popup`).
+ * Mesma sessão do site: sem login, vai para o login e volta para cá.
  */
 export default async function MiniFlashcardsPage({ searchParams }: { searchParams: Promise<{ shell?: string }> }) {
   const { shell } = await searchParams;

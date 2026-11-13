@@ -12,7 +12,7 @@ Regras de aparência que valem para o app inteiro. O padrão das telas de pergun
 
 - **Cabeçalho padrão das telas (09/11/2026)**: `components/ui/PageHeading.tsx/.css` — ícone vermelho `#ef4444` à esquerda; texto japonês cinza (13px, 2px de espaçamento), título em Playfair Display Bold (`--font-title`, só peso 700 latino, 34–48px) em marfim `#f0e8e2`, descrição em Inter cinza `#b8b2b6`; sem brilho/gradiente. Usado em Quadros, Duelo e Ranking, que dividem o mesmo contêiner (`--u`, largura `104u`, centralizado, padding lateral `2,9u`) para o título ficar no mesmo lugar nas três; em Duelo e Ranking a base alinha com a margem inferior (Duelo divide o espaço que sobra entre as seções). Pendente (estudo): adotar o padrão em Hiragana (etapas) e Início.
 
-- **Flashcards (13/11/2026)**: `/flashcards` usa o mesmo título editorial (Playfair marfim + japonês cinza ao lado), com voltar redondo à esquerda e Configurações à direita; detalhes em [FLASHCARDS.md](FLASHCARDS.md#tela-nova-modo-de-confiança-e-janelinha-13112026). A janelinha `/flashcards/mini` continua usando o `AppBackground` (não cria fundo próprio); a rota só muda o recorte para `74% 38%` e a camada para `heavy`.
+- **Flashcards (13/11/2026)**: `/flashcards` usa o mesmo título editorial (Playfair marfim + japonês cinza ao lado), com voltar redondo à esquerda e Configurações à direita; detalhes em [FLASHCARDS.md](FLASHCARDS.md#tela-nova-janelinha-e-app-nativo-13112026). A janelinha `/flashcards/mini` continua usando o `AppBackground` (não cria fundo próprio); a rota só muda o recorte para `74% 38%` e a camada para `heavy`.
 
 ## Portão Torii no cume
 

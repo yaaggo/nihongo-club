@@ -77,8 +77,7 @@ export function SettingsMenu({ round, extra }: { round: FlashRound; extra?: Reac
       <SlidersHorizontal size={20} aria-hidden="true"/><span>Configurações</span>
     </button>
     {open && <div className="fc-pop fc-settings-panel" role="dialog" aria-label="Configurações dos flashcards">
-      <p className="fc-pop-title">Como responder</p>
-      <Toggle on={round.writing} label="Escrever a resposta" hint={round.writing ? 'Digite e confirme com Enter' : 'Modo de confiança: espaço revela, setas dão a nota'} onClick={round.toggleWriting}/>
+      <p className="fc-pop-title">Rodada</p>
       <Toggle on={round.voice} label="Voz automática" hint="Fala cada palavra em japonês" onClick={round.toggleVoice}/>
       <Toggle on={round.loop} label="Repetir sem parar" hint="Começa a próxima rodada sozinho" onClick={round.toggleLoop}/>
       {round.modules.length > 0 && <>

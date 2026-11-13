@@ -66,16 +66,19 @@
 .fc-mode-list svg { color: #f87171; flex: none; }
 
 /* Palavra que se transforma na resposta (FlashMorph) */
-.fc-morph-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fc-prompt { display: grid; place-items: center; width: 100%; min-height: clamp(120px, 19svh, 180px); margin: clamp(4px, 1.5svh, 14px) 0 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; filter: drop-shadow(0 6px 24px rgba(0, 0, 0, .55)); -webkit-tap-highlight-color: transparent; }
 .fc-prompt:focus { outline: none; }
-.fc-prompt[data-morphing="true"] { filter: url(#fc-goo); }
-.fc-face { grid-area: 1 / 1; max-width: 100%; transition: opacity .6s cubic-bezier(.4, 0, .2, 1), filter .6s cubic-bezier(.4, 0, .2, 1), transform .6s cubic-bezier(.2, .8, .2, 1); }
-.fc-face.is-back, .fc-prompt[data-revealed="true"] .fc-face.is-front { opacity: 0; filter: blur(16px); transform: scale(.9); }
-.fc-prompt[data-revealed="true"] .fc-face.is-back { opacity: 1; filter: blur(0); transform: none; }
+/* Troca rápida: a face que sai sobe e se desfaz (curva de entrada, 160 ms); a que entra vem de baixo e entra em foco
+   (curva de saída com leve mola, 260 ms, começando 50 ms depois). Sem filtro de limiar: o texto fica nítido o tempo todo. */
+.fc-face { grid-area: 1 / 1; max-width: 100%; will-change: opacity, transform, filter;
+  transition: opacity .16s cubic-bezier(.4, 0, 1, 1), filter .16s cubic-bezier(.4, 0, 1, 1), transform .16s cubic-bezier(.4, 0, 1, 1); }
+.fc-face.is-back { opacity: 0; filter: blur(6px); transform: translateY(14px) scale(.94); }
+.fc-prompt[data-revealed="true"] .fc-face.is-front { opacity: 0; filter: blur(6px); transform: translateY(-14px) scale(1.04); }
+.fc-prompt[data-revealed="true"] .fc-face.is-back, .fc-prompt:not([data-revealed="true"]) .fc-face.is-front { opacity: 1; filter: blur(0); transform: none;
+  transition: opacity .2s .05s cubic-bezier(.2, .8, .2, 1), filter .22s .05s cubic-bezier(.2, .8, .2, 1), transform .26s .05s cubic-bezier(.3, 1.4, .5, 1); }
 .fc-kana { display: block; font-family: var(--font-noto-serif-jp), var(--font-noto-sans-jp), serif; font-weight: 800; font-size: clamp(76px, min(10vw, 15svh), 136px); line-height: 1.1; color: #fbf8f8; white-space: nowrap; }
 .fc-pt { display: block; font-family: var(--font-inter), system-ui, sans-serif; font-size: clamp(44px, min(6.4vw, 10svh), 88px); font-weight: 700; line-height: 1.08; color: #fbf8f8; text-wrap: balance; overflow-wrap: anywhere; }
-.fc-reveal-line { min-height: 1.5em; margin: 2px 0 0; color: #c9c1c4; font-size: clamp(15px, 1.2vw, 18px); opacity: 0; transform: translateY(-4px); transition: opacity .35s .2s, transform .35s .2s; }
+.fc-reveal-line { min-height: 1.5em; margin: 2px 0 0; color: #c9c1c4; font-size: clamp(15px, 1.2vw, 18px); opacity: 0; transform: translateY(-4px); transition: opacity .2s .1s, transform .2s .1s; }
 .fc-reveal-line[data-on="true"] { opacity: 1; transform: none; }
 .fc-reveal-line span { font-family: var(--font-noto-sans-jp), sans-serif; font-weight: 600; color: #fff; }
 
@@ -106,6 +109,14 @@
 
 .fc-result { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; font-size: 16px; }
 .fc-result.is-right { color: #86efac; font-weight: 700; font-size: 18px; }
+.fc-result.is-right span { color: #cbd5e1; font-weight: 500; font-size: 16px; font-family: var(--font-noto-sans-jp), sans-serif; }
+.fc-answer-box { width: min(760px, 100%); display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 16px; padding: 16px 20px 14px; border-radius: 18px; background: rgba(10, 6, 8, .4); box-shadow: inset 0 0 0 1px rgba(239, 68, 68, .3); }
+.fc-answer-title { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: #fca5a5; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.fc-answer { margin: 2px 0 0; color: #86efac; font-size: clamp(28px, 3vw, 40px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.fc-also, .fc-typed { margin: 0; color: #9ca3af; font-size: 14px; }
+.fc-typed s { color: #fca5a5; }
+.fc-reading { display: inline-flex; align-items: center; gap: 8px; margin: 2px 0 0; color: #e5e7eb; font-size: 16px; }
+.fc-reading span { font-family: var(--font-noto-sans-jp), sans-serif; font-weight: 600; }
 .fc-result.is-wrong { color: #fca5a5; }
 .fc-result.is-wrong strong { color: #fff; }
 .fc-result s { color: #fca5a5; }
@@ -184,8 +195,6 @@
   .fc-summary, .fc-empty, .fc-loading { min-height: 0; padding-block: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fc-prompt[data-morphing="true"] { filter: none; }
-  .fc-face { transition: opacity .2s; }
-  .fc-face.is-back, .fc-prompt[data-revealed="true"] .fc-face.is-front { filter: none; transform: none; }
+  .fc-face, .fc-prompt .fc-face.is-front, .fc-prompt .fc-face.is-back { transition: opacity .15s !important; filter: none !important; transform: none !important; }
   .fcx-card, .fc-reveal-line { transition: none; }
 }

@@ -21,6 +21,7 @@ rand = "0.8.5"
 global-hotkey = "0.6.3"
 unicode-normalization = "0.1.24"
 chrono = { version = "0.4.38", default-features = false, features = ["std", "clock"] }
+rodio = { version = "0.19.0", default-features = false }
 
 [build-dependencies]
 winresource = "0.1.19"
@@ -30,3 +31,11 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
+
+# Build otimizado com as verificações do modo de desenvolvimento (modo de demonstração e estouro de números ligados), para testar.
+[profile.release-check]
+inherits = "release"
+debug-assertions = true
+overflow-checks = true
+strip = false
+lto = false

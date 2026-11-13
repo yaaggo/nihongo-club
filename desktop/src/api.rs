@@ -2,7 +2,7 @@
 //! Usa as mesmas rotas do navegador: `POST /api/auth/login` (cookie `nihongo_session`), `GET /api/flashcards/deck`
 //! e `POST /api/flashcards/review` (idempotente por `reviewId`, então reenviar é seguro).
 
-use crate::deck::{parse_stats, FlashWord, WordStat};
+use crate::deck::{parse_stats, FlashWord, Module, WordStat};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -26,7 +26,7 @@ pub struct PendingReview {
 }
 
 #[derive(Clone, Debug)]
-pub struct Deck { pub display_name: String, pub words: Vec<FlashWord>, pub stats: HashMap<String, WordStat> }
+pub struct Deck { pub display_name: String, pub words: Vec<FlashWord>, pub modules: Vec<Module>, pub stats: HashMap<String, WordStat> }
 
 pub enum Request { Login { username: String, password: String }, Deck { token: String }, Review { token: String, review: PendingReview } }
 
@@ -87,8 +87,9 @@ fn handle(client: &reqwest::blocking::Client, base: &str, request: Request) -> R
                 Ok(resp) if resp.status().is_success() => match resp.json::<serde_json::Value>() {
                     Ok(body) => {
                         let words: Vec<FlashWord> = serde_json::from_value(body["words"].clone()).unwrap_or_default();
+                        let modules: Vec<Module> = serde_json::from_value(body["modules"].clone()).unwrap_or_default();
                         let display_name = body["user"]["displayName"].as_str().unwrap_or("").to_string();
-                        Response::Deck(Deck { display_name, words, stats: parse_stats(&body["stats"]) })
+                        Response::Deck(Deck { display_name, words, modules, stats: parse_stats(&body["stats"]) })
                     }
                     Err(_) => Response::DeckFailed { message: "Resposta inesperada do servidor.".into(), unauthorized: false },
                 },

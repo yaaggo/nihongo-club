@@ -19,6 +19,20 @@ pub struct FlashWord {
     pub aliases: Vec<String>,
     #[serde(default)]
     pub recency: Option<f64>,
+    /// Módulo de onde a palavra vem (seletor de módulos).
+    #[serde(default)]
+    pub module_id: Option<String>,
+}
+
+/// Módulo com palavras, como o site manda (`lib/flashcards/modules.ts`): bloqueado até a pessoa chegar à prática com ajuda.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Module { pub id: String, pub title: String, pub kana: String, #[serde(default)] pub words: u32, #[serde(default)] pub unlocked: bool }
+
+/// Nada marcado = todas as palavras; senão, só as dos módulos marcados.
+pub fn filter_by_modules(words: &[FlashWord], selected: &[String]) -> Vec<FlashWord> {
+    if selected.is_empty() { return words.to_vec(); }
+    words.iter().filter(|w| w.module_id.as_ref().is_some_and(|m| selected.contains(m))).cloned().collect()
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -188,7 +202,7 @@ mod tests {
     use rand::{rngs::StdRng, SeedableRng};
 
     fn word(id: &str, kana: &str, romaji: &str, meaning: &str) -> FlashWord {
-        FlashWord { id: id.into(), kana: kana.into(), romaji: romaji.into(), meaning: meaning.into(), aliases: vec!["o amor".into()], recency: None }
+        FlashWord { id: id.into(), kana: kana.into(), romaji: romaji.into(), meaning: meaning.into(), aliases: vec!["o amor".into()], recency: None, module_id: Some("m1".into()) }
     }
 
     #[test]
@@ -231,6 +245,15 @@ mod tests {
         assert_eq!(down.box_, 1);
         assert_eq!(down.wrong, 1);
         assert!(priority(None, now) > priority(Some(&up), now));
+    }
+
+    #[test]
+    fn filtra_por_modulo() {
+        let mut a = word("a", "あ", "a", "x"); a.module_id = Some("vogais".into());
+        let mut b = word("b", "か", "ka", "y"); b.module_id = Some("linha-k".into());
+        let all = vec![a, b];
+        assert_eq!(filter_by_modules(&all, &[]).len(), 2);
+        assert_eq!(filter_by_modules(&all, &["linha-k".into()])[0].id, "b");
     }
 
     #[test]

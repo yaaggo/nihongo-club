@@ -1,11 +1,11 @@
 //! Modo de demonstração, só no build de desenvolvimento (no release `from_env` sempre devolve `None`).
 //! Abre com palavras de exemplo, sem login e sem tocar na conta, aplica um roteiro e salva um print da janela:
 //! `NIHONGO_DEMO=reveal NIHONGO_SHOT=saida.png cargo run`.
-//! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca).
+//! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca), modules, mode, menu, shrink, minimize.
 
-use crate::deck::{FlashWord, Mode};
+use crate::deck::{FlashWord, Mode, Module};
 
-pub enum Cmd { Reveal, Type(String), Right, Left, Finish, Compact }
+pub enum Cmd { Reveal, Type(String), Right, Left, Finish, Open(crate::app::Panel) }
 
 pub struct Demo { pub writing: bool, pub mode: Mode, pub login: bool, script: String, frame: u32, shot: Option<String>, shot_at: u32 }
 
@@ -16,7 +16,7 @@ impl Demo {
         let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing");
         let mode = if std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") { Mode::PtRo } else { Mode::JpPt };
         // "mid" fotografa a ~40% da troca pergunta ⇄ resposta.
-        let shot_at = if script == "mid" { 22 } else { 70 };
+        let shot_at = if script == "mid" { 27 } else { 70 };
         Some(Self { writing, mode, login: script == "login", script, frame: 0, shot: std::env::var("NIHONGO_SHOT").ok(), shot_at })
     }
 
@@ -31,11 +31,17 @@ impl Demo {
                 "typed" => cmds.push(Cmd::Type("gato".into())),
                 "typed-wrong" => cmds.push(Cmd::Type("cachorro".into())),
                 "summary" => cmds.push(Cmd::Finish),
-                "compact" => cmds.push(Cmd::Compact),
+                "modules" => cmds.push(Cmd::Open(crate::app::Panel::Modules)),
+                "mode" => cmds.push(Cmd::Open(crate::app::Panel::Mode)),
+                "menu" => cmds.push(Cmd::Open(crate::app::Panel::Menu)),
                 _ => {}
             }
         }
         if self.script == "summary" && self.frame == 10 { cmds.push(Cmd::Right); }
+        // Roteiros de robustez: a janela precisa sobreviver a ficar pequena ou minimizada.
+        if self.script == "shrink" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(160.0, 60.0))); }
+        if self.script == "minimize" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)); }
+        if self.script == "minimize" && self.frame == 60 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false)); }
         if self.frame == self.shot_at && self.shot.is_some() { ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot); }
         if let Some(path) = self.shot.clone() {
             let image = ctx.input(|i| i.raw.events.iter().find_map(|e| if let egui::Event::Screenshot { image, .. } = e { Some(image.clone()) } else { None }));
@@ -53,6 +59,14 @@ impl Demo {
 pub fn words() -> Vec<FlashWord> {
     [("ねこ", "neko", "gato"), ("いぬ", "inu", "cachorro"), ("あき", "aki", "outono"), ("さかな", "sakana", "peixe"), ("はな", "hana", "flor"), ("やま", "yama", "montanha")]
         .iter().enumerate()
-        .map(|(i, (k, r, m))| FlashWord { id: format!("demo-{i}"), kana: (*k).into(), romaji: (*r).into(), meaning: (*m).into(), aliases: vec![], recency: Some(0.0) })
+        .map(|(i, (k, r, m))| FlashWord { id: format!("demo-{i}"), kana: (*k).into(), romaji: (*r).into(), meaning: (*m).into(), aliases: vec![], recency: Some(0.0), module_id: Some(if i < 3 { "vogais".into() } else { "linha-k".into() }) })
         .collect()
+}
+
+pub fn modules() -> Vec<Module> {
+    vec![
+        Module { id: "vogais".into(), title: "Vogais".into(), kana: "あ".into(), words: 3, unlocked: true },
+        Module { id: "linha-k".into(), title: "Linha K".into(), kana: "か".into(), words: 3, unlocked: true },
+        Module { id: "linha-s".into(), title: "Linha S".into(), kana: "さ".into(), words: 4, unlocked: false },
+    ]
 }

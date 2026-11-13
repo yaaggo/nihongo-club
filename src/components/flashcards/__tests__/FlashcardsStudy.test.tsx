@@ -6,7 +6,7 @@ import { playSfx } from '@/lib/audio/sfx';
 import { playJapaneseText } from '@/lib/audio/speech';
 import type { FlashWord } from '@/lib/flashcards/deck';
 
-vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn() }));
+vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn(), getSfxSettings: () => ({ enabled: true, volume: 0.6 }), setSfxSettings: vi.fn(), subscribeSfx: () => () => {} }));
 vi.mock('@/lib/audio/speech', () => ({ playJapaneseText: vi.fn() }));
 
 const WORDS: FlashWord[] = [
@@ -297,12 +297,12 @@ describe('modo "os dois": duas passagens', () => {
 });
 
 describe('página: só escrita', () => {
-  it('o espaço não revela nada e não existe interruptor de escrita, mesmo com a janelinha em modo de confiança', async () => {
+  it('as setas não revelam nada e não existe interruptor de escrita, mesmo com a janelinha em modo de confiança', async () => {
     localStorage.setItem('nihongo-flash-writing', 'off');
     await mount();
     const word = currentWord();
     expect(screen.getByRole('textbox')).toBeDefined();
-    await act(async () => { fireEvent.keyDown(window, { key: ' ' }); fireEvent.keyDown(window, { key: 'ArrowRight' }); });
+    await act(async () => { fireEvent.keyDown(window, { key: 'ArrowUp' }); fireEvent.keyDown(window, { key: 'ArrowRight' }); });
     expect(prompt()).toBe(word.kana);
     expect(document.querySelector('.fc-face.is-back')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -318,16 +318,18 @@ describe('janelinha: modo de confiança (sem escrever)', () => {
   const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string) as { wordId: string; correct: boolean; method?: string; value: string });
   beforeEach(() => { localStorage.setItem('nihongo-flash-writing', 'off'); });
 
-  it('não mostra campo; espaço transforma a palavra na resposta e espaço de novo volta', async () => {
+  it('não mostra campo; ↑ transforma a palavra na resposta e ↑ de novo volta (espaço não faz nada)', async () => {
     await mount();
     const word = currentWord();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(revealed()).toBe('false');
     await key(' ');
+    expect(revealed()).toBe('false');
+    await key('ArrowUp');
     expect(revealed()).toBe('true');
     expect(document.querySelector('.fc-face.is-back')!.textContent).toBe(word.meaning);
     expect(document.querySelector('.fc-reveal-line')!.textContent).toContain(word.romaji);
-    await key(' ');
+    await key('ArrowUp');
     expect(revealed()).toBe('false');
     expect(prompt()).toBe(word.kana);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -356,16 +358,16 @@ describe('janelinha: modo de confiança (sem escrever)', () => {
   it('depois de revelar, ← registra erro e já passa para a próxima', async () => {
     await mount();
     const word = currentWord();
-    await key(' '); await key('ArrowLeft');
+    await key('ArrowUp'); await key('ArrowLeft');
     expect(prompt()).not.toBe(word.kana);
     expect(bodies()).toEqual([expect.objectContaining({ wordId: word.id, correct: false })]);
   });
-  it('português → hiragana: o espaço revela o hiragana', async () => {
+  it('português → hiragana: ↑ revela o hiragana', async () => {
     localStorage.setItem('nihongo-flash-mode', 'pt-ro');
     await mount();
     const word = currentWord();
     expect(prompt()).toBe(word.meaning);
-    await key(' ');
+    await key('ArrowUp');
     expect(document.querySelector('.fc-face.is-back')!.textContent).toBe(word.kana);
   });
 });
@@ -377,5 +379,28 @@ describe('pular', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Pular/ })); });
     expect(screen.getByRole('alert').textContent).toContain(word.meaning);
     expect(reviews()).toEqual([{ wordId: word.id, correct: false }]);
+  });
+});
+
+describe('janelinha: faixa compacta', () => {
+  const setHeight = (h: number) => act(async () => { Object.defineProperty(window, 'innerHeight', { configurable: true, value: h }); window.dispatchEvent(new Event('resize')); });
+  afterEach(() => { Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 }); });
+  it('com a escrita ligada, ao virar faixa a escrita desliga sozinha (as setas passam a carta) e religa ao crescer', async () => {
+    await act(async () => { render(<MiniFlashcards words={WORDS} initialStats={{}} userId="u1" shell="popup"/>); });
+    expect(screen.getByRole('textbox')).toBeDefined();
+    const word = currentWord();
+    await setHeight(140);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await act(async () => { fireEvent.keyDown(window, { key: 'ArrowRight' }); });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual(expect.objectContaining({ wordId: word.id, correct: true, method: 'self' }));
+    expect(localStorage.getItem('nihongo-flash-writing')).not.toBe('off');
+    await setHeight(420);
+    expect(screen.getByRole('switch', { name: 'Escrever a resposta' }).getAttribute('aria-checked')).toBe('true');
+  });
+  it('na faixa o botão do menu some (não há painel que não caiba)', async () => {
+    await act(async () => { render(<MiniFlashcards words={WORDS} initialStats={{}} userId="u1" shell="popup"/>); });
+    expect(screen.getByRole('button', { name: 'Módulos, som e voz' })).toBeDefined();
+    await setHeight(140);
+    expect(screen.queryByRole('button', { name: 'Módulos, som e voz' })).toBeNull();
   });
 });

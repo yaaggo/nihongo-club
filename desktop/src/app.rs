@@ -84,6 +84,8 @@ pub struct App {
     focus_input: bool,
     /// Redimensionamento pelo canto feito pelo próprio app: distância do ponteiro ao canto quando o arraste começou.
     resize_anchor: Option<egui::Vec2>,
+    /// A escrita estava ligada quando a janela virou faixa (não dá para digitar nela): religa ao voltar ao tamanho normal.
+    writing_before_strip: Option<bool>,
     last_resize: Instant,
     /// Só no build de desenvolvimento: `NIHONGO_DEMO` + `NIHONGO_SHOT` para conferir o visual sem login.
     demo: Option<crate::demo::Demo>,
@@ -145,7 +147,7 @@ impl App {
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
             queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, morph: 0.0, input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
-            phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, last_resize: Instant::now(), demo: None,
+            phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, writing_before_strip: None, last_resize: Instant::now(), demo: None,
         };
         if !app.pinned { ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal)); }
         if let Some(demo) = crate::demo::Demo::from_env() {
@@ -830,7 +832,7 @@ impl App {
         if enter && self.phase == Phase::Wrong && self.phase_at.elapsed() > Duration::from_millis(150) { self.advance(); return; }
         if typing { return; }
         if m { let next = self.mode.next(); self.set_mode(next); return; }
-        if w { let on = !self.writing; self.set_writing(on); return; }
+        if w && ctx.screen_rect().height() >= STRIP_BELOW { let on = !self.writing; self.set_writing(on); return; }
         if up { self.act(ctx, Action::Reveal); }
         if right { self.act(ctx, Action::Right); }
         if left { self.act(ctx, Action::Left); }
@@ -852,7 +854,8 @@ impl eframe::App for App {
         if self.demo.is_some() { return; }
         storage.set_string("token", self.token.clone().unwrap_or_default());
         storage.set_string("mode", serde_json::to_string(&self.mode).unwrap_or_default());
-        storage.set_string("writing", if self.writing { "on" } else { "off" }.into());
+        let writing = self.writing_before_strip.unwrap_or(self.writing);
+        storage.set_string("writing", if writing { "on" } else { "off" }.into());
         storage.set_string("pinned", if self.pinned { "on" } else { "off" }.into());
         storage.set_string("sound", if self.sfx.enabled { "on" } else { "off" }.into());
         storage.set_string("modules", serde_json::to_string(&self.selected).unwrap_or_else(|_| "[]".into()));
@@ -876,6 +879,10 @@ impl eframe::App for App {
             self.demo = Some(demo);
         }
         self.pump(ctx);
+        // Faixa compacta não tem campo: com a escrita ligada as setas não passariam a carta. Desliga sozinha e religa ao crescer.
+        let strip_now = ctx.screen_rect().height() < STRIP_BELOW;
+        if strip_now && self.writing { self.writing_before_strip = Some(true); self.set_writing(false); }
+        if !strip_now { if let Some(on) = self.writing_before_strip.take() { if on && !self.writing { self.set_writing(true); } } }
         let actions: Vec<Action> = std::iter::from_fn(|| self.hotkey_rx.try_recv().ok())
             .filter(|e| e.state == HotKeyState::Pressed)
             .filter_map(|e| self.hotkeys.as_ref().and_then(|(_, ids)| ids.iter().find(|(id, _)| *id == e.id).map(|(_, a)| *a)))

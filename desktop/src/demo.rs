@@ -13,7 +13,7 @@ impl Demo {
     pub fn from_env() -> Option<Self> {
         if !cfg!(debug_assertions) { return None; }
         let script = std::env::var("NIHONGO_DEMO").ok()?;
-        let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing");
+        let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing" | "strip-writing");
         let mode = if std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") { Mode::PtRo } else { Mode::JpPt };
         // "mid" fotografa a ~40% da troca pergunta ⇄ resposta.
         let shot_at = match script.as_str() { "mid" => 27, "resize" => 150, "strip-menu" => 90, _ => 70 };
@@ -55,6 +55,9 @@ impl Demo {
             let w = 340.0 - 120.0 * (t * std::f32::consts::PI * 2.0).sin().abs();
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, h)));
         }
+        // Escrita ligada + janela vira faixa: a escrita tem que desligar sozinha; depois cresce e ela religa.
+        if self.script == "strip-writing" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(340.0, 104.0))); }
+        if self.script == "strip-writing" && self.frame == 50 { cmds.push(Cmd::Right); }
         if self.script == "minimize" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)); }
         if self.script == "minimize" && self.frame == 60 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false)); }
         if self.frame == self.shot_at && self.shot.is_some() { ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot); }

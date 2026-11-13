@@ -96,6 +96,8 @@ export function useFlashRound({ words: allWords, modules = [], initialStats, use
   const toggleLoop = useCallback(() => setLoop((on) => { save(LOOP_KEY, on ? 'off' : 'on'); return !on; }), []);
   const toggleVoice = useCallback(() => setVoice((on) => { save(VOICE_KEY, on ? 'off' : 'on'); return !on; }), []);
   const toggleWriting = useCallback(() => setWriting((on) => { save(WRITING_KEY, on ? 'off' : 'on'); return !on; }), []);
+  /** Liga/desliga a escrita sem gravar a preferência (a janelinha desliga sozinha na faixa compacta e religa ao crescer). */
+  const setWritingTemp = useCallback((on: boolean) => setWriting(on), []);
 
   // Fala a palavra quando o hiragana aparece: na pergunta (hiragana → português) ou, na outra direção, quando a resposta o revela.
   useEffect(() => {
@@ -170,7 +172,7 @@ export function useFlashRound({ words: allWords, modules = [], initialStats, use
   return {
     words, total, cards, firstTries, firstRight, missed, queue, pos, card, direction, phase, revealed, value, given,
     mode, voice, loop, writing, selectedModules, modules, sync,
-    setValue, changeMode, changeModules, toggleLoop, toggleVoice, toggleWriting,
+    setValue, changeMode, changeModules, toggleLoop, toggleVoice, toggleWriting, setWritingTemp,
     startRound, advance, submit, skip, reveal, grade, speak, flush: () => void outbox.current?.flush(),
   };
 }
@@ -178,7 +180,7 @@ export type FlashRound = ReturnType<typeof useFlashRound>;
 
 /**
  * Teclado da rodada. Escrita: Enter continua depois de um erro e começa a próxima rodada no resumo.
- * Confiança: espaço revela/esconde, → acertei, ← não sei, ↑ ouvir, Enter segue.
+ * Confiança (como no app nativo, a mão não sai das setas): ↑ revela/esconde, → acertei, ← não sei, Enter segue. Tocar na palavra fala.
  * Ignora as teclas enquanto se digita num campo ou com Ctrl/Alt/Cmd.
  */
 export function useFlashKeys(round: FlashRound, enabled = true) {
@@ -194,7 +196,7 @@ export function useFlashKeys(round: FlashRound, enabled = true) {
       if (event.key === 'Enter' && (r.phase === 'summary' || r.phase === 'wrong')) { event.preventDefault(); if (r.phase === 'summary') r.startRound(); else r.advance(); return; }
       if (typing || r.writing && r.phase !== 'wrong') return;
       if (target?.closest('[role="listbox"],[role="dialog"],[role="group"]')) return;
-      const action = event.key === ' ' ? 'reveal' : event.key === 'ArrowRight' ? 'right' : event.key === 'ArrowLeft' ? 'left' : event.key === 'ArrowUp' ? 'speak' : null;
+      const action = event.key === 'ArrowUp' ? 'reveal' : event.key === 'ArrowRight' ? 'right' : event.key === 'ArrowLeft' ? 'left' : null;
       if (!action) return;
       event.preventDefault();
       runFlashAction(r, action);

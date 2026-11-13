@@ -4,6 +4,8 @@ Implementação autorizada pelo usuário após a [auditoria](AUDITORIA_2026-11-1
 
 **A credencial administrativa em produção ainda não foi trocada.** A contenção operacional e a publicação coordenada são a próxima prioridade. O código para desabilitar a senha padrão e provisionar outra com revogação de sessões está preparado, mas só terá efeito após aplicar as migrações e publicar o app. Não considerar a auditoria operacional encerrada.
 
+> **Atualização (13/11/2026):** as 50 migrações de `supabase/migrations` constam no histórico do Supabase vinculado (conferido em 13/11/2026), incluindo as sete desta entrega. As frases sobre migrações ainda não aplicadas descrevem o estado de 10/11. A publicação do app, a troca da senha administrativa e os ensaios operacionais não foram conferidos nesta data.
+
 ## Estado por ticket
 
 | Ticket | Entrega local | O que falta para o aceite completo |

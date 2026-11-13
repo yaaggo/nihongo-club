@@ -2,7 +2,7 @@
 
 Módulos, submódulos, regras de japonês e estado das migrações de conteúdo. Dificuldade e pesos do vocabulário ficam em [DIFFICULTY.md](DIFFICULTY.md); os tipos de exercício, em [EXERCICIOS.md](EXERCICIOS.md).
 
-As notas de publicação abaixo trazem a data em que foram escritas. A auditoria de 10/11/2026 encontrou no banco remoto as 40 migrações que existiam até então; o estado atual está em [IMPLEMENTACAO_2026-11-10.md](IMPLEMENTACAO_2026-11-10.md) e [DATABASE.md](DATABASE.md).
+As notas de publicação abaixo trazem a data em que foram escritas. Os avisos "preparada, não aplicada" que aparecem abaixo já foram cumpridos: as 50 migrações de `supabase/migrations` constam no histórico do Supabase vinculado (conferido em 13/11/2026).
 
 ## Estado e publicação
 

@@ -75,10 +75,6 @@ A suíte oficial inclui somente `src/**/*.test.{ts,tsx}`. Há testes DOM, regras
 
 Detalhes de implantação, limitações e configuração ficam em [DEPLOYMENT.md](DEPLOYMENT.md). A auditoria original é um retrato anterior às correções e permanece em [AUDITORIA_2026-11-10.md](AUDITORIA_2026-11-10.md).
 
----
-
-Trechos que antes ficavam no índice ([AI_CONTEXT.md](AI_CONTEXT.md)), movidos na íntegra em 12/11/2026. Cada item traz a data em que foi escrito; confira o código quando houver dúvida.
-
 ## Mapa de código: conteúdo, persistência e jornada
 
 - `src/lib/content/data.ts` — etapas, módulos, caracteres, exercícios, desafios (adicionar conteúdo não exige mexer em páginas).

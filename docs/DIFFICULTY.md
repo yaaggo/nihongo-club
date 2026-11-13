@@ -1,7 +1,7 @@
 # Dificuldade e progressão dos exercícios
 
 O catálogo reutilizável fica em `src/lib/exercises/difficulty.ts`. Cada formato tem
-um nível explícito; o cliente recebe o nível e o mostra junto da questão.
+um nível explícito; o cliente recebe o nível, mas ele só aparece no catálogo do admin, não nas telas dos alunos.
 
 | Nível | Nome | Habilidade e formatos |
 | --- | --- | --- |

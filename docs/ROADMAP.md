@@ -2,6 +2,8 @@
 
 Atualizado em 10/11/2026. O [plano de ação](PLANO_ACAO_2026-11-10.md) define a ordem; o [registro de implementação](IMPLEMENTACAO_2026-11-10.md) contém evidências e pendências. “Existe no código” não significa “publicado e validado em produção”.
 
+> **Atualização (13/11/2026):** as 50 migrações de `supabase/migrations` constam no histórico do Supabase vinculado (conferido em 13/11/2026), incluindo as sete desta entrega. As frases sobre migrações ainda não aplicadas descrevem o estado de 10/11. A publicação do app, a troca da senha administrativa e os ensaios operacionais não foram conferidos nesta data.
+
 ## Produto atual
 
 - Jornada de hiragana com 26 módulos disponíveis, 243 palavras com exemplos e 24 tipos de exercício.

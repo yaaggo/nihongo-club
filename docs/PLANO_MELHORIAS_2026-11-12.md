@@ -43,6 +43,8 @@ Todos `nav`.
 
 ## 3. Motivo para voltar todo dia
 
+**Feito em parte em 12/11/2026:** a sequência de dias e um gráfico de atividade aparecem no cabeçalho das telas autenticadas ([ATIVIDADE.md](ATIVIDADE.md)). De 3.1 faltam as revisões e os flashcards vencidos no Início.
+
 | # | Ideia | Por quê | Custo | Tamanho |
 |---|---|---|---|---|
 | 3.1 | **Início vira "o seu dia"** | Hoje o Início mostra só continuar, posição, elo e duelos. A sequência de dias já é calculada (`lib/profile/service.ts`) e aparece só num selo pequeno do perfil; revisões vencidas são só uma bolinha na barra. Trazer para o Início: sequência, revisões vencidas e flashcards vencidos, cada um com seu botão | leve | M |

@@ -45,21 +45,13 @@ O backfill agenda somente módulos realmente concluídos, considerando a última
 
 ## Interface
 
-> **Atualização (09/11/2026):** a tela `/elo` foi removida. As revisões ficam em Aprender: selo de relógio com as horas no card do módulo concluído, bolinha vermelha em Aprender na barra superior enquanto houver revisão vencida e uma pergunta (revisão × entrar no módulo) ao clicar no card. O texto abaixo descreve a tela antiga e é histórico.
+A tela `/elo` foi removida em 09/11/2026; a descrição dela saiu deste documento e continua no histórico do git. Os nomes dos elos aparecem em japonês/romaji, sem Bronze/Prata/Ouro nem badges N1–N5.
 
-O menu superior possui **Elo**, em `/elo`. A página segue a referência fornecida: rank e progresso em destaque, resumo visual de RP, estatísticas, revisões e objetivos. Os nomes dos ranks aparecem em japonês/romaji, sem Bronze/Prata/Ouro/Platina/Diamante/Mestre nem badges N1–N5. As chaves internas e os caminhos dos assets são preservados.
-
-O resumo separa RP fixo ativo, RP de posições (recordes + bônus Top 3) e RP competitivo reservado, além de mostrar fixo conquistado e temporariamente suspenso. Os duelos atuais não alteram RP e exibem vitórias reais persistidas; configuração e estado da migração estão em [DUELS.md](DUELS.md). “Recordes mantidos” conta os recordes ativos, não conquistas inventadas.
-
-Em **Módulos concluídos**, o denominador considera **todos os módulos cadastrados em todas as etapas**, inclusive indisponíveis. Não usa apenas Hiragana, apenas módulos disponíveis ou os 120 módulos planejados. O numerador considera módulos efetivamente concluídos que ainda estão cadastrados.
-
-A página inicial remove “Seus recordes” e os três cards antigos. A nova ordem é: classificação global (link `/leaderboard`), elo com RP (link `/elo`) e Duelos (acesso a `/duels` após concluir o primeiro módulo, bloqueado antes disso).
-
-Conferência visual realizada em 1671×941 e 1366×768 (conteúdo atual com duas revisões visível na primeira tela), além de 390×844 sem rolagem horizontal. A prévia temporária usou apenas fixtures locais, não cadastrou jogadores no banco e foi removida do código.
+- **Revisões em Aprender (09/11/2026)**: a aba/tela Elo foi removida (`/elo` redireciona para `/stage/hiragana`; o cartão "Seu elo" do início leva a `/leaderboard`). Com revisão vencida, o item **Aprender** da barra superior ganha uma bolinha vermelha (`GET /api/reviews/pending` → `{ due }`, consultada a cada troca de rota e no evento `nihongo:review-check`), que some quando a revisão é aprovada. Nos módulos já concluídos (os que têm linha em `rp_module_reviews`, também os submódulos de Dakuten/Combinações) aparece à esquerda do botão o selo `components/stage/ModuleReview.tsx`: relógio + horas que faltam arredondadas para cima ("12h Revisão"); vencida mostra só "Revisão" em vermelho. Clicar no card de um módulo com revisão vencida abre uma pergunta (fazer a revisão → `/elo/review/[moduleId]`, ou entrar no módulo); sem revisão vencida o card é um link normal. `ReviewRefresh` na tela Aprender atualiza no vencimento. As regras de RP/intervalos não mudaram (ver `MODULE_REVIEWS.md`, seção Interface desatualizada: não há mais tela de Elo).
 
 ## Arquivos
 
-- `src/app/elo/`: página, estilos, carregamento, erro e acesso ao teste de revisão.
+- `src/app/elo/`: redirecionamento de `/elo` e a rota do teste de revisão (`/elo/review/[moduleId]`).
 - `src/components/elo/`: apresentação baseada na referência, execução do teste e atualização no vencimento.
 - `src/app/api/reviews/`: início autenticado e conclusão com validação no servidor.
 - `src/lib/reviews/`: serviço, configuração e testes de persistência/autorização/correção.
@@ -73,15 +65,3 @@ Validação local: 237 testes passaram em 42 arquivos, incluindo migração real
 O ambiente sem Supabase usa uma simulação em memória para desenvolvimento; a persistência transacional e o histórico auditável são fornecidos pelo banco. Uma reinicialização do desenvolvimento offline pode descartar revisões simuladas. A migração e as funções devem ser aplicadas antes de publicar as novas páginas em produção.
 
 A revisão valida respostas e completude, sem afirmar que identifica interação humana ou impede automação. Os bônus competitivos cronometrados continuam desativados. Os duelos são descritos separadamente em [DUELS.md](DUELS.md); não introduzem transferências competitivas nem bloqueio de acesso educacional.
-
----
-
-Trechos que antes ficavam no índice ([AI_CONTEXT.md](AI_CONTEXT.md)), movidos na íntegra em 12/11/2026. Cada item traz a data em que foi escrito; confira o código quando houver dúvida.
-
-## Resumo das regras e migrações
-
-- Nova tela `/elo` e revisões: suspensão de 35 RP após 24h; reprovar suspende 55 RP e exige o final completo com 100%; aprovar a revisão simplificada exige 80%; intervalo aumenta 12h a cada aprovação. Não bloqueia módulos seguintes. Migrações `20261104115007_module_review_retention.sql` e `20261104131903_contested_module_records.sql` aplicadas com sucesso no Supabase remoto em 04/11/2026. Leia `MODULE_REVIEWS.md` para regras, fluxo visual e feedback. Início tem classificação global, elo com RP e acesso a Duelos após concluir o primeiro módulo; sem painel de recordes. UI usa romaji em vez de nomes de metais.
-
-## Revisões na tela Aprender (09/11/2026)
-
-- **Revisões em Aprender (09/11/2026)**: a aba/tela Elo foi removida (`/elo` redireciona para `/stage/hiragana`; o cartão "Seu elo" do início leva a `/leaderboard`). Com revisão vencida, o item **Aprender** da barra superior ganha uma bolinha vermelha (`GET /api/reviews/pending` → `{ due }`, consultada a cada troca de rota e no evento `nihongo:review-check`), que some quando a revisão é aprovada. Nos módulos já concluídos (os que têm linha em `rp_module_reviews`, também os submódulos de Dakuten/Combinações) aparece à esquerda do botão o selo `components/stage/ModuleReview.tsx`: relógio + horas que faltam arredondadas para cima ("12h Revisão"); vencida mostra só "Revisão" em vermelho. Clicar no card de um módulo com revisão vencida abre uma pergunta (fazer a revisão → `/elo/review/[moduleId]`, ou entrar no módulo); sem revisão vencida o card é um link normal. `ReviewRefresh` na tela Aprender atualiza no vencimento. As regras de RP/intervalos não mudaram (ver `MODULE_REVIEWS.md`, seção Interface desatualizada: não há mais tela de Elo).

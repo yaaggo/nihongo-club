@@ -16,6 +16,8 @@ As novas migrações locais acrescentam:
 
 Tabelas e views privadas tiveram privilégios de `anon`/`authenticated` revogados. Conteúdo publicado continua legível por chave pública. O servidor deve continuar autorizando cada operação: service role ignora RLS. O teste `all-migrations.test.ts` reproduz a instalação, verifica o bloqueio público e restaura um snapshot sintético.
 
+> **Atualização (13/11/2026):** as 50 migrações de `supabase/migrations` constam no histórico do Supabase vinculado (conferido em 13/11/2026), incluindo as sete desta entrega. As frases sobre migrações ainda não aplicadas descrevem o estado de 10/11. A publicação do app, a troca da senha administrativa e os ensaios operacionais não foram conferidos nesta data.
+
 As migrações desta entrega não foram aplicadas no projeto hospedado. Consulte [DEPLOYMENT.md](DEPLOYMENT.md) para a janela de atualização, buckets, backups e configuração obrigatória de canais privados; consulte [ARCHITECTURE.md](ARCHITECTURE.md) para os contratos atuais.
 
 ## 1. Visão Geral

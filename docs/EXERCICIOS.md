@@ -41,11 +41,11 @@ Nas questões específicas de áudio, a interface apresenta o botão de áudio e
 
 ## Atividades da jornada
 
-A jornada padrão dos módulos de vogais, linha K e linha S contém as seguintes etapas, em ordem. A configuração pode ser alterada no painel administrativo.
+A jornada padrão dos módulos contém as seguintes etapas, em ordem. A configuração pode ser alterada no painel administrativo.
 
 1. **Aprender caracteres:** apresentação dos caracteres e seus sons, com recursos de apoio à memorização.
 2. **Perguntas e respostas:** treino de leitura de caracteres em romaji, incluindo seleção, digitação e reconhecimento por áudio.
-3. **Escrita dos caracteres:** prática com pincel em três fases para cada caractere: traçar sobre o modelo, copiar o modelo ao lado e escrever de memória. Há ferramentas para apagar, desfazer e refazer. O progresso considera a quantidade de traços registrada; isso não implica avaliação automática da forma ou da ordem dos traços.
+3. **Escrita dos caracteres:** prática com pincel em três fases para cada caractere: traçar sobre o modelo, copiar o modelo ao lado e escrever de memória. Há ferramentas para apagar, desfazer e refazer. Desde 07/11/2026 basta pelo menos um traço em cada fase (ver "Caligrafia"); não há avaliação automática da forma nem da ordem dos traços.
 4. **Romaji para caractere:** reconhecimento inverso, com escolha de hiragana, montagem de sequências e questões de áudio.
 5. **Prática guiada de palavras:** apresenta palavras e sua decomposição em caracteres; depois propõe montagem com modelo e exercícios progressivos de vocabulário, sem cronômetro.
 6. **Palavras contra o tempo:** rodada cronometrada com questões de leitura, significado, montagem e áudio de palavras.
@@ -75,7 +75,7 @@ A barra de desempenho mostra tempo oficial, acertos, precisão e posição no ra
 
 ## Treino dos erros
 
-Na tela de falha de um exercício, **Treinar meus erros** repete só as questões erradas naquela tentativa. Não tem relógio, não vale ranking nem RP e nada vai ao servidor. Quem erra de novo vê a resposta certa e a questão volta para o fim da fila; o treino termina quando todas foram acertadas uma vez. Conexões, fios e caça-palavras contam como feitos ao serem resolvidos. A tecla R não recomeça o exercício durante o treino. Ao terminar, a pessoa refaz o exercício ou volta à jornada.
+Na tela de falha de um exercício, **Treinar meus erros** repete só as questões erradas naquela tentativa. Não tem relógio, não vale ranking nem RP e nada vai ao servidor. Quem erra de novo vê a resposta certa e a questão volta para o fim da fila; o treino termina quando todas foram acertadas uma vez. Conexões, fios e caça-palavras contam como feitos ao serem resolvidos. A tecla R não recomeça o exercício durante o treino. Ao terminar, a pessoa refaz o exercício ou volta à jornada. Como não abre tentativa no servidor, o treino não entra em **Exercícios** no gráfico de atividade ([ATIVIDADE.md](ATIVIDADE.md)); o tempo de estudo continua contando.
 
 ## Desafios e revisões
 
@@ -92,10 +92,6 @@ Na tela de falha de um exercício, **Treinar meus erros** repete só as questõe
 - Prática de palavras e escrita: `src/lib/words/tutorial.ts` e `src/components/writing/WritingPractice.tsx`.
 - Desafios e conteúdo inicial: `src/lib/content/data.ts` e `src/lib/content/linha-s.ts`.
 - Revisões: `src/lib/reviews/service.ts` e `src/lib/reviews/config.ts`.
-
----
-
-Trechos que antes ficavam no índice ([AI_CONTEXT.md](AI_CONTEXT.md)), movidos na íntegra em 12/11/2026. Cada item traz a data em que foi escrito; confira o código quando houver dúvida.
 
 ## Padrão das telas de pergunta
 
@@ -144,7 +140,6 @@ Trechos que antes ficavam no índice ([AI_CONTEXT.md](AI_CONTEXT.md)), movidos n
 
 - Speedrun: menor tempo; só tentativas com 0 erros entram no ranking da atividade. O tempo competitivo termina na última resposta aceita pelo servidor. Veja [EXERCICIOS.md](EXERCICIOS.md#cronômetro-dos-exercícios). Desafio: mais acertos; desempate por tempo e data.
 - Servidor carimba `started_at`/`completed_at`.
-- Resultado dos exercícios mostra tempo, acertos e ranking da etapa em uma barra. Veja [EXERCICIOS.md](EXERCICIOS.md#resultado-dos-exercícios).
 
 ## Sons de acerto e erro
 

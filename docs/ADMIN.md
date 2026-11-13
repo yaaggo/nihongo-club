@@ -20,10 +20,6 @@ A seção Cargos permite filtrar contas e exige confirmação contextual antes d
 
 Os dados de análise são carregados e agregados no servidor, com paginação de leitura para não truncar no limite padrão do PostgREST; para uma base grande, será necessário migrar agregações e filtros para consultas dedicadas. A galeria pagina SVGs no servidor, mas ainda carrega listas de perfis e caracteres para os filtros. Atualizar é explícito, sem assinatura em tempo real. O painel não inclui gestão destrutiva de progresso ou RP.
 
----
-
-Trechos que antes ficavam no índice ([AI_CONTEXT.md](AI_CONTEXT.md)), movidos na íntegra em 12/11/2026. Cada item traz a data em que foi escrito; confira o código quando houver dúvida.
-
 ## Laboratório de exercícios
 
 - **Laboratório de exercícios (admin, aba "Prévia de questões"):** `QuestionSandboxView` + `POST /api/admin/sandbox` (só admin). Escolhe-se um tipo (`kind-catalog.ts` — nome, categoria e descrição de CADA `QuestionKind`; o teste `kind-catalog.test.ts` falha se um tipo novo ficar sem entrada) e um assunto (aleatório = sorteia entre os módulos publicados); a API usa `generateExerciseQuestions(..., { onlyKind })` e devolve a pergunta do cliente + gabarito (`describe-answer.ts`). Renderiza com o mesmo `QuestionStage` do aluno. Ao criar um tipo de questão, registre-o também em `KIND_CATALOG`.

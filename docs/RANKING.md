@@ -1,6 +1,6 @@
 # Ranking e elos do NihongoClimb
 
-## Estado da entrega
+## Estado da entrega (04/11/2026)
 
 Implementação e migração remota em 04/11/2026. Após aprovação explícita do usuário, a migração foi aplicada no projeto Supabase vinculado `usfxddwlsytfravzwyff`. O arquivo local `20261104110106_competitive_ranking.sql` corresponde à versão registrada pelo MCP no histórico remoto. A aplicação permanece como alteração no workspace; o deploy do código é separado da migração.
 
@@ -17,7 +17,7 @@ Conteúdo disponível: Vogais (`hiragana-vogais`), Linha K (`hiragana-linha-k`) 
 | `src/lib/ranking/config.ts` | 21 elos/divisões, faixas, requisitos, currículo e distribuição de RP |
 | `src/lib/ranking/service.ts` | Consulta do snapshot global, paginação validada, fallback de desenvolvimento |
 | `src/app/leaderboard/page.tsx` | Autenticação, ranking e preservação dos links antigos para rankings por módulo |
-| `src/components/leaderboard/GlobalRanking.tsx` / `.css` | Tabela, Top 3, painel pessoal, evolução, requisitos e escala responsiva |
+| `src/components/leaderboard/RankingScreen.tsx` / `.css` | Tela de Ranking atual, com as abas Geral, Duelo e Estudos; substituiu `GlobalRanking.tsx` em 09/11/2026 (ver "Tela de Ranking") |
 | `src/components/leaderboard/RankEmblem.tsx` | Imagens e fallback acessível |
 | `src/components/leaderboard/RankingInfo.tsx` | Explicação sobreposta, seleção de elos e requisitos, sem expandir a página |
 | `public/images/ranks/manifest.json` | Mapeamento dos arquivos originais para WebP e recortes |
@@ -29,7 +29,7 @@ Conteúdo disponível: Vogais (`hiragana-vogais`), Linha K (`hiragana-linha-k`) 
 | `src/lib/auth/session.ts` | Compartilha a obtenção segura do segredo de assinatura |
 | `supabase/migrations/20261104110106_competitive_ranking.sql` | Persistência, concessão transacional, bônus, recordes, RLS e backfill |
 | `src/lib/ranking/__tests__/` | Regras, autorização e testes PostgreSQL da migração |
-| `src/components/leaderboard/__tests__/GlobalRanking.test.tsx` | Interface, posição, paginação, requisitos e imagem ausente |
+| `src/components/leaderboard/__tests__/RankingScreen.test.tsx` | Interface, posição, paginação, requisitos e imagem ausente |
 | `src/lib/words/__tests__/completion-proof.test.ts` | Adulteração, vínculo ao usuário/módulo, expiração e respostas inválidas |
 
 PGlite é dependência **somente de desenvolvimento**, fixada em `0.5.15`; não há novo serviço pago nem dependência de execução no servidor de produção.
@@ -178,15 +178,10 @@ SECURITY INVOKER, search_path vazio e execução exclusiva do serviço.
 Os boards continuam desabilitados; esta mudança não ativa automaticamente os
 bônus nem atribui RP ao Modo Tempo (que não tem board de RP configurado). A interface
 mostra tanto o mínimo de jogadores quanto o estado real de ativação do board.
-Status remoto desta migração: pendente de confirmação do conector Supabase.
-
----
-
-Trechos que antes ficavam no índice ([AI_CONTEXT.md](AI_CONTEXT.md)), movidos na íntegra em 12/11/2026. Cada item traz a data em que foi escrito; confira o código quando houver dúvida.
+Status remoto: a migração consta no histórico do Supabase vinculado (conferido em 13/11/2026).
 
 ## Resumo das regras de RP
 
-- Ranking global e RP implementados; migração `20261104110106_competitive_ranking.sql` aplicada no Supabase vinculado em 04/11/2026 após aprovação do usuário. Banco remoto verificado: histórico e saldos consistentes, backfill idempotente, nove tabelas com RLS e funções privadas. Leia `RANKING.md` para regras, segurança, ativação e expansão. O deploy do código da aplicação é separado da migração.
 - RP fixo de aprendizado (150/módulo ativo), 21 classificações e requisitos educacionais em `src/lib/ranking/config.ts`; transações e histórico na migração de ranking. Top 3 usa RP base para ordenar e bônus temporário separado. Recordes de RP continuam desativados; duelos atuais não alteram RP. Sem badges N1–N5 na interface.
 
 ## Tela de Ranking (09/11/2026)

@@ -27,11 +27,10 @@ export function ActivityStreak() {
   const [focused, setFocused] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const weekly = !expanded && !dismissed && (hover || focused);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
       const response = await fetch('/api/profile/activity', { cache: 'no-store', signal });
@@ -58,44 +57,49 @@ export function ActivityStreak() {
   }, [refresh]);
 
   useEffect(() => {
-    const panel = dialog.current;
-    if (!expanded || !panel) return;
-    panel.showModal();
-    closeButton.current?.focus({ preventScroll: true });
-    return () => panel.close();
-  }, [expanded]);
-
-  useEffect(() => {
-    if (!weekly) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDismissed(true);
+    if (!expanded && !weekly) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) {
+        setExpanded(false);
+        setDismissed(true);
+      }
     };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (expanded && root.current?.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
+      setExpanded(false);
+      setDismissed(true);
+    };
+    document.addEventListener('pointerdown', dismiss);
     document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
-  }, [weekly]);
-
-  function close() {
-    dialog.current?.close();
-    trigger.current?.focus({ preventScroll: true });
-    setExpanded(false);
-    setDismissed(true);
-  }
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [expanded, weekly]);
 
   const streak = activity?.streak ?? 0;
   const message = <p className="activity-streak-message" role="status">{status === 'error' ? 'Atividade indisponível no momento.' : 'Carregando atividade…'}</p>;
-  return <div className="activity-streak"
+  return <div className="activity-streak" ref={root}
     onPointerEnter={event => { if (event.pointerType === 'mouse') { setHover(true); setDismissed(false); } }}
     onPointerLeave={event => { if (event.pointerType === 'mouse') setHover(false); }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     <button ref={trigger} className="activity-streak-trigger" type="button" data-level={flameLevel(streak)}
       aria-label={activity ? `Sequência de ${streak} ${streak === 1 ? 'dia' : 'dias'}. Ver atividade` : 'Ver atividade'}
-      aria-haspopup="dialog" aria-expanded={expanded} aria-controls={panelId}
+      aria-expanded={expanded} aria-controls={expanded ? panelId : undefined}
       onFocus={event => { if (event.currentTarget.matches(':focus-visible')) { setFocused(true); setDismissed(false); } }}
-      onClick={() => setExpanded(true)}>
+      onClick={() => { setDismissed(expanded); setExpanded(!expanded); }}>
       <Flame level={flameLevel(streak)}/><span>{activity ? streak : '—'}</span>
     </button>
-    {weekly && <div className="activity-streak-position">
-      <section aria-label="Sua sequência nesta semana">
+    {(weekly || expanded) && <div className="activity-streak-position" data-expanded={expanded || undefined}>
+      {expanded ? <section id={panelId} className="activity-streak-panel" aria-label="Atividade recente">
+        <button type="button" className="activity-streak-close" aria-label="Fechar atividade" onClick={() => {
+          trigger.current?.focus({ preventScroll: true });
+          setExpanded(false);
+          setDismissed(true);
+        }}><X size={16}/></button>
+        {activity ? <ActivityChart points={activity.points}/> : message}
+      </section> : <section aria-label="Sua sequência nesta semana">
         {activity ? <ol className="activity-streak-week">
           {activity.week.map(({ day, streak: dayStreak, today }, index) => <li key={day} data-level={flameLevel(dayStreak)}
             data-today={today || undefined} style={{ '--day-index': index } as CSSProperties}
@@ -103,15 +107,7 @@ export function ActivityStreak() {
             <span className="activity-streak-day"><Flame level={flameLevel(dayStreak)}/></span><span>{labels[index]}</span>
           </li>)}
         </ol> : message}
-      </section>
+      </section>}
     </div>}
-    <dialog ref={dialog} id={panelId} className="activity-streak-panel" aria-label="Atividade recente"
-      onCancel={event => { event.preventDefault(); close(); }}
-      onClick={event => { if (event.target === event.currentTarget) close(); }}>
-      {expanded && <div className="activity-streak-content">
-        <button ref={closeButton} type="button" className="activity-streak-close" aria-label="Fechar atividade" onClick={close}><X size={21}/></button>
-        {activity ? <ActivityChart points={activity.points}/> : message}
-      </div>}
-    </dialog>
   </div>;
 }

@@ -5,7 +5,7 @@ const { app, BrowserWindow, Menu, Tray, globalShortcut, ipcMain, nativeImage, sc
 const fs = require('node:fs');
 const path = require('node:path');
 
-const APP_URL = (process.env.NIHONGO_URL || 'https://nihongo-club.vercel.app').replace(/\/$/, '');
+const APP_URL = (process.env.NIHONGO_URL || 'https://nihongoclimb.vercel.app').replace(/\/$/, '');
 const ORIGIN = new URL(APP_URL).origin;
 const MINI_URL = `${APP_URL}/flashcards/mini?shell=desktop`;
 const MINI = { width: 340, height: 420 };

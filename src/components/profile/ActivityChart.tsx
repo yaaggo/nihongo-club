@@ -44,7 +44,9 @@ function ActivityLine({ points, metric, label }: { points: ActivityPoint[]; metr
   const step = Math.max(1, Math.ceil(maximum / 4));
   const ticks = Math.min(4, Math.ceil(maximum / step));
   const ceiling = ticks * step;
-  const x = (index: number) => plot.left + index * (plot.right - plot.left) / Math.max(1, points.length - 1);
+  const x = (index: number) => points.length === 1
+    ? (plot.left + plot.right) / 2
+    : plot.left + index * (plot.right - plot.left) / (points.length - 1);
   const y = (value: number) => plot.bottom - value * (plot.bottom - plot.top) / ceiling;
   // A common sample grid lets the line interpolate across metrics and date ranges.
   const heightKey = Array.from({ length: 175 }, (_, index) => {
@@ -54,6 +56,10 @@ function ActivityLine({ points, metric, label }: { points: ActivityPoint[]; metr
   }).join(',');
   useLayoutEffect(() => {
     const target = heightKey.split(',').map(Number);
+    if (points.length === 1) {
+      rendered.current = null;
+      return;
+    }
     function draw(heights: number[]) {
       rendered.current = heights;
       const line = linePath(heights);
@@ -75,7 +81,7 @@ function ActivityLine({ points, metric, label }: { points: ActivityPoint[]; metr
     }
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [heightKey]);
+  }, [heightKey, points.length]);
   const labels = [...new Set([0, Math.round((points.length - 1) / 3), Math.round((points.length - 1) * 2 / 3), points.length - 1])];
   const [, color] = metrics[metric];
   const selection = points.findIndex(point => point.day === cursor);
@@ -101,17 +107,19 @@ function ActivityLine({ points, metric, label }: { points: ActivityPoint[]; metr
         const value = index * step;
         return <g key={value}><line x1={plot.left} x2={plot.right} y1={y(value)} y2={y(value)}/><text x={plot.left - 7} y={y(value) + 4} textAnchor="end">{value}</text></g>;
       })}
-      <path ref={area} className="activity-line-fill" fill={`url(#${id})`}/>
-      <path ref={stroke} className="activity-line-stroke" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+      {points.length > 1 && <>
+        <path ref={area} className="activity-line-fill" fill={`url(#${id})`}/>
+        <path ref={stroke} className="activity-line-stroke" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+      </>}
       {current && <g className="activity-line-marker" key={metric}>
         <path d={`M${x(selected)},${plot.top} V${plot.bottom}`}/>
         <circle cx={x(selected)} cy={y(current[metric])} r="4.5"/>
       </g>}
-      {labels.map(index => <text key={index} x={x(index)} y={plot.height - 6} textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}>{dateLabel(points[index].day)}</text>)}
+      {labels.map(index => <text key={index} x={x(index)} y={plot.height - 6} textAnchor={points.length === 1 ? 'middle' : index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}>{dateLabel(points[index].day)}</text>)}
     </svg>
-    <input className="activity-line-access" type="range" min="0" max={points.length - 1} value={selected}
+    {points.length > 1 && <input className="activity-line-access" type="range" min="0" max={points.length - 1} value={selected}
       aria-label={`Dia do gráfico de ${label.toLowerCase()}`} aria-valuetext={current ? `${dateLabel(current.day)}: ${current[metric]}` : undefined}
-      onChange={event => setCursor(points[Number(event.currentTarget.value)].day)}/>
+      onChange={event => setCursor(points[Number(event.currentTarget.value)].day)}/>}
   </div>;
 }
 
@@ -150,6 +158,7 @@ export function ActivityChart({ points }: { points: ActivityPoint[] }) {
         {([7, 30] as const).map(days => <button key={days} type="button" aria-pressed={period === days} onClick={() => setPeriod(days)}>{days} dias</button>)}
       </div>
     </div>
-    <ActivityLine points={visible} metric={metric} label={`${category.title} ${metrics[metric][0]}`}/>
+    {visible.length ? <ActivityLine points={visible} metric={metric} label={`${category.title} ${metrics[metric][0]}`}/>
+      : <p className="activity-streak-message" role="status">Seu histórico aparece aqui após a primeira atividade.</p>}
   </>;
 }

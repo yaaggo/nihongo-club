@@ -14,13 +14,15 @@ O gráfico usa vidro translúcido com desfoque e bordas esfumadas. No celular, a
 
 Abre em **Exercícios tentados** nos últimos 30 dias e permite mudar para 7. Escolher outra categoria mostra sua métrica atual. Clicar novamente na categoria selecionada avança pelo ciclo.
 
+Os períodos de 7 e 30 dias são janelas móveis que terminam hoje. Quando o histórico é mais curto, o eixo começa na primeira atividade registrada da conta, incluindo tentativas de exercício. Dias sem atividade depois desse início têm valor zero. Um único dia aparece como ponto e uma conta sem histórico vê uma mensagem.
+
 - **Exercícios** alterna tentados e finalizados. O início conta no dia da abertura e a conclusão no dia registrado pelo servidor. Recomeçar abre outra tentativa.
 - **Duelos** alterna disputados, vencidos e perdidos. Empates entram só em disputados e partidas canceladas ficam fora.
 - **Flashcards** alterna palavras únicas respondidas e rodadas com ao menos uma resposta registrada no dia. Uma rodada que cruza a meia-noite pode aparecer nos dois dias. Recibos anteriores à migração contam para palavras únicas, mas não têm identificador de rodada.
 
 ## Dados e publicação
 
-`GET /api/profile/activity` usa apenas a sessão da conta e retorna a semana e 30 pontos agregados. Os dados são atualizados ao abrir o Início, ao voltar à aba e a cada minuto com a aba visível. `get_dashboard_activity` é acessível ao papel de serviço.
+`GET /api/profile/activity` usa apenas a sessão da conta e retorna a semana e até 30 pontos agregados. Os dados são atualizados ao abrir o Início, ao voltar à aba e a cada minuto com a aba visível. `get_dashboard_activity` é acessível ao papel de serviço.
 
 A migração `20261112231030_dashboard_activity.sql` cria os contadores diários de exercícios e os alimenta a partir das tentativas ainda disponíveis nos últimos 30 dias. Inícios removidos anteriormente pela limpeza do admin não podem ser recuperados. O gatilho mantém os novos totais mesmo depois dessa limpeza. A migração também adiciona o identificador de rodada aos recibos idempotentes de flashcards. Aplique a migração antes de publicar o código.
 

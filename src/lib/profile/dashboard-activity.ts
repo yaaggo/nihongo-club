@@ -23,13 +23,20 @@ export function dashboardActivity(today: string, activeDays: string[], points: A
   const lengths = new Map<string, number>();
   for (const day of days) lengths.set(day, (lengths.get(shiftDay(day, -1)) ?? 0) + 1);
   const sunday = shiftDay(today, -new Date(atMidnight(today)).getUTCDay());
+  const firstRecordedPoint = points.find(({ day, ...counts }) =>
+    day <= today && Object.values(counts).some(count => count > 0));
+  const firstActiveDay = days[0];
+  const firstRecordedDay = firstRecordedPoint?.day;
+  const firstDay = firstActiveDay && (!firstRecordedDay || firstActiveDay < firstRecordedDay)
+    ? firstActiveDay
+    : firstRecordedDay;
   return {
     streak: lengths.get(today) ?? lengths.get(shiftDay(today, -1)) ?? 0,
     week: Array.from({ length: 7 }, (_, offset) => {
       const day = shiftDay(sunday, offset);
       return { day, streak: lengths.get(day) ?? 0, today: day === today };
     }),
-    points,
+    points: firstDay ? points.filter(({ day }) => day >= firstDay && day <= today) : [],
   };
 }
 

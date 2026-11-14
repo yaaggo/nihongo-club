@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Settings2, Trophy } from 'lucide-react';
 import { moduleRankingHref } from '@/lib/leaderboard/module';
 import { learningTitle } from '@/lib/content/presentation';
 import type { Module, Stage, Character, SessionUser } from '@/types';
-import { computeStepStates, type JourneyStep } from '@/lib/journey/steps';
+import { computeStepStates, DEFAULT_ANCHORS, type JourneyStep } from '@/lib/journey/steps';
+import { JOURNEY_CANVAS_HEIGHT, JOURNEY_CANVAS_WIDTH } from '@/lib/journey/geometry';
 import { stepRewardsFor } from '@/lib/journey/rewards';
 import { JourneyMap } from './JourneyMap';
 
@@ -29,6 +30,36 @@ export function InteractiveModuleJourney({ isAdmin, stage, moduleItem, character
   // Celular em pé: o painel lateral vira um mini bloco no alto, que abre e fecha.
   const [miniOpen, setMiniOpen] = useState(false);
   const moduleIcon = initialModuleUpdates?.icon || characters[0]?.japanese_character || '学';
+  // Zoom alto do sistema (tela "pequena" no computador): o mapa encolhe com a tela, mas o painel não, e ele cobria a primeira etapa.
+  // Calcula onde o primeiro nó cai (mesmo recorte `slice` do SVG) e, só se o painel for encostar nele, compacta o painel (nível 1) e, se ainda não couber, encurta a descrição e o recorde (nível 2). Sem rolagem interna.
+  const asideRef = useRef<HTMLElement>(null);
+  const [firstX, firstY] = initialSteps[0]?.coords ?? DEFAULT_ANCHORS[0];
+  useLayoutEffect(() => {
+    const aside = asideRef.current;
+    if (!aside) return;
+    let frame = 0;
+    function fit() {
+      if (!aside) return;
+      delete aside.dataset.compact;
+      const width = window.innerWidth, height = window.innerHeight;
+      if (width < 1024 || getComputedStyle(aside).display === 'none') return;
+      const scale = Math.max(width / JOURNEY_CANVAS_WIDTH, height / JOURNEY_CANVAS_HEIGHT);
+      const radius = 46 * scale;
+      const nodeLeft = (width - JOURNEY_CANVAS_WIDTH * scale) / 2 + firstX * scale - radius;
+      const nodeTop = (height - JOURNEY_CANVAS_HEIGHT * scale) / 2 + firstY * scale - radius;
+      const box = aside.getBoundingClientRect();
+      if (box.right < nodeLeft - 12) return;
+      // offsetTop ignora o deslocamento da animação de entrada.
+      const room = () => nodeTop - 16 - (aside.offsetParent ? aside.offsetParent.getBoundingClientRect().top + aside.offsetTop : aside.getBoundingClientRect().top);
+      if (aside.offsetHeight <= room()) return;
+      aside.dataset.compact = '1';
+      if (aside.offsetHeight > room()) aside.dataset.compact = '2';
+    }
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+    fit();
+    window.addEventListener('resize', schedule);
+    return () => { window.removeEventListener('resize', schedule); cancelAnimationFrame(frame); };
+  }, [firstX, firstY]);
   return <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-1 pb-6 grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 lg:gap-10 items-start overflow-y-auto">
     {/* Celular em pé: só um quadradinho no canto, para não cobrir o mapa; ao tocar, abre os detalhes do módulo. */}
     <div className="hidden max-sm:portrait:block relative z-30 w-fit">
@@ -49,19 +80,19 @@ export function InteractiveModuleJourney({ isAdmin, stage, moduleItem, character
         </div>
       </div>}
     </div>
-    <aside className="max-sm:portrait:hidden relative z-20 lg:mt-8 xl:mt-12 rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] backdrop-blur-md p-5 animate-up">
+    <aside ref={asideRef} className="group/aside max-sm:portrait:hidden relative z-20 lg:mt-8 xl:mt-12 data-[compact]:lg:mt-1 data-[compact]:xl:mt-1 rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] backdrop-blur-md p-5 data-[compact]:p-4 animate-up">
       <div className="flex items-center justify-between gap-3">
         <Link href={`/stage/${stage.slug}`} className="flex items-center gap-1 text-sm text-[#c4bfbd] hover:text-white"><ChevronLeft size={16}/>Voltar aos módulos</Link>
         {challengeId && <Link href={rankingHref} aria-label={`Ranking Modo Tempo de ${moduleItem.title}`} title="Ranking do Modo Tempo" className="grid place-items-center w-10 h-10 shrink-0 rounded-full ring-1 ring-amber-400/30 text-amber-400 hover:bg-amber-400/10 transition-colors"><Trophy size={18}/></Link>}
       </div>
-      <p className="mt-5 text-xs text-[#9ca3af]">Etapa {stage.order_index} · {stage.title}</p>
-      <div className="mt-3 flex items-center gap-4">
-        <span className={`w-[68px] h-[68px] shrink-0 rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.08] grid place-items-center font-sans-jp font-bold whitespace-nowrap ${[...moduleIcon].length > 1 ? 'text-[26px]' : 'text-[38px]'}`} lang="ja">{moduleIcon}</span>
-        <div className="min-w-0 flex-1"><h1 className="text-2xl font-semibold leading-tight [text-wrap:balance]">{moduleItem.title}</h1>
+      <p className="mt-5 group-data-[compact]/aside:mt-3 text-xs text-[#9ca3af]">Etapa {stage.order_index} · {stage.title}</p>
+      <div className="mt-3 group-data-[compact]/aside:mt-2 flex items-center gap-4 group-data-[compact]/aside:gap-3">
+        <span className={`w-[68px] h-[68px] group-data-[compact]/aside:w-14 group-data-[compact]/aside:h-14 shrink-0 rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.08] grid place-items-center font-sans-jp font-bold whitespace-nowrap ${[...moduleIcon].length > 1 ? 'text-[26px] group-data-[compact]/aside:text-[22px]' : 'text-[38px] group-data-[compact]/aside:text-[32px]'}`} lang="ja">{moduleIcon}</span>
+        <div className="min-w-0 flex-1"><h1 className="text-2xl group-data-[compact]/aside:text-xl font-semibold leading-tight [text-wrap:balance]">{moduleItem.title}</h1>
           <p lang="ja" className="mt-1 text-sm text-[#9ca3af] font-sans-jp truncate" title={characters.map((c) => c.japanese_character).join(' · ')}>{characters.map((c) => c.japanese_character).join(' · ')}</p></div>
       </div>
-      <p className="mt-4 text-sm leading-relaxed text-[#b5b0ae]">{moduleItem.description}</p>
-      <div className="mt-5 text-sm text-[#b5b0ae]"><div className="flex justify-between"><span>Seu progresso</span><span className="tabular-nums">{completed}/{initialSteps.length}</span></div><div className="h-1.5 mt-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-[#b8323c]" style={{width: `${initialSteps.length ? completed / initialSteps.length * 100 : 0}%`}}/></div><p className="mt-4 text-[#9ca3af]">Recorde no desafio final: {bestTime}</p></div>
+      <p className="mt-4 group-data-[compact]/aside:mt-3 text-sm leading-relaxed group-data-[compact]/aside:text-[13px] group-data-[compact]/aside:leading-snug group-data-[compact=2]/aside:line-clamp-2 text-[#b5b0ae]" title={moduleItem.description}>{moduleItem.description}</p>
+      <div className="mt-5 group-data-[compact]/aside:mt-3 text-sm text-[#b5b0ae]"><div className="flex justify-between"><span>Seu progresso</span><span className="tabular-nums">{completed}/{initialSteps.length}</span></div><div className="h-1.5 mt-3 group-data-[compact]/aside:mt-2 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-[#b8323c]" style={{width: `${initialSteps.length ? completed / initialSteps.length * 100 : 0}%`}}/></div><p className="mt-4 group-data-[compact]/aside:mt-2 group-data-[compact=2]/aside:truncate text-[#9ca3af]" title={`Recorde no desafio final: ${bestTime}`}>Recorde no desafio final: {bestTime}</p></div>
       {isAdmin && <Link href={`/admin?module=${moduleItem.id}`} className="mt-5 flex items-center justify-center gap-2 rounded-xl ring-1 ring-[#b8323c]/40 bg-[#b8323c]/15 p-3 text-sm text-[#ff9da3]"><Settings2 size={16}/>Gerenciar este módulo</Link>}
     </aside>
     <section className="min-h-0 relative"><div className="journey-intro hidden lg:block absolute left-0 top-3 xl:top-8 z-10 max-w-[min(560px,46%)] pointer-events-none select-none" aria-hidden="false">

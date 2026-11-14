@@ -1,10 +1,15 @@
 /* Flashcards (`/flashcards`): logo no topo, voltar + título serifado + Configurações, e um cartão de vidro com flores.
    Mesmo cabeçalho editorial das outras telas (Playfair em marfim, japonês em cinza); fundo único do site por trás. */
 .fcx { position: relative; min-height: 100svh; display: flex; flex-direction: column; color: #f0e8e2; }
-.fcx-top { display: flex; align-items: center; width: min(1000px, 100% - 32px); height: 92px; margin: 0 auto; flex: none; }
+.fcx-top { display: flex; align-items: center; width: 100%; height: 72px; padding-inline: 8px; flex: none; }
+/* Logo no mesmo lugar da barra das outras telas (Navbar: px-2 sm:px-6 lg:px-8 xl:px-16, altura 72/88/112). */
+@media (min-width: 640px) { .fcx-top { height: 88px; padding-inline: 24px; } }
+@media (min-width: 1024px) { .fcx-top { height: 112px; padding-inline: 32px; } }
+@media (min-width: 1280px) { .fcx-top { padding-inline: 64px; } }
 .fcx-logo { display: inline-flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
-.fcx-logo-img { height: 52px; width: auto; object-fit: contain; }
+.fcx-logo-img { height: 44px; width: auto; object-fit: contain; }
 .fcx-logo-name { font-size: 23px; letter-spacing: -.01em; }
+@media (min-width: 1024px) { .fcx-logo-img { height: 52px; } }
 .fcx-wrap { width: min(1000px, 100% - 32px); margin: 0 auto; padding-bottom: 20px; flex: 1; display: flex; flex-direction: column; }
 
 .fcx-head { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: start; column-gap: 32px; }
@@ -166,7 +171,7 @@
 
 /* Celular em pé: voltar + título numa linha, Configurações vira só o ícone, botões dividem a largura. */
 @media (max-width: 639px) and (orientation: portrait) {
-  .fcx-top { height: 56px; width: calc(100% - 32px); }
+  .fcx-top { height: 56px; }
   .fcx-wrap { padding-bottom: 10px; }
   .fc-answer-box { padding: 8px 12px; }
   .fc-answer { font-size: 22px; }

@@ -31,8 +31,10 @@ export function InteractiveModuleJourney({ isAdmin, stage, moduleItem, character
   const [miniOpen, setMiniOpen] = useState(false);
   const moduleIcon = initialModuleUpdates?.icon || characters[0]?.japanese_character || '学';
   // Zoom alto do sistema (tela "pequena" no computador): o mapa encolhe com a tela, mas o painel não, e ele cobria a primeira etapa.
-  // Calcula onde o primeiro nó cai (mesmo recorte `slice` do SVG) e, só se o painel for encostar nele, compacta o painel (nível 1) e, se ainda não couber, encurta a descrição e o recorde (nível 2). Sem rolagem interna.
+  // Calcula onde o primeiro nó cai (mesmo recorte `slice` do SVG) e, só se o painel for encostar nele, compacta o painel (nível 1) e, se ainda não couber, mostra a descrição em 2 linhas com "Ler mais" (nível 2). Sem rolagem interna.
   const asideRef = useRef<HTMLElement>(null);
+  // No nível 2 a descrição mostra 2 linhas; "Ler mais" abre o texto inteiro (o painel pode cobrir o mapa enquanto aberto).
+  const [descOpen, setDescOpen] = useState(false);
   const [firstX, firstY] = initialSteps[0]?.coords ?? DEFAULT_ANCHORS[0];
   useLayoutEffect(() => {
     const aside = asideRef.current;
@@ -80,19 +82,20 @@ export function InteractiveModuleJourney({ isAdmin, stage, moduleItem, character
         </div>
       </div>}
     </div>
-    <aside ref={asideRef} className="group/aside max-sm:portrait:hidden relative z-20 lg:mt-8 xl:mt-12 data-[compact]:lg:mt-1 data-[compact]:xl:mt-1 rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] backdrop-blur-md p-5 data-[compact]:p-4 animate-up">
+    <aside ref={asideRef} className="group/aside max-sm:portrait:hidden relative z-20 lg:mt-8 xl:mt-12 data-[compact]:lg:mt-1 data-[compact]:xl:mt-1 rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08] backdrop-blur-md p-5 data-[compact]:p-4 data-[compact=2]:py-3 animate-up">
       <div className="flex items-center justify-between gap-3">
         <Link href={`/stage/${stage.slug}`} className="flex items-center gap-1 text-sm text-[#c4bfbd] hover:text-white"><ChevronLeft size={16}/>Voltar aos módulos</Link>
         {challengeId && <Link href={rankingHref} aria-label={`Ranking Modo Tempo de ${moduleItem.title}`} title="Ranking do Modo Tempo" className="grid place-items-center w-10 h-10 shrink-0 rounded-full ring-1 ring-amber-400/30 text-amber-400 hover:bg-amber-400/10 transition-colors"><Trophy size={18}/></Link>}
       </div>
-      <p className="mt-5 group-data-[compact]/aside:mt-3 text-xs text-[#9ca3af]">Etapa {stage.order_index} · {stage.title}</p>
+      <p className="mt-5 group-data-[compact]/aside:mt-3 group-data-[compact=2]/aside:mt-2 text-xs text-[#9ca3af]">Etapa {stage.order_index} · {stage.title}</p>
       <div className="mt-3 group-data-[compact]/aside:mt-2 flex items-center gap-4 group-data-[compact]/aside:gap-3">
         <span className={`w-[68px] h-[68px] group-data-[compact]/aside:w-14 group-data-[compact]/aside:h-14 shrink-0 rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.08] grid place-items-center font-sans-jp font-bold whitespace-nowrap ${[...moduleIcon].length > 1 ? 'text-[26px] group-data-[compact]/aside:text-[22px]' : 'text-[38px] group-data-[compact]/aside:text-[32px]'}`} lang="ja">{moduleIcon}</span>
         <div className="min-w-0 flex-1"><h1 className="text-2xl group-data-[compact]/aside:text-xl font-semibold leading-tight [text-wrap:balance]">{moduleItem.title}</h1>
           <p lang="ja" className="mt-1 text-sm text-[#9ca3af] font-sans-jp truncate" title={characters.map((c) => c.japanese_character).join(' · ')}>{characters.map((c) => c.japanese_character).join(' · ')}</p></div>
       </div>
-      <p className="mt-4 group-data-[compact]/aside:mt-3 text-sm leading-relaxed group-data-[compact]/aside:text-[13px] group-data-[compact]/aside:leading-snug group-data-[compact=2]/aside:line-clamp-2 text-[#b5b0ae]" title={moduleItem.description}>{moduleItem.description}</p>
-      <div className="mt-5 group-data-[compact]/aside:mt-3 text-sm text-[#b5b0ae]"><div className="flex justify-between"><span>Seu progresso</span><span className="tabular-nums">{completed}/{initialSteps.length}</span></div><div className="h-1.5 mt-3 group-data-[compact]/aside:mt-2 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-[#b8323c]" style={{width: `${initialSteps.length ? completed / initialSteps.length * 100 : 0}%`}}/></div><p className="mt-4 group-data-[compact]/aside:mt-2 group-data-[compact=2]/aside:truncate text-[#9ca3af]" title={`Recorde no desafio final: ${bestTime}`}>Recorde no desafio final: {bestTime}</p></div>
+      <p className={`mt-4 group-data-[compact]/aside:mt-3 group-data-[compact=2]/aside:mt-2 text-sm leading-relaxed group-data-[compact]/aside:text-[13px] group-data-[compact]/aside:leading-snug text-[#b5b0ae] ${descOpen ? '' : 'group-data-[compact=2]/aside:line-clamp-2'}`}>{moduleItem.description}</p>
+      <button type="button" onClick={() => setDescOpen((open) => !open)} aria-expanded={descOpen} className="hidden group-data-[compact=2]/aside:inline mt-0.5 text-[13px] leading-tight font-medium text-[#f0494e] hover:text-[#ff7a7e]">{descOpen ? 'Mostrar menos' : 'Ler mais'}</button>
+      <div className="mt-5 group-data-[compact]/aside:mt-3 group-data-[compact=2]/aside:mt-2 text-sm text-[#b5b0ae]"><div className="flex justify-between"><span>Seu progresso</span><span className="tabular-nums">{completed}/{initialSteps.length}</span></div><div className="h-1.5 mt-3 group-data-[compact]/aside:mt-2 group-data-[compact=2]/aside:mt-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-[#b8323c]" style={{width: `${initialSteps.length ? completed / initialSteps.length * 100 : 0}%`}}/></div><p className="mt-4 group-data-[compact]/aside:mt-2 group-data-[compact=2]/aside:mt-1.5 group-data-[compact=2]/aside:text-[13px] text-[#9ca3af]">Recorde no desafio final: {bestTime}</p></div>
       {isAdmin && <Link href={`/admin?module=${moduleItem.id}`} className="mt-5 flex items-center justify-center gap-2 rounded-xl ring-1 ring-[#b8323c]/40 bg-[#b8323c]/15 p-3 text-sm text-[#ff9da3]"><Settings2 size={16}/>Gerenciar este módulo</Link>}
     </aside>
     <section className="min-h-0 relative"><div className="journey-intro hidden lg:block absolute left-0 top-3 xl:top-8 z-10 max-w-[min(560px,46%)] pointer-events-none select-none" aria-hidden="false">

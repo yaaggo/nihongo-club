@@ -337,8 +337,26 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
       character={characters[0]?.japanese_character} journeyHref={journeyHref}/>;
   }
 
+  const charPills = (
+  <div className="flex flex-wrap items-center justify-center gap-2" aria-label={`${doneCount} de ${characters.length} caracteres concluídos`}>
+    {characters.map((c, i) => {
+      const current = (view.kind !== 'final' && view.char === i);
+      return (
+        <span
+          key={c.id}
+          className={`min-w-8 h-8 px-1.5 rounded-lg flex items-center justify-center whitespace-nowrap text-base font-serif-jp border transition-colors ${
+            isDone(c, saved) ? 'bg-[#4a2226] border-[#e5484d]/60 text-white' : current ? 'border-[#e5484d]/60 text-white bg-white/[0.06]' : 'border-white/[0.08] text-[#8e898a] bg-white/[0.03]'
+          }`}
+        >
+          {c.japanese_character}
+        </span>
+      );
+    })}
+  </div>
+  );
+
   return (
-    <FocusScreen backHref={group ? groupListHref : journeyHref} backLabel={group ? 'Voltar aos subtópicos' : 'Voltar para o módulo'} value={savedPhases} max={characters.length * PHASES.length} progressLabel="Fases de escrita concluídas" right={<FocusCounter current={savedPhases} total={characters.length * PHASES.length} />}>
+    <FocusScreen center={<div className="hidden short-desk:block">{charPills}</div>} backHref={group ? groupListHref : journeyHref} backLabel={group ? 'Voltar aos subtópicos' : 'Voltar para o módulo'} value={savedPhases} max={characters.length * PHASES.length} progressLabel="Fases de escrita concluídas" right={<FocusCounter current={savedPhases} total={characters.length * PHASES.length} />}>
     <div className="max-w-[860px] mx-auto px-4">
       {isAdmin && (
         <div className="flex items-center gap-2">
@@ -377,23 +395,8 @@ export function WritingPractice({ userId, moduleId, stageSlug, characters, initi
           />
         </div>
       )}
-      <div className="flex items-center justify-center mb-4">
-        <div className="flex flex-wrap items-center justify-center gap-2" aria-label={`${doneCount} de ${characters.length} caracteres concluídos`}>
-          {characters.map((c, i) => {
-            const current = (view.kind !== 'final' && view.char === i);
-            return (
-              <span
-                key={c.id}
-                className={`min-w-8 h-8 px-1.5 rounded-lg flex items-center justify-center whitespace-nowrap text-base font-serif-jp border transition-colors ${
-                  isDone(c, saved) ? 'bg-[#4a2226] border-[#e5484d]/60 text-white' : current ? 'border-[#e5484d]/60 text-white bg-white/[0.06]' : 'border-white/[0.08] text-[#8e898a] bg-white/[0.03]'
-                }`}
-              >
-                {c.japanese_character}
-              </span>
-            );
-          })}
-        </div>
-      </div>
+      {/* Tela baixa (zoom alto): a fileira sobe para a barra de cima, no lugar vazio do centro. */}
+      <div className="flex items-center justify-center mb-4 short-desk:hidden">{charPills}</div>
 
       {phaseView && activeChar && (
         <PhaseScreen
@@ -490,8 +493,10 @@ function PhaseScreen({
 
   return (
     <div>
+      {/* Tela baixa (zoom alto): fases e dica dividem a mesma linha. */}
+      <div className="short-desk:flex short-desk:items-center short-desk:justify-between short-desk:gap-4 short-desk:mb-3">
       {/* Indicador das 3 fases */}
-      <div className="flex items-center gap-3 mb-3" aria-label="Fases">
+      <div className="flex items-center gap-3 mb-3 short-desk:mb-0 shrink-0" aria-label="Fases">
         {PHASES.map((p) => {
           const idx = PHASES.indexOf(p);
           const currentIdx = PHASES.indexOf(phase);
@@ -510,9 +515,11 @@ function PhaseScreen({
           );
         })}
       </div>
-      <p className="text-[14px] text-[#c4bfbd] mb-3">{info.hint}</p>
+      <p className="text-[14px] text-[#c4bfbd] mb-3 short-desk:mb-0 short-desk:text-right">{info.hint}</p>
+      </div>
 
-      <div className="grid gap-4 md:grid-cols-[1fr_230px] items-start">
+      {/* Tela baixa: o quadro (quadrado) acompanha a altura que sobra, para nada ficar abaixo da tela. */}
+      <div className="grid gap-4 md:grid-cols-[1fr_230px] short-desk:grid-cols-[minmax(0,min(100%,max(300px,calc(100dvh-var(--write-chrome,266px)))))_230px] short-desk:justify-center items-start">
         <div className="rounded-[18px] border border-white/[0.08] bg-[rgba(10,9,11,.82)] backdrop-blur-[14px] shadow-[0_20px_60px_rgba(0,0,0,.5)] p-3">
           <svg
             ref={canvasRef}
@@ -551,7 +558,7 @@ function PhaseScreen({
             </g>
           </svg>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap short-desk:flex-nowrap items-center gap-2 short-desk:gap-1.5">
             <ToolButton active={tool === 'brush'} onClick={() => setTool('brush')} label="Pincel">
               <PenLine className="w-4 h-4" />
             </ToolButton>
@@ -561,12 +568,12 @@ function PhaseScreen({
             <ToolButton onClick={() => update(clearAll)} disabled={history.strokes.length === 0} label="Limpar tudo">
               <Trash2 className="w-4 h-4" />
             </ToolButton>
-            <span className="w-px h-6 bg-white/10 mx-1" />
+            <span className="w-px h-6 bg-white/10 mx-1 short-desk:mx-0" />
             <label className="inline-flex items-center gap-2 text-[12px] text-[#b5b0ae]" title="Espessura do traço">
               <span className="rounded-full bg-white/80" style={{ width: Math.max(3, size), height: Math.max(3, size) }} aria-hidden="true" />
-              <input type="range" min={BRUSH_MIN} max={BRUSH_MAX} step={1} value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label="Espessura do traço" className="w-24 accent-[#e5484d]" />
+              <input type="range" min={BRUSH_MIN} max={BRUSH_MAX} step={1} value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label="Espessura do traço" className="w-24 short-desk:w-16 accent-[#e5484d]" />
             </label>
-            <span className="w-px h-6 bg-white/10 mx-1" />
+            <span className="w-px h-6 bg-white/10 mx-1 short-desk:mx-0" />
             <ToolButton onClick={() => update(undo)} disabled={history.past.length === 0} label="Desfazer (Ctrl+Z)">
               <Undo2 className="w-4 h-4" />
             </ToolButton>

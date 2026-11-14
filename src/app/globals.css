@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Computador com pouca altura (zoom alto do sistema): telas que precisam caber sem rolar se reorganizam só aqui. */
+@custom-variant short-desk (@media (min-width: 768px) and (max-height: 820px));
+
 :root {
   color-scheme: dark;
   --background: #101114;

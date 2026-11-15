@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import type { LearningContent } from '@/lib/content/repository';
 import { makeQuestions, publicQuestion, questionIdentity, scoreAnswer, statsFor } from './rules';
-import { DUEL, JANKEN, TUG, type DuelStore, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch, type TypingMatch, type PublicTyping, type KarutaMatch, type PublicKaruta, type TugMatch, type PublicTug } from './types';
+import { DUEL, JANKEN, TUG, type DuelStore, type StoredDuel, type DuelMatch, type DuelCommand, type DuelIdentity, type DuelSnapshot, type PublicMatch, type TypingMatch, type PublicTyping, type KarutaMatch, type PublicKaruta, type TugMatch, type PublicTug } from './types';
 import { endKaruta, grabCard, isKaruta, KarutaError, newKarutaMatch, publicKaruta, reconcileKaruta } from './karuta';
 import { advanceJanken, JankenError, pickJanken, publicJanken, startJanken } from './janken';
 import { commitWord, endTyping, isTyping, newTypingMatch, publicTyping, reconcileTyping, TypingError, updateProgress } from './typing';
 
 export class DuelError extends Error { constructor(message: string, public status = 409) { super(message); } }
-export interface DuelActor extends DuelIdentity { modules: string[] }
+export interface DuelActor extends DuelIdentity { modules: string[]; teacher?: boolean }
+export const hasDuelAccess = ({ modules, teacher }: Pick<DuelActor, 'modules' | 'teacher'>) => !!teacher || modules.includes('hiragana-vogais');
 const terminal = (m: DuelMatch | TypingMatch | KarutaMatch | TugMatch) => m.phase === 'finished' || m.phase === 'cancelled';
 
 function end(match: DuelMatch, now: number, winner: number | null, reason: DuelMatch['reason']) {
@@ -83,30 +84,31 @@ export function applyCommand(store: DuelStore, actor: DuelActor, cmd: DuelComman
   const queue = store.queue.find(q => q.id === actor.id);
   if (cmd.action === 'join') {
     if (active) return;
-    if (!actor.modules.includes('hiragana-vogais')) throw new DuelError('Conclua todas as atividades do primeiro módulo de Hiragana para desbloquear os duelos.', 403);
+    if (!hasDuelAccess(actor)) throw new DuelError('Conclua todas as atividades do primeiro módulo de Hiragana para desbloquear os duelos.', 403);
     if (queue && queue.tab !== cmd.tab && now - queue.leaseAt < DUEL.leaseMs) throw new DuelError('A busca está aberta em outra aba.');
     const mode = cmd.mode === 'typing' || cmd.mode === 'karuta' || cmd.mode === 'tug' ? cmd.mode : 'quiz';
     if (!queue) store.queue.push({ ...actor, joinedAt: now, seenAt: now, tab: cmd.tab, leaseAt: now, mode });
     // trocar de modo recomeça a espera (a pessoa entra no fim da fila do novo modo)
-    else { if ((queue.mode ?? 'quiz') !== mode) queue.joinedAt = now; queue.modules = actor.modules; queue.tab = cmd.tab; queue.seenAt = now; queue.leaseAt = now; queue.mode = mode; }
+    else { if ((queue.mode ?? 'quiz') !== mode) queue.joinedAt = now; queue.modules = actor.modules; queue.teacher = actor.teacher; queue.tab = cmd.tab; queue.seenAt = now; queue.leaseAt = now; queue.mode = mode; }
     const own = store.queue.find(q => q.id === actor.id)!;
     // só forma par com quem procura o MESMO modo
-    const opponent = store.queue.filter(q => q.id !== actor.id && (q.mode ?? 'quiz') === mode && q.modules.includes('hiragana-vogais')).sort((a, b) => a.joinedAt - b.joinedAt)[0];
+    const opponent = store.queue.filter(q => q.id !== actor.id && (q.mode ?? 'quiz') === mode && hasDuelAccess(q)).sort((a, b) => a.joinedAt - b.joinedAt)[0];
     if (opponent) {
       const modules = actor.modules.filter(m => opponent.modules.includes(m));
+      let match: StoredDuel;
       if (mode === 'tug') {
         const questions = makeQuestions(content, modules, [], true);
-        store.matches.push({ mode: 'tug', id: randomUUID(), createdAt: now, modules, players: [own, opponent].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, ready: false, seenAt: now, tab: p.tab, leaseAt: now })), phase: 'preparing', startsAt: 0, deadlineAt: 0, questions, answers: [[], []], position: 0 });
+        match = { mode: 'tug', id: randomUUID(), createdAt: now, modules, players: [own, opponent].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, ready: false, seenAt: now, tab: p.tab, leaseAt: now })), phase: 'preparing', startsAt: 0, deadlineAt: 0, questions, answers: [[], []], position: 0 };
       } else if (mode === 'typing' || mode === 'karuta') {
-        let match: TypingMatch | KarutaMatch;
         try { match = mode === 'typing' ? newTypingMatch([own, opponent], modules, content, now) : newKarutaMatch([own, opponent], modules, content, now); }   // falha antes de tirar alguém da fila
         catch (error) { throw new DuelError(error instanceof Error ? error.message : 'Não foi possível montar a partida.'); }
-        store.matches.push(match);
       } else {
         makeQuestions(content, modules); // fail before removing either queued player
         const players = [own, opponent].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, hp: DUEL.hp, wins: 0, ready: false, seenAt: now, tab: p.tab, leaseAt: now }));
-        store.matches.push({ id: randomUUID(), createdAt: now, modules, players, phase: 'preparing', rounds: [] });
+        match = { id: randomUUID(), createdAt: now, modules, players, phase: 'preparing', rounds: [] };
       }
+      if (own.teacher || opponent.teacher) match.practice = true;
+      store.matches.push(match);
       store.queue = store.queue.filter(q => q.id !== own.id && q.id !== opponent.id);
     }
     return;
@@ -261,7 +263,7 @@ export function snapshot(store: DuelStore, userId: string, tab: string, now: num
     // Stats reveal partial results; only publish them after the entire match.
     if (!terminal(match)) view.stats = [];
   }
-  return { serverNow: now, version, local, queueSince: own?.joinedAt ?? null, queueMode: own ? own.mode ?? 'quiz' : undefined, match: view, typing, karuta, tug, controller };
+  return { serverNow: now, version, local, queueSince: own?.joinedAt ?? null, queueMode: own ? own.mode ?? 'quiz' : undefined, match: view, typing, karuta, tug, controller, practice: match?.practice };
 }
 
 function endTug(match: TugMatch, now: number, winner: number | null, reason: TugMatch['reason']) {

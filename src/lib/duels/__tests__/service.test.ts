@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { duelRequest, duelWins, canDuel } from '../service';
+import { duelRequest, duelWins, duelLosses, duelRecords, canDuel, localDuelActivity } from '../service';
 import { getCompletedSteps } from '@/lib/journey/service';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { localDb } from '@/lib/db';
 import { POST } from '@/app/api/duels/route';
 import type { SessionUser } from '@/types';
 import type { DuelStore } from '../types';
@@ -24,14 +25,24 @@ vi.mock('@/lib/journey/config', async () => {
 const users: SessionUser[] = ['a', 'b'].map((name, i) => ({ id: `00000000-0000-4000-8000-00000000000${i + 1}`, username: name, display_name: name, avatar_url: null }));
 const memory = globalThis as typeof globalThis & { __nihongoDuels?: { version: number; state: DuelStore } };
 const tab = (i: number) => `session-${i}-12345678`;
+const testProfiles = new Set<string>();
+function saveProfile(user: SessionUser) {
+  testProfiles.add(user.id);
+  localDb.profiles.set(user.id, { ...user, created_at: '2026-01-01', updated_at: '2026-01-01' });
+}
 
 beforeEach(() => {
   memory.__nihongoDuels = undefined;
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-04T12:00:00Z'));
   vi.mocked(getCompletedSteps).mockResolvedValue(new Set(['learn', 'questions', 'writing', 'romaji', 'words', 'words_speedrun', 'summit']));
   vi.mocked(getCurrentUser).mockResolvedValue(users[0]);
+  users.forEach(saveProfile);
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
+afterEach(() => {
+  for (const id of testProfiles) localDb.profiles.delete(id);
+  testProfiles.clear();
+  vi.useRealTimers(); vi.unstubAllEnvs();
+});
 
 describe('gravações do coordenador', () => {
   it('consulta sem novidade não grava (a versão não muda); entrar na fila grava', async () => {
@@ -47,6 +58,7 @@ describe('duel admission and separate authenticated sessions', () => {
   it('allows local development admins to enter and remain eligible while waiting for an opponent', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     const admin: SessionUser = { id: '00000000-0000-0000-0000-000000000002', username: 'adm', display_name: 'Admin', avatar_url: null };
+    saveProfile(admin);
     vi.mocked(getCompletedSteps).mockImplementation(async id => id === admin.id ? new Set() : new Set(['learn', 'questions', 'writing', 'romaji', 'words', 'words_speedrun', 'summit']));
     expect(await canDuel(admin)).toBe(true);
     await duelRequest(admin, { action: 'join', tab: tab(0) });
@@ -59,6 +71,7 @@ describe('duel admission and separate authenticated sessions', () => {
     vi.mocked(getCompletedSteps).mockResolvedValue(new Set());
     const admin: SessionUser = { id: '00000000-0000-0000-0000-000000000002', username: 'adm', display_name: 'Admin', avatar_url: null };
     const tester: SessionUser = { id: '00000000-0000-0000-0000-000000000003', username: 'teste', display_name: 'Aluno de Teste', avatar_url: null };
+    saveProfile(tester);
     expect(await canDuel(tester)).toBe(true);
     await duelRequest(tester, { action: 'join', tab: tab(1) });
     await duelRequest(admin, { action: 'join', tab: tab(0) });
@@ -99,6 +112,39 @@ describe('duel admission and separate authenticated sessions', () => {
     await duelRequest(users[1], { action: 'join', tab: tab(1) });
     expect(memory.__nihongoDuels!.state.matches).toHaveLength(0);
     expect(memory.__nihongoDuels!.state.queue.map(p => p.id)).toEqual([users[1].id]);
+  });
+  it('rechecks a queued teacher who became a student before matching', async () => {
+    const teacher = { ...users[0], role: 'teacher' as const };
+    saveProfile(teacher);
+    await duelRequest(teacher, { action: 'join', tab: tab(0) });
+    saveProfile({ ...teacher, role: 'student' });
+    vi.mocked(getCompletedSteps).mockImplementation(async id => id === teacher.id ? new Set() : new Set(['learn', 'questions', 'writing', 'romaji', 'words', 'words_speedrun', 'summit']));
+    await duelRequest(users[1], { action: 'join', tab: tab(1) });
+    expect(memory.__nihongoDuels!.state.matches).toHaveLength(0);
+    expect(memory.__nihongoDuels!.state.queue.map(p => p.id)).toEqual([users[1].id]);
+  });
+  it.each(['quiz', 'typing', 'karuta', 'tug'] as const)('matches teachers using the student curriculum and archives %s as practice', async mode => {
+    const teacher: SessionUser = { id: `practice-teacher-${mode}`, role: 'teacher', username: 'prof', display_name: 'Prof', avatar_url: null };
+    const student = { ...users[0], id: `practice-student-${mode}` };
+    saveProfile(teacher);
+    saveProfile(student);
+    vi.mocked(getCompletedSteps).mockImplementation(async (id, moduleId) => id === student.id && moduleId === 'hiragana-vogais'
+      ? new Set(['learn', 'questions', 'writing', 'romaji', 'words', 'words_speedrun', 'summit']) : new Set());
+    expect(await canDuel(teacher)).toBe(true);
+    await duelRequest(teacher, { action: 'join', tab: tab(0), mode });
+    expect((await duelRequest(student, { action: 'join', tab: tab(1), mode })).practice).toBe(true);
+    const match = memory.__nihongoDuels!.state.matches[0];
+    expect(match.modules).toEqual(['hiragana-vogais']);
+    const matchId = match.id;
+    await duelRequest(teacher, { action: 'ready', tab: tab(0), matchId });
+    await duelRequest(student, { action: 'ready', tab: tab(1), matchId });
+    vi.advanceTimersByTime(4500);
+    const finished = await duelRequest(student, { action: 'leave', tab: tab(1), matchId });
+    expect(finished.practice).toBe(true);
+    expect(localDuelActivity(student.id).find(result => result.winner === teacher.id)).toMatchObject({ practice: true });
+    expect(await duelLosses(student.id)).toBe(0);
+    expect(await duelWins(teacher.id)).toBe(0);
+    expect((await duelRecords()).has(student.id)).toBe(false);
   });
 });
 

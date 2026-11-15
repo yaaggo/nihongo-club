@@ -167,7 +167,7 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
   return <main className={`duel-arena karuta-arena ${showPlayers ? 'has-players' : ''}`}>
     <header className="duel-header">
       <button type="button" className="duel-exit" onClick={() => terminal ? router.push('/duels') : setConfirmExit(true)}><ArrowLeft size={21} /><span>{terminal ? 'Voltar' : 'Duelo ao vivo'}</span></button>
-      <div className="duel-title"><h1><Swords size={25} /> Duelo</h1><p>Karuta{game.phase === 'janken' ? ' · desempate' : game.turn && !terminal ? ` · ${game.turn}ª leitura` : ''}</p></div>
+      <div className="duel-title"><h1><Swords size={25} /> Duelo</h1><p>{data.practice ? 'Prática · ' : ''}Karuta{game.phase === 'janken' ? ' · desempate' : game.turn && !terminal ? ` · ${game.turn}ª leitura` : ''}</p></div>
       <div className="duel-clock karuta-left" aria-label={`${remaining} cartas restantes`}><Layers size={21} /><span><small>Cartas restantes</small>{remaining}</span></div>
     </header>
 
@@ -187,7 +187,7 @@ export function KarutaArena({ data, game, now, tab, send, serverNow, error }: Pr
         : <div className="duel-actions"><button className="duel-button secondary" onClick={()=>{setAudioReady(true);if(playJapaneseText(game.cards[0]?.text ?? 'あ'))setTestedMatch(game.id);}}>Testar áudio</button>
           <button className="duel-button" disabled={testedMatch!==game.id || !data.controller} onClick={()=>setConfirmedMatch(game.id)}>Ouvi. Estou pronto</button></div>}
       </div>
-      : terminal ? <DuelResult outcome={outcome} message={resultMessage} sides={resultSides} againHref="/duels/buscar?modo=karuta"
+      : terminal ? <DuelResult practice={data.practice} outcome={outcome} message={resultMessage} sides={resultSides} againHref="/duels/buscar?modo=karuta"
           headDecoration={<div className="karuta-result-decoration" aria-hidden="true">{[0, 1].map(side => <div className="karuta-result-pair" key={side}>{game.cards.slice(side * 2, side * 2 + 2).map(card => <div className="karuta-result-card" key={card.id} lang="ja"><span className={`karuta-text is-${Math.min([...card.text].length, 5)}`}>{card.text}</span></div>)}</div>)}</div>} />
       : game.phase === 'janken' && data.controller ? <JankenTiebreak matchId={game.id} janken={game.janken!} me={game.me} names={game.players.map((p) => p.name)} score={[game.players[0].cards, game.players[1].cards]} now={now} tab={tab} send={send} />
       : !data.controller ? <div className="duel-panel duel-message"><Shield /><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>

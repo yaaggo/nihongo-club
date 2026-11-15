@@ -28,18 +28,18 @@ const MODES: Mode[] = [
   { id: 'typing', title: 'KanaClimb', ja: 'タイピング', description: 'Corrida de digitação até o topo do Fuji: digite o que aparece o mais rápido e com precisão.', icon: <Keyboard strokeWidth={1.6} /> },
 ];
 
-export function DuelHub({ eligible, wins = 0, losses = 0 }: { eligible: boolean; wins?: number; losses?: number }) {
+export function DuelHub({ eligible, teacher, wins = 0, losses = 0 }: { eligible: boolean; teacher?: boolean; wins?: number; losses?: number }) {
   const [record, setRecord] = useState<PracticeRecord | null>(null);
   const help = useRef<HTMLDialogElement>(null);
   // o recorde fica no navegador: lido depois de montar
   useEffect(() => { const t = setTimeout(() => setRecord(readRecord()), 0); return () => clearTimeout(t); }, []);
 
   return <main className="duel-hub">
-    <PageHeading className="duel-hub-heading" icon={Swords} kicker="デュエル" title="Duelo" description="Desafie outros estudantes, dispute partidas e teste seus conhecimentos!">
-      <dl className="duel-hub-stats" aria-label="Seu histórico de duelos">
+    <PageHeading className="duel-hub-heading" icon={Swords} kicker="デュエル" title="Duelo" description={teacher ? 'Pratique com alunos usando os módulos que eles já concluíram.' : 'Desafie outros jogadores e teste seus conhecimentos.'}>
+      {!teacher && <dl className="duel-hub-stats" aria-label="Seu histórico de duelos">
         <div><Trophy aria-hidden="true" /><dt>Vitórias</dt><dd>{wins}</dd></div>
         <div><TrendingDown aria-hidden="true" /><dt>Derrotas</dt><dd>{losses}</dd></div>
-      </dl>
+      </dl>}
     </PageHeading>
 
     {!eligible && <div className="duel-hub-locked" role="status"><LockKeyhole size={20} aria-hidden="true" /><div><strong>Arena bloqueada</strong><p>Conclua todas as atividades do primeiro módulo de Hiragana para duelar e treinar.</p></div><Link href="/dashboard" className="duel-hub-back">Voltar à jornada</Link></div>}

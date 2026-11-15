@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { isTeacher } from '@/lib/auth/roles';
 import { getContent } from '@/lib/content/repository';
 import { getAllUserStats, getStoredSteps } from '@/lib/db';
 import { Navbar } from '@/components/ui/Navbar';
@@ -54,9 +55,10 @@ export default async function StagePage({
     notFound();
   }
 
+  const teacher = isTeacher(user);
   const [{ exerciseBests, completedExerciseIds }, eloState] = await Promise.all([
     getAllUserStats(user.id),
-    getEloState(user.id).catch(() => null), // sem o banco de revisões a tela segue sem os selos
+    teacher ? null : getEloState(user.id).catch(() => null), // sem o banco de revisões a tela segue sem os selos
   ]);
   // Revisões só existem para módulos concluídos: horas que faltam (arredondadas para cima) ou disponível agora.
   const reviewNow = eloState ? Date.parse(eloState.as_of) : 0; // sem estado, não há revisões
@@ -70,12 +72,12 @@ export default async function StagePage({
   const availableExercises = EXERCISES.filter((e) => e.is_available && MODULES.some((m) => m.id === e.module_id && m.stage_id === stage.id && m.is_available));
   const completedSet = new Set([...(completedExerciseIds || []), ...Object.keys(exerciseBests)]);
   const completedCount = availableExercises.filter((e) => completedSet.has(e.id)).length;
-  const progressPercent = Math.min(100, Math.max(0, Math.round((completedCount / Math.max(1, availableExercises.length)) * 100)));
 
   // O módulo único de Dakuten ficou oculto: suas famílias agora são os submódulos de Dakuten e Handakuten.
   const stageModules = MODULES.filter((m) => m.stage_id === stage.id && m.id !== DAKUTEN_MODULE_ID && m.id !== COMBO_LEGACY_MODULE_ID).sort((a,b) => a.order_index - b.order_index);
   const completedModulesList = await Promise.all(
     stageModules.map(async (mod) => {
+      if (teacher) return mod.is_available;
       const { steps } = await getPersistedJourneyConfig(mod.id);
       const final = steps.find((s) => s.key === 'summit');
       if (!final?.exerciseId) return false;
@@ -83,16 +85,21 @@ export default async function StagePage({
     })
   );
   const completedModulesCount = completedModulesList.filter(Boolean).length;
+  const moduleTotal = teacher ? stageModules.filter(mod => mod.is_available).length : stageModules.length;
+  const progressPercent = teacher ? (moduleTotal ? 100 : 0) : Math.round((completedCount / Math.max(1, availableExercises.length)) * 100);
+  const referenceModules = teacher
+    ? MODULES.filter(mod => mod.is_available && STAGES.some(s => s.id === mod.stage_id && s.is_available))
+    : MODULES;
   // A consulta acompanha as etapas realmente vistas, inclusive antes do desafio final.
-  const referenceProgress = await Promise.all(MODULES.map(async (mod) => ({
+  const referenceProgress = await Promise.all(referenceModules.map(async (mod) => ({
     id: mod.id,
-    steps: await getStoredSteps(user.id, mod.id),
+    steps: teacher ? [] : await getStoredSteps(user.id, mod.id),
     hasExerciseProgress: EXERCISES.some((exercise) => exercise.module_id === mod.id && completedSet.has(exercise.id)),
   })));
   const learnedCharacterModules = new Set(referenceProgress
-    .filter((mod) => mod.steps.includes('learn') || mod.hasExerciseProgress).map((mod) => mod.id));
+    .filter((mod) => teacher || mod.steps.includes('learn') || mod.hasExerciseProgress).map((mod) => mod.id));
   const learnedWordModuleIds = referenceProgress
-    .filter((mod) => mod.steps.includes('words') || mod.steps.includes('words_tutorial') ||
+    .filter((mod) => teacher || mod.steps.includes('words') || mod.steps.includes('words_tutorial') ||
       EXERCISES.some((exercise) => exercise.module_id === mod.id && exercise.exercise_type === 'word' && completedSet.has(exercise.id)))
     .map((mod) => mod.id);
   const seenCharacters = [...new Set(CHARACTERS.filter((character) => learnedCharacterModules.has(character.module_id))
@@ -102,7 +109,7 @@ export default async function StagePage({
     desc: mod.description,
     kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
     charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
-    isUnlocked: mod.is_available && await isModuleUnlocked(user.id, mod.id),
+    isUnlocked: mod.is_available && (teacher || await isModuleUnlocked(user.id, mod.id)),
     done: completedModulesList[stageModules.indexOf(mod)] === true,
   })));
   // Só o primeiro módulo liberado e ainda não concluído é o "atual" e recebe o botão de destaque.
@@ -179,7 +186,7 @@ export default async function StagePage({
 
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] text-white/80 font-normal font-mono">
-                      {completedModulesCount} / {stageModules.length}
+                      {completedModulesCount} / {moduleTotal}
                     </span>
                     <ChevronRight className="w-4 h-4 text-white stroke-[2.4]" />
                   </div>
@@ -226,7 +233,7 @@ export default async function StagePage({
             {/* Celular em pé: faixa de etapas no lugar da barra lateral (no computador nada muda). */}
           <nav aria-label="Etapas" className="hidden max-sm:portrait:flex order-2 items-center gap-2 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none]">
             <Link href="/stage/hiragana" className="shrink-0 h-11 px-4 rounded-full flex items-center gap-2 text-[14px] font-semibold text-white bg-gradient-to-r from-[rgba(200,58,62,.95)] to-[rgba(95,28,32,.9)] shadow-[inset_0_1px_0_rgba(255,255,255,.28),0_6px_18px_rgba(190,40,45,.3)]">
-              Hiragana <span className="text-[12px] font-mono text-white/80">{completedModulesCount}/{stageModules.length}</span>
+              Hiragana <span className="text-[12px] font-mono text-white/80">{completedModulesCount}/{moduleTotal}</span>
             </Link>
             {['Katakana', 'Vocabulário', 'Gramática', 'Kanji', 'Compreensão'].map((title) => (
               <div key={title} aria-disabled="true" className="shrink-0 h-11 px-4 rounded-full flex items-center gap-2 text-[14px] text-[#8e898a] bg-[rgba(14,13,15,.72)] border border-white/[0.07]">
@@ -264,7 +271,7 @@ export default async function StagePage({
 
                   <div className="flex items-center gap-3 mt-2">
                     <p className="text-xs sm:text-[13px] text-[#c4bfbd] font-medium animate-up">
-                      {completedModulesCount} / {stageModules.length} módulos concluídos
+                      {completedModulesCount} / {moduleTotal} {teacher ? 'módulos liberados pelo cargo de professor' : 'módulos concluídos'}
                     </p>
                   </div>
                 </div>
@@ -436,7 +443,7 @@ export default async function StagePage({
 
               {/* Legenda Inferior */}
               <p className="text-[14px] text-[#c4bfbd] text-center font-normal">
-                {completedModulesCount} / {stageModules.length} módulos
+                {completedModulesCount} / {moduleTotal} {teacher ? 'módulos liberados' : 'módulos'}
               </p>
             </div>
 

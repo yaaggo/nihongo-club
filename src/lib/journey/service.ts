@@ -1,7 +1,8 @@
 import { isAdministrator } from '@/lib/auth/admin';
+import { isTeacher } from '@/lib/auth/roles';
 import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID } from './dakuten';
 import { COMBO_GROUPS, comboSubModuleId } from './combinacoes';
-import { getStoredSteps, getStoredProgress, storeStep, getUserPerfectBests, getUserPassedFinals, getWritingDrawings, WRITING_PHASES, getUserById } from '@/lib/db';
+import { getStoredSteps, getStoredProgress, storeStep, getUserPerfectBests, getUserPassedFinals, getWritingDrawings, WRITING_PHASES, getUserById, getProfileById } from '@/lib/db';
 import { getContent, type LearningContent } from '@/lib/content/repository';
 import { getPersistedJourneyConfig, getPersistedJourneyConfigs } from './config';
 import { StepKey, canComplete, computeStepStates } from './steps';
@@ -65,10 +66,11 @@ export async function completeStep(userId: string, moduleId: string, step: StepK
 
   if (!(await isModuleUnlocked(userId, moduleId))) return { ok: false, reason: 'locked' };
   const isAdmin = await checkIsAdmin(userId);
+  const teacher = isTeacher(await getProfileById(userId));
   const done = await getCompletedSteps(userId, moduleId);
   const { steps } = await getPersistedJourneyConfig(moduleId);
   // Chegar à prática com ajuda das palavras (tutorial) vale assim que o nível Palavras está aberto: libera as palavras nos flashcards.
-  if (!canComplete(done, step === 'words_tutorial' ? 'words' : step, isAdmin, steps)) return { ok: false, reason: 'locked' };
+  if (!canComplete(done, step === 'words_tutorial' ? 'words' : step, isAdmin || teacher, steps)) return { ok: false, reason: 'locked' };
 
   if (!isAdmin && moduleId === DAKUTEN_MODULE_ID && step === 'learn') {
     const stored = await getStoredSteps(userId, moduleId);
@@ -93,6 +95,7 @@ export async function isExerciseUnlocked(userId: string, exerciseId: string): Pr
   const { steps } = await getPersistedJourneyConfig(exercise.module_id);
   const step = steps.find((s) => s.exerciseId === exerciseId);
   if (!step) return false;
+  if (isTeacher(await getProfileById(userId))) return true;
 
   const done = await getCompletedSteps(userId, exercise.module_id);
   return computeStepStates(done, false, steps)[step.key] !== 'locked';
@@ -132,6 +135,7 @@ export async function isChallengeUnlocked(userId: string, challengeId: string): 
   if (!STAGE_CHALLENGES.some((c) => c.id === challengeId && c.is_available)) return false;
   if (!rule) return true;
   if (!(await isModuleUnlocked(userId, rule.moduleId))) return false;
+  if (isTeacher(await getProfileById(userId))) return true;
 
   const { steps } = await getPersistedJourneyConfig(rule.moduleId);
   const done = await getCompletedSteps(userId, rule.moduleId);
@@ -145,6 +149,7 @@ export async function isModuleUnlocked(userId: string, moduleId: string): Promis
   if (!moduleItem) return false;
   if (await checkIsAdmin(userId)) return true;
   if (!moduleItem.is_available || !STAGES.some((s) => s.id === moduleItem.stage_id && s.is_available)) return false;
+  if (isTeacher(await getProfileById(userId))) return true;
   const previous = MODULES.filter((m) => m.stage_id === moduleItem.stage_id && m.order_index < moduleItem.order_index);
   if (!previous.length) return true;
   // Uma leitura das jornadas e uma das melhores tentativas, em vez de duas por módulo anterior.
@@ -160,7 +165,7 @@ export async function isStepUnlocked(userId: string, moduleId: string, step: str
   if (!(await isModuleUnlocked(userId, moduleId))) return false;
   const { steps } = await getPersistedJourneyConfig(moduleId);
   if (!steps.some((s) => s.key === step)) return false;
-  if (await checkIsAdmin(userId)) return true;
+  if (await checkIsAdmin(userId) || isTeacher(await getProfileById(userId))) return true;
   const done = await getCompletedSteps(userId, moduleId);
   return computeStepStates(done, false, steps)[step] !== 'locked';
 }

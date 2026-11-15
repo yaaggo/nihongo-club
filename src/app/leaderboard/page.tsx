@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { isTeacher } from '@/lib/auth/roles';
 import { getContent } from '@/lib/content/repository';
 import { moduleRankingHref, moduleTimedChallenge } from '@/lib/leaderboard/module';
 import { Navbar } from '@/components/ui/Navbar';
@@ -29,7 +30,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
     // O painel pessoal (elo e composição do RP) vem sempre do ranking geral; a tabela, do quadro escolhido.
     [global, duel, board] = await Promise.all([
       getGlobalRanking(user.id, tab === 'geral' ? page : 1),
-      personalDuelStats(user.id),
+      isTeacher(user) ? duel : personalDuelStats(user.id),
       tab === 'geral' ? Promise.resolve(null) : getBoard(tab, user.id, page),
     ]);
   } catch (error) { console.error('Ranking unavailable:', error); unavailable = true; }

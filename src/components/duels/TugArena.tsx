@@ -267,13 +267,13 @@ export function TugArena({ data, game, now, tab, send, error, viewport }: Props)
         onClick={() => terminal || !data.controller ? router.push('/duels') : setConfirm(true)}>
         <ArrowLeft size={21} /><span>Duelo ao vivo</span>
       </button>
-      <div className="duel-title"><h1><Swords size={25} /> Cabo de guerra</h1><p lang="ja">綱引き</p></div>
+      <div className="duel-title"><h1><Swords size={25} /> Cabo de guerra</h1>{data.practice ? <p>Partida de prática</p> : <p lang="ja">綱引き</p>}</div>
       <div className={`duel-clock ${!countdown && !terminal && clock <= 10 ? 'is-urgent' : ''}`} role="timer">
         <Timer size={23} /><span>{`${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}`}</span>
       </div>
     </header>
     {terminal ? <section className="duel-center tug-center is-result">
-      <DuelResult outcome={outcome} message={resultMessage(game, outcome)} sides={resultSides(game)} againHref="/duels/buscar?modo=tug"
+      <DuelResult practice={data.practice} outcome={outcome} message={resultMessage(game, outcome)} sides={resultSides(game)} againHref="/duels/buscar?modo=tug"
         scene={outcome === 'cancelled' ? undefined : <Rope position={position} cue={null} player={player} rival={rival} />} />
     </section> : game.phase === 'janken' && game.janken && data.controller ? <section className="duel-center tug-center">
       <JankenTiebreak matchId={game.id} janken={game.janken} me={game.me} names={game.players.map(p => p.name)}

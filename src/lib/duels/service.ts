@@ -2,15 +2,16 @@ import { supabase } from '@/lib/db/client';
 import { getContent, type LearningContent } from '@/lib/content/repository';
 import { getUserJourneySnapshot } from '@/lib/journey/service';
 import { isAdministrator } from '@/lib/auth/admin';
-import { getUserById } from '@/lib/db';
+import { isTeacher } from '@/lib/auth/roles';
+import { getProfileById } from '@/lib/db';
 import type { SessionUser } from '@/types';
-import { applyCommand, reconcile, DuelError, snapshot, type DuelActor } from './engine';
+import { applyCommand, reconcile, DuelError, hasDuelAccess, snapshot, type DuelActor } from './engine';
 import { makeTypingStages } from './typing';
 import { DUEL, type DuelCommand, type DuelStore } from './types';
 
 const memory = globalThis as typeof globalThis & { __nihongoDuels?: { version: number; state: DuelStore } };
 function localStore() { return memory.__nihongoDuels ??= { version: 0, state: { queue: [], matches: [] } }; }
-const localResults = new Map<string, { finishedAt: number; winner?: string; participants: string[] }>();
+const localResults = new Map<string, { finishedAt: number; winner?: string; participants: string[]; practice?: boolean }>();
 
 export function localDuelActivity(userId: string) {
   return [...localResults.values()].filter(({ participants }) => participants.includes(userId));
@@ -29,16 +30,20 @@ export async function completedDuelModules(userId: string, content: LearningCont
 
 export async function canDuel(user: SessionUser) {
   if (localTestPlayer(user)) return true;
-  if (isAdministrator(user) || user.role === 'teacher') return false;
+  if (isAdministrator(user)) return false;
+  if (isTeacher(user)) return true;
   return (await completedDuelModules(user.id, await getContent())).includes('hiragana-vogais');
+}
+
+function duelModules(user: SessionUser, content: LearningContent) {
+  return isTeacher(user) || localTestPlayer(user) ? availableModules(content) : completedDuelModules(user.id, content);
 }
 
 export async function duelRequest(user: SessionUser, command: DuelCommand) {
   if (isAdministrator(user) && !localTestPlayer(user)) throw new DuelError('Contas administrativas não participam de duelos.', 403);
-  if (user.role === 'teacher') throw new DuelError('Professores não participam de duelos.', 403);
   const content = await getContent();
-  const actor: DuelActor = { id: user.id, name: user.display_name || user.username, avatar: user.avatar_url,
-    modules: command.action === 'join' ? localTestPlayer(user) ? availableModules(content) : await completedDuelModules(user.id, content) : [] };
+  const actor: DuelActor = { id: user.id, name: user.display_name || user.username, avatar: user.avatar_url, teacher: isTeacher(user),
+    modules: command.action === 'join' ? await duelModules(user, content) : [] };
   let receivedAt: number | undefined;
   for (let retry = 0; retry < 12; retry++) {
     let version: number, state: DuelStore, now: number;
@@ -52,10 +57,16 @@ export async function duelRequest(user: SessionUser, command: DuelCommand) {
     if (command.action === 'join') {
       // Revalidate the waiting opponent too: journey configuration may change in the queue.
       await Promise.all(state.queue.map(async entry => {
-        const queuedUser = await getUserById(entry.id);
-        entry.modules = localTestPlayer(queuedUser) ? availableModules(content) : await completedDuelModules(entry.id, content);
+        const queuedUser = await getProfileById(entry.id);
+        if (!queuedUser || (isAdministrator(queuedUser) && !localTestPlayer(queuedUser))) {
+          entry.teacher = false;
+          entry.modules = [];
+          return;
+        }
+        entry.teacher = isTeacher(queuedUser);
+        entry.modules = await duelModules(queuedUser, content);
       }));
-      state.queue = state.queue.filter(entry => entry.modules.includes('hiragana-vogais'));
+      state.queue = state.queue.filter(hasDuelAccess);
     }
     // Finished records are archived by the database commit; keep recent sessions for reload.
     // Encerradas saem do coordenador em 2 min (já estão no arquivo `duel_results`, que a página lê ao reabrir).
@@ -93,7 +104,7 @@ export async function duelRequest(user: SessionUser, command: DuelCommand) {
         local.version++;
         for (const match of state.matches) {
           if (match.phase !== 'finished' || !match.finishedAt || localResults.has(match.id)) continue;
-          localResults.set(match.id, { finishedAt: match.finishedAt, winner: match.winner, participants: match.players.map(({ id }) => id) });
+          localResults.set(match.id, { finishedAt: match.finishedAt, winner: match.winner, participants: match.players.map(({ id }) => id), practice: match.practice });
         }
       }
     }
@@ -106,8 +117,8 @@ export async function duelRequest(user: SessionUser, command: DuelCommand) {
 }
 
 export async function duelWins(userId: string): Promise<number> {
-  if (!supabase) return localStore().state.matches.filter(m => m.phase === 'finished' && m.winner === userId).length;
-  const { count, error } = await supabase.from('duel_results').select('id', { count: 'exact', head: true }).eq('winner_id', userId);
+  if (!supabase) return localDuelActivity(userId).filter(m => !m.practice && m.winner === userId).length;
+  const { count, error } = await supabase.from('duel_results').select('id', { count: 'exact', head: true }).eq('is_practice', false).eq('winner_id', userId);
   // Other pages must continue working before the additive migration is deployed.
   if (error) return 0;
   return count ?? 0;
@@ -123,7 +134,7 @@ export async function duelRecords(): Promise<Map<string, { wins: number; losses:
     for (const id of participants) if (id !== winner) add(id, 'losses');
   };
   if (!supabase) {
-    for (const m of localStore().state.matches) if (m.phase === 'finished') count(m.winner ?? null, m.players.map(p => p.id));
+    for (const result of localResults.values()) if (!result.practice) count(result.winner ?? null, result.participants);
     return records;
   }
   for (let from = 0; ; from += 1000) {
@@ -137,8 +148,8 @@ export async function duelRecords(): Promise<Map<string, { wins: number; losses:
 
 /** Derrotas: duelos terminados com vencedor em que o jogador participou e não ganhou (empate/cancelado não contam). */
 export async function duelLosses(userId: string): Promise<number> {
-  if (!supabase) return localStore().state.matches.filter(m => m.phase === 'finished' && m.winner && m.winner !== userId && m.players.some(p => p.id === userId)).length;
-  const { count, error } = await supabase.from('duel_results').select('id', { count: 'exact', head: true }).contains('participant_ids', [userId]).not('winner_id', 'is', null).neq('winner_id', userId);
+  if (!supabase) return localDuelActivity(userId).filter(m => !m.practice && m.winner && m.winner !== userId).length;
+  const { count, error } = await supabase.from('duel_results').select('id', { count: 'exact', head: true }).eq('is_practice', false).contains('participant_ids', [userId]).not('winner_id', 'is', null).neq('winner_id', userId);
   if (error) return 0;
   return count ?? 0;
 }
@@ -162,10 +173,10 @@ export async function activeDuel(userId: string): Promise<{ id: string; opponent
 
 /** Treino do KanaClimb (sozinho): as cinco fases montadas com os módulos que a PRÓPRIA pessoa concluiu. */
 export async function typingPractice(user: SessionUser) {
-  if (user.role === 'teacher' || (isAdministrator(user) && !localTestPlayer(user))) throw new DuelError('Esta conta não participa de duelos.', 403);
+  if (isAdministrator(user) && !localTestPlayer(user)) throw new DuelError('Esta conta não participa de duelos.', 403);
   const content = await getContent();
-  const modules = localTestPlayer(user) ? availableModules(content) : await completedDuelModules(user.id, content);
-  if (!modules.includes('hiragana-vogais')) throw new DuelError('Conclua todas as atividades do primeiro módulo de Hiragana para treinar.', 403);
+  const modules = await duelModules(user, content);
+  if (!hasDuelAccess({ modules, teacher: isTeacher(user) })) throw new DuelError('Conclua todas as atividades do primeiro módulo de Hiragana para treinar.', 403);
   try { return { stages: makeTypingStages(content, modules) }; }
   catch (error) { throw new DuelError(error instanceof Error ? error.message : 'Não foi possível montar o treino.'); }
 }

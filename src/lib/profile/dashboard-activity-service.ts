@@ -60,6 +60,7 @@ export async function getDashboardActivity(userId: string) {
     const point = byDay.get(day);
     if (!point) continue;
     point.duelsPlayed++;
+    if (duel.practice) continue;
     if (duel.winner === userId) point.duelsWon++;
     else if (duel.winner) point.duelsLost++;
   }

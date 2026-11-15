@@ -2,7 +2,9 @@
 
 ## Regras implementadas
 
-O acesso exige todas as atividades configuradas do primeiro módulo de Hiragana concluídas. Administradores não participam. O servidor revalida o progresso ao entrar na fila e ao formar um par, inclusive o do adversário em espera. O conteúdo da partida é a interseção dos módulos concluídos e disponíveis dos dois participantes; geradores cumulativos não ampliam esse conjunto.
+Alunos precisam concluir todas as atividades configuradas do primeiro módulo de Hiragana. Professores entram direto na arena. A fila revalida cargo e progresso de quem aguarda ao formar um par. Em duelos entre alunos, a partida usa a interseção dos módulos publicados que os dois concluíram. Em duelos com professor, usa os módulos publicados cujas etapas o aluno concluiu. Entre dois professores, usa todo o conteúdo publicado. Geradores cumulativos respeitam esse conjunto em todos os modos.
+
+Uma partida com professor é marcada como prática ao formar o par. A arena exibe a modalidade e preserva o resultado da partida. A atividade pessoal registra a participação, enquanto vitórias e derrotas competitivas só são contabilizadas em duelos entre alunos. A marca é arquivada no resumo do duelo e exposta na coluna gerada `duel_results.is_practice` para os contadores e o ranking. A regra vale para qualquer forma de encerramento e permanece vinculada à partida após mudanças de cargo. Em produção, a arena é reservada aos cargos de aluno e professor.
 
 Cada rodada usa cinco questões distintas, com tipos repetidos permitidos. Todos os tipos existentes elegíveis participam do sorteio. A identidade de uma questão considera tipo e conteúdo; alterar ID ou ordem das alternativas não permite repetir uma questão na mesma rodada. Evita-se repetir conteúdo das últimas quatro rodadas quando existem alternativas.
 

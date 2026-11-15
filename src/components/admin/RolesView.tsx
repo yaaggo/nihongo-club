@@ -78,10 +78,8 @@ export function RolesView() {
         Cargos
       </h2>
       <p className="mt-1 text-sm text-[#a6a3aa]">
-        Professores usam o site normalmente, mas{" "}
-        <b className="text-white">não participam de nenhuma classificação</b>:
-        não aparecem nos rankings, não ganham RP e não entram em duelos. A
-        mudança vale na hora.
+        Professores têm acesso a todos os módulos publicados e jogam duelos de prática.
+        Rankings e RP são reservados aos alunos.
       </p>
       {error && (
         <p
@@ -192,7 +190,7 @@ export function RolesView() {
           </h3>
           <p className="mt-3 text-sm text-[#aaa]">
             {pending.role === "teacher"
-              ? "Como professor, não participará de rankings ou duelos e não ganhará RP."
+              ? "Como professor, terá os módulos publicados liberados e jogará duelos de prática. Rankings e RP são reservados aos alunos."
               : "Como aluno, poderá participar das classificações conforme as regras do site."}{" "}
             A mudança vale na hora.
           </p>

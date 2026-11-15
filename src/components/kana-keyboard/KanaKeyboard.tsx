@@ -31,6 +31,7 @@ export interface KanaKeyboardProps {
 /** Diâmetro da bolha, espaço entre bolhas e folga entre a tecla e a fileira de bolhas. */
 const BS = 54;
 const BUBBLE_GAP = 8;
+const MIN_SPACING = 36;
 const FAN_GAP = 6;
 const ARCH = 14;
 /** Quanto o espaço do leque se estende acima do teclado (o leque da primeira fileira sai por cima). */
@@ -106,6 +107,7 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     const HL = S(0, ...SPRINGS.lead), HR = S(0, ...SPRINGS.lead), HT = S(0, ...SPRINGS.lead), HB = S(0, ...SPRINGS.lead);
     const HRAD = S(KEY_RADIUS, ...SPRINGS.fade);
     const A = S(0, 420, 24);
+    const TO = S(TIP_H - 9, ...SPRINGS.fade);  // posição da cauda em relação ao topo do balão (embaixo dele; em cima quando o balão vai para baixo do alvo)
     const TA = S(0, ...SPRINGS.fade);  // só alguns alvos têm tooltip (小, わ e as bolhas)
     const OP = S(0, ...SPRINGS.fade), OS = S(1, ...SPRINGS.pop);
     const labs = labEls.map(() => ({ o: S(0, ...SPRINGS.fade), dir: 0, w: 96 }));
@@ -113,7 +115,7 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     const bubs: Bubble[] = Array.from({ length: MAX_BUBBLES }, () => ({
       x: S(0), y: S(0), s: S(0.5, 420, 22), pending: null, on: false, home: { x: 0, y: 0 },
     }));
-    const all: Spring[] = [TL, TR, TX, TY, HL, HR, HT, HB, HRAD, A, TA, OP, OS, ...labs.map(l => l.o), ...keyP, ...bubs.flatMap(b => [b.x, b.y, b.s])];
+    const all: Spring[] = [TL, TR, TX, TY, TO, HL, HR, HT, HB, HRAD, A, TA, OP, OS, ...labs.map(l => l.o), ...keyP, ...bubs.flatMap(b => [b.x, b.y, b.s])];
 
     let cur = -1;
     let curC: { x: number; y: number } | null = null;
@@ -127,6 +129,12 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     let gooOn = false;
 
     const rootRect = () => root.getBoundingClientRect();
+    // Espaço livre acima do teclado dentro da moldura que recorta o conteúdo (ViewportFit). Sem moldura, sem limite.
+    const roomAbove = () => {
+      const clip = root.closest<HTMLElement>('.exercise-fit-size');
+      if (!clip) return Infinity;
+      return Math.max(0, (rootRect().top - clip.getBoundingClientRect().top) / (rootRect().width / (root.offsetWidth || 1) || 1));
+    };
     // Telas de pergunta encolhem o conteúdo com transform: scale (ViewportFit). Tudo aqui é medido em pixels locais.
     const scale = () => rootRect().width / (root.offsetWidth || 1) || 1;
     const keyRect = (i: number): Rect => {
@@ -138,8 +146,11 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     // ── Tooltip e seleção que viajam (Morph tooltip) ──────────────────────────────────────────────
     const place = (t: Target, snap: boolean) => {
       const c = t.rect.x + t.rect.w / 2, half = labs[t.label].w / 2;
+      // O balão vai em cima do alvo; sem espaço em cima (o recorte da moldura o cortaria), vai embaixo.
+      const above = t.rect.y - TIP_GAP - TIP_H >= -roomAbove() + 2;
       const to: [Spring, number][] = [
-        [TL, c - half], [TR, c + half], [TX, c], [TY, t.rect.y - TIP_GAP - TIP_H],
+        [TL, c - half], [TR, c + half], [TX, c], [TY, above ? t.rect.y - TIP_GAP - TIP_H : t.rect.y + t.rect.h + TIP_GAP],
+        [TO, above ? TIP_H - 9 : -3],
         [HL, t.rect.x], [HR, t.rect.x + t.rect.w], [HT, t.rect.y], [HB, t.rect.y + t.rect.h], [HRAD, t.radius],
       ];
       to.push([TA, t.tip ? 1 : 0]);
@@ -215,7 +226,9 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
       rootW = root.clientWidth;
       const rect = keyRect(keyIdx);
       const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
-      const n = choices.length, spacing = BS + BUBBLE_GAP;
+      // Em tela estreita a fileira se aperta (as bolhas encostam e o goo as funde) em vez de passar da borda e ser cortada.
+      const n = choices.length;
+      const spacing = n > 1 ? Math.min(BS + BUBBLE_GAP, Math.max(MIN_SPACING, (rootW - 8 - BS) / (n - 1))) : 0;
       const lo = BS / 2 + 4, hi = rootW - BS / 2 - 4;
       let xs = choices.map((_, i) => cx + (i - (n - 1) / 2) * spacing);
       // A fileira inteira desliza para dentro do teclado quando a tecla está na borda.
@@ -431,7 +444,7 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
         }
         step(b.x, dt); step(b.y, dt); step(b.s, dt);
       });
-      [TL, TR, TX, TY, HL, HR, HT, HB, HRAD, A, TA, OP, OS].forEach(s => step(s, dt));
+      [TL, TR, TX, TY, TO, HL, HR, HT, HB, HRAD, A, TA, OP, OS].forEach(s => step(s, dt));
       labs.forEach(l => step(l.o, dt));
       keyP.forEach(p => step(p, dt));
     };
@@ -443,10 +456,12 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
       const l = clamp(l0, 4, Math.max(4, rootW - w - 4));
       tip.style.width = `${w.toFixed(2)}px`;
       tip.style.opacity = tipOp.toFixed(3);
-      tip.style.transform = `translate(${l.toFixed(2)}px,${(TY.x + (1 - a) * 6).toFixed(2)}px) scale(${(0.72 + 0.28 * a).toFixed(4)})`;
+      const below = TO.t < 10, slide = below ? -1 : 1;
+      tip.style.transformOrigin = below ? '50% -40%' : '50% 140%';
+      tip.style.transform = `translate(${l.toFixed(2)}px,${(TY.x + (1 - a) * 6 * slide).toFixed(2)}px) scale(${(0.72 + 0.28 * a).toFixed(4)})`;
       const tx = clamp(TX.x, l + 12, l + w - 12);
       tail.style.opacity = tipOp.toFixed(3);
-      tail.style.transform = `translate(${(tx - 6).toFixed(2)}px,${(TY.x + TIP_H - 9 + (1 - a) * 8).toFixed(2)}px) rotate(45deg) scale(${a.toFixed(3)})`;
+      tail.style.transform = `translate(${(tx - 6).toFixed(2)}px,${(TY.x + TO.x + (1 - a) * 8 * slide).toFixed(2)}px) rotate(45deg) scale(${a.toFixed(3)})`;
       // Seleção esticada.
       const x0 = Math.min(HL.x, HR.x - 20), x1 = Math.max(HR.x, x0 + 20);
       const y0 = Math.min(HT.x, HB.x - 20), y1 = Math.max(HB.x, y0 + 20);

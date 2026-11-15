@@ -9,6 +9,7 @@ import type { ConnectionBoard, ConnectionSettings } from './connections';
 import { romajiVariants, splitKana } from './kana';
 import { createWordSearch, searchableWords, wordSearchAnswer, WORD_SEARCH_WORDS, type WordSearchBoard } from './word-search';
 import { SOUNDLESS_KANA } from '@/lib/content/regras';
+import { AUDIO_READINGS, hasSingleAnswer, isRandomSequenceKind, joinRomaji, type KanaUnit } from './ambiguity';
 export type { QuestionKind } from './difficulty';
 
 export function getCumulativeCharacters(moduleId: string, content = { MODULES, CHARACTERS } as Pick<LearningContent, 'MODULES' | 'CHARACTERS'>): Character[] {
@@ -325,7 +326,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         kind,
         format: 'tiles',
         type: 'romaji_to_char',
-        prompt: [first, second, ...(thirdChar ? [thirdChar] : [])].map((c) => c.romaji).join(''),
+        prompt: joinRomaji([first, second, ...(thirdChar ? [thirdChar] : [])].map((c) => c.romaji)),
         promptSubtext: 'Toque nos hiraganas na ordem certa',
         options: tilesFor(answer, keyboard),
         accepted: [answer],
@@ -336,8 +337,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
     case 'audio-type-sequence': {
       const sequence = [item as Character, secondChar ?? item as Character, thirdChar ?? secondChar ?? item as Character];
       const kana = sequence.map((c) => c.japanese_character).join('');
-      const audioReadings: Record<string, string> = { 'を':'o', 'ぢ':'ji', 'づ':'zu' };
-      const answer = sequence.map((c) => kind === 'audio-type-sequence' ? audioReadings[c.japanese_character] ?? c.romaji : c.romaji).join('');
+      const answer = joinRomaji(sequence.map((c) => kind === 'audio-type-sequence' ? AUDIO_READINGS[c.japanese_character] ?? c.romaji : c.romaji));
       return { id, kind, format: 'typed', type: 'char_to_romaji', prompt: kana,
         promptSubtext: kind === 'audio-type-sequence' ? 'Ouça a sequência e digite o romaji, na ordem certa' : 'Digite a leitura completa desta sequência',
         audioPrompt: kind === 'audio-type-sequence' ? kana : undefined,
@@ -425,6 +425,32 @@ export function buildQuestionFor(kind: QuestionKind, id: string, characters: Cha
 /** っ não tem leitura própria: fica fora das perguntas de caractere (as palavras com っ continuam valendo). */
 export function readableCharacters(characters: Character[]): Character[] {
   return characters.filter((c) => !SOUNDLESS_KANA.has(c.japanese_character));
+}
+
+const toUnit = (c: Character): KanaUnit => ({ kana: c.japanese_character, romaji: c.romaji });
+
+/**
+ * Sequência sorteada (sem ser palavra) precisa ter resposta única: tokei e tokee soam iguais, então "とけい" não serve
+ * para ouvir e digitar. Mantém o primeiro kana e sorteia de novo os seguintes (primeiro do mesmo grupo, depois de todos
+ * os conhecidos) até achar uma sequência sem ambiguidade. Regras em `ambiguity.ts`.
+ */
+function singleAnswerChain(kind: QuestionKind, first: Character, second: Character | undefined, third: Character | undefined,
+  redraw: () => Character, known: Character[]): { second?: Character; third?: Character } {
+  if (!isRandomSequenceKind(kind) || !second) return { second, third };
+  const knownUnits = known.map(toUnit);
+  const ok = (s: Character, t?: Character) => {
+    // Sem terceiro sorteado, as questões de digitar repetem o segundo (veja buildBase).
+    const chain = kind === 'romaji-tiles-chars' ? [first, s, ...(t ? [t] : [])] : [first, s, t ?? s];
+    return hasSingleAnswer(kind, chain.map(toUnit), knownUnits);
+  };
+  if (ok(second, third)) return { second, third };
+  for (const draw of [redraw, () => pickOne(known)]) {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const s = draw(), t = third ? draw() : undefined;
+      if (ok(s, t)) return { second: s, third: t };
+    }
+  }
+  return { second, third };
 }
 
 /** Sorteia itens sem repetir enquanto houver alternativa, reabastecendo quando acabar. */
@@ -690,6 +716,12 @@ export function generateExerciseQuestions(
     }
   }
 
+  // Resposta única nas sequências sorteadas (depois das trocas, que podem mudar o primeiro kana).
+  drawnAll.forEach((drawn, index) => {
+    const redraw = recentFinal ? nextSequenceChar! : index < earlyCutoff ? nextFocusChar : nextAllChar;
+    drawnAll[index] = { ...drawn, ...singleAnswerChain(sequence[index], drawn.item as Character, drawn.second, drawn.third, redraw, availableCharacters) };
+  });
+
   return sequence.map((kind, index) => {
     const isEarly = index < earlyCutoff;
     const { item, second, third } = drawnAll[index];
@@ -768,8 +800,9 @@ export function generateTimeModeQuestion(
     if (isWordKind(kind) && validWords.length === 0) continue;
 
     const item = kind === 'word-meaning-wires' || kind === 'meaning-word-wires' ? pickOne(meaningConnectionWords(validWords)) : kind === 'word-connections' || kind === 'word-wires' ? pickOne(shortConnectionWords(validWords)) : isWordKind(kind) ? pickOne(validWords) : pickOne(activeFocusChars);
-    const second = ['romaji-tiles-chars', 'sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
-    const third = ['sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
+    const drawnSecond = ['romaji-tiles-chars', 'sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
+    const drawnThird = ['sequence-type-romaji', 'audio-type-sequence'].includes(kind) ? pickOne(availableCharacters) : undefined;
+    const { second, third } = singleAnswerChain(kind, item as Character, drawnSecond, drawnThird, () => pickOne(availableCharacters), availableCharacters);
     const id = `t_${Date.now()}_${Math.floor(Math.random() * 1e6)}_${kind}_${item.id}`;
     if (id !== lastId) return build(kind, id, source, item, second, third);
   }

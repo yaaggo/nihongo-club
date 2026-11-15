@@ -24,6 +24,16 @@ O tabuleiro só é conferido ao completar a meta. Conexões erradas são destaca
 | Áudio de sequência → romaji | Ouve uma sequência e digita sua leitura completa. | Som de あおい → `aoi` |
 | Conexões de caracteres | Encontra quatro pares de hiragana e romaji entre as peças do tabuleiro. | か ↔ `ka` |
 
+### Sequências sorteadas com resposta única (15/11/2026)
+
+As três questões de sequência sorteiam kana que não formam palavra, então a resposta precisa ser deduzível só do estímulo. `src/lib/exercises/ambiguity.ts` confere isso de forma genérica (sem lista de casos), e o gerador (`singleAnswerChain`, também no Modo Tempo) sorteia de novo o 2º e o 3º kana até a sequência ter uma só resposta.
+
+- **Áudio de sequência → romaji** (`isAmbiguousToHear`): recusa quando outra grafia em letras, montável com os kana conhecidos, soa igual. Hoje isso é a vogal longa: e + い/え soa *ee* (とけい × とけえ) e o + う/お soa *oo* (こう × こお, お + を, きょう). Kana diferentes com o mesmo romaji (かな × かんあ, じ × ぢ) não contam, porque a resposta digitada é igual.
+- **Sequência em romaji → caracteres** (`isAmbiguousToSpell`): recusa quando o romaji se divide em kana de mais de um jeito. O romaji dessas sequências segue o Hepburn (`joinRomaji`): ん antes de vogal ou y vira `n'` (か+ん+あ = `kan'a`, かな = `kana`), o que já resolve o caso do ん. A digitação ignora o apóstrofo.
+- **Sequência de caracteres → romaji**: os kana estão na tela, não há ambiguidade.
+- Palavras de verdade não passam por esse filtro: a grafia (とけい = `tokei`) faz parte do que se aprende.
+- Kana novos (katakana, ー) entram sozinhos na conferência por segmentação; se mudarem o som, acrescente a regra em `soundKey` (ex.: ー alonga a vogal anterior). Testes em `ambiguity.test.ts`, incluindo a varredura de todas as combinações de 3 kana do conteúdo.
+
 ## Questões com palavras
 
 | Tipo | O que o aluno faz |

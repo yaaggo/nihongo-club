@@ -1215,20 +1215,30 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   let rawAttempts: ExerciseAttempt[] = [];
   let rawSteps: Array<{ user_id: string; module_id: string; step: string }> = [];
   let rawMnemonics: Array<{ user_id: string; character_id: string; mnemonic: string }> = [];
+  const attemptTotals = new Map<string, { total_attempts: number; completed_attempts: number }>();
 
   if (supabase) {
-    const [profiles, attempts, steps, mnemonics] = await Promise.all([
+    const [profiles, attempts, steps, mnemonics, totals] = await Promise.all([
       readAllPages<Profile>((from,to)=>supabase!.from('profiles').select('*').order('id').range(from,to)),
       readAllPages<ExerciseAttempt>((from,to)=>supabase!.from('exercise_attempts').select('*')
         .eq('is_completed', true).eq('status', 'completed')
         .order('started_at', { ascending: false }).order('id').range(from,to)),
       readAllPages<{user_id:string;module_id:string;step:string}>((from,to)=>supabase!.from('module_step_progress').select('user_id,module_id,step').order('user_id').order('module_id').order('step').range(from,to)),
       readAllPages<{user_id:string;character_id:string;mnemonic:string}>((from,to)=>supabase!.from('user_character_mnemonics').select('user_id,character_id,mnemonic').order('user_id').order('character_id').range(from,to)),
+      readAllPages<{ user_id: string; total_attempts: number; completed_attempts: number }>((from, to) =>
+        supabase!.rpc('get_admin_exercise_attempt_totals').order('user_id').range(from, to)),
     ]);
     rawProfiles=profiles;rawAttempts=attempts;rawSteps=steps;rawMnemonics=mnemonics;
+    for (const row of totals) attemptTotals.set(row.user_id, row);
   } else {
     rawProfiles = Array.from(localDb.profiles.values());
     rawAttempts = Array.from(localDb.exerciseAttempts.values());
+    for (const attempt of rawAttempts) {
+      const totals = attemptTotals.get(attempt.user_id) ?? { total_attempts: 0, completed_attempts: 0 };
+      totals.total_attempts += 1;
+      if (attempt.is_completed && attempt.status === 'completed') totals.completed_attempts += 1;
+      attemptTotals.set(attempt.user_id, totals);
+    }
     for (const key of localDb.stepProgress) {
       const [uId, mId, step] = key.split('|');
       rawSteps.push({ user_id: uId, module_id: mId, step });
@@ -1254,6 +1264,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   // Agrupamento por aluno
   const students = studentProfiles.map((p) => {
     const userAttempts = rawAttempts.filter((a) => a.user_id === p.id);
+    const totals = attemptTotals.get(p.id);
     const totalCorrect = userAttempts.reduce((sum, a) => sum + (a.correct_answers || 0), 0);
     const totalIncorrect = userAttempts.reduce((sum, a) => sum + (a.incorrect_answers || 0), 0);
     const totalAnswers = totalCorrect + totalIncorrect;
@@ -1275,8 +1286,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       display_name: p.display_name,
       avatar_url: p.avatar_url,
       created_at: p.created_at,
-      totalAttempts: userAttempts.length,
-      completedAttempts: userAttempts.length,
+      totalAttempts: totals?.total_attempts ?? 0,
+      completedAttempts: totals?.completed_attempts ?? 0,
       totalCorrect,
       totalIncorrect,
       accuracyPercent,
@@ -1301,7 +1312,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   // KPIs Globais
   const totalStudents = students.length;
-  const totalAttempts = rawAttempts.length;
+  const totalAttempts = students.reduce((sum, student) => sum + student.totalAttempts, 0);
+  const completedAttempts = students.reduce((sum, student) => sum + student.completedAttempts, 0);
 
   const allCorrect = rawAttempts.reduce((s, a) => s + (a.correct_answers || 0), 0);
   const allIncorrect = rawAttempts.reduce((s, a) => s + (a.incorrect_answers || 0), 0);
@@ -1367,7 +1379,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     kpis: {
       totalStudents,
       totalAttempts,
-      completedAttempts: totalAttempts,
+      completedAttempts,
       avgAccuracyPercent,
       avgSpeedrunTimeMs,
     },

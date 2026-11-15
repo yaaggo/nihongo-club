@@ -10,7 +10,9 @@ Módulos, caracteres, palavras, exercícios e configurações de jornada continu
 
 ## Pessoas
 
-Alunos e progresso exclui as contas administrativas e professores. Os totais, o histórico por aluno e a atividade recente de exercícios incluem somente tentativas finalizadas, inclusive as que terminaram com erros. A precisão divide os acertos pelo total de respostas dessas tentativas. O campo de última atividade usa a data de início da última tentativa finalizada. A lista é atualizada ao carregar a tela ou usar **Atualizar dados**. Registros de etapas contam as linhas de `module_step_progress`. A [manutenção do banco](DEPLOYMENT.md#manutenção-e-recuperação) remove tentativas de exercício incompletas elegíveis após a expiração.
+Alunos e progresso exclui as contas administrativas e professores. A lista mostra o total de tentativas de exercício iniciadas e o número de tentativas concluídas por aluno. Os dois números também aparecem no resumo da seção. O total usa os registros diários de `dashboard_exercise_days`, que preservam a contagem das tentativas abandonadas removidas pela [manutenção do banco](DEPLOYMENT.md#manutenção-e-recuperação). A migração acrescenta as tentativas antigas ainda presentes em `exercise_attempts`. A cobertura histórica começa nos registros de início ou nas contagens diárias ainda disponíveis.
+
+As tentativas concluídas incluem as que terminaram com erros. O histórico por aluno, a atividade recente e a precisão usam essas tentativas. A precisão divide os acertos pelo total de respostas. A última atividade usa a data de início da última tentativa concluída. A lista é atualizada ao carregar a tela ou usar **Atualizar dados**. Registros de etapas contam as linhas de `module_step_progress`.
 
 Caligrafia lê `writing_drawings` de pessoas não administrativas, com filtro por pessoa, caractere e fase (`trace`, `copy`, `memory`) antes da paginação de 24 itens. O desenho é mostrado por paths validados, sem injetar HTML. O sistema não reconhece formas nem determina acerto por número de traços; a galeria não atribui nota. Uma falha de consulta é exibida e pode ser repetida.
 

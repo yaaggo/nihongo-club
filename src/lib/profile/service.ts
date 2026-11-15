@@ -4,6 +4,7 @@ import { supabase } from '@/lib/db/client';
 import { duelWins } from '@/lib/duels/service';
 import { getContent } from '@/lib/content/repository';
 import { getUserJourneySnapshot } from '@/lib/journey/service';
+import { isTeacher } from '@/lib/auth/roles';
 import { getGlobalRanking } from '@/lib/ranking/service';
 import { classify, TRACKS, type Rank } from '@/lib/ranking/config';
 import { activityDay, isRecentlyOnline, streakFromDays } from './daily';
@@ -101,17 +102,19 @@ async function activityStats(userId: string): Promise<ActivityStats> {
 export async function getProfileOverview(userId: string): Promise<ProfileOverview | null> {
   const profile = await getProfileById(userId);
   if (!profile) return null;
-  const [content, ranking, stats, online, study] = await Promise.all([getContent(), getGlobalRanking(userId), activityStats(userId), profileOnline(userId), getStudySeconds(userId)]);
+  const teacher = isTeacher(profile);
+  const [content, ranking, stats, online, study] = await Promise.all([getContent(), teacher ? null : getGlobalRanking(userId), activityStats(userId), profileOnline(userId), getStudySeconds(userId)]);
   const available = content.MODULES.filter((module) => module.is_available && content.STAGES.some((stage) => stage.id === module.stage_id && stage.is_available));
-  const journey=await getUserJourneySnapshot(userId,content);
-  const completed = available.map((module) => ({ ...module, completed: journey.completed.get(module.id)?.has('summit')===true }));
+  const journey = teacher ? null : await getUserJourneySnapshot(userId, content);
+  const completed = available.filter(module => teacher || journey?.completed.get(module.id)?.has('summit'));
   const tracks = TRACKS.map((track) => {
     const stage = content.STAGES.find((item) => item.slug === track.id);
-    return { id: track.id, title: track.title, completed: completed.filter((module) => module.stage_id === stage?.id && module.completed).length, total: track.modules, available: !!stage?.is_available };
+    const completedCount = completed.filter(module => module.stage_id === stage?.id).length;
+    return { id: track.id, title: track.title, completed: completedCount, total: teacher ? completedCount : track.modules, available: !!stage?.is_available };
   });
-  const personal = ranking.personal;
+  const personal = ranking?.personal;
   const daysMember = Math.max(1, Math.floor((Date.parse(`${activityDay(new Date())}T00:00:00Z`) - Date.parse(`${activityDay(profile.created_at)}T00:00:00Z`)) / 86400000) + 1);
   return { profile, rank: classify(personal?.total_rp ?? 0, personal?.education).current, rp: personal?.total_rp ?? 0,
-    position: personal?.rank_position ?? null, daysMember, tracks, completedModules: completed.filter((module) => module.completed).length,
-    totalModules: TRACKS.reduce((sum, track) => sum + track.modules, 0), stats, online, study, duelWins: await duelWins(userId) };
+    position: personal?.rank_position ?? null, daysMember, tracks, completedModules: completed.length,
+    totalModules: teacher ? available.length : TRACKS.reduce((sum, track) => sum + track.modules, 0), stats, online, study, duelWins: teacher ? undefined : await duelWins(userId) };
 }

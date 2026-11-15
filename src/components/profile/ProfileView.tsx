@@ -16,6 +16,7 @@ export function ProfileView({ data, owner = false }: { data: ProfileOverview; ow
   const [profile, setProfile] = useState(data.profile);
   const [shareMessage, setShareMessage] = useState('');
   const teacher = profile.role === 'teacher';   // professor não tem elo nem posição: não participa das classificações
+  const progressLabel = teacher ? 'Acesso de professor' : 'Progresso de aprendizado';
   const progress = Math.min(100, Math.round(data.completedModules / Math.max(1, data.totalModules) * 100));
   async function share() {
     try { await navigator.clipboard.writeText(`${location.origin}/profile/${profile.id}`); setShareMessage('Link do perfil copiado'); }
@@ -43,8 +44,8 @@ export function ProfileView({ data, owner = false }: { data: ProfileOverview; ow
         <section className="profile-card profile-mini-card"><CalendarDays/><div><h2>Tempo no clube</h2><strong>{number(data.daysMember)} {data.daysMember === 1 ? 'dia' : 'dias'}</strong></div></section>
       </aside>
       <div className="profile-center">
-        <section className="profile-card profile-learning"><header><h2><BookOpen/>Progresso de aprendizado</h2><span>{data.completedModules} / {data.totalModules} módulos</span></header>
-          <div className="profile-learning-progress"><div role="progressbar" aria-label="Progresso de aprendizado" aria-valuenow={data.completedModules} aria-valuemin={0} aria-valuemax={data.totalModules}><span style={{ width: `${progress}%` }}/></div><b>{progress}%</b></div>
+        <section className="profile-card profile-learning"><header><h2><BookOpen/>{progressLabel}</h2><span>{data.completedModules} / {data.totalModules} módulos</span></header>
+          <div className="profile-learning-progress"><div role="progressbar" aria-label={progressLabel} aria-valuenow={data.completedModules} aria-valuemin={0} aria-valuemax={data.totalModules}><span style={{ width: `${progress}%` }}/></div><b>{progress}%</b></div>
           <div className="profile-tracks">{data.tracks.map((track) => <div key={track.id} className="profile-track" data-available={track.available}>
             <span className="profile-track-badge"><span lang="ja">{kana[track.id] ?? '学'}</span>{!track.available ? <Lock size={11}/> : track.completed >= track.total ? <Check size={12}/> : null}</span>
             <strong>{track.title === 'Leitura e compreensão' ? 'Compreensão' : track.title}</strong><small>{track.available ? `${track.completed}/${track.total}` : 'Bloqueado'}</small>
@@ -54,11 +55,11 @@ export function ProfileView({ data, owner = false }: { data: ProfileOverview; ow
       </div>
       <aside className="profile-right">
         <section className="profile-card profile-status"><h2><BarChart3/>Status geral</h2><dl>
-          <div><dt><BookOpen/>Módulos concluídos</dt><dd>{number(data.completedModules)}</dd></div>
+          <div><dt><BookOpen/>{teacher ? 'Módulos liberados pelo cargo' : 'Módulos concluídos'}</dt><dd>{number(data.completedModules)}</dd></div>
           <div><dt><Target/>Exercícios concluídos</dt><dd>{number(data.stats.exercises)}</dd></div>
           <div><dt><CircleCheck/>Taxa de acerto</dt><dd>{data.stats.accuracy}%</dd></div>
           <div><dt><Clock/>Horas de estudo</dt><dd title={`Hoje: ${formatStudyTime(data.study?.today ?? 0)}`}>{formatStudyTime(data.study?.total ?? 0)}</dd></div>
-          <div><dt><Swords/>Duelos vencidos</dt><dd>{number(data.duelWins ?? 0)}</dd></div>
+          {!teacher && <div><dt><Swords/>Duelos vencidos</dt><dd>{number(data.duelWins ?? 0)}</dd></div>}
         </dl></section>
         <section className="profile-card profile-title"><header><h2><Tag/>Título equipado</h2><span className="profile-soon">Em breve</span></header><div lang="ja" aria-hidden="true">称号</div><p>Um título para acompanhar a sua história.</p></section>
       </aside>

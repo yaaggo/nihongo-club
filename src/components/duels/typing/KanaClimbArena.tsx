@@ -156,7 +156,7 @@ export function KanaClimbArena({ data, race, now, tab, send, onProgress, error }
   return <main className={`duel-arena kc-arena ${showPlayers ? 'has-players' : ''}`}>
     <header className="duel-header">
       <button type="button" className="duel-exit" onClick={() => terminal ? router.push('/duels') : setConfirmExit(true)}><ArrowLeft size={21} /><span>{terminal ? 'Voltar' : 'Duelo ao vivo'}</span></button>
-      <div className="duel-title"><h1><Swords size={25} /> Duelo</h1><p>KanaClimb · {terminal ? 'fim da subida' : `Fase ${race.stage} de ${race.totalStages}`}</p>
+      <div className="duel-title"><h1><Swords size={25} /> Duelo</h1><p>{data.practice ? 'Prática · ' : 'KanaClimb · '}{terminal ? 'fim da subida' : `Fase ${race.stage} de ${race.totalStages}`}</p>
         <div className="duel-progress kc-progress" aria-label="Checkpoints">{owners.map((o, i) => <i key={i} className={i + 1 === race.stage && !o && !terminal ? 'current' : ''} style={o && o !== 'tie' ? { background: o, boxShadow: `0 0 10px ${o}80` } : o === 'tie' ? { background: '#8e898f' } : undefined} />)}</div>
       </div>
       <div className={`duel-clock ${playing && remaining <= 10_000 ? 'is-urgent' : ''}`}><Timer size={23} /><span>{race.phase === 'playing' && !countdown ? `00:${String(Math.ceil(remaining / 1000)).padStart(2, '0')}` : `00:${TYPING.stageMs / 1000}`}</span></div>
@@ -166,7 +166,7 @@ export function KanaClimbArena({ data, race, now, tab, send, onProgress, error }
 
     <section className="duel-center kc-center">
       {race.phase === 'preparing' ? <div className="duel-panel duel-message"><LoaderCircle className="duel-spin" /><small>PREPARANDO A SUBIDA</small><h2>Aguardando os dois jogadores</h2><p>A primeira fase começa ao mesmo tempo para vocês.</p></div>
-      : terminal ? <DuelResult outcome={outcome} message={message} sides={sides} againHref="/duels/buscar?modo=typing"
+      : terminal ? <DuelResult practice={data.practice} outcome={outcome} message={message} sides={sides} againHref="/duels/buscar?modo=typing"
           /* eslint-disable-next-line @next/next/no-img-element -- arte decorativa local, dimensionada no CSS */
           scene={outcome === 'cancelled' ? undefined : <img className="kc-result-keyboard" src="/images/duels/typing-result-keyboard.webp" alt="" width={1200} height={400} draggable={false} />} />
       : !data.controller ? <div className="duel-panel duel-message"><Shield /><h2>Duelo aberto em outra aba</h2><p>Continue na aba original. Se ela foi fechada, esta assume o controle em alguns segundos.</p></div>

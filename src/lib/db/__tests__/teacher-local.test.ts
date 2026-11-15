@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { getExerciseLeaderboard, listAccountRoles, localDb, setAccountRole } from '../index';
-import { canDuel, duelRequest } from '@/lib/duels/service';
 
 const now = '2026-11-06T12:00:00.000Z';
 const profile = (id: string, role?: 'student' | 'teacher') => localDb.profiles.set(id, { id, username: `t_${id}`, display_name: id, avatar_url: null, created_at: now, updated_at: now, ...(role ? { role } : {}) });
@@ -22,10 +21,5 @@ describe('professor fora das classificações (modo local)', () => {
     expect(await setAccountRole('aluna', 'student')).toBe(true);
     expect((await getExerciseLeaderboard('teacher-ex')).map((entry) => entry.user_id)).toEqual(['aluna']);
     expect(await setAccountRole('ninguem', 'teacher')).toBe(false);
-  });
-  it('professor não duela', async () => {
-    const teacher = { id: 'prof', username: 't_prof', display_name: 'prof', avatar_url: null, role: 'teacher' as const };
-    expect(await canDuel(teacher)).toBe(false);
-    await expect(duelRequest(teacher, { action: 'join' } as never)).rejects.toThrow('Professores não participam de duelos.');
   });
 });

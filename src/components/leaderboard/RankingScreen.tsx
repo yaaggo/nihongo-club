@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
+import { isTeacher } from '@/lib/auth/roles';
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Layers, Swords, Trophy, Target, ChartNoAxesColumnIncreasing } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { RankEmblem } from './RankEmblem';
@@ -47,6 +48,7 @@ export function RankingScreen({ tab, user, global, board, duel, unavailable = fa
   tab: BoardId; user: SessionUser; global: RankingSnapshot; board: BoardSnapshot | null;
   duel: { wins: number; losses: number }; unavailable?: boolean;
 }) {
+  const teacher = isTeacher(user);
   const personal = global.personal;
   const status = classify(personal?.total_rp ?? 0, personal?.education);
   const { current, next } = status;
@@ -119,7 +121,7 @@ export function RankingScreen({ tab, user, global, board, duel, unavailable = fa
           </table>
           {!rows.length && <div className="rk-empty"><Trophy aria-hidden="true" />
             <h2>{total ? 'Nenhum jogador nesta página' : 'A jornada começa aqui'}</h2>
-            <p>{total ? 'Volte à primeira página para ver a classificação.' : tab === 'duelo' ? 'Vença duelos para aparecer entre os destaques.' : tab === 'estudos' ? 'Conclua módulos para aparecer entre os destaques.' : 'Conclua atividades para conquistar RP e aparecer entre os destaques.'}</p>
+            <p>{total ? 'Volte à primeira página para ver a classificação.' : teacher ? 'Ainda não há alunos classificados neste quadro.' : tab === 'duelo' ? 'Vença duelos para aparecer entre os destaques.' : tab === 'estudos' ? 'Conclua módulos para aparecer entre os destaques.' : 'Conclua atividades para conquistar RP e aparecer entre os destaques.'}</p>
             <Link href={total ? rankingHref(tab, 1) : tab === 'duelo' ? '/duels' : '/stage/hiragana'}>{total ? 'Ver classificação' : tab === 'duelo' ? 'Ir para os duelos' : 'Continuar aprendendo'}<ArrowRight size={16} /></Link>
           </div>}
         </div>
@@ -135,6 +137,7 @@ export function RankingScreen({ tab, user, global, board, duel, unavailable = fa
       </section>
 
       <div className="rk-side">
+        {!teacher && <>
         <section className="rk-panel rk-me" style={{ '--rank-color': current.color } as CSSProperties} aria-label="Sua classificação">
           <div className="rk-me-who">
             <Avatar src={user.avatar_url} name={user.display_name} size="lg" className="rk-me-avatar" />
@@ -169,10 +172,11 @@ export function RankingScreen({ tab, user, global, board, duel, unavailable = fa
           <div><h2>Ganhe RP</h2><p>Estude e conclua módulos para subir no ranking!</p></div>
           <Link href="/stage/hiragana">Estudar<ArrowRight size={18} aria-hidden="true" /></Link>
         </section>
+        </>}
 
         <section className="rk-panel rk-scale" aria-label="Escala de ranks">
           <div className="rk-scale-head"><div><h2><Target aria-hidden="true" />Escala de ranks</h2><p className="rk-sub">Conheça todos os elos e suas divisões.</p></div><RankingInfo current={current} pending={status.pending} /></div>
-          <div className="rk-tiers">{RANKS.filter((rank) => rank.division === 'I').map((rank) => <div key={rank.id} data-current={rank.tier === current.tier || undefined}><RankEmblem rank={rank} /><span lang="ja">{rank.japanese}</span><small style={{ color: rank.color }}>{rank.romanized}</small></div>)}</div>
+          <div className="rk-tiers">{RANKS.filter((rank) => rank.division === 'I').map((rank) => <div key={rank.id} data-current={!teacher && rank.tier === current.tier || undefined}><RankEmblem rank={rank} /><span lang="ja">{rank.japanese}</span><small style={{ color: rank.color }}>{rank.romanized}</small></div>)}</div>
         </section>
       </div>
     </div>

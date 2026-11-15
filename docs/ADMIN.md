@@ -16,7 +16,7 @@ As tentativas concluídas incluem as que terminaram com erros. O histórico por 
 
 Caligrafia lê `writing_drawings` de pessoas não administrativas, com filtro por pessoa, caractere e fase (`trace`, `copy`, `memory`) antes da paginação de 24 itens. O desenho é mostrado por paths validados, sem injetar HTML. O sistema não reconhece formas nem determina acerto por número de traços; a galeria não atribui nota. Uma falha de consulta é exibida e pode ser repetida.
 
-A seção Cargos permite filtrar contas e exige confirmação contextual antes de alterar aluno/professor. Professor não disputa rankings, não ganha RP e não entra em duelos. Atualizar consulta novamente os dados, inclusive cargos e galeria. O laboratório mantém a prévia dos tipos de questão e o simulador de transição de elo sem gravar progresso.
+A seção Cargos permite filtrar contas e exige confirmação contextual antes de alterar aluno/professor. O [cargo de professor](PERFIL.md#cargo-de-professor-06112026) libera o conteúdo publicado e os duelos de prática. Atualizar consulta novamente os dados, inclusive cargos e galeria. O laboratório mantém a prévia dos tipos de questão e o simulador de transição de elo sem gravar progresso.
 
 ## Limites
 

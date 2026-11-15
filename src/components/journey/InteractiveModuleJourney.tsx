@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronLeft, Settings2, Trophy } from 'lucide-react';
 import { moduleRankingHref } from '@/lib/leaderboard/module';
 import { learningTitle } from '@/lib/content/presentation';
+import { isTeacher } from '@/lib/auth/roles';
 import type { Module, Stage, Character, SessionUser } from '@/types';
 import { computeStepStates, type JourneyStep } from '@/lib/journey/steps';
 import { stepRewardsFor } from '@/lib/journey/rewards';
@@ -16,15 +17,17 @@ interface Props {
   initialModuleUpdates?: { title?: string; description?: string; estimatedMinutes?: number; icon?: string };
   doneStepKeys: string[]; bestTime: string; timedChallengeId?: string;
 }
-export function InteractiveModuleJourney({ isAdmin, stage, moduleItem, characters, initialSteps, initialBonusCoords, initialModuleUpdates, doneStepKeys, bestTime, timedChallengeId }: Props) {
-  const states = computeStepStates(new Set(doneStepKeys), isAdmin, initialSteps);
+export function InteractiveModuleJourney({ user, isAdmin, stage, moduleItem, characters, initialSteps, initialBonusCoords, initialModuleUpdates, doneStepKeys, bestTime, timedChallengeId }: Props) {
+  const teacher = isTeacher(user);
+  const done = new Set(teacher ? initialSteps.map(step => step.key) : doneStepKeys);
+  const states = computeStepStates(done, isAdmin, initialSteps);
   const rankingHref = moduleRankingHref(stage.slug, moduleItem.id);
   const rewards = stepRewardsFor(moduleItem.id);
-  const nodes = initialSteps.map((step) => ({ ...step, title: learningTitle(step.title), rp: rewards[step.key], state: states[step.key], href:
+  const nodes = initialSteps.map((step) => ({ ...step, title: learningTitle(step.title), rp: teacher ? undefined : rewards[step.key], state: states[step.key], href:
     step.key === 'writing' ? `/stage/${stage.slug}/module/${moduleItem.id}/write` :
     step.key === 'words' ? `/stage/${stage.slug}/module/${moduleItem.id}/words` :
     step.exerciseId ? `/stage/${stage.slug}/exercise/${step.exerciseId}` : `/stage/${stage.slug}/learn/${moduleItem.id}` }));
-  const completed = initialSteps.filter((s) => doneStepKeys.includes(s.key)).length;
+  const completed = initialSteps.filter((s) => done.has(s.key)).length;
   const challengeId = timedChallengeId;
   // Celular em pé: o painel lateral vira um mini bloco no alto, que abre e fecha.
   const [miniOpen, setMiniOpen] = useState(false);
@@ -42,7 +45,7 @@ export function InteractiveModuleJourney({ isAdmin, stage, moduleItem, character
         <div className="mt-3 flex items-center gap-3"><span className="h-1.5 flex-1 rounded-full bg-white/10 overflow-hidden"><span className="block h-full bg-[#b8323c]" style={{ width: `${initialSteps.length ? completed / initialSteps.length * 100 : 0}%` }}/></span><span className="text-xs text-[#c4bfbd] tabular-nums">{completed}/{initialSteps.length}</span></div>
         <p className="mt-3 text-sm leading-relaxed text-[#cfcac8]">{moduleItem.description}</p>
         <p lang="ja" className="mt-3 text-sm text-[#9ca3af] font-sans-jp truncate">{characters.map((c) => c.japanese_character).join(' · ')}</p>
-        <p className="mt-3 text-sm text-[#b5b0ae]">Recorde no desafio final: {bestTime}</p>
+        <p className="mt-3 text-sm text-[#b5b0ae]">{teacher ? 'Todas as etapas liberadas pelo cargo de professor.' : `Recorde no desafio final: ${bestTime}`}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {challengeId && <Link href={rankingHref} className="flex items-center gap-2 rounded-xl border border-amber-400/25 px-3 py-2 text-sm text-amber-400"><Trophy size={16}/>Ranking do Modo Tempo</Link>}
           {isAdmin && <Link href={`/admin?module=${moduleItem.id}`} className="flex items-center gap-2 rounded-xl border border-[#b8323c]/40 bg-[#b8323c]/15 px-3 py-2 text-sm text-[#ff9da3]"><Settings2 size={16}/>Gerenciar</Link>}
@@ -61,13 +64,13 @@ export function InteractiveModuleJourney({ isAdmin, stage, moduleItem, character
           <p lang="ja" className="mt-1 text-sm text-[#9ca3af] font-sans-jp truncate" title={characters.map((c) => c.japanese_character).join(' · ')}>{characters.map((c) => c.japanese_character).join(' · ')}</p></div>
       </div>
       <p className="mt-4 text-sm leading-relaxed text-[#b5b0ae]">{moduleItem.description}</p>
-      <div className="mt-5 text-sm text-[#b5b0ae]"><div className="flex justify-between"><span>Seu progresso</span><span className="tabular-nums">{completed}/{initialSteps.length}</span></div><div className="h-1.5 mt-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-[#b8323c]" style={{width: `${initialSteps.length ? completed / initialSteps.length * 100 : 0}%`}}/></div><p className="mt-4 text-[#9ca3af]">Recorde no desafio final: {bestTime}</p></div>
+      <div className="mt-5 text-sm text-[#b5b0ae]"><div className="flex justify-between"><span>{teacher ? 'Acesso de professor' : 'Seu progresso'}</span><span className="tabular-nums">{completed}/{initialSteps.length}</span></div><div className="h-1.5 mt-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-[#b8323c]" style={{width: `${initialSteps.length ? completed / initialSteps.length * 100 : 0}%`}}/></div>{!teacher && <p className="mt-4 text-[#9ca3af]">Recorde no desafio final: {bestTime}</p>}</div>
       {isAdmin && <Link href={`/admin?module=${moduleItem.id}`} className="mt-5 flex items-center justify-center gap-2 rounded-xl ring-1 ring-[#b8323c]/40 bg-[#b8323c]/15 p-3 text-sm text-[#ff9da3]"><Settings2 size={16}/>Gerenciar este módulo</Link>}
     </aside>
     <section className="min-h-0 relative"><div className="journey-intro hidden lg:block absolute left-0 top-3 xl:top-8 z-10 max-w-[min(560px,46%)] pointer-events-none select-none" aria-hidden="false">
       <p className="text-[12px] xl:text-[13px] tracking-[.28em] text-[#e5484d] font-medium">— JORNADA DE APRENDIZADO —</p>
       <h2 className="mt-3 text-[clamp(30px,3.4vw,54px)] font-bold leading-[1.08] text-[#e5e7eb] [text-wrap:balance]">Sua jornada até o <span className="text-[#f0494e]">Monte Fuji</span></h2>
-      <p className="mt-4 text-[clamp(14px,1.3vw,19px)] leading-relaxed text-[#9ca3af] max-w-[460px]">Conclua as etapas e chegue ao portão Tori para finalizar o módulo.</p>
+      <p className="mt-4 text-[clamp(14px,1.3vw,19px)] leading-relaxed text-[#9ca3af] max-w-[460px]">{teacher ? 'Abra qualquer etapa para consultar o conteúdo ou praticar.' : 'Conclua as etapas e chegue ao portão Tori para finalizar o módulo.'}</p>
     </div><JourneyMap nodes={nodes} bonus={challengeId ? { href: `/stage/${stage.slug}/challenge/${challengeId}`, unlocked: isAdmin || states.summit === 'completed', coords: initialBonusCoords } : undefined}/></section>
   </main>;
 }

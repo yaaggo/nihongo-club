@@ -272,7 +272,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
 
   return <main className={`duel-arena ${match && !finished ? 'has-players' : ''} ${!intro && match?.phase === 'preparing' ? 'is-preparing' : ''} ${viewport && viewport.height < 500 ? 'is-compact' : ''}`} style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}>
     <header className="duel-header"><button type="button" className="duel-exit" onClick={() => data && !data.controller ? router.push('/duels') : match && !terminal ? setConfirmExit(true) : data?.queueSince ? void action('cancel') : router.push('/duels')}><ArrowLeft size={21}/><span>{match && !finished ? 'Duelo ao vivo' : 'Voltar'}</span></button>
-      <div className="duel-title"><h1><Swords size={25}/> Duelo</h1><p>{finished ? 'Perguntas e respostas' : match?.round ? `Rodada ${match.round}` : 'NihongoClimb'}</p>
+      <div className="duel-title"><h1><Swords size={25}/> Duelo</h1><p>{data?.practice ? 'Prática · ' : ''}{finished ? 'Perguntas e respostas' : match?.round ? `Rodada ${match.round}` : 'NihongoClimb'}</p>
         {match && !finished && <div className="duel-progress" aria-label={`${match.answered} de 5 questões respondidas`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < match.answered ? `done ${myAnswers[i] === true ? 'right' : myAnswers[i] === false ? 'wrong' : ''}` : i === match.answered ? 'current' : ''}/>)}</div>}
       </div>
       {!finished && <div className={`duel-clock ${remaining <= 10 && match?.phase === 'playing' && !countdown ? 'is-urgent' : ''}`}><Timer size={23}/><span>{match?.phase === 'playing' && !countdown ? `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}` : '01:00'}</span></div>}
@@ -288,7 +288,7 @@ export function DuelArena({ eligible, matchId, mode = 'quiz' }: { eligible: bool
         {error && (matchId ? <Link className="duel-button" href="/dashboard">Voltar ao início</Link> : <button className="duel-button" disabled={busy} onClick={() => void action('join')}>Tentar novamente</button>)}
       </div>
       : intro ? <div className="duel-intro" aria-label="Adversário encontrado"><div><Avatar src={match.players[me].avatar} name={match.players[me].name} size="xl"/><h2>{match.players[me].name}</h2></div><strong>VS</strong><div><Avatar src={match.players[opponent].avatar} name={match.players[opponent].name} size="xl"/><h2>{match.players[opponent].name}</h2></div></div>
-      : finished ? <DuelResult outcome={match.phase === 'cancelled' ? 'cancelled' : won ? 'victory' : 'defeat'}
+      : finished ? <DuelResult practice={data?.practice} outcome={match.phase === 'cancelled' ? 'cancelled' : won ? 'victory' : 'defeat'}
         message={match.phase === 'cancelled' ? 'Não foi possível preparar os dois jogadores a tempo.'
           : match.reason === 'surrender' ? `${match.players.find(p => p.id !== match.winner)?.name ?? 'O adversário'} desistiu.`
           : match.reason === 'connection' ? `${match.players.find(p => p.id !== match.winner)?.name ?? 'O adversário'} perdeu a conexão.`

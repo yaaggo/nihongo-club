@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { isTeacher } from '@/lib/auth/roles';
 import { activeDuel, canDuel, duelLosses, duelWins } from '@/lib/duels/service';
 import { Navbar } from '@/components/ui/Navbar';
 import { DuelHub } from '@/components/duels/DuelHub';
@@ -14,6 +15,7 @@ export default async function DuelsPage() {
   if (!user) redirect('/login');
   const live = await activeDuel(user.id);
   if (live) redirect(`/duels/${live.id}`);
-  const [eligible, wins, losses] = await Promise.all([canDuel(user), duelWins(user.id), duelLosses(user.id)]);
-  return <div className="text-[#E8E8E8]"><Navbar user={user} /><DuelHub eligible={eligible} wins={wins} losses={losses} /></div>;
+  const teacher = isTeacher(user);
+  const [eligible, wins, losses] = await Promise.all([canDuel(user), teacher ? 0 : duelWins(user.id), teacher ? 0 : duelLosses(user.id)]);
+  return <div className="text-[#E8E8E8]"><Navbar user={user} /><DuelHub eligible={eligible} teacher={teacher} wins={wins} losses={losses} /></div>;
 }

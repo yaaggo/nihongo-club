@@ -4,6 +4,7 @@ import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { isTeacher } from '@/lib/auth/roles';
 import { activeDuel, canDuel } from '@/lib/duels/service';
 import { DuelResume } from '@/components/duels/DuelResume';
 import { getGlobalRanking } from '@/lib/ranking/service';
@@ -25,13 +26,13 @@ export default async function DashboardPage() {
     redirect('/login');
   }
 
-  const [ranking, duelUnlocked, liveDuel] = await Promise.all([getGlobalRanking(user.id), canDuel(user), activeDuel(user.id)]);
-  const personal = ranking.personal;
+  const teacher = isTeacher(user);
+  const [ranking, duelUnlocked, liveDuel] = await Promise.all([teacher ? null : getGlobalRanking(user.id), canDuel(user), activeDuel(user.id)]);
+  const personal = ranking?.personal;
   const { current: rank } = classify(personal?.total_rp ?? 0, personal?.education);
   const displayName = user.display_name?.trim() || user.username;
 
-  const { MODULES } = await getContent();
-  const available = MODULES.filter((m) => m.is_available).sort((a,b) => a.order_index - b.order_index);
+  const available = teacher ? [] : (await getContent()).MODULES.filter((m) => m.is_available).sort((a,b) => a.order_index - b.order_index);
   let currentModule = available[0];
   for (const item of available) {
     if (!(await isModuleUnlocked(user.id, item.id))) break;
@@ -81,9 +82,9 @@ export default async function DashboardPage() {
                   Continuar aprendendo
                 </span>
                 <h3 className="text-[15px] sm:text-[16px] font-semibold text-[#E8E8E8] tracking-tight mt-0.5 group-hover:text-red-200 transition-colors">
-                  {currentModule?.title || 'Escolha um módulo'}
+                  {teacher ? 'Estudos' : currentModule?.title || 'Escolha um módulo'}
                 </h3>
-                <div className="flex items-center gap-4 mt-3">
+                {teacher ? <p className="mt-2 text-xs text-[#c4bfbd]">Todos os módulos publicados estão liberados para professores.</p> : <div className="flex items-center gap-4 mt-3">
                   <div className="w-40 sm:w-52 h-1.5 bg-[#27272A] rounded-full overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-[#b8383b] to-[#e5484d] rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(217,56,58,0.6)]"
@@ -93,7 +94,7 @@ export default async function DashboardPage() {
                   <span className="text-xs sm:text-[13px] font-mono text-[#92949B]">
                     {learnedCount} / {steps.length} etapas
                   </span>
-                </div>
+                </div>}
               </div>
             </div>
 
@@ -103,11 +104,11 @@ export default async function DashboardPage() {
             >
               <div className="absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none" />
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Continuar</span>
+              <span>{teacher ? 'Abrir estudos' : 'Continuar'}</span>
             </Link>
           </div>
 
-          <div className="flex items-center justify-end px-1 mb-6">
+          {!teacher && <div className="flex items-center justify-end px-1 mb-6">
             <Link
               href="/stage/hiragana"
               className="text-xs text-[#e5484d] hover:text-[#ff8a8e] transition-colors flex items-center gap-1 font-medium group"
@@ -115,15 +116,15 @@ export default async function DashboardPage() {
               <span>Ver todos os módulos</span>
               <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </Link>
-          </div>
+          </div>}
 
-          <div className="dashboard-competition-cards">
+          <div className={`dashboard-competition-cards${teacher ? ' mt-6' : ''}`}>
             <Link href="/leaderboard" className="dashboard-competition-card">
-              <Trophy/><span><small>Classificação global</small><strong>{personal?.rank_position ? '#' + personal.rank_position : '—'}</strong><em>Ver ranking <ChevronRight size={13}/></em></span>
+              <Trophy/><span><small>Classificação global</small>{!teacher && <strong>{personal?.rank_position ? '#' + personal.rank_position : '—'}</strong>}<em>Ver ranking <ChevronRight size={13}/></em></span>
             </Link>
-            <Link href="/leaderboard" className="dashboard-competition-card dashboard-elo-card">
+            {!teacher && <Link href="/leaderboard" className="dashboard-competition-card dashboard-elo-card">
               <RankEmblem rank={rank}/><span><small>Seu elo</small><strong>{rank.romanized} {rank.division}</strong><em>{(personal?.total_rp ?? 0).toLocaleString('pt-BR')} RP</em></span>
-            </Link>
+            </Link>}
             {liveDuel ? <DuelResume matchId={liveDuel.id} opponent={liveDuel.opponent} /> : duelUnlocked ? <Link href="/duels" className="dashboard-competition-card dashboard-duels-card">
               <Swords/><span><small>Duelos</small><strong>Entrar na arena</strong><em>Encontrar adversário <ChevronRight size={13}/></em></span>
             </Link> : <button type="button" disabled title="Conclua todas as atividades do primeiro módulo de Hiragana" className="dashboard-competition-card dashboard-duels-card">

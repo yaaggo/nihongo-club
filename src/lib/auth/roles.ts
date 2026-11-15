@@ -6,5 +6,5 @@ export const ROLE_LABEL: Record<UserRole, string> = { student: 'Aluno', teacher:
 
 type WithRole = Pick<SessionUser | User, 'username'> & { role?: UserRole | string | null };
 export const isTeacher = (user: WithRole | null | undefined) => user?.role === 'teacher';
-/** Quem disputa classificações (rankings, RP, recordes e duelos): nem a conta administrativa nem professores. */
+/** Quem disputa rankings, RP e recordes. */
 export const competesInLeaderboards = (user: WithRole | null | undefined) => !!user && !isAdministrator(user) && !isTeacher(user);

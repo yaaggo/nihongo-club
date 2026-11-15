@@ -28,6 +28,7 @@ interface Props {
   outcome: DuelOutcome;
   /** Frase sob o título (ex.: "Aiko venceu o duelo de cabo de guerra."). */
   message: string;
+  practice?: boolean;
   /** Cena do modo, parada no estado final (a corda, a mesa de cartas, a montanha...). */
   scene?: ReactNode;
   /** Decoração nas laterais do cabeçalho. */
@@ -57,7 +58,7 @@ export const countLabel = (n: number, one: string, many: string) => n === 1 ? on
  *  5. "Jogar novamente" (contorno) e "Voltar aos duelos" (vermelho).
  * O fundo e o cabeçalho continuam os de cada arena.
  */
-export function DuelResult({ outcome, message, scene, headDecoration, sides, againHref, backHref = '/duels' }: Props) {
+export function DuelResult({ outcome, message, practice, scene, headDecoration, sides, againHref, backHref = '/duels' }: Props) {
   const banner = BANNER[outcome];
   return <div className="duel-result" data-outcome={outcome}>
     <div className="duel-result-head">
@@ -74,6 +75,7 @@ export function DuelResult({ outcome, message, scene, headDecoration, sides, aga
           : outcome === 'draw' ? 'Empate!' : 'Partida cancelada'}
       </h2>
       <p className="duel-result-message">{message}</p>
+      {practice && <p className="duel-result-message">Partida de prática com professor. O placar competitivo conta apenas duelos entre alunos.</p>}
     </div>
     {scene && <div className="duel-result-scene">{scene}</div>}
     {sides && <section className={`duel-result-card ${sides.some(side => side.healthMax) ? 'has-health' : ''}`} aria-labelledby="duel-result-card-title">

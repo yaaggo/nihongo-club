@@ -94,6 +94,23 @@ describe('complete database installation',()=>{
         (gen_random_uuid(),null,array[$1,$2]::uuid[],now(),'{"phase":"finished"}'),
         (gen_random_uuid(),null,array[$1,$2]::uuid[],now(),'{"phase":"cancelled"}')
     `, [user, other]);
+    const practices = [user, other].map(winner => ({
+      id: randomUUID(), phase: 'finished', winner, practice: true,
+      players: [{ id: user }, { id: other }], finishedAt: Date.now(),
+    }));
+    await db.exec('set role service_role');
+    try {
+      const { rows } = await db.query(`
+        select commit_duel_state((read_duel_state()->>'version')::bigint, $1) as committed
+      `, [JSON.stringify({ queue: [], matches: practices })]);
+      expect(rows).toEqual([{ committed: true }]);
+      const archived = await db.query('select winner_id, is_practice from duel_results where id = any($1::uuid[])', [practices.map(match => match.id)]);
+      expect(archived.rows).toEqual(expect.arrayContaining([user, other].map(winner_id => ({ winner_id, is_practice: true }))));
+      const ranking = await db.query('select wins, losses from get_duel_record_totals() where user_id = $1', [user]);
+      expect(ranking.rows).toEqual([{ wins: 1, losses: 1 }]);
+    } finally {
+      await db.exec('reset role');
+    }
     const round = randomUUID(), review = randomUUID();
     const record = (id: string, roundId: string) => db.query(
       'select record_flashcard_review_once($1,$2,$3,true,$4)', [id, user, word, roundId],
@@ -129,7 +146,7 @@ describe('complete database installation',()=>{
     expect(activity.activeDays).toContain(activity.today);
     expect(activity.points.at(-1)).toMatchObject({
       day: activity.today, exercisesAttempted: 1, exercisesFinished: 1,
-      duelsPlayed: 3, duelsWon: 1, duelsLost: 1, flashcardsAnswered: 3, flashcardsUnique: 1, flashcardRounds: 2,
+      duelsPlayed: 5, duelsWon: 1, duelsLost: 1, flashcardsAnswered: 3, flashcardsUnique: 1, flashcardRounds: 2,
     });
     expect(activity.points.at(-3)).toMatchObject({ exercisesAttempted: 1, exercisesFinished: 0 });
     expect((await db.query("select has_function_privilege('anon','public.get_dashboard_activity(uuid)','EXECUTE') allowed")).rows[0]).toEqual({ allowed: false });

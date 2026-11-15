@@ -2,10 +2,11 @@ import { supabase } from '@/lib/db/client';
 import { getContent } from '@/lib/content/repository';
 import { getUserJourneySnapshot } from '@/lib/journey/service';
 import { isAdministrator } from '@/lib/auth/admin';
+import { isTeacher } from '@/lib/auth/roles';
 import { nextStat, statFromRow, type WordStat } from './srs';
 import type { FlashWord } from './deck';
 import { knowsModuleWords, type FlashModule } from './modules';
-import { getUserById } from '@/lib/db';
+import { getProfileById, getUserById } from '@/lib/db';
 import { isFlashAnswerCorrect, type FlashDirection } from './deck';
 import { finalizeKana } from '@/lib/exercises/romaji-input';
 import { RequestError } from '@/lib/http/request';
@@ -20,16 +21,16 @@ export function localFlashcardActivity(userId: string) {
 /**
  * Baralho dos flashcards: as palavras dos módulos que a pessoa já conhece (chegou à prática com ajuda do nível Palavras ou o concluiu,
  * `knowsModuleWords`) e a lista de módulos com palavras para o seletor (os ainda não vistos vêm com `unlocked: false`).
- * A conta administrativa vê todas as dos módulos publicados.
+ * A conta administrativa e professores veem todas as palavras dos módulos publicados.
  */
 export async function flashcardDeck(user: { id: string; username: string }): Promise<{ words: FlashWord[]; modules: FlashModule[] }> {
   const content = await getContent();
-  const admin = isAdministrator(user);
+  const fullAccess = isAdministrator(user) || isTeacher(await getProfileById(user.id));
   const modules = content.MODULES.filter((module) => module.is_available && content.STAGES.some((stage) => stage.id === module.stage_id && stage.is_available)
     && content.WORDS.some((word) => word.module_id === module.id))
     .sort((a, b) => a.order_index - b.order_index);
-  const snapshot=admin?null:await getUserJourneySnapshot(user.id,content);
-  const known=modules.map(module=>admin||knowsModuleWords(snapshot!.completed.get(module.id)??new Set(),[...(snapshot!.stored.get(module.id)??[])]));
+  const snapshot=fullAccess?null:await getUserJourneySnapshot(user.id,content);
+  const known=modules.map(module=>!snapshot||knowsModuleWords(snapshot.completed.get(module.id)??new Set(),[...(snapshot.stored.get(module.id)??[])]));
   const open = new Set(modules.filter((_, index) => known[index]).map((module) => module.id));
   // Ordem de aprendizado (módulo, depois a ordem da palavra dentro dele): as mais recentes ganham mais peso no sorteio da rodada.
   const moduleOrder = new Map(content.MODULES.map((module) => [module.id, module.order_index]));

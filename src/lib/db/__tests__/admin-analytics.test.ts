@@ -67,9 +67,11 @@ it("conta apenas alunos e ordena tentativas reais sem inventar atividade", async
     ).toBeNull();
     const student = data.students.find((s) => s.id === "analytics-student")!;
     expect(student.lastActive).toBe("2026-05-01T00:00:00Z");
-    expect(student.totalAttempts).toBe(2);
+    expect(student.totalAttempts).toBe(3);
+    expect(student.completedAttempts).toBe(2);
     expect(student.accuracyPercent).toBe(50);
-    expect(data.kpis.totalAttempts).toBe(2);
+    expect(data.kpis.totalAttempts).toBe(3);
+    expect(data.kpis.completedAttempts).toBe(2);
     expect(data.recentActivity.map((a) => a.id)).toEqual([
       "analytics-new",
       "analytics-old",

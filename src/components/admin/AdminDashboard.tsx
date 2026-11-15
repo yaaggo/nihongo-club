@@ -191,7 +191,7 @@ export function AdminDashboard({
                     managedModules.filter((m) => !m.is_available).length,
                   ],
                   ["Alunos", analytics.kpis.totalStudents],
-                  ["Tentativas finalizadas", analytics.kpis.totalAttempts],
+                  ["Tentativas concluídas", analytics.kpis.completedAttempts],
                 ].map(([label, value]) => (
                   <div
                     key={label}

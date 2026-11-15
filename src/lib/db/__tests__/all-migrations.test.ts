@@ -103,7 +103,25 @@ describe('complete database installation',()=>{
     await expect(record(review, randomUUID())).rejects.toThrow('review_conflict');
     await record(randomUUID(), round);
     await record(randomUUID(), randomUUID());
+    const attemptTotals = async () => (await db.query(
+      'select total_attempts, completed_attempts from get_admin_exercise_attempt_totals() where user_id = $1', [user],
+    )).rows[0];
+    expect(await attemptTotals()).toEqual({ total_attempts: 2, completed_attempts: 1 });
     await db.query('select run_app_maintenance(1000)');
+    expect((await db.query('select id from exercise_attempts where user_id = $1 and not is_completed', [user])).rows).toHaveLength(0);
+    expect(await attemptTotals()).toEqual({ total_attempts: 2, completed_attempts: 1 });
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      const { rows } = await db.query(
+        "select has_function_privilege($1, 'public.get_admin_exercise_attempt_totals()', 'EXECUTE') allowed", [role],
+      );
+      expect(rows[0]).toEqual({ allowed: role === 'service_role' });
+    }
+    await db.exec('set role service_role');
+    try {
+      expect(await attemptTotals()).toEqual({ total_attempts: 2, completed_attempts: 1 });
+    } finally {
+      await db.exec('reset role');
+    }
     const { rows: [{ activity }] } = await db.query<{
       activity: { today: string; activeDays: string[]; points: Record<string, unknown>[] };
     }>('select get_dashboard_activity($1) activity', [user]);

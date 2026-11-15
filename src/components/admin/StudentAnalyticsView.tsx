@@ -20,7 +20,7 @@ export function StudentAnalyticsView({
             `${s.username} ${s.display_name}`
               .toLowerCase()
               .includes(search.toLowerCase()) &&
-            (filter !== "inactive" || !s.totalAttempts),
+            (filter !== "inactive" || !s.completedAttempts),
         )
         .sort((a, b) =>
           sort === "accuracy"
@@ -37,18 +37,16 @@ export function StudentAnalyticsView({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Alunos e progresso</h2>
-          <p className="mt-1 text-sm text-[#aaa]">
-            Resultados das tentativas finalizadas pelos alunos.
-          </p>
         </div>
         <button className="admin-button" onClick={onRefresh}>
           Atualizar dados
         </button>
       </header>
-      <div className="grid grid-cols-2 xl:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         {[
           ["Alunos", data.kpis.totalStudents],
-          ["Tentativas finalizadas", data.kpis.totalAttempts],
+          ["Total de tentativas", data.kpis.totalAttempts],
+          ["Tentativas concluídas", data.kpis.completedAttempts],
           ["Precisão nas respostas", `${data.kpis.avgAccuracyPercent}%`],
         ].map(([label, value]) => (
           <div
@@ -80,7 +78,7 @@ export function StudentAnalyticsView({
               onChange={(e) => setFilter(e.target.value)}
             >
               <option value="all">Todos</option>
-              <option value="inactive">Sem tentativas finalizadas</option>
+              <option value="inactive">Sem tentativas concluídas</option>
             </select>
           </label>
           <label className="text-sm">
@@ -90,7 +88,7 @@ export function StudentAnalyticsView({
               value={sort}
               onChange={(e) => setSort(e.target.value)}
             >
-              <option value="recent">Última tentativa finalizada</option>
+              <option value="recent">Última tentativa concluída</option>
               <option value="accuracy">Precisão</option>
               <option value="name">Nome</option>
             </select>
@@ -114,14 +112,15 @@ export function StudentAnalyticsView({
                     </span>
                   </span>
                   <span className="text-sm text-[#aaa]">
-                    {s.totalAttempts} tentativas ·{" "}
+                    {s.totalAttempts} {s.totalAttempts === 1 ? "tentativa" : "tentativas"} no total ·{" "}
+                    {s.completedAttempts} {s.completedAttempts === 1 ? "concluída" : "concluídas"} ·{" "}
                     {s.totalCorrect + s.totalIncorrect
                       ? `${s.accuracyPercent}% de acerto`
                       : "Sem respostas"}{" "}
                     ·{" "}
                     {s.lastActive
                       ? new Date(s.lastActive).toLocaleDateString("pt-BR")
-                      : "Sem tentativa"}
+                      : "Sem conclusão"}
                   </span>
                 </button>
                 {active?.id === s.id && (
@@ -130,7 +129,7 @@ export function StudentAnalyticsView({
                       {s.completedSteps} registros de etapas ·{" "}
                       {s.mnemonicsCount} mnemônicas
                     </p>
-                    <p className="mt-2">Últimas tentativas</p>
+                    <p className="mt-2">Últimas tentativas concluídas</p>
                     {s.attempts.length ? (
                       <ul>
                         {s.attempts.map((a) => (
@@ -146,7 +145,7 @@ export function StudentAnalyticsView({
                         ))}
                       </ul>
                     ) : (
-                      <p>Ainda não há tentativas.</p>
+                      <p>Ainda não há tentativas concluídas.</p>
                     )}
                   </div>
                 )}
@@ -158,7 +157,7 @@ export function StudentAnalyticsView({
       <section className="rounded-2xl border border-white/10 bg-[#161419]/75 p-5">
         <h3 className="font-semibold">Erros por tipo de exercício</h3>
         <p className="mt-1 text-sm text-[#aaa]">
-          Proporção de respostas erradas nas tentativas registradas.
+          Proporção de respostas erradas nas tentativas concluídas.
         </p>
         <ul className="mt-3 divide-y divide-white/10">
           {data.errorAnalysis.byExerciseType.map((item) => (
@@ -179,7 +178,7 @@ export function StudentAnalyticsView({
       <section className="rounded-2xl border border-white/10 bg-[#161419]/75 p-5">
         <h3 className="font-semibold">Atividade recente</h3>
         <p className="mt-1 text-sm text-[#aaa]">
-          Até 15 tentativas; use Atualizar dados para consultar novamente.
+          Até 15 tentativas concluídas.
         </p>
         {data.recentActivity.length ? (
           <ul className="mt-3 divide-y divide-white/10">

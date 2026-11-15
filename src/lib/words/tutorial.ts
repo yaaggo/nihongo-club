@@ -10,7 +10,17 @@ export interface WordPart {
 /** Quebra a palavra em hiraganas, cada um com o som que representa. */
 export function breakdownWord(word: Word, characters: Character[]): WordPart[] {
   const sound = new Map(characters.map((c) => [c.japanese_character, c.romaji]));
-  return splitKana(word.kana, [...sound.keys()]).map((kana) => ({ kana, romaji: sound.get(kana) ?? '' }));
+  const parts = splitKana(word.kana, [...sound.keys()]).map((kana) => ({ kana, romaji: sound.get(kana) ?? '' }));
+  // っ não tem som próprio: dobra a consoante seguinte (きって = ki-t-te; antes de ch vira t, como em まっちゃ).
+  parts.forEach((part, index) => {
+    if (part.kana !== 'っ') return;
+    const next = parts[index + 1]?.romaji ?? '';
+    part.romaji = next.startsWith('ch') ? 't' : next[0] ?? '';
+  });
+  // は final lido como wa: partícula que ficou no cumprimento (こんにちは = konnichiwa).
+  const last = parts.at(-1);
+  if (last && parts.length > 1 && last.kana === 'は' && word.romaji.endsWith('wa')) last.romaji = 'wa';
+  return parts;
 }
 
 export interface GuidedItem {

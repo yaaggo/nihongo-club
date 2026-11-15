@@ -2,7 +2,8 @@ import { cache } from 'react';
 import { supabase } from '@/lib/db/client';
 import { getContent } from '@/lib/content/repository';
 import { getGlobalRanking, type RankingEntry } from '@/lib/ranking/service';
-import { generateExerciseQuestions, getCumulativeCharacters, getCumulativeWords, type GeneratedQuestion } from '@/lib/exercises/generator';
+import type { GeneratedQuestion } from '@/lib/exercises/generator';
+import { questionsForExercise } from '@/lib/exercises/module-questions';
 import { isAnswerCorrect } from '@/lib/exercises/answers';
 import { reviewQuestionCount } from './config';
 
@@ -75,8 +76,7 @@ export async function startReview(userId:string,moduleId:string):Promise<ReviewA
   const exercise = content.EXERCISES.find((e) => e.id===finalId && e.is_available);
   const moduleItem = content.MODULES.find((m) => m.id===moduleId && m.is_available);
   if (!exercise || !moduleItem || !content.STAGES.some((s) => s.id===moduleItem.stage_id && s.is_available)) throw new Error('Desafio final indisponível.');
-  const questions = generateExerciseQuestions(exercise.exercise_type,review.full_required ? exercise.question_count : reviewQuestionCount(exercise.question_count),
-    getCumulativeCharacters(moduleId,content),getCumulativeWords(moduleId,content),{profile:'progressive',currentModuleId:moduleId,modules:content.MODULES});
+  const questions = questionsForExercise(exercise,content,{profile:'progressive',count:review.full_required ? exercise.question_count : reviewQuestionCount(exercise.question_count)});
   if (supabase) {
     const { data,error } = await supabase.rpc('start_module_review',{p_user_id:userId,p_module_id:moduleId,p_questions:questions});
     if (error) throw new Error(error.message);

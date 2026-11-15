@@ -4,6 +4,7 @@ import { COMBO_SUB_ALL_WORDS } from './combinacoes-sub-words';
 import { COMBO_LEGACY_ORDER_INDEX } from '@/lib/journey/combinacoes';
 import { DAKUTEN_FAMILY_MODULES, DAKUTEN_FAMILY_CHARACTERS, DAKUTEN_FAMILY_EXERCISES, DAKUTEN_FAMILY_CHALLENGES, } from './dakuten-family';
 import { DAKUTEN_FAMILY_ALL_WORDS } from './dakuten-family-words';
+import { RULE_MODULES, RULE_CHARACTERS, RULE_WORDS, RULE_EXERCISES } from './regras';
 import { LEGACY_DAKUTEN_ORDER_INDEX } from '@/lib/journey/dakuten';
 import { DAKUTEN_MODULE, DAKUTEN_EXERCISES, DAKUTEN_CHALLENGE } from './dakuten';
 import { LINHA_WN_MODULE, LINHA_WN_CHARACTERS, LINHA_WN_WORDS, LINHA_WN_EXERCISES, LINHA_WN_CHALLENGE } from './linha-wn';
@@ -87,10 +88,12 @@ const INITIAL_MODULES: Module[] = [
   LINHA_Y_MODULE,
   LINHA_R_MODULE,
   LINHA_WN_MODULE,
-  // Dakuten virou cinco submodulos (ordem 11 a 15); o modulo unico fica oculto e Combinacoes vem depois.
+  // Modulos de regra de leitura (15/11/2026): Vogais longas (11) e Particulas (12) antes do Dakuten; っ pequeno (18) antes das Combinacoes.
+  ...RULE_MODULES,
+  // Dakuten virou cinco submodulos (ordem 13 a 17); o modulo unico fica oculto e Combinacoes vem depois.
   { ...DAKUTEN_MODULE, order_index: LEGACY_DAKUTEN_ORDER_INDEX, is_available: false },
   ...DAKUTEN_FAMILY_MODULES,
-  // Combinacoes tambem virou submodulos (ordem 16 a 26); o modulo unico fica oculto.
+  // Combinacoes tambem virou submodulos (ordem 19 a 29); o modulo unico fica oculto.
   { ...COMBINACOES_MODULE, order_index: COMBO_LEGACY_ORDER_INDEX, is_available: false },
   ...COMBO_SUB_MODULES,
 ];
@@ -205,6 +208,7 @@ const INITIAL_CHARACTERS: Character[] = [
   ...LINHA_Y_CHARACTERS,
   ...LINHA_R_CHARACTERS,
   ...LINHA_WN_CHARACTERS,
+  ...RULE_CHARACTERS,
   ...DAKUTEN_FAMILY_CHARACTERS,
   ...COMBO_SUB_CHARACTERS,
 ];
@@ -241,6 +245,7 @@ const INITIAL_WORDS: Word[] = [
   ...LINHA_Y_WORDS,
   ...LINHA_R_WORDS,
   ...LINHA_WN_WORDS,
+  ...RULE_WORDS,
   ...DAKUTEN_FAMILY_ALL_WORDS,
   ...COMBO_SUB_ALL_WORDS,
 ];
@@ -343,6 +348,7 @@ const INITIAL_EXERCISES: Exercise[] = [
   ...LINHA_Y_EXERCISES,
   ...LINHA_R_EXERCISES,
   ...LINHA_WN_EXERCISES,
+  ...RULE_EXERCISES,
   ...DAKUTEN_EXERCISES.map(exercise => ({ ...exercise, is_available: false })),
   ...DAKUTEN_FAMILY_EXERCISES,
   ...COMBINACOES_EXERCISES.map(exercise => ({ ...exercise, is_available: false })),

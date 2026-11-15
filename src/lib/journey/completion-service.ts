@@ -6,6 +6,7 @@ import { getProfileById, getUserById } from '@/lib/db';
 import { isAdministrator } from '@/lib/auth/admin';
 import { KANA_REWARDS, MODULE_COMPLETION_RP } from '@/lib/ranking/config';
 import type { ActivityCompletion } from './completion';
+import { moduleSymbol } from '@/lib/content/regras';
 
 async function readSnapshot(userId: string, moduleId: string) {
   const [content, config, done] = await Promise.all([getContent(), getPersistedJourneyConfig(moduleId), getCompletedSteps(userId, moduleId)]);
@@ -31,7 +32,7 @@ async function readSnapshot(userId: string, moduleId: string) {
       if (rewards.every(({ step }) => done.has(step))) events.push({ source_key: `module:${moduleId}`, delta: MODULE_COMPLETION_RP });
     }
   }
-  return { moduleItem, stage, config, done, events, rewards, character: content.CHARACTERS.filter((item) => item.module_id === moduleId).sort((a, b) => a.order_index - b.order_index)[0]?.japanese_character ?? '学' };
+  return { moduleItem, stage, config, done, events, rewards, character: moduleSymbol(moduleId, content.CHARACTERS) };
 }
 
 /** Presentation receipts never award RP or prevent an otherwise valid completion. */

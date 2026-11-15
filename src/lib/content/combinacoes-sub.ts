@@ -6,7 +6,7 @@ import type { JourneyStep } from '@/lib/journey/steps';
 /** Submódulos de Combinações: um mapa completo por grupo de três sons, com limites menores que um módulo inteiro. */
 export const COMBO_SUB_FINAL_QUESTIONS = 20;
 export const COMBO_SUB_WORDS = 3;
-export const COMBO_SUB_FIRST_ORDER = 16;
+export const COMBO_SUB_FIRST_ORDER = 19;
 
 const find = (id: ComboGroupId) => COMBO_GROUPS.find(group => group.id === id)!;
 

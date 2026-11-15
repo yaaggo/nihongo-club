@@ -8,14 +8,14 @@ import { createUser, startExerciseAttempt, finishExerciseAttempt, storeStep } fr
 import { breakdownWord } from '@/lib/words/tutorial';
 
 const ids = COMBO_GROUPS.map(group => comboSubModuleId(group.id));
-const previousFinals = ['ex-hiragana-vowels-final','ex-hiragana-k-final','ex-hiragana-s-final','ex-hiragana-t-final','ex-hiragana-n-final','ex-hiragana-h-final','ex-hiragana-m-final','ex-hiragana-y-final','ex-hiragana-r-final','ex-hiragana-wn-final',
-  'hiragana-dakuten-g-final','hiragana-dakuten-z-final','hiragana-dakuten-d-final','hiragana-dakuten-b-final','hiragana-dakuten-p-final'];
+const previousFinals = ['ex-hiragana-vowels-final','ex-hiragana-k-final','ex-hiragana-s-final','ex-hiragana-t-final','ex-hiragana-n-final','ex-hiragana-h-final','ex-hiragana-m-final','ex-hiragana-y-final','ex-hiragana-r-final','ex-hiragana-wn-final','ex-hiragana-vogais-longas-desafio-final','ex-hiragana-particulas-desafio-final',
+  'hiragana-dakuten-g-final','hiragana-dakuten-z-final','hiragana-dakuten-d-final','hiragana-dakuten-b-final','hiragana-dakuten-p-final','ex-hiragana-sokuon-desafio-final'];
 /** Combinações de grupos posteriores ao índice informado. */
 const later = (index: number) => COMBO_GROUPS.slice(index + 1).flatMap(group => group.kana.split(' '));
 
 describe('Combinações em submódulos', () => {
-  it('publica 11 submódulos em sequência (16 a 26) e oculta o módulo único antigo', () => {
-    expect(MODULES.filter(m => ids.includes(m.id)).map(m => [m.id, m.order_index, m.is_available])).toEqual(ids.map((id, i) => [id, 16 + i, true]));
+  it('publica 11 submódulos em sequência (19 a 29) e oculta o módulo único antigo', () => {
+    expect(MODULES.filter(m => ids.includes(m.id)).map(m => [m.id, m.order_index, m.is_available])).toEqual(ids.map((id, i) => [id, 19 + i, true]));
     expect(MODULES.find(m => m.id === 'hiragana-combinacoes')).toMatchObject({ is_available: false, order_index: 100 });
     expect(EXERCISES.filter(e => e.module_id === 'hiragana-combinacoes').every(e => !e.is_available)).toBe(true);
     expect(STAGE_CHALLENGES.find(c => c.id === 'challenge-combinacoes-tempo')?.is_available).toBe(false);

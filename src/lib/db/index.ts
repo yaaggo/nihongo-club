@@ -162,7 +162,16 @@ function seedAdminLocal() {
     }
   }
 }
-if (!supabase && process.env.NODE_ENV !== 'production') seedAdminLocal();
+if (!supabase && process.env.NODE_ENV !== 'production') {
+  seedAdminLocal();
+  // Só no desenvolvimento em memória: LOCAL_ADMIN_PASSWORD (no .env.local, fora do Git) vira a senha da conta "adm" de teste.
+  const localPassword = process.env.LOCAL_ADMIN_PASSWORD;
+  const adm = localDb.users.get(ADM_ID);
+  if (adm && localPassword && localPassword.length >= 12) {
+    const salt = crypto.randomBytes(16).toString('hex');
+    adm.password_hash = `${salt}:${crypto.scryptSync(localPassword, salt, 64).toString('hex')}`;
+  }
+}
 if (!supabase && process.env.NODE_ENV === 'development') seedDemoLeaderboards(localDb, EXERCISES, STAGE_CHALLENGES);
 if (!supabase && process.env.NODE_ENV === 'development') {
   // Disposable local fixtures: record completions in the same store used by the app.

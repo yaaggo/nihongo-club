@@ -23,8 +23,15 @@ export const QUESTION_DIFFICULTY = {
   // Caça-palavras 5x5: exige varrer a grade em todas as direções; é dos mais difíceis.
   'word-search': 4,
   'audio-type-word': 4, 'audio-tiles-word': 4, 'audio-type-sequence': 4,
+  // Módulos de regra de leitura (Vogais longas, Partículas, っ pequeno).
+  'romaji-choice-spelling': 1, 'phrase-choice-reading': 1, 'word-choice-beats': 1,
+  'gap-choice-kana': 2, 'audio-choice-spelling': 2,
+  'meaning-tiles-sentence': 3,
 } as const satisfies Record<string, DifficultyLevel>;
 export type QuestionKind = keyof typeof QUESTION_DIFFICULTY;
+
+/** Tipos que só existem nos módulos de regra de leitura (gerados em rules.ts, não pelo gerador geral). */
+export const RULE_QUESTION_KINDS: readonly QuestionKind[] = ['romaji-choice-spelling', 'phrase-choice-reading', 'word-choice-beats', 'gap-choice-kana', 'audio-choice-spelling', 'meaning-tiles-sentence'];
 
 export function difficultyAt(index: number, total: number): DifficultyLevel {
   return Math.min(4, 1 + Math.floor(index * 4 / Math.max(1, total))) as DifficultyLevel;

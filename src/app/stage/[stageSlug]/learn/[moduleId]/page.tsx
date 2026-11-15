@@ -11,6 +11,8 @@ import { Petals } from '@/components/ui/Petals';
 import { LearnFlashcards } from '@/components/learn/LearnFlashcards';
 import { ModuleIntroduction, type SubmoduleIntro } from '@/components/learn/ModuleIntroduction';
 import { comboSubGroup } from '@/lib/journey/combinacoes';
+import { ruleFor } from '@/lib/content/regras';
+import { RuleLesson } from '@/components/learn/RuleLesson';
 
 export default async function LearnPage({
   params,
@@ -35,6 +37,22 @@ export default async function LearnPage({
 
   if (!(await isModuleUnlocked(user.id, moduleItem.id))) redirect(`/stage/${stage.slug}`);
   const isAdmin = isAdministrator(user);
+  // Módulos de regra de leitura (Vogais longas, Partículas, っ): a etapa Aprender é uma Lição explicativa.
+  const rule = ruleFor(moduleItem.id);
+  if (rule) {
+    if (!(await isStepUnlocked(user.id, moduleItem.id, 'learn'))) redirect(`/stage/${stage.slug}/module/${moduleItem.id}`);
+    return (
+      <div className="learn-screen relative text-[#E8E8E8]">
+        <Petals />
+        <Navbar user={user} />
+        <main className="learn-main relative z-10">
+          <ModuleIntroduction title={moduleItem.title} description={moduleItem.description} stageSlug={stage.slug} moduleId={moduleItem.id} characters={rule.glyphs} rule={rule.concept}>
+            <RuleLesson slides={rule.slides} moduleTitle={moduleItem.title} stageSlug={stage.slug} moduleId={moduleItem.id} symbol={rule.symbol} />
+          </ModuleIntroduction>
+        </main>
+      </div>
+    );
+  }
   const query = await searchParams;
   const group = moduleItem.id === DAKUTEN_MODULE_ID && query?.grupo ? dakutenGroup(query.grupo) : undefined;
   const familyGroup = dakutenFamilyGroup(moduleItem.id);

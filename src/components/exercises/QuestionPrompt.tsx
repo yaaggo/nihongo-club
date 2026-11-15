@@ -22,8 +22,14 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false
   const isAudioOnly = isAudioQuestion(currentQ.kind);
   const handlePlayPromptAudio = onPlay;
   const promptLength = currentQ.prompt?.length ?? 1;
-  const promptSizeClass =
-    large && promptLength === 1
+  // Frases (módulo de Partículas): o enunciado é uma frase inteira, em kana ou em português, e precisa caber na largura.
+  const translationPrompt = currentQ.kind === 'meaning-tiles-sentence';
+  const kanaSentence = !translationPrompt && /[぀-ゟ]/.test(currentQ.prompt ?? '') && promptLength >= 8;
+  const promptSizeClass = translationPrompt
+    ? 'text-[clamp(22px,min(4.6vh,6.4vw),38px)] whitespace-normal! max-w-[600px] leading-snug!'
+    : kanaSentence
+    ? 'text-[clamp(22px,min(5.6vh,6.2vw),46px)]'
+    : large && promptLength === 1
       ? 'text-[clamp(110px,22vh,190px)]'
       : large && promptLength === 2
       ? 'text-[clamp(84px,min(18vh,34vw),150px)]'

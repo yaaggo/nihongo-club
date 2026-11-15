@@ -1,6 +1,8 @@
 # Estudo: módulos complementares do Hiragana (15/11/2026)
 
-Proposta, ainda **não implementada**, de três módulos curtos que completam o hiragana: **Vogais longas**, **Partículas は, へ, を** e **っ pequeno**. Eles não trazem caracteres novos, ou quase nenhum. Trazem regras de leitura. Por isso o mapa de 7 etapas (com Caligrafia, Romaji e Velocidade) não serve: o peso fica na explicação e em ouvir e reconhecer a diferença.
+**Estado (15/11/2026):** implementado localmente; a migração `20261115083200_reading_rule_modules.sql` ainda não foi aplicada no Supabase. Diferenças em relação à proposta: Partículas ficou com 4 etapas (as frases aparecem na Lição e nos exercícios, sem etapa própria); a Caligrafia do っ usa as três fases normais; o estado final está em [CONTEUDO.md](CONTEUDO.md#módulos-de-regra-de-leitura-15112026).
+
+Proposta de três módulos curtos que completam o hiragana: **Vogais longas**, **Partículas は, へ, を** e **っ pequeno**. Eles não trazem caracteres novos, ou quase nenhum. Trazem regras de leitura. Por isso o mapa de 7 etapas (com Caligrafia, Romaji e Velocidade) não serve: o peso fica na explicação e em ouvir e reconhecer a diferença.
 
 ## Princípios comuns
 

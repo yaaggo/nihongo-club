@@ -6,15 +6,19 @@ import { FocusScreen } from '@/components/ui/FocusScreen';
 export interface SubmoduleIntro { name: string; explanation: string; example?: string }
 import './ModuleIntroduction.css';
 
-export function ModuleIntroduction({ title, description, stageSlug, moduleId, characters, submodule, children }: {
+export interface ConceptIntro { title: string; symbol: string; heading: string; explanation: string; why: string; topics: string[] }
+
+export function ModuleIntroduction({ title, description, stageSlug, moduleId, characters, submodule, rule, children }: {
   title: string; description?: string | null; stageSlug: string; moduleId: string;
-  characters: string[]; submodule?: SubmoduleIntro; children: ReactNode;
+  characters: string[]; submodule?: SubmoduleIntro;
+  /** Módulos de regra de leitura: só a explicação do conceito, e o botão já abre a Lição. */
+  rule?: ConceptIntro; children: ReactNode;
 }) {
   const [started, setStarted] = useState(false);
   const [showModule, setShowModule] = useState(false);
   if (started) return children;
   const group = submodule;
-  const concept = moduleId === 'hiragana-vogais' ? {
+  const concept = rule ?? (moduleId === 'hiragana-vogais' ? {
     title: 'Hiragana', symbol: 'あ', heading: 'O que é o hiragana?',
     explanation: 'O hiragana (ひらがな) é um dos sistemas de escrita do japonês. Seus caracteres representam sons e são usados em palavras japonesas, partículas e terminações de palavras.',
     why: 'Aprender hiragana é um passo essencial para começar a ler e escrever em japonês.',
@@ -29,7 +33,7 @@ export function ModuleIntroduction({ title, description, stageSlug, moduleId, ch
     explanation: 'Os hiraganas da coluna do い (き, し, ち, に, ひ, み, り e também ぎ, じ, び, ぴ) podem receber um ゃ, ゅ ou ょ pequeno, escrito menor e ao lado, na mesma linha. O par se lê numa batida só: き + ゃ = きゃ (kya), e não ki-ya.',
     why: 'O tamanho muda o som e a palavra: ひや (hi-ya, duas batidas) não é ひゃ (hya, uma só). Reconhecer o kana pequeno evita ler errado.',
     topics: ['Reconhecer ゃ, ゅ e ょ pequenos', 'Ler os sons formados pelas combinações', 'Praticar as combinações em palavras'],
-  } : undefined;
+  } : undefined);
   const showingConcept = !!concept && !showModule;
   const name = group?.name ?? title;
   const explanation = group?.explanation ?? null;
@@ -43,12 +47,12 @@ export function ModuleIntroduction({ title, description, stageSlug, moduleId, ch
     </header>
     <div className="module-intro-grid">
       <div className="module-intro-column">
-        <section className="module-intro-card"><h2><span lang="ja">{showingConcept ? concept.symbol : characters[0] || 'あ'}</span> {showingConcept ? concept.heading : 'O que vamos aprender?'}</h2><p>{showingConcept ? concept.explanation : finalExplanation}</p>{group?.example && !showingConcept && <p className="module-intro-example" lang="ja">{group.example}</p>}</section>
+        <section className="module-intro-card"><h2><span lang="ja" data-long={[...(showingConcept ? concept.symbol : characters[0] || 'あ')].length > 1 ? 'true' : undefined}>{showingConcept ? concept.symbol : characters[0] || 'あ'}</span> {showingConcept ? concept.heading : 'O que vamos aprender?'}</h2><p>{showingConcept ? concept.explanation : finalExplanation}</p>{group?.example && !showingConcept && <p className="module-intro-example" lang="ja">{group.example}</p>}</section>
         <section className="module-intro-card module-intro-why"><Lightbulb size={23}/><div><h2>Por que aprender?</h2><p>{showingConcept ? concept.why : 'Reconhecer esses sons ajuda você a ler e escrever palavras em japonês com mais confiança.'}</p></div></section>
       </div>
       <div className="module-intro-column">
         <section className="module-intro-card"><h2><Layers size={22}/> O que você vai aprender</h2><ul>{showingConcept ? concept.topics.map(topic => <li key={topic}><BookOpen size={19}/>{topic}</li>) : <><li><BookOpen size={19}/> Conhecer os sons deste módulo</li><li><Pencil size={19}/> Aprender os caracteres <span lang="ja">({characters.join('、')})</span></li><li><Layers size={19}/> Praticar leitura e escrita</li><li><Target size={19}/> Fixar o conteúdo com exercícios</li></>}</ul></section>
-        <button className="module-intro-start" onClick={() => showingConcept ? setShowModule(true) : setStarted(true)}><Play size={17} fill="currentColor"/> {showingConcept ? 'Continuar' : 'Iniciar módulo'}</button>
+        <button className="module-intro-start" onClick={() => rule || !showingConcept ? setStarted(true) : setShowModule(true)}><Play size={17} fill="currentColor"/> {rule ? 'Iniciar lição' : showingConcept ? 'Continuar' : 'Iniciar módulo'}</button>
       </div>
     </div>
   </div></FocusScreen>;

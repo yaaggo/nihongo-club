@@ -20,6 +20,7 @@ import { SubmoduleGroup, type SubmoduleItem } from '@/components/stage/Submodule
 import { ScrollToCurrentModule } from '@/components/stage/ScrollToCurrentModule';
 import { DAKUTEN_GROUPS, DAKUTEN_MODULE_ID, dakutenFamilyGroup, dakutenFamilyModuleId } from '@/lib/journey/dakuten';
 import { COMBO_GROUPS, COMBO_LEGACY_MODULE_ID, comboSubGroup, comboSubModuleId } from '@/lib/journey/combinacoes';
+import { moduleSymbol } from '@/lib/content/regras';
 import {
   Lock,
   ChevronRight,
@@ -107,7 +108,7 @@ export default async function StagePage({
   const modules: HiraganaModuleItem[] = await Promise.all(stageModules.map(async (mod) => ({
     id: mod.id, slug: mod.slug, title: mod.title,
     desc: mod.description,
-    kana: CHARACTERS.find((c) => c.module_id === mod.id)?.japanese_character || '学',
+    kana: moduleSymbol(mod.id, CHARACTERS),
     charCount: CHARACTERS.filter((c) => c.module_id === mod.id).length,
     isUnlocked: mod.is_available && (teacher || await isModuleUnlocked(user.id, mod.id)),
     done: completedModulesList[stageModules.indexOf(mod)] === true,

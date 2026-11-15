@@ -7,11 +7,13 @@ import { isChallengeUnlocked, isModuleUnlocked } from '@/lib/journey/service';
 import { createUser, startExerciseAttempt, finishExerciseAttempt, storeStep } from '@/lib/db';
 
 const ids = DAKUTEN_GROUPS.map(group => dakutenFamilyModuleId(group.id));
-const previousFinals = ['ex-hiragana-vowels-final','ex-hiragana-k-final','ex-hiragana-s-final','ex-hiragana-t-final','ex-hiragana-n-final','ex-hiragana-h-final','ex-hiragana-m-final','ex-hiragana-y-final','ex-hiragana-r-final','ex-hiragana-wn-final'];
+const previousFinals = ['ex-hiragana-vowels-final','ex-hiragana-k-final','ex-hiragana-s-final','ex-hiragana-t-final','ex-hiragana-n-final','ex-hiragana-h-final','ex-hiragana-m-final','ex-hiragana-y-final','ex-hiragana-r-final','ex-hiragana-wn-final',
+  // Módulos de regra de leitura que vêm antes do Dakuten (15/11/2026).
+  'ex-hiragana-vogais-longas-desafio-final','ex-hiragana-particulas-desafio-final'];
 
 describe('Dakuten e Handakuten em submódulos', () => {
   it('publica cinco submódulos em sequência e oculta o módulo único antigo', () => {
-    expect(MODULES.filter(m => ids.includes(m.id)).map(m => [m.id, m.order_index, m.is_available])).toEqual(ids.map((id, i) => [id, 11 + i, true]));
+    expect(MODULES.filter(m => ids.includes(m.id)).map(m => [m.id, m.order_index, m.is_available])).toEqual(ids.map((id, i) => [id, 13 + i, true]));
     expect(MODULES.find(m => m.id === 'hiragana-dakuten')).toMatchObject({ is_available: false, order_index: 99 });
     expect(EXERCISES.filter(e => e.module_id === 'hiragana-dakuten').every(e => !e.is_available)).toBe(true);
     expect(STAGE_CHALLENGES.find(c => c.id === 'challenge-dakuten-tempo')?.is_available).toBe(false);

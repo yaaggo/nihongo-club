@@ -46,15 +46,18 @@ describe('Submódulos de Combinações em PostgreSQL', () => {
     await db.exec(read('20261105200000_combinacoes_submodules.sql'));
     await db.exec(read('20261106130000_combinacoes_language_review.sql'));
     await db.exec(read('20261115065218_vocabulary_review_h_onwards.sql'));
+    await db.exec(read('20261115083200_reading_rule_modules.sql'));
   }, 90000);
   afterAll(async () => { await db?.close(); });
 
-  it('publica 11 submódulos (16 a 26) e oculta o módulo único antigo', async () => {
+  it('publica 11 submódulos (19 a 29, depois dos módulos de regra de leitura) e oculta o módulo único antigo', async () => {
     const rows = (await db.query<{ id: string; order_index: number; is_available: boolean }>('select id,order_index,is_available from modules where id like $1 order by order_index', ['hiragana-combinacoes-%'])).rows;
-    expect(rows.map(r => [r.id, r.order_index, r.is_available])).toEqual(ids.map((id, i) => [id, 16 + i, true]));
+    expect(rows.map(r => [r.id, r.order_index, r.is_available])).toEqual(ids.map((id, i) => [id, 19 + i, true]));
+    expect((await db.query<{ id: string; order_index: number }>("select id,order_index from modules where id in ('hiragana-vogais-longas','hiragana-particulas','hiragana-sokuon') order by order_index")).rows)
+      .toEqual([{ id: 'hiragana-vogais-longas', order_index: 11 }, { id: 'hiragana-particulas', order_index: 12 }, { id: 'hiragana-sokuon', order_index: 18 }]);
     expect((await db.query("select order_index,is_available from modules where id='hiragana-combinacoes'")).rows[0]).toEqual({ order_index: 100, is_available: false });
     expect((await db.query("select is_available from stage_challenges where id='challenge-combinacoes-tempo'")).rows[0]).toEqual({ is_available: false });
-    expect((await db.query("select planned_modules from rp_tracks where id='hiragana'")).rows[0]).toEqual({ planned_modules: 26 });
+    expect((await db.query("select planned_modules from rp_tracks where id='hiragana'")).rows[0]).toEqual({ planned_modules: 29 });
   });
 
   it('persiste o mesmo conteúdo e as mesmas jornadas do fallback local', async () => {

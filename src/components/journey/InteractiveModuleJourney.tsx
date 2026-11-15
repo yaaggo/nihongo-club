@@ -10,6 +10,7 @@ import type { Module, Stage, Character, SessionUser } from '@/types';
 import { computeStepStates, DEFAULT_ANCHORS, type JourneyStep } from '@/lib/journey/steps';
 import { JOURNEY_CANVAS_HEIGHT, JOURNEY_CANVAS_WIDTH } from '@/lib/journey/geometry';
 import { stepRewardsFor } from '@/lib/journey/rewards';
+import { moduleSymbol, ruleFor } from '@/lib/content/regras';
 import { JourneyMap } from './JourneyMap';
 
 interface Props {
@@ -32,7 +33,9 @@ export function InteractiveModuleJourney({ user, isAdmin, stage, moduleItem, cha
   const challengeId = timedChallengeId;
   // Celular em pé: o painel lateral vira um mini bloco no alto, que abre e fecha.
   const [miniOpen, setMiniOpen] = useState(false);
-  const moduleIcon = initialModuleUpdates?.icon || characters[0]?.japanese_character || '学';
+  const moduleIcon = initialModuleUpdates?.icon || moduleSymbol(moduleItem.id, characters);
+  // Vogais longas e Partículas não têm caracteres próprios: mostram as grafias que a regra ensina.
+  const glyphs = (characters.length ? characters.map((c) => c.japanese_character) : ruleFor(moduleItem.id)?.glyphs ?? []).join(' · ');
   // Zoom alto do sistema (tela "pequena" no computador): o mapa encolhe com a tela, mas o painel não, e ele cobria a primeira etapa.
   // Calcula onde o primeiro nó cai (mesmo recorte `slice` do SVG) e, só se o painel for encostar nele, compacta o painel (nível 1) e, se ainda não couber, mostra a descrição em 2 linhas com "Ler mais" (nível 2). Sem rolagem interna.
   const asideRef = useRef<HTMLElement>(null);
@@ -77,7 +80,7 @@ export function InteractiveModuleJourney({ user, isAdmin, stage, moduleItem, cha
         <h1 className="mt-1 text-xl font-semibold">{moduleItem.title}</h1>
         <div className="mt-3 flex items-center gap-3"><span className="h-1.5 flex-1 rounded-full bg-white/10 overflow-hidden"><span className="block h-full bg-[#b8323c]" style={{ width: `${initialSteps.length ? completed / initialSteps.length * 100 : 0}%` }}/></span><span className="text-xs text-[#c4bfbd] tabular-nums">{completed}/{initialSteps.length}</span></div>
         <p className="mt-3 text-sm leading-relaxed text-[#cfcac8]">{moduleItem.description}</p>
-        <p lang="ja" className="mt-3 text-sm text-[#9ca3af] font-sans-jp truncate">{characters.map((c) => c.japanese_character).join(' · ')}</p>
+        <p lang="ja" className="mt-3 text-sm text-[#9ca3af] font-sans-jp truncate">{glyphs}</p>
         <p className="mt-3 text-sm text-[#b5b0ae]">{teacher ? 'Todas as etapas liberadas pelo cargo de professor.' : `Recorde no desafio final: ${bestTime}`}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {challengeId && <Link href={rankingHref} className="flex items-center gap-2 rounded-xl border border-amber-400/25 px-3 py-2 text-sm text-amber-400"><Trophy size={16}/>Ranking do Modo Tempo</Link>}
@@ -94,7 +97,7 @@ export function InteractiveModuleJourney({ user, isAdmin, stage, moduleItem, cha
       <div className="mt-3 group-data-[compact]/aside:mt-2 flex items-center gap-4 group-data-[compact]/aside:gap-3">
         <span className={`w-[68px] h-[68px] group-data-[compact]/aside:w-14 group-data-[compact]/aside:h-14 shrink-0 rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.08] grid place-items-center font-sans-jp font-bold whitespace-nowrap ${[...moduleIcon].length > 1 ? 'text-[26px] group-data-[compact]/aside:text-[22px]' : 'text-[38px] group-data-[compact]/aside:text-[32px]'}`} lang="ja">{moduleIcon}</span>
         <div className="min-w-0 flex-1"><h1 className="text-2xl group-data-[compact]/aside:text-xl font-semibold leading-tight [text-wrap:balance]">{moduleItem.title}</h1>
-          <p lang="ja" className="mt-1 text-sm text-[#9ca3af] font-sans-jp truncate" title={characters.map((c) => c.japanese_character).join(' · ')}>{characters.map((c) => c.japanese_character).join(' · ')}</p></div>
+          <p lang="ja" className="mt-1 text-sm text-[#9ca3af] font-sans-jp truncate" title={glyphs}>{glyphs}</p></div>
       </div>
       <p className={`mt-4 group-data-[compact]/aside:mt-3 group-data-[compact=2]/aside:mt-2 text-sm leading-relaxed group-data-[compact]/aside:text-[13px] group-data-[compact]/aside:leading-snug text-[#b5b0ae] ${descOpen ? '' : 'group-data-[compact=2]/aside:line-clamp-2'}`}>{moduleItem.description}</p>
       <button type="button" onClick={() => setDescOpen((open) => !open)} aria-expanded={descOpen} className="hidden group-data-[compact=2]/aside:inline mt-0.5 text-[13px] leading-tight font-medium text-[#f0494e] hover:text-[#ff7a7e]">{descOpen ? 'Mostrar menos' : 'Ler mais'}</button>

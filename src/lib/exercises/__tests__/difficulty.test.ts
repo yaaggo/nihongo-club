@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS, EXERCISES, WORDS } from '@/lib/content/data';
 import { generateExerciseQuestions, getCumulativeCharacters, getCumulativeWords, toClientQuestion } from '../generator';
-import { finalQuestionCount, QUESTION_DIFFICULTY } from '../difficulty';
+import { finalQuestionCount, QUESTION_DIFFICULTY, RULE_QUESTION_KINDS } from '../difficulty';
 import { isAnswerCorrect } from '../answers';
 
 describe('progressive assessments', () => {
@@ -11,7 +11,7 @@ describe('progressive assessments', () => {
     const words = getCumulativeWords(moduleId);
     const questions = generateExerciseQuestions('mixed', exercise.question_count, chars, words, { profile: 'progressive' });
     expect(questions).toHaveLength(moduleId === 'hiragana-vogais' ? 32 : 40);
-    expect(new Set(questions.map((q) => q.kind)).size).toBe(Object.keys(QUESTION_DIFFICULTY).length - (moduleId === 'hiragana-vogais' ? 1 : 0)); // vogais não têm palavras suficientes para esconder numa grade
+    expect(new Set(questions.map((q) => q.kind)).size).toBe(Object.keys(QUESTION_DIFFICULTY).length - RULE_QUESTION_KINDS.length - (moduleId === 'hiragana-vogais' ? 1 : 0)); // vogais não têm palavras suficientes para esconder numa grade
     const levels = questions.map((q) => q.difficulty!);
     expect(levels).toEqual([...levels].sort());
     expect(new Set(levels)).toEqual(new Set([1, 2, 3, 4]));

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { QUESTION_DIFFICULTY, type QuestionKind } from '../difficulty';
+import { QUESTION_DIFFICULTY, RULE_QUESTION_KINDS, type QuestionKind } from '../difficulty';
+import { generateRuleQuestions } from '../rules';
+import { RULES } from '@/lib/content/regras';
 import { generateExerciseQuestions, getCumulativeCharacters, getCumulativeWords } from '../generator';
 import { MODULES } from '@/lib/content/data';
 import { KIND_CATALOG, KIND_CATEGORIES, groupedKinds } from '../kind-catalog';
@@ -31,6 +33,13 @@ describe('geração de um tipo específico (onlyKind)', () => {
   const chars = getCumulativeCharacters(moduleId), words = getCumulativeWords(moduleId);
 
   it.each(kinds)('gera exatamente uma questão do tipo %s', kind => {
+    // Os tipos de regra de leitura saem do gerador dos módulos de regra (o laboratório do admin faz o mesmo).
+    if (RULE_QUESTION_KINDS.includes(kind)) {
+      const generated = RULES.flatMap(rule => { try { return generateRuleQuestions(rule, 'desafio-final', 1, getCumulativeCharacters(rule.module.id), getCumulativeWords(rule.module.id), kind); } catch { return []; } });
+      expect(generated.length).toBeGreaterThan(0);
+      expect(generated.every(q => q.kind === kind)).toBe(true);
+      return;
+    }
     const questions = generateExerciseQuestions('mixed', 1, chars, words, { profile: 'progressive', currentModuleId: moduleId, modules: MODULES, onlyKind: kind });
     expect(questions).toHaveLength(1);
     expect(questions[0].kind).toBe(kind);

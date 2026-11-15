@@ -49,6 +49,17 @@ Os módulos restantes de Hiragana foram implementados localmente com 15 palavras
 - **Frases**: número e contador se escrevem juntos (ひゃくえんです), sem espaço. O teste `combinacoes-language.test.ts` confere kana↔romaji de caracteres, palavras e frases, a regra de cada grupo só usar combinações do próprio grupo e dos anteriores, e a cobertura dos 33 sons. Qualquer texto novo do módulo deve passar nele.
 - **Banco**: o conteúdo mora no Supabase. A migração `20261106130000_combinacoes_language_review.sql` atualiza dica, pronúncia e três frases (aditiva, só texto). Aplicar com a CLI antes do push do código (`npm run db:push:dry`, depois `npx supabase db push --remote --yes`); não existe mais ação do GitHub para isso.
 
+## Módulos de regra de leitura (15/11/2026)
+
+- Três módulos curtos ensinam a ler o que já se conhece: **Vogais longas** (`hiragana-vogais-longas`, ordem 11), **Partículas は, へ, を** (`hiragana-particulas`, 12) e **っ pequeno** (`hiragana-sokuon`, 18). Por isso Dakuten passou para 13–17 e Combinações para 19–29; a trilha Hiragana tem 29 módulos planejados. Nenhum aluno tinha passado da Linha H, então a nova ordem não trancou ninguém.
+- Conteúdo, lição, pares mínimos, batidas, lacunas, frases e RP ficam em `src/lib/content/regras.ts` (`RULES`). Regra de sempre: cada módulo só usa kana ensinado até ele. Vogais longas e Partículas não têm caracteres próprios (o cartão usa `moduleSymbol`); o っ é um caractere com Caligrafia.
+- Jornada curta, sem Velocidade nem Modo Tempo: Vogais longas = Lição → Ouvir a diferença → Palavras → Desafio (16); Partículas = Lição → Reconhecer → Completar frases → Desafio; っ = Lição → Caligrafia → Ouvir a pausa → Palavras → Desafio. Os nós usam pontos do caminho da montanha e o Desafio fica sempre no cume. Cada módulo vale 40 RP (32 pelas etapas + 8 de conclusão).
+- A etapa `learn` desses módulos é a **Lição** (`components/learn/RuleLesson.tsx`): uma ideia por tela, exemplos com áudio, pares lado a lado e uma verificação que precisa ser acertada para seguir; a tela encolhe com `ViewportFit` para caber sem rolagem.
+- Os exercícios usam gerador próprio (`src/lib/exercises/rules.ts`, chamado por `module-questions.ts` na rota de início e nas revisões) com seis tipos novos, todos na tela padrão `QuestionStage` (veja [EXERCICIOS.md](EXERCICIOS.md#regras-de-leitura)).
+- **っ não tem leitura própria**: fica fora das perguntas de caractere de todos os módulos (`readableCharacters`), mas continua no teclado de montagem para não denunciar as palavras com pausa. No tutorial de palavras, っ dobra a consoante seguinte (きって = ki-t-te) e o は final de expressão se lê wa (こんにちは, palavra do módulo de Partículas).
+- Com o っ ensinado antes, o grupo PY trocou ぴゃあぴゃあ por はっぴゃく (oitocentos).
+- Migração `20261115083200_reading_rule_modules.sql` (idempotente): módulos, nova ordem, っ, palavras, exercícios, jornadas, RP, quadros de recorde e a troca do PY.
+
 ## Revisão de vocabulário da Linha H em diante (15/11/2026)
 
 - 35 palavras pouco úteis foram trocadas por palavras de comunicação (はい, すみません, ありがとう, いま, なまえ, ともだち, しんぱい…). こんにちは ficou de fora: o romaji de cada palavra precisa ser a soma do romaji de seus kana, e o は final se lê wa. A lista completa e os motivos estão em [ESTUDO_VOCABULARIO_2026-11-15.md](ESTUDO_VOCABULARIO_2026-11-15.md). Antes da troca, ninguém tinha progresso nem flashcard nesses módulos.

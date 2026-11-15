@@ -37,6 +37,12 @@ export const KIND_CATALOG: Record<QuestionKind, KindInfo> = {
   'word-meaning-wires': { name: 'Fios: palavra → significado', category: 'board', description: 'Ligue 4 palavras em japonês aos seus significados em português.' },
   'word-search': { name: 'Caça-palavras 5x5', category: 'board', description: 'Ache 4 palavras escondidas numa grade 5x5, em qualquer direção (horizontal, vertical, diagonal, de frente para trás ou ao contrário).' },
   'meaning-word-wires': { name: 'Fios: significado → palavra', category: 'board', description: 'Ligue 4 significados em português às palavras em japonês.' },
+  'romaji-choice-spelling': { name: 'Romaji → grafia certa (regras)', category: 'choice', description: 'Mostra a leitura e pede a grafia certa entre opções quase iguais (vogal longa, っ, partícula).' },
+  'phrase-choice-reading': { name: 'Trecho → leitura (partículas)', category: 'choice', description: 'Mostra um trecho com は ou へ e pede a leitura certa (wa/ha, e/he).' },
+  'word-choice-beats': { name: 'Contar batidas', category: 'choice', description: 'Mostra uma palavra e pede quantas batidas ela tem, contando vogais longas e っ.' },
+  'gap-choice-kana': { name: 'Completar o kana que falta', category: 'choice', description: 'Mostra uma palavra ou frase com uma lacuna e pede o kana certo (vogal longa ou partícula).' },
+  'audio-choice-spelling': { name: 'Áudio → grafia certa', category: 'audio', description: 'Toca uma palavra ou frase e pede a grafia certa entre duas quase iguais.' },
+  'meaning-tiles-sentence': { name: 'Significado → frase (montar)', category: 'tiles', description: 'Mostra a tradução e pede para montar a frase com palavras e partículas.' },
 };
 
 /** Tipos agrupados por categoria e ordenados por dificuldade, para montar o seletor. */

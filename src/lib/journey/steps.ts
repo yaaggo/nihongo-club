@@ -3,6 +3,7 @@ import { comboSubJourney } from '@/lib/content/combinacoes-sub';
 import { dakutenFamilyGroup } from './dakuten';
 import { dakutenFamilyJourney } from '@/lib/content/dakuten-family';
 import { FUJI_SUMMIT } from './geometry';
+import { ruleFor, ruleJourney } from '@/lib/content/regras';
 
 export type StepKey = 'learn' | 'questions' | 'writing' | 'romaji' | 'words' | 'summit' | string;
 export type StepState = 'completed' | 'current' | 'locked';
@@ -114,6 +115,8 @@ export const COMBINACOES_JOURNEY_STEPS: JourneyStep[] = DAKUTEN_JOURNEY_STEPS.ma
 
 export const DEFAULT_ANCHORS: [number, number][] = [[491,745], [704,738], [880,685], [1048,619], [1208,533], [1310,455], [...FUJI_SUMMIT]];
 export function getJourneySteps(moduleId = 'hiragana-vogais'): JourneyStep[] {
+  const rule = ruleFor(moduleId);
+  if (rule) return ruleJourney(rule, DEFAULT_ANCHORS);
   const combo = comboSubGroup(moduleId);
   if (combo) return comboSubJourney(combo.id).map((step, i) => ({ ...step, coords: [...DEFAULT_ANCHORS[i]] as [number, number] }));
   const family = dakutenFamilyGroup(moduleId);

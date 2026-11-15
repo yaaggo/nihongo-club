@@ -57,7 +57,7 @@ describe('complete database installation',()=>{
     await db.exec('set role anon');await expect(db.query('select * from get_duel_record_totals()')).rejects.toThrow();await db.exec('reset role');
   });
   it('creates the course and protects private records while keeping teaching content readable',async()=>{
-    expect((await db.query<{count:number}>("select count(*)::integer count from modules where is_available")).rows[0].count).toBe(26);
+    expect((await db.query<{count:number}>("select count(*)::integer count from modules where is_available")).rows[0].count).toBe(29);
     await db.exec('set role anon');
     await expect(db.query('select * from users')).rejects.toThrow();
     await expect(db.query('select * from profiles')).rejects.toThrow();
@@ -171,7 +171,7 @@ describe('complete database installation',()=>{
     const backup=await db.dumpDataDir();
     const restored=new PGlite({loadDataDir:backup});
     try{
-      expect((await restored.query<{count:number}>('select count(*)::integer count from modules where is_available')).rows[0].count).toBe(26);
+      expect((await restored.query<{count:number}>('select count(*)::integer count from modules where is_available')).rows[0].count).toBe(29);
       expect((await restored.query<{count:number}>('select count(*)::integer count from duel_results')).rows[0].count).toBe(1001);
       expect((await restored.query("select password_hash from users where username='admin'")).rows).toEqual([{password_hash:'!password-setup-required'}]);
       await restored.exec('set role anon');await expect(restored.query('select * from auth_sessions')).rejects.toThrow();

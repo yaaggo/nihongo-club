@@ -56,7 +56,9 @@ function ChoiceAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswe
   useChoiceShortcut(question.options, onAnswer, !disabled);
 
   // Detecta se as alternativas são palavras/frases (ex: significados em português ou palavras em romaji)
-  const isWordGrid = question.options.some((opt) => opt.length > 3 || opt.includes(' ') || opt.includes('/'));
+  // Palavras curtas só em kana (ex.: こうこう × ここ, nas regras de leitura) ficam em teclas grandes, como os caracteres.
+  const kanaWords = question.options.every((opt) => /^[぀-ゟ]+$/.test(opt) && [...opt].length <= 6);
+  const isWordGrid = !kanaWords && question.options.some((opt) => opt.length > 3 || opt.includes(' ') || opt.includes('/'));
   const isKana = question.options.some((opt) => /[぀-ゟ゠-ヿ]/.test(opt));
   const many = question.options.length > 5;
   // Combinações (きゃ) e romaji de 3 letras (kya) são mais largos que um caractere: ficam numa linha só, com fonte e colunas ajustadas.
@@ -211,6 +213,8 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
 
   // Teclas únicas ordenadas/disponíveis como teclado virtual
   const uniqueKeys = Array.from(new Set(question.options));
+  // Montar frases usa peças de palavra inteira (ex.: いきます): teclas mais largas, em três colunas no celular.
+  const longTiles = uniqueKeys.some((tile) => [...tile].length > 2);
   const built = picked.join('');
   function handleAddChar(ch: string) {
     if (disabled || sent.current) return;
@@ -265,7 +269,7 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
       </div>
 
       {/* Teclado virtual: as teclas não somem nem dão dica, só reagem ao toque */}
-      <div className="mt-5 w-full grid grid-cols-5 sm:flex sm:flex-wrap sm:justify-center gap-3" {...tap.containerProps}>
+      <div className={`mt-5 w-full grid ${longTiles ? 'grid-cols-3' : 'grid-cols-5'} sm:flex sm:flex-wrap sm:justify-center gap-3`} {...tap.containerProps}>
         {uniqueKeys.map((tile, i) => (
           <button
             key={`${tile}_${i}`}
@@ -273,7 +277,7 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
             disabled={disabled}
             data-tap={String(i)}
             onClick={() => tap.click(String(i))}
-            className={`h-[68px] sm:w-[84px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] ring-1 ring-white/[0.08] hover:ring-white/[0.2] active:scale-90 active:bg-[#EF4444]/25 text-white ${[...tile].length > 1 ? 'text-[22px] sm:text-[28px]' : 'text-[30px] sm:text-[32px]'} font-bold font-sans-jp flex items-center justify-center whitespace-nowrap transition-all cursor-pointer select-none`}
+            className={`h-[68px] ${longTiles ? 'sm:min-w-[84px] sm:px-5' : 'sm:w-[84px]'} rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] ring-1 ring-white/[0.08] hover:ring-white/[0.2] active:scale-90 active:bg-[#EF4444]/25 text-white ${longTiles ? 'text-[19px] sm:text-[24px]' : [...tile].length > 1 ? 'text-[22px] sm:text-[28px]' : 'text-[30px] sm:text-[32px]'} font-bold font-sans-jp flex items-center justify-center whitespace-nowrap transition-all cursor-pointer select-none`}
           >
             {tile}
           </button>

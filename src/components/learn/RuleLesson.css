@@ -1,0 +1,67 @@
+.rule-lesson { width:min(100%,760px); margin:0 auto; padding:0 20px 25px; color:#f2eeee; }
+.rule-lesson > header { text-align:center; margin:clamp(16px,3.5vh,38px) auto 18px; max-width:620px; }
+.rule-lesson > header p { color:#d8666d; font-size:11px; font-weight:600; letter-spacing:.14em; }
+.rule-lesson > header h1 { margin:7px 0; font-size:clamp(24px,3vw,34px); font-weight:700; }
+.rule-lesson > header > span { display:block; color:#bcb2b3; font-size:14px; line-height:1.6; }
+.rule-lesson-card { width:min(100%,620px); margin:0 auto 14px; padding:20px 22px; border-radius:16px; background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter:blur(10px); }
+.rule-lesson-card > * + * { margin-top:16px; }
+
+.rule-lesson-table { display:grid; gap:8px; margin:0; }
+.rule-lesson-table > div { display:grid; grid-template-columns:92px minmax(0,1fr); align-items:center; gap:14px; padding:10px 14px; border-radius:12px; background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); }
+.rule-lesson-table dt { font-family:var(--font-noto-sans-jp),sans-serif; font-size:20px; font-weight:700; color:#f4eded; white-space:nowrap; }
+.rule-lesson-table dd { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0; color:#bcb2b3; font-size:13px; }
+.rule-lesson-table dd strong { color:#ff8a8e; font-family:ui-monospace,monospace; font-size:17px; font-weight:600; }
+
+.rule-lesson-examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.rule-lesson-examples[data-count="1"] { grid-template-columns:minmax(0,1fr); }
+.rule-lesson-pairs { display:grid; gap:9px; }
+.rule-lesson-pair { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; }
+.rule-lesson-versus { color:#b85962; font-size:20px; font-weight:600; }
+.rule-lesson-example { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; padding:12px 10px 11px; border:0; border-radius:14px; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); color:#aaa4a8; font-size:12px; cursor:pointer; transition:background .15s,box-shadow .15s; }
+.rule-lesson-example:hover { background:rgba(255,255,255,.09); box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
+.rule-lesson-example > span:first-child { max-width:100%; color:#f5f3f4; font-family:var(--font-noto-serif-jp),serif; font-size:24px; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rule-lesson-example > span:nth-child(2) { color:#ff9ca5; font-family:ui-monospace,monospace; font-size:13px; }
+.rule-lesson-example > span:nth-child(3) { color:#c2bcc1; text-align:center; }
+.rule-lesson-example > svg { position:absolute; top:9px; right:10px; color:#b85962; }
+
+.rule-lesson-check h2 { display:flex; align-items:center; gap:9px; margin:0; font-size:15px; font-weight:600; color:#eee9e7; }
+.rule-lesson-check h2 svg { flex:none; color:#ef4444; }
+.rule-lesson-prompt { display:flex; justify-content:center; align-items:center; gap:14px; }
+.rule-lesson-prompt span { font-family:var(--font-noto-serif-jp),serif; font-size:clamp(34px,6vw,46px); color:#f4eded; white-space:nowrap; }
+.rule-lesson-prompt button { display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:999px; background:#ef4444; color:#fff; cursor:pointer; box-shadow:0 6px 20px rgba(239,68,68,.35); }
+.rule-lesson-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr)); gap:9px; }
+.rule-lesson-options[data-kana] { grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); }
+.rule-lesson-options button { min-height:54px; padding:10px 14px; color:#f4eded; font-size:15px; font-weight:600; border:0; border-radius:14px; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); cursor:pointer; transition:background .15s,box-shadow .15s; }
+.rule-lesson-options button[lang="ja"] { font-family:var(--font-noto-sans-jp),sans-serif; font-size:18px; }
+.rule-lesson-options[data-kana] button { min-height:62px; font-size:26px; }
+.rule-lesson-options button:hover:not(:disabled) { background:rgba(255,255,255,.09); box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
+.rule-lesson-options button:disabled { cursor:default; }
+.rule-lesson-options button.is-correct { background:rgba(34,197,94,.16); box-shadow:inset 0 0 0 1px rgba(74,222,128,.8); }
+.rule-lesson-options button.is-wrong { background:rgba(239,68,68,.18); box-shadow:inset 0 0 0 1px rgba(239,68,68,.8); }
+.rule-lesson-feedback { display:flex; align-items:flex-start; justify-content:center; gap:7px; margin:0; color:#e3969b; font-size:13px; line-height:1.5; text-align:center; }
+.rule-lesson-feedback svg { flex:none; margin-top:2px; }
+.rule-lesson-feedback.is-correct { color:#aad3bb; }
+.rule-lesson-error { color:#eaa1a4; text-align:center; font-size:12px; margin:0 0 10px; }
+
+.rule-lesson-actions { display:flex; justify-content:center; gap:10px; width:min(100%,620px); margin:18px auto 0; }
+.rule-lesson-actions > * { display:flex; align-items:center; justify-content:center; gap:7px; flex:1; min-height:46px; padding:9px; border:0; border-radius:12px; font-size:14px; color:#eee9e7; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px rgba(255,255,255,.1); cursor:pointer; }
+.rule-lesson-actions > button:not(.is-secondary) { background:#ef4444; box-shadow:none; color:#fff; font-weight:600; }
+.rule-lesson-actions > button:disabled { opacity:.45; cursor:not-allowed; }
+.rule-lesson :is(a,button):focus-visible { outline:2px solid #ffc3c5; outline-offset:3px; }
+
+@media(max-width:640px) and (orientation:portrait) {
+  .rule-lesson { padding:0 14px 22px; }
+  .rule-lesson > header { margin:12px auto 14px; }
+  .rule-lesson > header > span { font-size:13px; line-height:1.5; }
+  .rule-lesson-card { padding:15px; border-radius:14px; }
+  .rule-lesson-card > * + * { margin-top:12px; }
+  .rule-lesson-table > div { grid-template-columns:72px minmax(0,1fr); gap:10px; padding:9px 11px; }
+  .rule-lesson-table dt { font-size:17px; }
+  .rule-lesson-example { padding:10px 6px 9px; }
+  .rule-lesson-example > span:first-child { font-size:19px; }
+  .rule-lesson-options { gap:7px; }
+  .rule-lesson-options button { min-height:48px; padding:8px 10px; font-size:14px; }
+  .rule-lesson-options button[lang="ja"] { font-size:16px; }
+  .rule-lesson-options[data-kana] { grid-template-columns:repeat(auto-fit,minmax(54px,1fr)); gap:7px; }
+  .rule-lesson-options[data-kana] button { min-height:54px; padding:8px; font-size:23px; }
+}

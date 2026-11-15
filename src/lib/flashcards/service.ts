@@ -10,6 +10,7 @@ import { getProfileById, getUserById } from '@/lib/db';
 import { isFlashAnswerCorrect, type FlashDirection } from './deck';
 import { finalizeKana } from '@/lib/exercises/romaji-input';
 import { RequestError } from '@/lib/http/request';
+import { moduleSymbol } from '@/lib/content/regras';
 
 const local = globalThis as typeof globalThis & { __nihongoFlashcards?: Map<string, WordStat> };
 const receipts = new Map<string, {userId:string;wordId:string;correct:boolean;stat:WordStat;roundId?:string;at:string}>();
@@ -40,7 +41,7 @@ export async function flashcardDeck(user: { id: string; username: string }): Pro
   return {
     words,
     modules: modules.map((module) => ({ id: module.id, title: module.title, unlocked: open.has(module.id),
-      kana: content.CHARACTERS.find((character) => character.module_id === module.id)?.japanese_character ?? '学',
+      kana: moduleSymbol(module.id, content.CHARACTERS),
       words: content.WORDS.filter((word) => word.module_id === module.id).length })),
   };
 }

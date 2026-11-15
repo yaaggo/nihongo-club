@@ -8,6 +8,7 @@ import { createConnectionBoard, connectionEntries, shortConnectionWords, meaning
 import type { ConnectionBoard, ConnectionSettings } from './connections';
 import { romajiVariants, splitKana } from './kana';
 import { createWordSearch, searchableWords, wordSearchAnswer, WORD_SEARCH_WORDS, type WordSearchBoard } from './word-search';
+import { SOUNDLESS_KANA } from '@/lib/content/regras';
 export type { QuestionKind } from './difficulty';
 
 export function getCumulativeCharacters(moduleId: string, content = { MODULES, CHARACTERS } as Pick<LearningContent, 'MODULES' | 'CHARACTERS'>): Character[] {
@@ -192,10 +193,14 @@ interface Source {
   wordSearchWords?: number;
   /** Tabuleiro de reserva, válido para este mesmo conteúdo. */
   wordSearchFallback?: ReturnType<typeof createWordSearch>;
+  /** Peças do teclado que não viram pergunta de caractere (o っ). */
+  extraKeys?: string[];
 }
 
 function buildBase(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character, thirdChar?: Character): GeneratedQuestion {
   const allKana = source.characters.map((c) => c.japanese_character);
+  // っ fica no teclado de montagem mesmo sem virar pergunta, para não denunciar quais palavras o usam.
+  const keyboard = [...allKana, ...(source.extraKeys ?? []).filter((key) => !allKana.includes(key))];
   const allRomaji = source.characters.map((c) => c.romaji);
 
   switch (kind) {
@@ -322,7 +327,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         type: 'romaji_to_char',
         prompt: [first, second, ...(thirdChar ? [thirdChar] : [])].map((c) => c.romaji).join(''),
         promptSubtext: 'Toque nos hiraganas na ordem certa',
-        options: tilesFor(answer, allKana),
+        options: tilesFor(answer, keyboard),
         accepted: [answer],
         correctAnswer: answer,
       };
@@ -358,7 +363,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       const word = item as Word;
       return { id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.kana,
         promptSubtext: 'Ouça a palavra e monte os hiraganas na ordem certa', audioPrompt: word.kana,
-        options: tilesFor(word.kana, allKana), accepted: [word.kana], correctAnswer: word.kana };
+        options: tilesFor(word.kana, keyboard), accepted: [word.kana], correctAnswer: word.kana };
     }
     case 'word-choice-romaji': {
       const word = item as Word;
@@ -391,7 +396,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return {
         id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.meaning,
         promptSubtext: 'Monte a palavra com os hiraganas',
-        options: tilesFor(word.kana, allKana), accepted: [word.kana], correctAnswer: word.kana,
+        options: tilesFor(word.kana, keyboard), accepted: [word.kana], correctAnswer: word.kana,
       };
     }
     case 'romaji-tiles-word': {
@@ -399,14 +404,27 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return {
         id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.romaji,
         promptSubtext: 'Monte a palavra com os hiraganas',
-        options: tilesFor(word.kana, allKana), accepted: [word.kana], correctAnswer: word.kana,
+        options: tilesFor(word.kana, keyboard), accepted: [word.kana], correctAnswer: word.kana,
       };
     }
+    default:
+      // Os tipos dos módulos de regra de leitura são montados em rules.ts.
+      throw new Error(`Tipo de questão sem montagem geral: ${kind}`);
   }
 }
 
 function build(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character, thirdChar?: Character): GeneratedQuestion {
   return { ...buildBase(kind, id, source, item, secondChar, thirdChar), difficulty: QUESTION_DIFFICULTY[kind] };
+}
+
+/** Monta uma questão de palavra já existente (leitura, significado, montagem, áudio) para os módulos de regra. */
+export function buildQuestionFor(kind: QuestionKind, id: string, characters: Character[], words: Word[], word: Word): GeneratedQuestion {
+  return build(kind, id, { characters, words }, word);
+}
+
+/** っ não tem leitura própria: fica fora das perguntas de caractere (as palavras com っ continuam valendo). */
+export function readableCharacters(characters: Character[]): Character[] {
+  return characters.filter((c) => !SOUNDLESS_KANA.has(c.japanese_character));
 }
 
 /** Sorteia itens sem repetir enquanto houver alternativa, reabastecendo quando acabar. */
@@ -439,6 +457,8 @@ export function generateExerciseQuestions(
   options: { profile?: DifficultyProfile; currentModuleId?: string; modules?: Module[]; connections?: false | ConnectionSettings; /** Com `false`, não sorteia o caça-palavras (ex.: duelos). */ wordSearch?: boolean | { words: number }; /** Gera só este tipo (laboratório do admin). */ onlyKind?: QuestionKind } = {}
 ): GeneratedQuestion[] {
   if (count <= 0) return [];
+  const extraKeys = availableCharacters.filter((c) => SOUNDLESS_KANA.has(c.japanese_character)).map((c) => c.japanese_character);
+  availableCharacters = readableCharacters(availableCharacters);
   if (!availableCharacters.length) throw new Error('O exercício precisa de caracteres disponíveis.');
 
   const modules = options.modules ?? MODULES;
@@ -676,9 +696,9 @@ export function generateExerciseQuestions(
 
     let questionSource: Source = isEarly && !recentFinal && !usefulWords
       ? { characters: activeFocusChars, words: purePool }
-      : { characters: availableCharacters, words: validWords };
+      : { characters: availableCharacters, words: validWords, extraKeys };
 
-    if (isBoardKind(kind)) questionSource = {characters:availableCharacters,words:validWords,connectionSettings,wordSearchWords:searchCount,wordSearchFallback:searchTrial};
+    if (isBoardKind(kind)) questionSource = {characters:availableCharacters,words:validWords,connectionSettings,wordSearchWords:searchCount,wordSearchFallback:searchTrial,extraKeys};
 
     return build(kind, `q_${index}_${kind}_${item.id}`, questionSource, item, second, third);
   });
@@ -690,6 +710,7 @@ export function generateSingleChallengeQuestion(
   availableCharacters: Character[] = CHARACTERS,
   options: { currentModuleId?: string } = {}
 ): GeneratedQuestion {
+  availableCharacters = readableCharacters(availableCharacters);
   const allModuleIds = [...new Set(availableCharacters.map((c) => c.module_id))];
   const targetModuleId =
     options.currentModuleId ??
@@ -718,6 +739,7 @@ export function generateTimeModeQuestion(
   availableWords: Word[] = WORDS,
   options: { currentModuleId?: string } = {}
 ): GeneratedQuestion {
+  availableCharacters = readableCharacters(availableCharacters);
   const allModuleIds = [...new Set(availableCharacters.map((c) => c.module_id))];
   const targetModuleId =
     options.currentModuleId ??

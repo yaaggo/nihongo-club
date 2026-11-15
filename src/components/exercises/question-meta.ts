@@ -38,6 +38,12 @@ const DIRECTIONS: Record<Exclude<QuestionKind, 'word-search'>, Direction> = {
   'word-wires': { from: 'japanese', to: 'romaji' },
   'word-meaning-wires': { from: 'japanese', to: 'portuguese' },
   'meaning-word-wires': { from: 'portuguese', to: 'japanese' },
+  'romaji-choice-spelling': { from: 'romaji', to: 'hiragana' },
+  'phrase-choice-reading': { from: 'hiragana', to: 'romaji' },
+  'word-choice-beats': { from: 'hiragana', to: 'sound' },
+  'gap-choice-kana': { from: 'japanese', to: 'hiragana' },
+  'audio-choice-spelling': { from: 'sound', to: 'hiragana' },
+  'meaning-tiles-sentence': { from: 'portuguese', to: 'japanese' },
 };
 
 export function directionFor(kind?: QuestionKind): Direction | undefined {
@@ -70,6 +76,12 @@ const EMPHASIS: Partial<Record<QuestionKind, string>> = {
   'word-meaning-wires': 'Conecte cada palavra',
   'meaning-word-wires': 'Conecte cada significado',
   'word-search': 'Encontre as palavras',
+  'romaji-choice-spelling': 'Escolha a grafia certa',
+  'phrase-choice-reading': 'Como se lê',
+  'word-choice-beats': 'Quantas batidas',
+  'gap-choice-kana': 'Complete',
+  'audio-choice-spelling': 'Ouça e escolha a grafia certa',
+  'meaning-tiles-sentence': 'Monte a frase',
 };
 
 export const emphasisFor = (kind?: QuestionKind) => (kind ? EMPHASIS[kind] : undefined);

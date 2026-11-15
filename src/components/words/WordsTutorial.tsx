@@ -21,13 +21,15 @@ interface WordsTutorialProps {
   characters: Character[];
   items: GuidedItem[];
   exerciseHref: string;
+  /** Rótulo do botão que segue para a próxima etapa (padrão: Palavras contra o tempo). */
+  continueLabel?: string;
   journeyHref: string;
   completionProof?: string;
 }
 
 type Stage = 'present' | 'practice' | 'done';
 
-export function WordsTutorial({ moduleId, words, characters, items, exerciseHref, journeyHref, completionProof }: WordsTutorialProps) {
+export function WordsTutorial({ moduleId, words, characters, items, exerciseHref, continueLabel = 'Palavras contra o tempo', journeyHref, completionProof }: WordsTutorialProps) {
   const [stage, setStage] = useState<Stage>('present');
   const [wordIndex, setWordIndex] = useState(0);
   const [itemIndex, setItemIndex] = useState(0);
@@ -99,7 +101,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
   if (stage === 'done' && (!moduleId || completion === 'saved')) {
     return <ActivityCelebration completion={completionReceipt} title="Palavras aprendidas!" activityTitle="Prática de palavras"
       character={characters.find((character) => character.module_id === moduleId)?.japanese_character}
-      journeyHref={journeyHref} continueHref={exerciseHref} continueLabel="Palavras contra o tempo"/>;
+      journeyHref={journeyHref} continueHref={exerciseHref} continueLabel={continueLabel}/>;
   }
 
   const stageLabel = stage === 'present' ? 'Vocabulário' : stage === 'practice' ? 'Pratique com ajuda' : 'Pronto';
@@ -151,7 +153,7 @@ export function WordsTutorial({ moduleId, words, characters, items, exerciseHref
               <RotateCcw className="w-4 h-4" />
               Rever as palavras
             </button>
-            {!moduleId || completion === 'saved' ? <Link href={exerciseHref} className="h-11 px-6 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white inline-flex items-center justify-center gap-2">Palavras contra o tempo<ArrowRight className="w-4 h-4"/></Link> : completion === 'error' ? <button onClick={() => { setCompletion('pending'); setCompletionRetry((value) => value + 1); }} className="admin-button">Tentar salvar o progresso novamente</button> : <p role="status" className="text-sm text-[#a09b9b]">Salvando seu progresso...</p>}
+            {!moduleId || completion === 'saved' ? <Link href={exerciseHref} className="h-11 px-6 rounded-[10px] bg-gradient-to-b from-[#e0484d] to-[#c23439] text-sm font-semibold text-white inline-flex items-center justify-center gap-2">{continueLabel}<ArrowRight className="w-4 h-4"/></Link> : completion === 'error' ? <button onClick={() => { setCompletion('pending'); setCompletionRetry((value) => value + 1); }} className="admin-button">Tentar salvar o progresso novamente</button> : <p role="status" className="text-sm text-[#a09b9b]">Salvando seu progresso...</p>}
           </div>
         </div>
       )}

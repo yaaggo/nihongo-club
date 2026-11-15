@@ -5,12 +5,8 @@ import { startExerciseAttempt } from '@/lib/db';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { isExerciseUnlocked } from '@/lib/journey/service';
 import {isAdministrator} from '@/lib/auth/admin';
-import {
-  generateExerciseQuestions,
-  toClientQuestion,
-  getCumulativeCharacters,
-  getCumulativeWords,
-} from '@/lib/exercises/generator';
+import { toClientQuestion } from '@/lib/exercises/generator';
+import { questionsForExercise } from '@/lib/exercises/module-questions';
 import { activeExercises } from '@/lib/exercises/active-sessions';
 
 export async function POST(
@@ -36,18 +32,10 @@ export async function POST(
     }
 
     // Generate questions with server-side secrets
-    const availableCharacters = getCumulativeCharacters(exercise.module_id, content);
-    const availableWords = getCumulativeWords(exercise.module_id, content);
     const { steps } = await getPersistedJourneyConfig(exercise.module_id);
     const progressive = steps.some((s) => s.exerciseId === exercise.id && ['summit', 'words_speedrun'].includes(s.key));
-    const questions = generateExerciseQuestions(
-      exercise.exercise_type,
-      exercise.question_count,
-      availableCharacters,
-      availableWords,
-      { profile: progressive ? 'progressive' : 'balanced', currentModuleId: exercise.module_id, modules: content.MODULES,
-        connections: { requiredPairs: 4, tileCount: 16 } }
-    );
+    const questions = questionsForExercise(exercise, content,
+      { profile: progressive ? 'progressive' : 'balanced', connections: { requiredPairs: 4, tileCount: 16 } });
 
     const competitive = !isAdministrator(user);
     const clientQuestions = questions.map(toClientQuestion);

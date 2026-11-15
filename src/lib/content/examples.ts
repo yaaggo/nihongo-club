@@ -177,7 +177,7 @@ export const COMBO_EXAMPLES: Record<string, CharacterExample[]> = {
   'びゃ': [{ kana: 'さんびゃく', romaji: 'sanbyaku', meaning: 'trezentos' }],
   'びゅ': [{ kana: 'びゅうびゅう', romaji: 'byuubyuu', meaning: 'som do vento forte' }],
   'びょ': [{ kana: 'びょういん', romaji: 'byouin', meaning: 'hospital' }, { kana: 'びょうき', romaji: 'byouki', meaning: 'doença' }],
-  'ぴゃ': [{ kana: 'ぴゃあぴゃあ', romaji: 'pyaapyaa', meaning: 'pio pio' }, { kana: 'ろっぴゃく', romaji: 'roppyaku', meaning: 'seiscentos' }],
+  'ぴゃ': [{ kana: 'はっぴゃく', romaji: 'happyaku', meaning: 'oitocentos' }, { kana: 'ろっぴゃく', romaji: 'roppyaku', meaning: 'seiscentos' }],
   'ぴゅ': [{ kana: 'ぴゅうぴゅう', romaji: 'pyuupyuu', meaning: 'assobio do vento' }],
   'ぴょ': [{ kana: 'ぴょんぴょん', romaji: 'pyonpyon', meaning: 'pulando' }, { kana: 'ぴょこぴょこ', romaji: 'pyokopyoko', meaning: 'saltitando' }],
 };

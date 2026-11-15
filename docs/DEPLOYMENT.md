@@ -21,6 +21,7 @@ Use Node.js 22, `npm ci` e as variáveis de `.env.example`. No desenvolvimento s
 | `SESSION_MAX_AGE` | Duração positiva de até 2.592.000 segundos; padrão 30 dias |
 | `APP_METRICS` | `1` ativa logs estruturados de operações sensíveis |
 | `JAPANESE_AUDIO_BASE_URL` | Opcional: arquivo HTTPS de pronúncias próprias/licenciadas |
+| `LOCAL_ADMIN_PASSWORD` | Opcional, só no desenvolvimento em memória (sem Supabase e fora de produção): senha da conta de teste `adm` (12+ caracteres), para conferir telas com o cargo de administrador. Fica no `.env.local` |
 
 Nunca prefixar segredos com `NEXT_PUBLIC_`, colocá-los no Git ou fornecê-los como argumentos de senha. Cadastre-os no ambiente da hospedagem ou em `.env.local` ignorado pelo Git.
 

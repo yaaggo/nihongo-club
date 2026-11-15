@@ -6,7 +6,7 @@ import type { JourneyStep } from '@/lib/journey/steps';
 /** Submódulos de Dakuten e Handakuten: um mapa completo por família, com limites menores que um módulo inteiro. */
 export const DAKUTEN_FAMILY_FINAL_QUESTIONS = 30;
 export const DAKUTEN_FAMILY_WORDS = 7;
-export const DAKUTEN_FAMILY_FIRST_ORDER = 11;
+export const DAKUTEN_FAMILY_FIRST_ORDER = 13;
 export { dakutenFamilyModuleId };
 
 export function dakutenFamilyModule(groupId: DakutenGroupId): Module {

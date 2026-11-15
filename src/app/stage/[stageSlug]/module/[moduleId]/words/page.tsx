@@ -4,7 +4,6 @@ import { redirect, notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { getContent } from '@/lib/content/repository';
 import { getCumulativeCharacters } from '@/lib/exercises/generator';
-import { exerciseIdForStep } from '@/lib/journey/steps';
 import { getPersistedJourneyConfig } from '@/lib/journey/config';
 import { buildGuidedItems } from '@/lib/words/tutorial';
 import { createWordsProof } from '@/lib/words/completion-proof';
@@ -34,6 +33,10 @@ export default async function WordsPage({
   const words = WORDS.filter((w) => w.module_id === moduleItem.id);
   const characters = getCumulativeCharacters(moduleItem.id, await getContent());
   const items = buildGuidedItems(words, characters);
+  // Depois das Palavras vem a etapa seguinte do mapa: a Velocidade nos módulos comuns; nos de regra, o próximo exercício.
+  const next = steps[steps.findIndex((s) => s.key === 'words') + 1];
+  const continueHref = next?.exerciseId ? `/stage/${stage.slug}/exercise/${next.exerciseId}` : journeyHref;
+  const continueLabel = !next || next.key === 'words_speedrun' ? 'Palavras contra o tempo' : next.title;
 
   return (
     <div className="relative min-h-screen text-[#f2f0ee] font-sans">
@@ -46,7 +49,8 @@ export default async function WordsPage({
           characters={characters}
           items={items}
           completionProof={createWordsProof(user.id, moduleItem.id, items)}
-          exerciseHref={`/stage/${stage.slug}/exercise/${exerciseIdForStep('words_speedrun', steps)}`}
+          exerciseHref={continueHref}
+          continueLabel={continueLabel}
           journeyHref={journeyHref}
         />
       </main>

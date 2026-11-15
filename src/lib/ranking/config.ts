@@ -1,6 +1,6 @@
 /** Versioned curriculum: unavailable content never earns rewards. */
 export const TRACKS = [
-  { id: 'hiragana', title: 'Hiragana', modules: 26, budget: 150 },
+  { id: 'hiragana', title: 'Hiragana', modules: 29, budget: 150 },
   { id: 'katakana', title: 'Katakana', modules: 12, budget: 150 },
   { id: 'vocabulario', title: 'Vocabulário', modules: 30, budget: 200 },
   { id: 'gramatica', title: 'Gramática', modules: 25, budget: 250 },

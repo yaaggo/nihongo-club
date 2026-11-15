@@ -74,7 +74,8 @@ const words: Record<ComboGroupId, Word[]> = {
     reuseWord('by', 'word-combo-byouin'),
   ],
   py: [
-    subWord('py', 'pyaapyaa', 'ぴゃあぴゃあ', 'pyaapyaa', 'pio pio', ['piado', 'choro de filhote'], null, ['ひよこが ぴゃあぴゃあ ないています。', 'Hiyoko ga pyaapyaa naite imasu.', 'O pintinho está piando.', [['ひよこ', 'pintinho'], SUBJ, ['ぴゃあぴゃあ', 'pio pio'], ['ないています', 'está piando']], 'ぴゃ só aparece em onomatopeias: aqui, o piado de um filhote.']),
+    // Substitui ぴゃあぴゃあ desde 15/11/2026: com o っ ensinado antes das Combinações, ぴゃ ganha um número de verdade.
+    subWord('py', 'happyaku', 'はっぴゃく', 'happyaku', 'oitocentos', ['800'], '八百', ['ほんは はっぴゃくえんです。', 'Hon wa happyakuen desu.', 'O livro custa oitocentos ienes.', [['ほん', 'livro'], TOPIC, ['はっぴゃくえん', 'oitocentos ienes'], POLITE], 'はち (oito) + ひゃく (cem) vira はっぴゃく: a pausa do っ e o ぴゃ, como em ろっぴゃく (seiscentos).']),
     subWord('py', 'pyuupyuu', 'ぴゅうぴゅう', 'pyuupyuu', 'assobio do vento', ['assobio', 'sopro do vento'], null, ['かぜが ぴゅうぴゅう ふいています。', 'Kaze ga pyuupyuu fuite imasu.', 'O vento está assobiando.', [['かぜ', 'vento'], SUBJ, ['ぴゅうぴゅう', 'assobiando'], ['ふいています', 'está soprando']], 'ぴゅ só aparece em onomatopeias: aqui, o assobio do vento.']),
     subWord('py', 'pyonpyon', 'ぴょんぴょん', 'pyonpyon', 'pulando', ['saltitando', 'pulinhos'], null, ['うさぎが ぴょんぴょん はねます。', 'Usagi ga pyonpyon hanemasu.', 'O coelho pula saltitando.', [['うさぎ', 'coelho'], SUBJ, ['ぴょんぴょん', 'saltitando'], ['はねます', 'pula']], 'ぴょんぴょん imita o som de pulinhos repetidos.']),
   ],

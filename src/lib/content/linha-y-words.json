@@ -175,38 +175,36 @@
     }
   },
   {
-    "id": "word-y-yane",
+    "id": "word-y-heya",
     "module_id": "hiragana-linha-y",
-    "kana": "やね",
-    "romaji": "yane",
-    "meaning": "telhado",
+    "kana": "へや",
+    "romaji": "heya",
+    "meaning": "quarto",
     "aliases": [
-      "telhado"
+      "quarto",
+      "cômodo",
+      "sala"
     ],
-    "kanji": "屋根",
+    "kanji": "部屋",
     "example": {
-      "japanese": "やねが あかいです。",
-      "romaji": "Yane ga akai desu.",
-      "translation": "O telhado é vermelho.",
+      "japanese": "へやを そうじします。",
+      "romaji": "Heya o souji shimasu.",
+      "translation": "Limpo o quarto.",
       "vocabulary": [
         {
-          "text": "やね",
-          "meaning": "telhado"
+          "text": "へや",
+          "meaning": "quarto"
         },
         {
-          "text": "が",
-          "meaning": "marca o que é descrito"
+          "text": "を",
+          "meaning": "marca o objeto"
         },
         {
-          "text": "あかい",
-          "meaning": "vermelho"
-        },
-        {
-          "text": "です",
-          "meaning": "forma educada"
+          "text": "そうじします",
+          "meaning": "limpo"
         }
       ],
-      "tip": "あかい indica a cor vermelha."
+      "tip": "へや serve para qualquer cômodo da casa."
     }
   },
   {
@@ -272,34 +270,42 @@
     }
   },
   {
-    "id": "word-y-yuka",
+    "id": "word-y-fuyu",
     "module_id": "hiragana-linha-y",
-    "kana": "ゆか",
-    "romaji": "yuka",
-    "meaning": "chão",
+    "kana": "ふゆ",
+    "romaji": "fuyu",
+    "meaning": "inverno",
     "aliases": [
-      "chão"
+      "inverno"
     ],
-    "kanji": "床",
+    "kanji": "冬",
     "example": {
-      "japanese": "ゆかを そうじします。",
-      "romaji": "Yuka o souji shimasu.",
-      "translation": "Limpo o chão.",
+      "japanese": "ふゆは ゆきが ふります。",
+      "romaji": "Fuyu wa yuki ga furimasu.",
+      "translation": "No inverno, neva.",
       "vocabulary": [
         {
-          "text": "ゆか",
-          "meaning": "chão"
+          "text": "ふゆ",
+          "meaning": "inverno"
         },
         {
-          "text": "を",
-          "meaning": "marca o objeto"
+          "text": "は",
+          "meaning": "marca o tópico"
         },
         {
-          "text": "そうじします",
-          "meaning": "limpo"
+          "text": "ゆき",
+          "meaning": "neve"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o sujeito"
+        },
+        {
+          "text": "ふります",
+          "meaning": "cai"
         }
       ],
-      "tip": "そうじします significa limpar ou fazer faxina."
+      "tip": "As estações do ano: はる, なつ, あき, ふゆ."
     }
   },
   {
@@ -365,34 +371,38 @@
     }
   },
   {
-    "id": "word-y-yoi",
+    "id": "word-y-tsuyoi",
     "module_id": "hiragana-linha-y",
-    "kana": "よい",
-    "romaji": "yoi",
-    "meaning": "bom",
+    "kana": "つよい",
+    "romaji": "tsuyoi",
+    "meaning": "forte",
     "aliases": [
-      "bom"
+      "forte"
     ],
-    "kanji": "良い",
+    "kanji": "強い",
     "example": {
-      "japanese": "よい てんきです。",
-      "romaji": "Yoi tenki desu.",
-      "translation": "O tempo está bom.",
+      "japanese": "かぜが つよいです。",
+      "romaji": "Kaze ga tsuyoi desu.",
+      "translation": "O vento está forte.",
       "vocabulary": [
         {
-          "text": "よい",
-          "meaning": "bom"
+          "text": "かぜ",
+          "meaning": "vento"
         },
         {
-          "text": "てんき",
-          "meaning": "tempo, clima"
+          "text": "が",
+          "meaning": "marca o sujeito"
+        },
+        {
+          "text": "つよい",
+          "meaning": "forte"
         },
         {
           "text": "です",
           "meaning": "forma educada"
         }
       ],
-      "tip": "よい é uma forma de dizer bom."
+      "tip": "O oposto de つよい é よわい (fraco)."
     }
   },
   {
@@ -443,73 +453,77 @@
     }
   },
   {
-    "id": "word-y-yousu",
+    "id": "word-y-yuumei",
     "module_id": "hiragana-linha-y",
-    "kana": "ようす",
-    "romaji": "yousu",
-    "meaning": "situação",
+    "kana": "ゆうめい",
+    "romaji": "yuumei",
+    "meaning": "famoso",
     "aliases": [
-      "situação"
+      "famoso",
+      "famosa",
+      "conhecido"
     ],
-    "kanji": "様子",
+    "kanji": "有名",
     "example": {
-      "japanese": "ようすを みます。",
-      "romaji": "Yousu o mimasu.",
-      "translation": "Observo a situação.",
+      "japanese": "ふじさんは ゆうめいです。",
+      "romaji": "Fujisan wa yuumei desu.",
+      "translation": "O monte Fuji é famoso.",
       "vocabulary": [
         {
-          "text": "ようす",
-          "meaning": "situação"
+          "text": "ふじさん",
+          "meaning": "monte Fuji"
         },
         {
-          "text": "を",
-          "meaning": "marca o objeto"
+          "text": "は",
+          "meaning": "marca o tópico"
         },
         {
-          "text": "みます",
-          "meaning": "observo"
+          "text": "ゆうめい",
+          "meaning": "famoso"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
         }
       ],
-      "tip": "ようす pode indicar o estado ou a situação de algo."
+      "tip": "ゆう tem vogal longa: ゆ + う."
     }
   },
   {
-    "id": "word-y-youi",
+    "id": "word-y-yasashii",
     "module_id": "hiragana-linha-y",
-    "kana": "ようい",
-    "romaji": "youi",
-    "meaning": "preparação",
+    "kana": "やさしい",
+    "romaji": "yasashii",
+    "meaning": "gentil",
     "aliases": [
-      "preparação"
+      "gentil",
+      "bondoso",
+      "fácil"
     ],
-    "kanji": "用意",
+    "kanji": "優しい",
     "example": {
-      "japanese": "しょくじの よういを します。",
-      "romaji": "Shokuji no youi o shimasu.",
-      "translation": "Preparo a refeição.",
+      "japanese": "せんせいは やさしいです。",
+      "romaji": "Sensei wa yasashii desu.",
+      "translation": "A professora é gentil.",
       "vocabulary": [
         {
-          "text": "しょくじ",
-          "meaning": "refeição"
+          "text": "せんせい",
+          "meaning": "professora"
         },
         {
-          "text": "の",
-          "meaning": "liga refeição a preparação"
+          "text": "は",
+          "meaning": "marca o tópico"
         },
         {
-          "text": "ようい",
-          "meaning": "preparação"
+          "text": "やさしい",
+          "meaning": "gentil"
         },
         {
-          "text": "を",
-          "meaning": "marca o objeto"
-        },
-        {
-          "text": "します",
-          "meaning": "faço"
+          "text": "です",
+          "meaning": "forma educada"
         }
       ],
-      "tip": "よういを します significa preparar algo."
+      "tip": "やさしい também significa fácil; nesse sentido o kanji é 易しい."
     }
   }
 ]

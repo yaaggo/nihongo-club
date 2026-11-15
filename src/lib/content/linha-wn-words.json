@@ -66,34 +66,40 @@
     }
   },
   {
-    "id": "word-wn-wani",
+    "id": "word-wn-hontou",
     "module_id": "hiragana-linha-w-n",
-    "kana": "わに",
-    "romaji": "wani",
-    "meaning": "crocodilo",
+    "kana": "ほんとう",
+    "romaji": "hontou",
+    "meaning": "verdade",
     "aliases": [
-      "crocodilo"
+      "verdade",
+      "de verdade",
+      "realmente"
     ],
-    "kanji": null,
+    "kanji": "本当",
     "example": {
-      "japanese": "わにが およぎます。",
-      "romaji": "Wani ga oyogimasu.",
-      "translation": "O crocodilo nada.",
+      "japanese": "ほんとうに おいしいです。",
+      "romaji": "Hontou ni oishii desu.",
+      "translation": "É gostoso de verdade.",
       "vocabulary": [
         {
-          "text": "わに",
-          "meaning": "crocodilo"
+          "text": "ほんとう",
+          "meaning": "verdade"
         },
         {
-          "text": "が",
-          "meaning": "marca quem nada"
+          "text": "に",
+          "meaning": "forma o advérbio"
         },
         {
-          "text": "およぎます",
-          "meaning": "nada"
+          "text": "おいしい",
+          "meaning": "gostoso"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
         }
       ],
-      "tip": "わに costuma ser escrito em hiragana."
+      "tip": "Dito sozinho como pergunta, ほんとう? significa “sério?”."
     }
   },
   {
@@ -202,34 +208,48 @@
     }
   },
   {
-    "id": "word-wn-watasu",
+    "id": "word-wn-sumimasen",
     "module_id": "hiragana-linha-w-n",
-    "kana": "わたす",
-    "romaji": "watasu",
-    "meaning": "entregar",
+    "kana": "すみません",
+    "romaji": "sumimasen",
+    "meaning": "com licença",
     "aliases": [
-      "entregar"
+      "com licença",
+      "desculpe",
+      "com licenca"
     ],
-    "kanji": "渡す",
+    "kanji": null,
     "example": {
-      "japanese": "てがみを わたす。",
-      "romaji": "Tegami o watasu.",
-      "translation": "Entregar uma carta.",
+      "japanese": "すみません、えきは どこですか。",
+      "romaji": "Sumimasen, eki wa doko desu ka.",
+      "translation": "Com licença, onde fica a estação?",
       "vocabulary": [
         {
-          "text": "てがみ",
-          "meaning": "carta"
+          "text": "すみません",
+          "meaning": "com licença"
         },
         {
-          "text": "を",
-          "meaning": "marca o objeto"
+          "text": "えき",
+          "meaning": "estação"
         },
         {
-          "text": "わたす",
-          "meaning": "entregar"
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "どこ",
+          "meaning": "onde"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        },
+        {
+          "text": "か",
+          "meaning": "marca a pergunta"
         }
       ],
-      "tip": "わたす pode significar passar algo a alguém."
+      "tip": "すみません serve para chamar alguém, pedir desculpas e agradecer um favor."
     }
   },
   {
@@ -396,38 +416,35 @@
     }
   },
   {
-    "id": "word-wn-konya",
+    "id": "word-wn-minna",
     "module_id": "hiragana-linha-w-n",
-    "kana": "こんや",
-    "romaji": "konya",
-    "meaning": "esta noite",
+    "kana": "みんな",
+    "romaji": "minna",
+    "meaning": "todos",
     "aliases": [
-      "esta noite"
+      "todos",
+      "todo mundo"
     ],
-    "kanji": "今夜",
+    "kanji": null,
     "example": {
-      "japanese": "こんや ほんを よみます。",
-      "romaji": "Konya hon o yomimasu.",
-      "translation": "Esta noite leio um livro.",
+      "japanese": "みんなで たべます。",
+      "romaji": "Minna de tabemasu.",
+      "translation": "Comemos todos juntos.",
       "vocabulary": [
         {
-          "text": "こんや",
-          "meaning": "esta noite"
+          "text": "みんな",
+          "meaning": "todos"
         },
         {
-          "text": "ほん",
-          "meaning": "livro"
+          "text": "で",
+          "meaning": "indica quem faz junto"
         },
         {
-          "text": "を",
-          "meaning": "marca o objeto"
-        },
-        {
-          "text": "よみます",
-          "meaning": "leio"
+          "text": "たべます",
+          "meaning": "comemos"
         }
       ],
-      "tip": "こんや indica a noite de hoje."
+      "tip": "みんなで significa “todos juntos”."
     }
   },
   {

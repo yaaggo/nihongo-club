@@ -32,11 +32,16 @@ const POLITE: Vocab = ['です', 'forma educada'];
 const words: Record<ComboGroupId, Word[]> = {
   ky: ['word-combo-kyaku', 'word-combo-kyuu', 'word-combo-kyou'].map(id => reuseWord('ky', id)),
   sh: ['word-combo-shashin', 'word-combo-shumi', 'word-combo-shokuji'].map(id => reuseWord('sh', id)),
-  ch: ['word-combo-ocha', 'word-combo-chuui', 'word-combo-chou'].map(id => reuseWord('ch', id)),
+  ch: [
+    ...['word-combo-ocha', 'word-combo-chuui'].map(id => reuseWord('ch', id)),
+    // Substitui ちょう (borboleta) desde 15/11/2026.
+    subWord('ch', 'choudo', 'ちょうど', 'choudo', 'exatamente', ['bem na hora', 'justamente'], null, ['いま ちょうど さんじです。', 'Ima choudo sanji desu.', 'Agora são exatamente três horas.', [['いま', 'agora'], ['ちょうど', 'exatamente'], ['さんじ', 'três horas'], POLITE], 'ちょう tem vogal longa: ちょ + う.']),
+  ],
   ny: [
     subWord('ny', 'konnyaku', 'こんにゃく', 'konnyaku', 'konjac', ['konnyaku', 'gelatina de konjac'], null, ['こんにゃくを たべます。', 'Konnyaku o tabemasu.', 'Como konjac.', [['こんにゃく', 'konjac'], OBJ, ['たべます', 'como']], 'こんにゃく é uma massa gelatinosa feita da raiz de konjac; o ん soma um n antes de にゃ.']),
     subWord('ny', 'nyuugaku', 'にゅうがく', 'nyuugaku', 'ingresso na escola', ['entrada na escola', 'matrícula'], '入学', ['しがつに にゅうがくします。', 'Shigatsu ni nyuugaku shimasu.', 'Entro na escola em abril.', [['しがつ', 'abril'], ['に', 'indica o momento'], ['にゅうがくします', 'entro na escola']], 'にゅう termina com vogal longa: にゅ + う.']),
-    subWord('ny', 'nyoubou', 'にょうぼう', 'nyoubou', 'esposa', ['mulher'], '女房', ['にょうぼうは せんせいです。', 'Nyoubou wa sensei desu.', 'Minha esposa é professora.', [['にょうぼう', 'esposa'], TOPIC, ['せんせい', 'professora'], POLITE], 'にょうぼう é um modo informal e antigo de dizer esposa; つま e おくさん são mais usados.']),
+    // Substitui にょうぼう (esposa, antiquado) desde 15/11/2026: não há palavra comum com にょ.
+    subWord('ny', 'nyoronyoro', 'にょろにょろ', 'nyoronyoro', 'rastejando', ['serpenteando', 'ondulando'], null, ['へびが にょろにょろ うごきます。', 'Hebi ga nyoronyoro ugokimasu.', 'A cobra se move serpenteando.', [['へび', 'cobra'], SUBJ, ['にょろにょろ', 'serpenteando'], ['うごきます', 'se move']], 'にょ é raro: aparece sobretudo em onomatopeias como にょろにょろ, o jeito de uma cobra se mover.']),
   ],
   hy: [
     reuseWord('hy', 'word-combo-hyaku'),

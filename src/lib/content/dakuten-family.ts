@@ -26,7 +26,8 @@ export function dakutenFamilyCharacters(groupId: DakutenGroupId): Character[] {
     .map((character, index) => ({ ...character, id: `${character.id}-family`, module_id: dakutenFamilyModuleId(groupId), order_index: index + 1 }));
 }
 
-const lineGWordIds = ['word-daku-gakusei', 'word-daku-eiga', 'word-daku-genki', 'word-daku-ginkou', 'word-daku-ringo'];
+// りんご e かぐ saíram na revisão de vocabulário de 15/11/2026 (ありがとう e すぐ são mais úteis); o módulo compartilhado oculto não mudou.
+const lineGWordIds = ['word-daku-gakusei', 'word-daku-eiga', 'word-daku-genki', 'word-daku-ginkou'];
 export const DAKUTEN_G_WORDS: Word[] = [
   ...lineGWordIds.map(id => {
     const word = DAKUTEN_WORDS.find(item => item.id === id);
@@ -34,12 +35,20 @@ export const DAKUTEN_G_WORDS: Word[] = [
     return { ...word, id: `${id}-family`, module_id: dakutenFamilyModuleId('g') };
   }),
   {
-    // Substitui かぎ: ぐ não tinha palavra na família; かぎ continua no módulo compartilhado.
-    id: 'word-daku-g-kagu', module_id: dakutenFamilyModuleId('g'), kana: 'かぐ', romaji: 'kagu', meaning: 'móvel', aliases: ['móvel', 'móveis', 'mobília'], kanji: '家具',
+    id: 'word-daku-g-arigatou', module_id: dakutenFamilyModuleId('g'), kana: 'ありがとう', romaji: 'arigatou', meaning: 'obrigado', aliases: ['obrigado', 'obrigada'], kanji: null,
     example: {
-      japanese: 'かぐを かいます。', romaji: 'Kagu o kaimasu.', translation: 'Compro móveis.',
-      vocabulary: [{ text: 'かぐ', meaning: 'móveis' }, { text: 'を', meaning: 'marca o objeto da ação' }, { text: 'かいます', meaning: 'compro' }],
-      tip: 'かぐ é usado para móveis em geral, como mesa, cadeira e estante.',
+      japanese: 'せんせい、ありがとう。', romaji: 'Sensei, arigatou.', translation: 'Obrigado, professor.',
+      vocabulary: [{ text: 'せんせい', meaning: 'professor' }, { text: 'ありがとう', meaning: 'obrigado' }],
+      tip: 'Para agradecer com mais educação, diga ありがとう ございます.',
+    },
+  },
+  {
+    // Mantém o ぐ na família.
+    id: 'word-daku-g-sugu', module_id: dakutenFamilyModuleId('g'), kana: 'すぐ', romaji: 'sugu', meaning: 'logo', aliases: ['logo', 'já', 'imediatamente'], kanji: null,
+    example: {
+      japanese: 'すぐ いきます。', romaji: 'Sugu ikimasu.', translation: 'Já vou.',
+      vocabulary: [{ text: 'すぐ', meaning: 'já, logo' }, { text: 'いきます', meaning: 'vou' }],
+      tip: 'すぐ indica algo que acontece logo em seguida.',
     },
   },
   {

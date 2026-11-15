@@ -49,6 +49,13 @@ Os módulos restantes de Hiragana foram implementados localmente com 15 palavras
 - **Frases**: número e contador se escrevem juntos (ひゃくえんです), sem espaço. O teste `combinacoes-language.test.ts` confere kana↔romaji de caracteres, palavras e frases, a regra de cada grupo só usar combinações do próprio grupo e dos anteriores, e a cobertura dos 33 sons. Qualquer texto novo do módulo deve passar nele.
 - **Banco**: o conteúdo mora no Supabase. A migração `20261106130000_combinacoes_language_review.sql` atualiza dica, pronúncia e três frases (aditiva, só texto). Aplicar com a CLI antes do push do código (`npm run db:push:dry`, depois `npx supabase db push --remote --yes`); não existe mais ação do GitHub para isso.
 
+## Revisão de vocabulário da Linha H em diante (15/11/2026)
+
+- 35 palavras pouco úteis foram trocadas por palavras de comunicação (はい, すみません, ありがとう, いま, なまえ, ともだち, しんぱい…). こんにちは ficou de fora: o romaji de cada palavra precisa ser a soma do romaji de seus kana, e o は final se lê wa. A lista completa e os motivos estão em [ESTUDO_VOCABULARIO_2026-11-15.md](ESTUDO_VOCABULARIO_2026-11-15.md). Antes da troca, ninguém tinha progresso nem flashcard nesses módulos.
+- Palavras estrangeiras que se escrevem em katakana (パン, ペン) não entram no hiragana.
+- Migração `20261115065218_vocabulary_review_h_onwards.sql`: apaga os 35 IDs antigos e grava os novos com o texto local; é idempotente. Os testes de persistência das Linhas H a W/N e de Combinações aplicam essa migração e comparam o banco com o conteúdo local, incluindo os exemplos.
+- Família Z: as frases não podem ter です, porque o で é da família D. Use a forma simples (しずかな へや, ああ、ざんねん).
+
 ## Desafios finais e vocabulário
 
 - Teto de 56 questões a partir do quarto módulo. Janela aproximada 50% atual / 30% dois anteriores / 20% antigos, usando a ordem persistida.

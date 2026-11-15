@@ -105,34 +105,35 @@
     }
   },
   {
-    "id": "word-r-chikara",
+    "id": "word-r-kuruma",
     "module_id": "hiragana-linha-r",
-    "kana": "ちから",
-    "romaji": "chikara",
-    "meaning": "força",
+    "kana": "くるま",
+    "romaji": "kuruma",
+    "meaning": "carro",
     "aliases": [
-      "força"
+      "carro",
+      "automóvel"
     ],
-    "kanji": "力",
+    "kanji": "車",
     "example": {
-      "japanese": "ちからを つかいます。",
-      "romaji": "Chikara o tsukaimasu.",
-      "translation": "Uso força.",
+      "japanese": "くるまを かいました。",
+      "romaji": "Kuruma o kaimashita.",
+      "translation": "Comprei um carro.",
       "vocabulary": [
         {
-          "text": "ちから",
-          "meaning": "força"
+          "text": "くるま",
+          "meaning": "carro"
         },
         {
           "text": "を",
           "meaning": "marca o objeto"
         },
         {
-          "text": "つかいます",
-          "meaning": "uso"
+          "text": "かいました",
+          "meaning": "comprei"
         }
       ],
-      "tip": "ちから indica força ou capacidade."
+      "tip": "かいました é o passado de かいます (comprar)."
     }
   },
   {
@@ -198,34 +199,38 @@
     }
   },
   {
-    "id": "word-r-risu",
+    "id": "word-r-yoru",
     "module_id": "hiragana-linha-r",
-    "kana": "りす",
-    "romaji": "risu",
-    "meaning": "esquilo",
+    "kana": "よる",
+    "romaji": "yoru",
+    "meaning": "noite",
     "aliases": [
-      "esquilo"
+      "noite"
     ],
-    "kanji": null,
+    "kanji": "夜",
     "example": {
-      "japanese": "りすが はしります。",
-      "romaji": "Risu ga hashirimasu.",
-      "translation": "O esquilo corre.",
+      "japanese": "よるは しずかです。",
+      "romaji": "Yoru wa shizuka desu.",
+      "translation": "A noite é tranquila.",
       "vocabulary": [
         {
-          "text": "りす",
-          "meaning": "esquilo"
+          "text": "よる",
+          "meaning": "noite"
         },
         {
-          "text": "が",
-          "meaning": "marca quem corre"
+          "text": "は",
+          "meaning": "marca o tópico"
         },
         {
-          "text": "はしります",
-          "meaning": "corre"
+          "text": "しずか",
+          "meaning": "tranquila"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
         }
       ],
-      "tip": "りす costuma ser escrito em hiragana."
+      "tip": "あさ é manhã, ひる é meio-dia e よる é noite."
     }
   },
   {
@@ -392,38 +397,52 @@
     }
   },
   {
-    "id": "word-r-hare",
+    "id": "word-r-aru",
     "module_id": "hiragana-linha-r",
-    "kana": "はれ",
-    "romaji": "hare",
-    "meaning": "tempo limpo",
+    "kana": "ある",
+    "romaji": "aru",
+    "meaning": "haver",
     "aliases": [
-      "tempo limpo"
+      "haver",
+      "ter",
+      "existir"
     ],
-    "kanji": "晴れ",
+    "kanji": null,
     "example": {
-      "japanese": "あしたは はれです。",
-      "romaji": "Ashita wa hare desu.",
-      "translation": "Amanhã fará tempo limpo.",
+      "japanese": "つくえの うえに ほんが ある。",
+      "romaji": "Tsukue no ue ni hon ga aru.",
+      "translation": "Há um livro em cima da mesa.",
       "vocabulary": [
         {
-          "text": "あした",
-          "meaning": "amanhã"
+          "text": "つくえ",
+          "meaning": "mesa"
         },
         {
-          "text": "は",
-          "meaning": "marca o tópico"
+          "text": "の",
+          "meaning": "liga as palavras"
         },
         {
-          "text": "はれ",
-          "meaning": "tempo limpo"
+          "text": "うえ",
+          "meaning": "em cima"
         },
         {
-          "text": "です",
-          "meaning": "forma educada"
+          "text": "に",
+          "meaning": "indica o lugar"
+        },
+        {
+          "text": "ほん",
+          "meaning": "livro"
+        },
+        {
+          "text": "が",
+          "meaning": "marca o sujeito"
+        },
+        {
+          "text": "ある",
+          "meaning": "há"
         }
       ],
-      "tip": "はれ indica tempo limpo ou ensolarado."
+      "tip": "ある é para coisas; para pessoas e animais, usa-se いる."
     }
   },
   {

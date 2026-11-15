@@ -76,6 +76,8 @@ Referências de currículo cotidiano: [Irodori — Japan Foundation](https://www
 e [vocabulário Starter](https://www.irodori.jpf.go.jp/assets/data/wordlist_X.pdf).
 Ao acrescentar vocabulário, revisar essas listas: palavras novas começam com peso
 neutro 2. Os pesos não excluem palavras raras nem introduzem caracteres futuros.
+Na revisão de 15/11/2026, cumprimentos, números, tempo e pessoas da Linha H em
+diante (はい, すみません, ありがとう, いま, ともだち…) entraram no peso 4.
 
 Essa prioridade também se aplica à prática progressiva de palavras (tutorial e
 Palavras contra o tempo) dos módulos atuais. Nesses treinos, as palavras ainda

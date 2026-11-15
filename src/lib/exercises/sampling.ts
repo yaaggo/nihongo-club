@@ -2,7 +2,9 @@ import type { Module, Word } from '@/types';
 
 // Editorial usefulness for the existing beginner vocabulary, not corpus statistics.
 // References and maintenance rules: docs/DIFFICULTY.md.
-const EVERYDAY = new Set(['いえ','うえ','いい','あう','きく','ここ','かく','かお','えき','こえ','あかい','おおきい','あさ','あし','いす','かさ','しお','すき','そこ','すこし','おいしい']);
+const EVERYDAY = new Set(['いえ','うえ','いい','あう','きく','ここ','かく','かお','えき','こえ','あかい','おおきい','あさ','あし','いす','かさ','しお','すき','そこ','すこし','おいしい',
+  // Revisão de 15/11/2026 (Linha H em diante): cumprimentos, números, tempo e pessoas.
+  'はい','はなす','はは','ひとつ','ふたつ','いま','なまえ','あめ','さむい','へや','よる','ある','わたし','わかる','すみません','みんな','せんせい','ありがとう','すぐ','ともだち','ことば','たべもの']);
 const SPECIALIZED = new Set(['おい','こけ','すす']);
 
 export function wordUsefulness(word: Word): number {

@@ -101,34 +101,38 @@
     }
   },
   {
-    "id": "word-m-mame",
+    "id": "word-m-ima",
     "module_id": "hiragana-linha-m",
-    "kana": "まめ",
-    "romaji": "mame",
-    "meaning": "feijão",
+    "kana": "いま",
+    "romaji": "ima",
+    "meaning": "agora",
     "aliases": [
-      "feijão"
+      "agora"
     ],
-    "kanji": "豆",
+    "kanji": "今",
     "example": {
-      "japanese": "まめを たべます。",
-      "romaji": "Mame o tabemasu.",
-      "translation": "Como feijão.",
+      "japanese": "いま なんじですか。",
+      "romaji": "Ima nanji desu ka.",
+      "translation": "Que horas são agora?",
       "vocabulary": [
         {
-          "text": "まめ",
-          "meaning": "feijão"
+          "text": "いま",
+          "meaning": "agora"
         },
         {
-          "text": "を",
-          "meaning": "marca o objeto"
+          "text": "なんじ",
+          "meaning": "que horas"
         },
         {
-          "text": "たべます",
-          "meaning": "como"
+          "text": "です",
+          "meaning": "forma educada"
+        },
+        {
+          "text": "か",
+          "meaning": "marca a pergunta"
         }
       ],
-      "tip": "まめ pode indicar grãos ou feijões."
+      "tip": "か no fim transforma a frase em pergunta."
     }
   },
   {
@@ -260,38 +264,42 @@
     }
   },
   {
-    "id": "word-m-mune",
+    "id": "word-m-namae",
     "module_id": "hiragana-linha-m",
-    "kana": "むね",
-    "romaji": "mune",
-    "meaning": "peito",
+    "kana": "なまえ",
+    "romaji": "namae",
+    "meaning": "nome",
     "aliases": [
-      "peito"
+      "nome"
     ],
-    "kanji": "胸",
+    "kanji": "名前",
     "example": {
-      "japanese": "むねが いたいです。",
-      "romaji": "Mune ga itai desu.",
-      "translation": "Meu peito dói.",
+      "japanese": "おなまえは なんですか。",
+      "romaji": "O-namae wa nan desu ka.",
+      "translation": "Qual é o seu nome?",
       "vocabulary": [
         {
-          "text": "むね",
-          "meaning": "peito"
+          "text": "おなまえ",
+          "meaning": "seu nome"
         },
         {
-          "text": "が",
-          "meaning": "marca a parte dolorida"
+          "text": "は",
+          "meaning": "marca o tópico"
         },
         {
-          "text": "いたい",
-          "meaning": "dolorido"
+          "text": "なん",
+          "meaning": "o quê"
         },
         {
           "text": "です",
           "meaning": "forma educada"
+        },
+        {
+          "text": "か",
+          "meaning": "marca a pergunta"
         }
       ],
-      "tip": "むね pode indicar o peito de uma pessoa."
+      "tip": "O お antes de なまえ deixa a pergunta educada; não se usa para o próprio nome."
     }
   },
   {
@@ -361,69 +369,74 @@
     }
   },
   {
-    "id": "word-m-meshi",
+    "id": "word-m-ame",
     "module_id": "hiragana-linha-m",
-    "kana": "めし",
-    "romaji": "meshi",
-    "meaning": "refeição",
+    "kana": "あめ",
+    "romaji": "ame",
+    "meaning": "chuva",
     "aliases": [
-      "refeição"
+      "chuva"
     ],
-    "kanji": "飯",
+    "kanji": "雨",
     "example": {
-      "japanese": "めしを たべる。",
-      "romaji": "Meshi o taberu.",
-      "translation": "Comer uma refeição.",
+      "japanese": "きょうは あめです。",
+      "romaji": "Kyou wa ame desu.",
+      "translation": "Hoje está chovendo.",
       "vocabulary": [
         {
-          "text": "めし",
-          "meaning": "refeição"
-        },
-        {
-          "text": "を",
-          "meaning": "marca o objeto"
-        },
-        {
-          "text": "たべる",
-          "meaning": "comer"
-        }
-      ],
-      "tip": "めし é informal; ごはん costuma soar mais neutro."
-    }
-  },
-  {
-    "id": "word-m-momo",
-    "module_id": "hiragana-linha-m",
-    "kana": "もも",
-    "romaji": "momo",
-    "meaning": "pêssego",
-    "aliases": [
-      "pêssego"
-    ],
-    "kanji": "桃",
-    "example": {
-      "japanese": "ももは あまいです。",
-      "romaji": "Momo wa amai desu.",
-      "translation": "O pêssego é doce.",
-      "vocabulary": [
-        {
-          "text": "もも",
-          "meaning": "pêssego"
+          "text": "きょう",
+          "meaning": "hoje"
         },
         {
           "text": "は",
           "meaning": "marca o tópico"
         },
         {
-          "text": "あまい",
-          "meaning": "doce"
+          "text": "あめ",
+          "meaning": "chuva"
         },
         {
           "text": "です",
           "meaning": "forma educada"
         }
       ],
-      "tip": "あまい descreve o sabor doce."
+      "tip": "あめ também significa bala, doce (飴); o contexto e o kanji desfazem a dúvida."
+    }
+  },
+  {
+    "id": "word-m-samui",
+    "module_id": "hiragana-linha-m",
+    "kana": "さむい",
+    "romaji": "samui",
+    "meaning": "frio",
+    "aliases": [
+      "frio",
+      "fria"
+    ],
+    "kanji": "寒い",
+    "example": {
+      "japanese": "ふゆは さむいです。",
+      "romaji": "Fuyu wa samui desu.",
+      "translation": "O inverno é frio.",
+      "vocabulary": [
+        {
+          "text": "ふゆ",
+          "meaning": "inverno"
+        },
+        {
+          "text": "は",
+          "meaning": "marca o tópico"
+        },
+        {
+          "text": "さむい",
+          "meaning": "frio"
+        },
+        {
+          "text": "です",
+          "meaning": "forma educada"
+        }
+      ],
+      "tip": "さむい é o frio do tempo; para algo frio ao toque, usa-se つめたい."
     }
   },
   {

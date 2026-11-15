@@ -6,7 +6,8 @@ import { STAGES, MODULES, EXERCISES } from '../data';
 import { LINHA_R_CHARACTERS, LINHA_R_WORDS } from '../linha-r';
 import { getJourneySteps, normalizeJourneyTitles, type JourneyStep } from '@/lib/journey/steps';
 
-const migration = readFileSync('supabase/migrations/20261105045614_hiragana_linha_r.sql', 'utf8');
+// A revisão de vocabulário de 15/11/2026 troca palavras desta linha; o banco real recebe as duas migrações em sequência.
+const migration = readFileSync('supabase/migrations/20261105045614_hiragana_linha_r.sql', 'utf8') + '\n' + readFileSync('supabase/migrations/20261115065218_vocabulary_review_h_onwards.sql', 'utf8');
 const moduleId = 'hiragana-linha-r';
 let db: PGlite;
 let userId: string;
@@ -38,6 +39,7 @@ describe('Linha R publication on PostgreSQL', () => {
     expect((await db.query('select * from characters where module_id=$1 order by order_index',[moduleId])).rows).toEqual(LINHA_R_CHARACTERS);
     expect((await db.query('select id,kana,romaji,meaning,aliases from words where module_id=$1 order by id',[moduleId])).rows).toEqual([...LINHA_R_WORDS].sort((a,b) => a.id.localeCompare(b.id)).map(({id,kana,romaji,meaning,aliases})=>({id,kana,romaji,meaning,aliases})));
     expect((await db.query('select * from words where module_id=$1 and example is not null',[moduleId])).rows).toHaveLength(LINHA_R_WORDS.length);
+    expect((await db.query('select id,kanji,example from words where module_id=$1 order by id',[moduleId])).rows).toEqual([...LINHA_R_WORDS].sort((a,b) => a.id.localeCompare(b.id)).map(({id,kanji,example})=>({id,kanji:kanji??null,example})));
     expect(normalizeJourneyTitles((await db.query<{steps:unknown}>('select steps from module_journey_configs where module_id=$1',[moduleId])).rows[0].steps as JourneyStep[])).toEqual(getJourneySteps(moduleId));
     expect((await db.query('select fixed_earned from rp_accounts where user_id=$1',[userId])).rows[0]).toEqual({fixed_earned:5});
     expect((await db.query('select * from rp_record_boards where module_id=$1 or exercise_id in(select id from exercises where module_id=$1)',[moduleId])).rows).toHaveLength(5);

@@ -124,69 +124,75 @@
     }
   },
   {
-    "id": "word-h-hiku",
+    "id": "word-h-hanasu",
     "module_id": "hiragana-linha-h",
-    "kana": "ひく",
-    "romaji": "hiku",
-    "meaning": "puxar",
+    "kana": "はなす",
+    "romaji": "hanasu",
+    "meaning": "falar",
     "aliases": [
-      "puxar"
+      "falar",
+      "conversar"
     ],
-    "kanji": "引く",
+    "kanji": "話す",
     "example": {
-      "japanese": "ひもを ひく。",
-      "romaji": "Himo o hiku.",
-      "translation": "Puxar o cordão.",
+      "japanese": "ともだちと はなす。",
+      "romaji": "Tomodachi to hanasu.",
+      "translation": "Conversar com um amigo.",
       "vocabulary": [
         {
-          "text": "ひも",
-          "meaning": "cordão"
+          "text": "ともだち",
+          "meaning": "amigo"
+        },
+        {
+          "text": "と",
+          "meaning": "indica com quem"
+        },
+        {
+          "text": "はなす",
+          "meaning": "conversar"
+        }
+      ],
+      "tip": "と depois de uma pessoa indica com quem se faz a ação."
+    }
+  },
+  {
+    "id": "word-h-haha",
+    "module_id": "hiragana-linha-h",
+    "kana": "はは",
+    "romaji": "haha",
+    "meaning": "mãe",
+    "aliases": [
+      "mãe",
+      "minha mãe"
+    ],
+    "kanji": "母",
+    "example": {
+      "japanese": "ははに てがみを かきます。",
+      "romaji": "Haha ni tegami o kakimasu.",
+      "translation": "Escrevo uma carta para minha mãe.",
+      "vocabulary": [
+        {
+          "text": "はは",
+          "meaning": "minha mãe"
+        },
+        {
+          "text": "に",
+          "meaning": "indica para quem"
+        },
+        {
+          "text": "てがみ",
+          "meaning": "carta"
         },
         {
           "text": "を",
           "meaning": "marca o objeto"
         },
         {
-          "text": "ひく",
-          "meaning": "puxar"
+          "text": "かきます",
+          "meaning": "escrevo"
         }
       ],
-      "tip": "ひく pode indicar puxar algo em sua direção."
-    }
-  },
-  {
-    "id": "word-h-hifu",
-    "module_id": "hiragana-linha-h",
-    "kana": "ひふ",
-    "romaji": "hifu",
-    "meaning": "pele",
-    "aliases": [
-      "pele"
-    ],
-    "kanji": "皮膚",
-    "example": {
-      "japanese": "ひふが かゆいです。",
-      "romaji": "Hifu ga kayui desu.",
-      "translation": "A pele coça.",
-      "vocabulary": [
-        {
-          "text": "ひふ",
-          "meaning": "pele"
-        },
-        {
-          "text": "が",
-          "meaning": "marca o que coça"
-        },
-        {
-          "text": "かゆい",
-          "meaning": "coçando"
-        },
-        {
-          "text": "です",
-          "meaning": "forma educada"
-        }
-      ],
-      "tip": "かゆい descreve algo que coça."
+      "tip": "はは é a própria mãe ao falar com outras pessoas; para chamá-la, diz-se おかあさん. O pai é ちち."
     }
   },
   {
@@ -252,34 +258,40 @@
     }
   },
   {
-    "id": "word-h-futa",
+    "id": "word-h-futatsu",
     "module_id": "hiragana-linha-h",
-    "kana": "ふた",
-    "romaji": "futa",
-    "meaning": "tampa",
+    "kana": "ふたつ",
+    "romaji": "futatsu",
+    "meaning": "dois",
     "aliases": [
-      "tampa"
+      "dois",
+      "duas",
+      "dois objetos"
     ],
-    "kanji": "蓋",
+    "kanji": "二つ",
     "example": {
-      "japanese": "ふたを しめます。",
-      "romaji": "Futa o shimemasu.",
-      "translation": "Fecho a tampa.",
+      "japanese": "りんごを ふたつ かいます。",
+      "romaji": "Ringo o futatsu kaimasu.",
+      "translation": "Compro duas maçãs.",
       "vocabulary": [
         {
-          "text": "ふた",
-          "meaning": "tampa"
+          "text": "りんご",
+          "meaning": "maçã"
         },
         {
           "text": "を",
           "meaning": "marca o objeto"
         },
         {
-          "text": "しめます",
-          "meaning": "fecho"
+          "text": "ふたつ",
+          "meaning": "duas"
+        },
+        {
+          "text": "かいます",
+          "meaning": "compro"
         }
       ],
-      "tip": "しめます pode significar fechar uma tampa."
+      "tip": "ひとつ, ふたつ… contam objetos sem precisar de um contador específico."
     }
   },
   {
@@ -318,69 +330,72 @@
     }
   },
   {
-    "id": "word-h-heso",
+    "id": "word-h-hitotsu",
     "module_id": "hiragana-linha-h",
-    "kana": "へそ",
-    "romaji": "heso",
-    "meaning": "umbigo",
+    "kana": "ひとつ",
+    "romaji": "hitotsu",
+    "meaning": "um",
     "aliases": [
-      "umbigo"
+      "um",
+      "uma",
+      "um objeto"
     ],
-    "kanji": null,
+    "kanji": "一つ",
     "example": {
-      "japanese": "へそを みます。",
-      "romaji": "Heso o mimasu.",
-      "translation": "Olho o umbigo.",
+      "japanese": "これを ひとつ ください。",
+      "romaji": "Kore o hitotsu kudasai.",
+      "translation": "Um destes, por favor.",
       "vocabulary": [
         {
-          "text": "へそ",
-          "meaning": "umbigo"
+          "text": "これ",
+          "meaning": "isto"
         },
         {
           "text": "を",
           "meaning": "marca o objeto"
         },
         {
-          "text": "みます",
-          "meaning": "olho"
+          "text": "ひとつ",
+          "meaning": "um"
+        },
+        {
+          "text": "ください",
+          "meaning": "por favor, me dê"
         }
       ],
-      "tip": "へそ é normalmente escrito em hiragana."
+      "tip": "これを ひとつ ください serve para pedir algo em lojas e restaurantes."
     }
   },
   {
-    "id": "word-h-hei",
+    "id": "word-h-hai",
     "module_id": "hiragana-linha-h",
-    "kana": "へい",
-    "romaji": "hei",
-    "meaning": "muro",
+    "kana": "はい",
+    "romaji": "hai",
+    "meaning": "sim",
     "aliases": [
-      "muro"
+      "sim",
+      "pois não"
     ],
-    "kanji": "塀",
+    "kanji": null,
     "example": {
-      "japanese": "へいが たかいです。",
-      "romaji": "Hei ga takai desu.",
-      "translation": "O muro é alto.",
+      "japanese": "はい、そうです。",
+      "romaji": "Hai, sou desu.",
+      "translation": "Sim, é isso.",
       "vocabulary": [
         {
-          "text": "へい",
-          "meaning": "muro"
+          "text": "はい",
+          "meaning": "sim"
         },
         {
-          "text": "が",
-          "meaning": "marca o que é descrito"
-        },
-        {
-          "text": "たかい",
-          "meaning": "alto"
+          "text": "そう",
+          "meaning": "assim"
         },
         {
           "text": "です",
           "meaning": "forma educada"
         }
       ],
-      "tip": "たかい pode significar alto ou caro conforme o contexto."
+      "tip": "はい também responde a uma chamada, como “pois não” ou “presente”."
     }
   },
   {
@@ -446,38 +461,34 @@
     }
   },
   {
-    "id": "word-h-hoho",
+    "id": "word-h-hikouki",
     "module_id": "hiragana-linha-h",
-    "kana": "ほほ",
-    "romaji": "hoho",
-    "meaning": "bochecha",
+    "kana": "ひこうき",
+    "romaji": "hikouki",
+    "meaning": "avião",
     "aliases": [
-      "bochecha"
+      "avião"
     ],
-    "kanji": "頬",
+    "kanji": "飛行機",
     "example": {
-      "japanese": "ほほが あかいです。",
-      "romaji": "Hoho ga akai desu.",
-      "translation": "As bochechas estão vermelhas.",
+      "japanese": "ひこうきで いきます。",
+      "romaji": "Hikouki de ikimasu.",
+      "translation": "Vou de avião.",
       "vocabulary": [
         {
-          "text": "ほほ",
-          "meaning": "bochecha"
+          "text": "ひこうき",
+          "meaning": "avião"
         },
         {
-          "text": "が",
-          "meaning": "marca o que é descrito"
+          "text": "で",
+          "meaning": "indica o meio"
         },
         {
-          "text": "あかい",
-          "meaning": "vermelho"
-        },
-        {
-          "text": "です",
-          "meaning": "forma educada"
+          "text": "いきます",
+          "meaning": "vou"
         }
       ],
-      "tip": "あかい descreve a cor vermelha."
+      "tip": "で depois de um meio de transporte indica como se vai."
     }
   }
 ]

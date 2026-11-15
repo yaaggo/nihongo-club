@@ -5,6 +5,8 @@ import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { STAGES, MODULES, EXERCISES } from '../data';
 import { COMBO_SUB_CHARACTERS } from '../combinacoes-sub';
 import { COMBO_SUB_ALL_WORDS } from '../combinacoes-sub-words';
+import { DAKUTEN_FAMILY_ALL_WORDS } from '../dakuten-family-words';
+import type { Word } from '@/types';
 import { COMBO_GROUPS, comboSubModuleId } from '@/lib/journey/combinacoes';
 import { DAKUTEN_GROUPS, dakutenFamilyModuleId } from '@/lib/journey/dakuten';
 import { getJourneySteps, normalizeJourneyTitles, type JourneyStep } from '@/lib/journey/steps';
@@ -43,6 +45,7 @@ describe('Submódulos de Combinações em PostgreSQL', () => {
     await db.exec(read('20261105190000_dakuten_family_submodules.sql'));
     await db.exec(read('20261105200000_combinacoes_submodules.sql'));
     await db.exec(read('20261106130000_combinacoes_language_review.sql'));
+    await db.exec(read('20261115065218_vocabulary_review_h_onwards.sql'));
   }, 90000);
   afterAll(async () => { await db?.close(); });
 
@@ -59,6 +62,15 @@ describe('Submódulos de Combinações em PostgreSQL', () => {
     expect((await db.query('select count(*)::int n from words where module_id like $1 and example is not null', ['hiragana-combinacoes-%'])).rows[0]).toEqual({ n: COMBO_SUB_ALL_WORDS.length });
     expect(COMBO_SUB_ALL_WORDS).toHaveLength(33);
     for (const id of ids) expect(normalizeJourneyTitles((await db.query<{ steps: unknown }>('select steps from module_journey_configs where module_id=$1', [id])).rows[0].steps as JourneyStep[])).toEqual(getJourneySteps(id));
+  });
+
+  it('a revisão de vocabulário deixa Dakuten e Combinações iguais ao conteúdo local', async () => {
+    const pick = ({ id, module_id, kana, romaji, meaning, aliases, kanji, example }: Word) => ({ id, module_id, kana, romaji, meaning, aliases, kanji: kanji ?? null, example: example ?? null });
+    const local = [...DAKUTEN_FAMILY_ALL_WORDS, ...COMBO_SUB_ALL_WORDS].map(pick).sort((a, b) => a.id.localeCompare(b.id));
+    const rows = (await db.query<Word>(`select id,module_id,kana,romaji,meaning,aliases,kanji,example from words
+      where module_id like 'hiragana-dakuten-%' or module_id like 'hiragana-combinacoes-%' order by id`)).rows.map(pick);
+    expect(rows.map(r => r.id)).toEqual(local.map(w => w.id));
+    expect(rows).toEqual(local);
   });
 
   it('distribui 400 RP: 36 por submódulo e 40 no último', async () => {

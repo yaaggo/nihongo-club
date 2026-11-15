@@ -1,6 +1,8 @@
 # Estudo: troca de vocabulário da Linha H em diante (15/11/2026)
 
-Proposta, ainda **não aplicada**, para trocar palavras pouco úteis por palavras de comunicação real, da Linha H até Combinações. A premissa é que nenhum aluno chegou à Linha H, o que permite trocar sem afetar progresso nem flashcards. A etapa 0 do plano confirma isso no banco antes de qualquer mudança.
+Troca de palavras pouco úteis por palavras de comunicação real, da Linha H até Combinações.
+
+**Estado (15/11/2026):** as 35 trocas firmes foram aplicadas no código local, com a migração `20261115065218_vocabulary_review_h_onwards.sql`. As opcionais ficaram de fora. A migração ainda não foi aplicada no Supabase remoto. A consulta ao banco confirmou que ninguém tinha progresso, conclusão ou flashcard nesses módulos; havia só uma tentativa abandonada no desafio final do Dakuten G. Na implementação, as frases de しずか e ざんねん mudaram para しずかな へや e ああ、ざんねん, porque です tem で, da família D.
 
 ## Regras que toda palavra nova precisa cumprir
 
@@ -70,7 +72,7 @@ Legenda: **trocar** = recomendação firme; **opcional** = melhora, mas a palavr
 | Atual | Avaliação | Proposta | Frase nova |
 |---|---|---|---|
 | わたし, わかる, かわ, かわいい, わかい, ほん, てんき, せんせい, かんたん, にほん, えん, しんせつ | manter | | |
-| わに crocodilo | trocar | **こんにちは** olá | せんせい、こんにちは。 *Sensei, konnichiwa.* Olá, professor. Dica: o は final se lê wa. **Verificar** se algum exercício monta o romaji a partir do kana; se montar, a resposta sairia "konnichiha". |
+| わに crocodilo | trocar | **ほんとう** verdade (本当) | ほんとうに おいしいです。 *Hontou ni oishii desu.* É gostoso de verdade. A primeira ideia era こんにちは, mas o tutorial de palavras monta o romaji kana por kana, e o は final daria "konnichiha" em vez de "konnichiwa". |
 | わたす entregar | trocar | **すみません** com licença / desculpe | すみません、えきは どこですか。 *Sumimasen, eki wa doko desu ka.* Com licença, onde fica a estação? |
 | こんや esta noite | trocar | **みんな** todos | みんなで たべます。 *Minna de tabemasu.* Comemos todos juntos. |
 
@@ -137,7 +139,7 @@ A regra de uma palavra por som limita as escolhas: alguns sons quase não existe
 ## Resumo
 
 - Trocas firmes: H 6, M 4, Y 5, R 3, W/N 3, G 2, Z 3, D 1, B 2, P 4, Combinações 2, num total de **35**. Opcionais: H 1, M 1, R 1, G 1, D 1, num total de **5**.
-- O que entra: cumprimentos e frases prontas (はい, こんにちは, すみません, ありがとう, ざんねん, かんぱい), números (ひとつ, ふたつ), tempo (いま, よる, ふゆ, すぐ, ちょうど), pessoas (はは, みんな, ともだち, せんぱい), adjetivos comuns (さむい, つよい, やさしい, しずか, ゆうめい, さびしい) e verbos básicos (はなす, ある).
+- O que entra: cumprimentos e frases prontas (はい, すみません, ありがとう, ほんとう, ざんねん, かんぱい), números (ひとつ, ふたつ), tempo (いま, よる, ふゆ, すぐ, ちょうど), pessoas (はは, みんな, ともだち, せんぱい), adjetivos comuns (さむい, つよい, やさしい, しずか, ゆうめい, さびしい) e verbos básicos (はなす, ある).
 - O que sai: anatomia rara (ひふ, へそ, ほほ, むね, ひざ), animais pouco úteis (りす, わに, ぞう, すずめ, へび, ぶた), objetos de nicho (へい, ふた, やね, ゆか, かぐ) e palavras katakana escritas em hiragana (ぱん, ぺん, ぱんや).
 
 ## Plano de implementação
@@ -152,7 +154,7 @@ A regra de uma palavra por som limita as escolhas: alguns sons quase não existe
 3. **Pesos**: acrescentar as palavras de comunicação ao conjunto `EVERYDAY` em `src/lib/exercises/sampling.ts` e anotar em `DIFFICULTY.md`.
 4. **Migração aditiva** criada pela CLI (`npx supabase migration new vocabulary_review_h_onwards`). Ela apaga as palavras que saem, insere as novas com exemplo e é idempotente. Aplicar antes do deploy do código.
 5. **Testes**: os `*-persistence.test.ts` comparam o banco com o conteúdo local. Eles precisam aplicar a nova migração depois das antigas. Rodar `linha-*-content`, `dakuten-family-words` (cobertura dos cinco caracteres), `combinacoes-language` e a suíte completa (`npm test -- src`), mais `npx tsc --noEmit` e `npm run lint`.
-6. **Verificar こんにちは**: conferir se algum exercício monta o romaji a partir do kana (montagem, digitação, áudio). Se montar, usar `romaji: 'konnichiwa'` com a exceção tratada, ou trocar por outra palavra.
+6. **Leitura irregular**: o romaji da palavra precisa ser a soma do romaji de cada kana (teste `tutorial.test.ts`). Por isso こんにちは, com o は lido como wa, foi trocada por ほんとう.
 7. **Tela**: abrir Aprender, Palavras e flashcards de um módulo alterado no celular em pé e no computador.
 8. **Documentação**: registrar o estado final em `CONTEUDO.md` e marcar este estudo como aplicado.
 9. Commit local. Aplicar a migração no remoto e publicar só quando o dono pedir.

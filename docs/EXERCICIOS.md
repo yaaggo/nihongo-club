@@ -177,3 +177,14 @@ Tipos de questão dos módulos de Vogais longas, Partículas e っ pequeno (15/1
 - `src/lib/writing/` (pincel `perfect-freehand`, histórico desfazer/refazer, apagador, SVG seguro) e `components/writing/WritingPractice.tsx`: nível Escrita em `/module/[id]/write` com 3 fases por caractere (一 siga o traço, 二 copie, 三 de cabeça), revisão por caractere (Passar / Fazer de novo) e tela final com todos (refazer qualquer vogal); desenhos em `writing_drawings` (chave com `phase`, SVG leve sanitizado) + rascunho no localStorage. O servidor só conclui `writing` com todos os caracteres nas 3 fases (`stroke_count`, em `data.ts`). Não reconhece a forma.
 - **Caligrafia livre (07/11/2026)**: não há mais quantidade de traços exigida (`WritingPractice` e `journey/service.ts#hasAllDrawings` pedem só ≥ 1 traço por fase; o contador "traços: N / M" saiu). Espessura do pincel ajustável (controle na barra de ferramentas, `BRUSH_MIN`..`BRUSH_MAX` em `lib/writing/brush.ts`, padrão 8 em vez de 14, lembrada em `nihongo-brush-size`); o contorno é calculado ao terminar o traço e guardado em `d`, então mudar a espessura não altera o que já foi desenhado.
 - Caligrafia: o contorno do pincel (`lib/writing/brush.ts`) só é afinado em traços longos (> 60 pontos); antes, traço curto/rápido ficava sem largura.
+
+## Teclado de kana (estudo, 15/11/2026)
+
+Componente isolado, ainda **fora das telas do app**: `src/components/kana-keyboard/` (`KanaKeyboard.tsx`/`.css`) e a rota de teste `/kana-keyboard-lab` (sem link em nenhuma tela). Objetivo: substituir a fileira crescente de botões de kana nos exercícios de escrever/achar kana.
+
+- **Uso**: `value` + `onChange` controlam o texto; `learned` filtra os kana já aprendidos (linha sem nenhum fica apagada); `dakuten`/`small` ligam as teclas ゛゜ e 小; `maxLength` opcional.
+- **Teclas**: 10 linhas (あ か さ た な は ま や ら わ; o ん sai na linha わ), ゛゜, 小 e apagar (segurar repete). Layout em 4 colunas.
+- **Interação**: no PC, o realce e o tooltip (romaji da linha) viajam entre as teclas esticando (Morph tooltip). Tocar ou clicar numa linha abre os kanas em leque acima da tecla (Goo menu): aperte e deslize até o kana e solte (flick), ou toque e depois toque no kana. Teclado físico: Enter/Espaço abre, setas movem, Esc fecha.
+- **Molas**: mesmos valores do `tokens.css` das referências (`springs.ts`: lead 620/36, trail 190/19, pop 520/16, goo-out 230/15, goo-in 520/34, desfoque 10). O laço de animação dorme quando tudo está parado e respeita "reduzir movimento".
+- **Regras de digitação** (`kana-input.ts`, testadas): ゛゜ gira か → が, は → ば → ぱ → は; 小 alterna つ ↔ っ, や ↔ ゃ.
+- **Pendente**: decidir a integração ao `QuestionStage` (substituir `choice-grid-chars` nas questões de digitar/achar kana), katakana e a tecla ー quando o módulo existir.

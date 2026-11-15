@@ -1,0 +1,71 @@
+/* Teclado de kana. Visual plano do app: fundo translúcido + contorno de 1px; vermelho só no destaque. */
+.kk{
+  --kk-key-h:clamp(52px,8.4vh,66px);
+  --kk-gap:8px;
+  --kk-blob:#2a2c32;
+  --kk-ivory:#f0e8e2;
+  position:relative;width:100%;max-width:400px;margin-inline:auto;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
+@media(min-width:640px){.kk{--kk-gap:10px}}
+
+.kk-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:var(--kk-key-h);gap:var(--kk-gap)}
+
+.kk-key{
+  position:relative;z-index:1;border:0;padding:0;border-radius:16px;cursor:pointer;
+  display:grid;place-items:center;color:#fff;
+  background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+  font:500 28px/1 var(--font-sans-jp),var(--font-sans),sans-serif;
+  transition:opacity .2s,color .15s,background .15s;will-change:transform;
+}
+.kk-key[data-kind=dakuten],.kk-key[data-kind=small],.kk-key[data-kind=back]{background:rgba(255,255,255,.07);color:#b8b2b6}
+.kk-key[data-kind=small]{font-size:22px}
+.kk-key[data-kind=dakuten]{font-size:30px;letter-spacing:2px}
+.kk-key[data-kind=back] svg{width:26px;height:26px}
+.kk-key:focus-visible{outline:2px solid rgba(239,68,68,.85);outline-offset:-2px}
+.kk-key[data-off]{opacity:.28;cursor:not-allowed}
+/* Com o leque aberto, o resto do teclado recua para o leque ser o foco. */
+.kk[data-open] .kk-key:not([data-off]){opacity:.45}
+
+/* Camadas do leque: começam acima do teclado, porque a primeira fileira solta as bolhas por cima dele. */
+.kk-space{position:absolute;left:0;top:-150px;width:100%;height:calc(100% + 150px);pointer-events:none}
+.kk-space-goo{z-index:3}
+.kk-space-ui{z-index:5}
+.kk-goo{position:absolute;inset:0}
+.kk-blob{position:absolute;left:0;top:0;width:54px;height:54px;border-radius:999px;background:var(--kk-blob);visibility:hidden;will-change:transform}
+.kk-blob-origin{border-radius:16px;opacity:0;visibility:visible}
+.kk-origin-face{
+  position:absolute;left:0;top:0;display:grid;place-items:center;opacity:0;color:#fff;
+  font:500 28px/1 var(--font-sans-jp),var(--font-sans),sans-serif;
+}
+.kk-bub{
+  position:absolute;left:0;top:0;width:54px;height:54px;padding:0;border:0;border-radius:999px;background:none;
+  display:grid;place-items:center;color:#fff;opacity:0;pointer-events:none;cursor:pointer;
+  font:500 26px/1 var(--font-sans-jp),var(--font-sans),sans-serif;will-change:transform;
+}
+.kk-bub[hidden]{display:none}
+.kk[data-open] .kk-bub{pointer-events:auto}
+.kk-bub:focus-visible{outline:2px solid rgba(239,68,68,.85);outline-offset:2px}
+
+/* Seleção que viaja (Morph tooltip): tinta vermelha como a das alternativas de pergunta. */
+.kk-hl{
+  position:absolute;left:0;top:0;z-index:4;width:0;height:0;border-radius:16px;pointer-events:none;opacity:0;
+  background:rgba(239,68,68,.16);box-shadow:inset 0 0 0 1px rgba(239,68,68,.7);will-change:transform,width,height;
+}
+
+/* Tooltip: marfim do título do app com texto escuro. */
+.kk-tip{
+  position:absolute;left:0;top:0;z-index:6;height:34px;border-radius:11px;overflow:hidden;pointer-events:none;opacity:0;
+  background:var(--kk-ivory);color:#101114;transform-origin:50% 140%;will-change:transform,width,opacity;
+}
+.kk-lab{
+  position:absolute;left:50%;top:0;height:34px;display:flex;align-items:center;padding:0 12px;white-space:nowrap;opacity:0;
+  font:500 13px/1 var(--font-sans),sans-serif;letter-spacing:-.005em;will-change:transform,opacity;
+}
+.kk-tail{
+  position:absolute;left:0;top:0;z-index:6;width:12px;height:12px;border-radius:3px;background:var(--kk-ivory);
+  pointer-events:none;opacity:0;will-change:transform,opacity;
+}
+.kk-defs{position:absolute;pointer-events:none}
+
+@media(prefers-reduced-motion:reduce){.kk-key{transition:none}}

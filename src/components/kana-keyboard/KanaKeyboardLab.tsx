@@ -44,6 +44,11 @@ export function KanaKeyboardLab() {
         </p>
       </header>
 
+      <div className="flex flex-wrap gap-2 text-[12px]">
+        <a href="/kana-keyboard-lab/colecao" className="rounded-full bg-[#ef4444] px-3 py-1.5 text-white hover:brightness-110">Coleção de exercícios até a Linha T</a>
+        <a href="/kana-keyboard-lab/questoes" className="rounded-full bg-white/[0.06] px-3 py-1.5 text-[#b8b2b6] hover:text-white">Testar por módulo</a>
+      </div>
+
       <div className="flex flex-wrap gap-2" role="group" aria-label="Progresso simulado">
         {PROGRESS.map(item => (
           <button

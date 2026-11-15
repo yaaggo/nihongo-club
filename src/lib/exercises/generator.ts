@@ -201,6 +201,8 @@ interface Source {
   wordSearchFallback?: ReturnType<typeof createWordSearch>;
   /** Peças do teclado que não viram pergunta de caractere (o っ). */
   extraKeys?: string[];
+  /** Todos os kana que o aluno já aprendeu (as peças podem ser só os do módulo atual nas primeiras questões). Alimenta o teclado de kana. */
+  learned?: string[];
 }
 
 function buildBase(kind: QuestionKind, id: string, source: Source, item: Character | Word, secondChar?: Character, thirdChar?: Character): GeneratedQuestion {
@@ -333,7 +335,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         type: 'romaji_to_char',
         prompt: joinRomaji([first, second, ...(thirdChar ? [thirdChar] : [])].map((c) => c.romaji)),
         promptSubtext: 'Toque nos hiraganas na ordem certa',
-        options: tilesFor(answer, keyboard), keyboard: [...new Set(keyboard)],
+        options: tilesFor(answer, keyboard), keyboard: [...new Set(source.learned ?? keyboard)],
         accepted: [answer],
         correctAnswer: answer,
       };
@@ -368,7 +370,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       const word = item as Word;
       return { id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.kana,
         promptSubtext: 'Ouça a palavra e monte os hiraganas na ordem certa', audioPrompt: word.kana,
-        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(keyboard)], accepted: [word.kana], correctAnswer: word.kana };
+        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(source.learned ?? keyboard)], accepted: [word.kana], correctAnswer: word.kana };
     }
     case 'word-choice-romaji': {
       const word = item as Word;
@@ -401,7 +403,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return {
         id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.meaning,
         promptSubtext: 'Monte a palavra com os hiraganas',
-        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(keyboard)], accepted: [word.kana], correctAnswer: word.kana,
+        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(source.learned ?? keyboard)], accepted: [word.kana], correctAnswer: word.kana,
       };
     }
     case 'romaji-tiles-word': {
@@ -409,7 +411,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return {
         id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.romaji,
         promptSubtext: 'Monte a palavra com os hiraganas',
-        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(keyboard)], accepted: [word.kana], correctAnswer: word.kana,
+        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(source.learned ?? keyboard)], accepted: [word.kana], correctAnswer: word.kana,
       };
     }
     default:
@@ -727,13 +729,16 @@ export function generateExerciseQuestions(
     drawnAll[index] = { ...drawn, ...singleAnswerChain(sequence[index], drawn.item as Character, drawn.second, drawn.third, redraw, availableCharacters) };
   });
 
+  // Kana liberados para o teclado: tudo que o aluno já viu, mesmo quando as peças da grade são só as do módulo atual.
+  const learned = [...new Set([...availableCharacters.map(c => c.japanese_character), ...extraKeys])];
+
   return sequence.map((kind, index) => {
     const isEarly = index < earlyCutoff;
     const { item, second, third } = drawnAll[index];
 
     let questionSource: Source = isEarly && !recentFinal && !usefulWords
-      ? { characters: activeFocusChars, words: purePool }
-      : { characters: availableCharacters, words: validWords, extraKeys };
+      ? { characters: activeFocusChars, words: purePool, learned }
+      : { characters: availableCharacters, words: validWords, extraKeys, learned };
 
     if (isBoardKind(kind)) questionSource = {characters:availableCharacters,words:validWords,connectionSettings,wordSearchWords:searchCount,wordSearchFallback:searchTrial,extraKeys};
 

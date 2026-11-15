@@ -54,6 +54,8 @@ export interface GeneratedQuestion {
   audioPrompt?: string;
   /** Alternativas (choice) ou peças do teclado virtual (tiles); vazio quando se digita. */
   options: string[];
+  /** Montagem de kana: todos os kana que o módulo já liberou (as peças em `options` podem ser só uma amostra). Alimenta o teclado de kana. */
+  keyboard?: string[];
   /** Respostas aceitas. O servidor é o único que as conhece. */
   accepted: string[];
   /** Resposta principal, mostrada como gabarito depois de responder. */
@@ -72,6 +74,8 @@ export interface ClientQuestion {
   type: 'char_to_romaji' | 'romaji_to_char';
   audioPrompt?: string;
   options: string[];
+  /** Montagem de kana: kana liberados no módulo, para o teclado de kana (ver GeneratedQuestion). */
+  keyboard?: string[];
   acceptedHashes?: string[];
   /** Só em digitação: a resposta principal embaralhada, revelada na tela depois de um erro (ver sealAnswer). */
   revealSealed?: string;
@@ -90,6 +94,7 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
     type: q.type,
     audioPrompt: q.audioPrompt,
     options: q.options,
+    ...(q.keyboard ? { keyboard: q.keyboard } : {}),
     acceptedHashes: q.format === 'connections' ? undefined : q.accepted?.map((ans) => hashAnswer(ans, q.format)),
     ...(q.format === 'typed' && q.correctAnswer ? { revealSealed: sealAnswer(q.correctAnswer) } : {}),
     connections: q.connections,
@@ -99,7 +104,7 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
 
 /** Competitive questions expose no offline answer verifier or reversible answer. */
 export function toCompetitiveQuestion(q:GeneratedQuestion):ClientQuestion{
-  return{id:q.id,kind:q.kind,difficulty:q.difficulty,format:q.format,prompt:q.prompt,promptSubtext:q.promptSubtext,type:q.type,options:[...q.options],audioPrompt:q.audioPrompt,
+  return{id:q.id,kind:q.kind,difficulty:q.difficulty,format:q.format,prompt:q.prompt,promptSubtext:q.promptSubtext,type:q.type,options:[...q.options],...(q.keyboard?{keyboard:[...q.keyboard]}:{}),audioPrompt:q.audioPrompt,
     ...(q.wordSearch?{wordSearch:{size:q.wordSearch.size,cells:[...q.wordSearch.cells],words:q.wordSearch.words.map(word=>({...word}))}}:{}),
     ...(q.connections?{connections:{tiles:q.connections.tiles.map(tile=>({...tile})),requiredPairs:q.connections.requiredPairs,pairHashes:[]}}:{})};
 }
@@ -328,7 +333,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
         type: 'romaji_to_char',
         prompt: joinRomaji([first, second, ...(thirdChar ? [thirdChar] : [])].map((c) => c.romaji)),
         promptSubtext: 'Toque nos hiraganas na ordem certa',
-        options: tilesFor(answer, keyboard),
+        options: tilesFor(answer, keyboard), keyboard: [...new Set(keyboard)],
         accepted: [answer],
         correctAnswer: answer,
       };
@@ -363,7 +368,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       const word = item as Word;
       return { id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.kana,
         promptSubtext: 'Ouça a palavra e monte os hiraganas na ordem certa', audioPrompt: word.kana,
-        options: tilesFor(word.kana, keyboard), accepted: [word.kana], correctAnswer: word.kana };
+        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(keyboard)], accepted: [word.kana], correctAnswer: word.kana };
     }
     case 'word-choice-romaji': {
       const word = item as Word;
@@ -396,7 +401,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return {
         id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.meaning,
         promptSubtext: 'Monte a palavra com os hiraganas',
-        options: tilesFor(word.kana, keyboard), accepted: [word.kana], correctAnswer: word.kana,
+        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(keyboard)], accepted: [word.kana], correctAnswer: word.kana,
       };
     }
     case 'romaji-tiles-word': {
@@ -404,7 +409,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return {
         id, kind, format: 'tiles', type: 'romaji_to_char', prompt: word.romaji,
         promptSubtext: 'Monte a palavra com os hiraganas',
-        options: tilesFor(word.kana, keyboard), accepted: [word.kana], correctAnswer: word.kana,
+        options: tilesFor(word.kana, keyboard), keyboard: [...new Set(keyboard)], accepted: [word.kana], correctAnswer: word.kana,
       };
     }
     default:

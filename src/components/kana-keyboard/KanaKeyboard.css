@@ -44,6 +44,8 @@
   font:500 26px/1 var(--font-sans-jp),var(--font-sans),sans-serif;will-change:transform;
 }
 .kk-bub[hidden]{display:none}
+/* Kana ainda não aprendido: aparece apagado, mostrando onde estará, mas não responde a toque. */
+.kk-bub[data-off]{color:rgba(255,255,255,.26);pointer-events:none!important;cursor:not-allowed}
 .kk[data-open] .kk-bub{pointer-events:auto}
 .kk-bub:focus-visible{outline:2px solid rgba(239,68,68,.85);outline-offset:2px}
 

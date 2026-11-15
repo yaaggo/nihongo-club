@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appendKana, backspace, cycleMark, toggleSmall } from '../kana-input';
 import { KANA_ROWS, KEYS, keyLabel, visibleChoices } from '../layout';
+import { fitsKanaKeyboard, keyboardFeatures, keyboardKana } from '../learned';
 
 describe('regras de digitação do teclado de kana', () => {
   it('apaga e respeita o limite de tamanho', () => {
@@ -59,7 +60,32 @@ describe('layout do teclado de kana', () => {
     expect(visibleChoices(k, ['か', 'き']).map(c => c.char)).toEqual(['か', 'き']);
     expect(visibleChoices(k, ['あ'])).toEqual([]);
     expect(visibleChoices(k)).toHaveLength(5);
-    const key = KEYS.find(item => item.id === 'k')!;
-    expect(keyLabel(key, ['か', 'き'])).toBe('ka · ki');
+  });
+
+  it('só o 小 e o わ têm tooltip', () => {
+    const label = (id: string) => keyLabel(KEYS.find(item => item.id === id)!);
+    expect(label('small')).toBe('Pequeno っ ゃ');
+    expect(label('w')).toBe('wa · wo · n');
+    for (const id of ['a', 'k', 's', 't', 'n', 'h', 'm', 'y', 'r', 'dakuten', 'back']) expect(label(id), id).toBe('');
+  });
+});
+
+describe('kana liberados no teclado', () => {
+  it('inclui a letra inteira de onde vêm ゛゜ e as pequenas', () => {
+    expect(keyboardKana(['が', 'きゃ', 'っ']).sort()).toEqual(['か', 'が', 'き', 'や', 'ゃ', 'つ', 'っ'].sort());
+  });
+
+  it('liga ゛゜ e 小 só quando alguma peça precisa', () => {
+    expect(keyboardFeatures(['あ', 'か'])).toEqual({ dakuten: false, small: false });
+    expect(keyboardFeatures(['が'])).toEqual({ dakuten: true, small: false });
+    expect(keyboardFeatures(['きゃ'])).toEqual({ dakuten: false, small: true });
+    expect(keyboardFeatures(['っ'])).toEqual({ dakuten: false, small: true });
+  });
+
+  it('serve para hiragana de até duas letras, não para frases nem katakana', () => {
+    expect(fitsKanaKeyboard(['あ', 'きゃ', 'っ'])).toBe(true);
+    expect(fitsKanaKeyboard(['いきます'])).toBe(false);
+    expect(fitsKanaKeyboard(['ア'])).toBe(false);
+    expect(fitsKanaKeyboard([])).toBe(false);
   });
 });

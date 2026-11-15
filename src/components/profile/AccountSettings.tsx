@@ -1,11 +1,12 @@
 'use client';
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { KeyRound, Volume2, VolumeX } from 'lucide-react';
+import { Keyboard, KeyRound, Volume2, VolumeX } from 'lucide-react';
 import { getSfxSettings, playSfx, setSfxSettings, subscribeSfx } from '@/lib/audio/sfx';
 import { playJapaneseText } from '@/lib/audio/speech';
 import { getVoiceSettings, setVoiceSettings, subscribeVoice, VOICE_DEFAULTS } from '@/lib/audio/voice-settings';
 import { validatePassword } from '@/lib/auth/validation';
+import { getKanaKeyboardEnabled, setKanaKeyboardEnabled, subscribeKanaKeyboard } from '@/lib/exercises/kana-keyboard-settings';
 
 export function SessionSettings() {
   const router = useRouter();
@@ -52,6 +53,16 @@ export function SoundSettings() {
     </label>
     <div className="profile-sound-tests"><button type="button" className="profile-text-button" disabled={!voice.enabled} onClick={() => playJapaneseText(VOICE_SAMPLE)}>Ouvir: Voz</button></div>
     <p className="profile-editor-hint">Valem só para este aparelho.</p>
+  </section>;
+}
+
+/** Teclado de kana nas questões de montagem. Desligado, as questões voltam à grade de peças de antes. Salva na hora e vale só neste aparelho. */
+export function KanaKeyboardSettings() {
+  const enabled = useSyncExternalStore(subscribeKanaKeyboard, getKanaKeyboardEnabled, () => true);
+  return <section className="profile-editor-section" aria-labelledby="kana-keyboard-title">
+    <h3 id="kana-keyboard-title"><Keyboard size={15}/>Teclado de kana</h3>
+    <label className="profile-switch"><input type="checkbox" role="switch" checked={enabled} onChange={(event) => setKanaKeyboardEnabled(event.target.checked)}/><span>Usar o teclado de kana nas questões de montar</span></label>
+    <p className="profile-editor-hint">Desligado, as questões voltam à grade com todas as peças. Vale só para este aparelho.</p>
   </section>;
 }
 

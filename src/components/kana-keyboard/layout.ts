@@ -68,12 +68,12 @@ export function visibleChoices(row: KanaRow, learned?: readonly string[]): KanaC
   return row.choices.filter(choice => set.has(choice.char));
 }
 
-/** Texto do tooltip de cada tecla, em português. */
-export function keyLabel(key: KeySpec, learned?: readonly string[]): string {
-  if (key.kind === 'back') return 'Apagar';
-  if (key.kind === 'dakuten') return 'Dakuten ゛゜';
+/**
+ * Texto do tooltip de cada tecla. Só o 小 e o わ têm: as outras linhas se explicam sozinhas
+ * (o leque mostra os kana), mas o 小 e o わ (わ を ん) guardam kana que não são óbvios.
+ */
+export function keyLabel(key: KeySpec): string {
   if (key.kind === 'small') return 'Pequeno っ ゃ';
-  const row = KANA_ROWS.find(item => item.id === key.id)!;
-  const shown = visibleChoices(row, learned);
-  return shown.map(choice => choice.romaji).join(' · ') || row.face;
+  if (key.kind === 'row' && key.id === 'w') return 'wa · wo · n';
+  return '';
 }

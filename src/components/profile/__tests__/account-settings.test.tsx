@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { PasswordChange, SoundSettings } from '../AccountSettings';
+import { KanaKeyboardSettings, PasswordChange, SoundSettings } from '../AccountSettings';
+import { getKanaKeyboardEnabled, resetKanaKeyboardCache } from '@/lib/exercises/kana-keyboard-settings';
 import { getSfxSettings, resetSfxCache } from '@/lib/audio/sfx';
 import { getVoiceSettings, resetVoiceCache } from "@/lib/audio/voice-settings";
 
-beforeEach(() => { localStorage.clear(); resetSfxCache(); resetVoiceCache(); });
+beforeEach(() => { localStorage.clear(); resetSfxCache(); resetVoiceCache(); resetKanaKeyboardCache(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -75,5 +76,19 @@ describe('sons no editar perfil', () => {
     expect(getSfxSettings().enabled).toBe(true);
     expect((screen.getByLabelText('Volume da voz japonesa') as HTMLInputElement).disabled).toBe(true);
     expect(JSON.parse(localStorage.getItem('nihongo-voice')!)).toEqual({ enabled: false, volume: 0.4 });
+  });
+});
+
+describe('teclado de kana no editar perfil', () => {
+  it('vem ligado, desliga na hora para voltar à grade e liga de novo', () => {
+    render(<KanaKeyboardSettings/>);
+    const toggle = screen.getByRole('switch', { name: /teclado de kana/i }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(false);
+    expect(getKanaKeyboardEnabled()).toBe(false);
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(true);
+    expect(getKanaKeyboardEnabled()).toBe(true);
   });
 });

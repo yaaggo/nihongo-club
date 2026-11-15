@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Check, CornerDownLeft, Delete, Eraser, X } from 'lucide-react';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { ViewportFit } from './ViewportFit';
@@ -11,6 +11,9 @@ import { usePointerTap } from './use-pointer-tap';
 import { useChoiceShortcut } from './use-choice-shortcut';
 import { isWiresKind, isWordSearchKind } from '@/lib/exercises/difficulty';
 import { hashAnswer, openSealedAnswer } from '@/lib/exercises/answers';
+import { KanaKeyboard } from '@/components/kana-keyboard/KanaKeyboard';
+import { fitsKanaKeyboard, keyboardFeatures, keyboardKana } from '@/components/kana-keyboard/learned';
+import { getKanaKeyboardEnabled, subscribeKanaKeyboard } from '@/lib/exercises/kana-keyboard-settings';
 import './ChoiceFeedback.css';
 
 export interface QuestionAnswerProps {
@@ -216,6 +219,12 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
   // Montar frases usa peças de palavra inteira (ex.: いきます): teclas mais largas, em três colunas no celular.
   const longTiles = uniqueKeys.some((tile) => [...tile].length > 2);
   const built = picked.join('');
+  // Teclado de kana no lugar da grade de peças (que só cresce a cada módulo). Frases e questões sem a lista de kana liberados
+  // seguem com a grade. O aluno pode voltar à grade em Perfil → Editar perfil.
+  const keyboardOn = useSyncExternalStore(subscribeKanaKeyboard, getKanaKeyboardEnabled, () => true);
+  const kanaKeyboard = keyboardOn && question.keyboard && fitsKanaKeyboard(question.keyboard) ? question.keyboard : null;
+  const learned = useMemo(() => (kanaKeyboard ? keyboardKana(kanaKeyboard) : undefined), [kanaKeyboard]);
+  const features = useMemo(() => (kanaKeyboard ? keyboardFeatures(kanaKeyboard) : { dakuten: false, small: false }), [kanaKeyboard]);
   function handleAddChar(ch: string) {
     if (disabled || sent.current) return;
     setPicked((prev) => [...prev, ch]);
@@ -254,7 +263,7 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
       >
         {picked.length === 0 ? (
           <span className="text-sm sm:text-base text-[#6B7280] font-sans font-normal">
-            Toque nos caracteres do teclado abaixo
+            {kanaKeyboard ? 'Escreva com o teclado abaixo' : 'Toque nos caracteres do teclado abaixo'}
           </span>
         ) : (
           picked.map((ch, idx) => (
@@ -268,7 +277,13 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
         )}
       </div>
 
-      {/* Teclado virtual: as teclas não somem nem dão dica, só reagem ao toque */}
+      {kanaKeyboard ? (
+        // Teclado de kana: as linhas se abrem em leque; o que ainda não foi aprendido aparece apagado.
+        <div className="mt-5 w-full">
+          <KanaKeyboard value={built} onChange={(next) => !disabled && !sent.current && setPicked([...next])} learned={learned} dakuten={features.dakuten} small={features.small} maxLength={20} disabled={disabled} />
+        </div>
+      ) : (
+      /* Teclado virtual: as teclas não somem nem dão dica, só reagem ao toque */
       <div className={`mt-5 w-full grid ${longTiles ? 'grid-cols-3' : 'grid-cols-5'} sm:flex sm:flex-wrap sm:justify-center gap-3`} {...tap.containerProps}>
         {uniqueKeys.map((tile, i) => (
           <button
@@ -283,14 +298,17 @@ function TilesAnswer({ question, onAnswer, disabled, highlight }: QuestionAnswer
           </button>
         ))}
       </div>
+      )}
 
       {/* Ações: Apagar e Limpar à esquerda, Confirmar à direita (no celular, Confirmar ocupa a linha de cima) */}
       <div className="question-tile-actions mt-6 w-full flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex gap-2.5 [&>button]:flex-1 sm:[&>button]:flex-none">
-          <button type="button" onClick={handleBackspace} disabled={disabled || picked.length === 0} aria-label="Apagar a última peça" className={action}>
-            <Delete className="w-4 h-4" />
-            Apagar
-          </button>
+          {!kanaKeyboard && (
+            <button type="button" onClick={handleBackspace} disabled={disabled || picked.length === 0} aria-label="Apagar a última peça" className={action}>
+              <Delete className="w-4 h-4" />
+              Apagar
+            </button>
+          )}
           <button type="button" onClick={handleClear} disabled={disabled || picked.length === 0} aria-label="Limpar tudo" className={action}>
             <Eraser className="w-4 h-4" />
             Limpar

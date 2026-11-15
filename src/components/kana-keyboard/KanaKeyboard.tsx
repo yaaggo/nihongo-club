@@ -42,8 +42,8 @@ const TIP_GAP = 12;
 const TAP_SLOP = 10;
 
 interface Rect { x: number; y: number; w: number; h: number }
-interface Target { label: number; rect: Rect; radius: number }
-interface Fan { keyIdx: number; rect: Rect; cx: number; cy: number; choices: KanaChoice[]; homes: { x: number; y: number }[]; sticky: boolean }
+interface Target { label: number; rect: Rect; radius: number; tip: boolean }
+interface Fan { keyIdx: number; rect: Rect; cx: number; cy: number; choices: KanaChoice[]; enabled: boolean[]; homes: { x: number; y: number }[]; sticky: boolean }
 interface Bubble { x: Spring; y: Spring; s: Spring; pending: { t: number; pos: { x: number; y: number }; k: number; c: number } | null; on: boolean; home: { x: number; y: number } }
 interface Pressed { id: number; kind: 'row' | 'fn' | 'bubble'; keyIdx: number; x0: number; y0: number; moved: boolean; bubble: number }
 
@@ -78,12 +78,14 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     return false;
   };
 
-  const keyLabels = useMemo(() => KEYS.map(key => keyLabel(key, learned)), [learned]);
+  const keyLabels = useMemo(() => KEYS.map(key => keyLabel(key)), []);
   const fanChoices = useMemo(() => {
     const key = fanKey === null ? null : KEYS[fanKey];
     const row = key ? KANA_ROWS.find(item => item.id === key.id) : null;
-    return row ? visibleChoices(row, learned) : [];
-  }, [fanKey, learned]);
+    return row ? row.choices : [];
+  }, [fanKey]);
+  /** Kana do leque que o aluno já pode usar; os outros aparecem apagados, só mostrando onde estarão. */
+  const fanEnabled = useMemo(() => fanChoices.map(choice => !learned || learned.includes(choice.char)), [fanChoices, learned]);
 
   // Largura dos rótulos muda com o texto (linha aprendida pela metade, kana do leque): remede depois de cada troca.
   useLayoutEffect(() => {
@@ -104,13 +106,14 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     const HL = S(0, ...SPRINGS.lead), HR = S(0, ...SPRINGS.lead), HT = S(0, ...SPRINGS.lead), HB = S(0, ...SPRINGS.lead);
     const HRAD = S(KEY_RADIUS, ...SPRINGS.fade);
     const A = S(0, 420, 24);
+    const TA = S(0, ...SPRINGS.fade);  // só alguns alvos têm tooltip (小, わ e as bolhas)
     const OP = S(0, ...SPRINGS.fade), OS = S(1, ...SPRINGS.pop);
     const labs = labEls.map(() => ({ o: S(0, ...SPRINGS.fade), dir: 0, w: 96 }));
     const keyP = KEYS.map(() => S(1, ...SPRINGS.pop));
     const bubs: Bubble[] = Array.from({ length: MAX_BUBBLES }, () => ({
       x: S(0), y: S(0), s: S(0.5, 420, 22), pending: null, on: false, home: { x: 0, y: 0 },
     }));
-    const all: Spring[] = [TL, TR, TX, TY, HL, HR, HT, HB, HRAD, A, OP, OS, ...labs.map(l => l.o), ...keyP, ...bubs.flatMap(b => [b.x, b.y, b.s])];
+    const all: Spring[] = [TL, TR, TX, TY, HL, HR, HT, HB, HRAD, A, TA, OP, OS, ...labs.map(l => l.o), ...keyP, ...bubs.flatMap(b => [b.x, b.y, b.s])];
 
     let cur = -1;
     let curC: { x: number; y: number } | null = null;
@@ -124,9 +127,11 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     let gooOn = false;
 
     const rootRect = () => root.getBoundingClientRect();
+    // Telas de pergunta encolhem o conteúdo com transform: scale (ViewportFit). Tudo aqui é medido em pixels locais.
+    const scale = () => rootRect().width / (root.offsetWidth || 1) || 1;
     const keyRect = (i: number): Rect => {
-      const r = keyEls[i].getBoundingClientRect(), b = rootRect();
-      return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
+      const r = keyEls[i].getBoundingClientRect(), b = rootRect(), k = scale();
+      return { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k, h: r.height / k };
     };
     const offKey = (i: number) => keyEls[i].hasAttribute('data-off');
 
@@ -137,12 +142,13 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
         [TL, c - half], [TR, c + half], [TX, c], [TY, t.rect.y - TIP_GAP - TIP_H],
         [HL, t.rect.x], [HR, t.rect.x + t.rect.w], [HT, t.rect.y], [HB, t.rect.y + t.rect.h], [HRAD, t.radius],
       ];
+      to.push([TA, t.tip ? 1 : 0]);
       to.forEach(([s, v]) => { s.t = v; if (snap) { s.x = v; s.v = 0; } });
     };
-    const keyTarget = (i: number): Target => ({ label: i, rect: keyRect(i), radius: KEY_RADIUS });
+    const keyTarget = (i: number): Target => ({ label: i, rect: keyRect(i), radius: KEY_RADIUS, tip: keyEls[i].hasAttribute('data-tip') });
     const bubbleTarget = (i: number): Target => {
       const h = fan!.homes[i];
-      return { label: KEYS.length + i, rect: { x: h.x - BS / 2, y: h.y - BS / 2, w: BS, h: BS }, radius: BS / 2 };
+      return { label: KEYS.length + i, rect: { x: h.x - BS / 2, y: h.y - BS / 2, w: BS, h: BS }, radius: BS / 2, tip: true };
     };
 
     const point = (t: Target) => {
@@ -185,9 +191,10 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     // ── Leque de kana (Goo menu) ─────────────────────────────────────────────────────────────────
     const hitBubble = (clientX: number, clientY: number) => {
       if (!isOpen || !fan) return -1;
-      const b = rootRect(), x = clientX - b.left, y = clientY - b.top;
+      const b = rootRect(), k = scale(), x = (clientX - b.left) / k, y = (clientY - b.top) / k;
       let best = -1, bestD = Infinity;
       fan.homes.forEach((h, i) => {
+        if (!fan!.enabled[i]) return;
         const d = Math.hypot(x - h.x, y - h.y);
         if (d < BS / 2 + 12 && d < bestD) { bestD = d; best = i; }
       });
@@ -198,8 +205,10 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
       const key = KEYS[keyIdx];
       const row = KANA_ROWS.find(item => item.id === key.id);
       if (!row) return false;
-      const choices = visibleChoices(row, live.current.learned);
-      if (choices.length === 0) return false;
+      const choices = row.choices;
+      const learnedNow = live.current.learned;
+      const enabled = choices.map(choice => !learnedNow || learnedNow.includes(choice.char));
+      if (!enabled.some(Boolean)) return false;
       if (isOpen) closeFan(true);
       engine.cancel(closeT); closeT = null;
 
@@ -217,7 +226,7 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
         const arch = mid === 0 ? ARCH : (1 - ((i - mid) / mid) ** 2) * ARCH;
         return { x: xs[i], y: rect.y - FAN_GAP - BS / 2 - arch };
       });
-      fan = { keyIdx, rect, cx, cy, choices, homes, sticky };
+      fan = { keyIdx, rect, cx, cy, choices, enabled, homes, sticky };
       isOpen = true;
 
       bubs.forEach((b, i) => {
@@ -263,7 +272,7 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
     }
 
     const commit = (i: number) => {
-      if (!fan) return;
+      if (!fan || !fan.enabled[i]) return;
       const f = fan;
       const { value: current, onChange: emit, maxLength: max } = live.current;
       emit(appendKana(current, f.choices[i].char, max));
@@ -308,7 +317,10 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
           bubs[hit].s.t = 0.92;
           return;
         }
+        // Tocar de novo na tecla que abriu o leque fecha o leque.
+        const same = fan!.keyIdx === keyUnder(e.target);
         closeFan();
+        if (same) { keyP[fan!.keyIdx].v -= 3; return; }
       }
       const idx = keyUnder(e.target);
       if (idx < 0 || offKey(idx)) return;
@@ -375,7 +387,8 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
       const idx = keyUnder(e.target);
       if (idx < 0 || offKey(idx)) return;
       if (KEYS[idx].kind === 'row') {
-        if (openFan(idx, true)) requestAnimationFrame(() => bubEls[0]?.focus());
+        if (isOpen && fan?.keyIdx === idx) { closeFan(); return; }
+        if (openFan(idx, true)) requestAnimationFrame(() => bubEls[fan?.enabled.findIndex(Boolean) ?? 0]?.focus());
       } else fire(idx);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -392,7 +405,9 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
       const i = Number(bub.dataset.bub), step1 = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (step1) {
         e.preventDefault();
-        const j = clamp(i + step1, 0, fan.choices.length - 1);
+        let j = i + step1;
+        while (j >= 0 && j < fan.choices.length && !fan.enabled[j]) j += step1;
+        if (j < 0 || j >= fan.choices.length) return;
         bubEls[j]?.focus();
         point(bubbleTarget(j));
       }
@@ -416,21 +431,21 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
         }
         step(b.x, dt); step(b.y, dt); step(b.s, dt);
       });
-      [TL, TR, TX, TY, HL, HR, HT, HB, HRAD, A, OP, OS].forEach(s => step(s, dt));
+      [TL, TR, TX, TY, HL, HR, HT, HB, HRAD, A, TA, OP, OS].forEach(s => step(s, dt));
       labs.forEach(l => step(l.o, dt));
       keyP.forEach(p => step(p, dt));
     };
 
     const render = () => {
       // Tooltip e cauda (largura segue o rótulo; fica dentro do teclado e a cauda continua apontando).
-      const a = clamp(A.x, 0, 1.15), op = clamp(A.x, 0, 1);
+      const a = clamp(A.x, 0, 1.15), op = clamp(A.x, 0, 1), tipOp = op * clamp(TA.x, 0, 1);
       const l0 = Math.min(TL.x, TR.x - 30), w = TR.x - l0;
       const l = clamp(l0, 4, Math.max(4, rootW - w - 4));
       tip.style.width = `${w.toFixed(2)}px`;
-      tip.style.opacity = op.toFixed(3);
+      tip.style.opacity = tipOp.toFixed(3);
       tip.style.transform = `translate(${l.toFixed(2)}px,${(TY.x + (1 - a) * 6).toFixed(2)}px) scale(${(0.72 + 0.28 * a).toFixed(4)})`;
       const tx = clamp(TX.x, l + 12, l + w - 12);
-      tail.style.opacity = op.toFixed(3);
+      tail.style.opacity = tipOp.toFixed(3);
       tail.style.transform = `translate(${(tx - 6).toFixed(2)}px,${(TY.x + TIP_H - 9 + (1 - a) * 8).toFixed(2)}px) rotate(45deg) scale(${a.toFixed(3)})`;
       // Seleção esticada.
       const x0 = Math.min(HL.x, HR.x - 20), x1 = Math.max(HR.x, x0 + 20);
@@ -536,10 +551,11 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
               data-key={i}
               data-kind={key.kind}
               data-off={off ? '' : undefined}
+              data-tip={keyLabels[i] ? '' : undefined}
               aria-disabled={off || undefined}
               aria-haspopup={key.kind === 'row' ? 'true' : undefined}
               aria-expanded={key.kind === 'row' ? open && fanKey === i : undefined}
-              aria-label={key.kind === 'back' ? 'Apagar' : key.kind === 'dakuten' ? 'Dakuten e handakuten' : key.kind === 'small' ? 'Kana pequeno' : `Linha ${keyLabels[i]}`}
+              aria-label={key.kind === 'back' ? 'Apagar' : key.kind === 'dakuten' ? 'Dakuten e handakuten' : key.kind === 'small' ? 'Kana pequeno' : `Linha ${KANA_ROWS.find(row => row.id === key.id)?.face ?? ''}`}
               style={{ gridColumn: `${key.col} / span ${key.colSpan ?? 1}`, gridRow: `${key.row} / span ${key.rowSpan ?? 1}` }}
             >
               {key.kind === 'back' ? (
@@ -584,8 +600,10 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
               type="button"
               className="kk-bub"
               data-bub={i}
-              tabIndex={open && choice ? 0 : -1}
+              tabIndex={open && choice && fanEnabled[i] ? 0 : -1}
               hidden={!choice}
+              data-off={choice && !fanEnabled[i] ? '' : undefined}
+              aria-disabled={choice && !fanEnabled[i] ? true : undefined}
               aria-label={choice ? `${choice.char} (${choice.romaji})` : undefined}
             >
               {choice?.char}

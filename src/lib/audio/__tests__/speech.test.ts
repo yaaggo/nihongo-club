@@ -43,7 +43,7 @@ describe('Web Speech API Audio Utility', () => {
       vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
       const audios = stubAudio();
       expect(playJapaneseText('ka')).toBe(true);
-      expect(audios[0].src).toMatch(/^https:\/\/cdn\.example\.com\/ja\/tsumugi\/[a-f0-9]{64}\.mp3$/);
+      expect(audios[0].src).toMatch(/^https:\/\/cdn\.example\.com\/ja\/ryusei\/[a-f0-9]{64}\.mp3$/);
       // Na velocidade original: desacelerar a gravação distorce a voz.
       expect(audios[0].playbackRate).toBe(1);
       expect(speak).not.toHaveBeenCalled();
@@ -79,9 +79,9 @@ describe('Web Speech API Audio Utility', () => {
       vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', ARCHIVE);
       vi.stubGlobal('speechSynthesis', undefined);
       const audios = stubAudio();
-      setVoiceSettings({ voice: 'masculina' });
+      setVoiceSettings({ voice: 'feminina' });
       playJapaneseText('あ');
-      expect(audios[0].src).toContain('/ryusei/');
+      expect(audios[0].src).toContain('/tsumugi/');
     });
 
     it('plays a kana sequence by joining each kana file, and falls back to the whole text without the archive', async () => {

@@ -8,6 +8,12 @@ import { ARCHIVE_VOICES, DEFAULT_ARCHIVE_VOICE, type ArchiveVoiceId } from './au
 /** `voice`: qual voz do acervo pré-gerado toca (feminina ou masculina). Sem acervo, vale a voz do navegador. */
 export interface VoiceSettings { enabled: boolean; volume: number; voice: ArchiveVoiceId }
 export const VOICE_STORAGE_KEY = 'nihongo-voice';
+/**
+ * Versão da escolha de voz. Até 16/11/2026 o padrão era a feminina e o app gravava a voz junto com o volume, mesmo
+ * sem a pessoa escolher; por isso preferências salvas sem esta versão ignoram a voz gravada e passam para o padrão
+ * (masculina). Escolhas feitas depois disso são respeitadas.
+ */
+const VOICE_CHOICE_VERSION = 2;
 export const VOICE_DEFAULTS: VoiceSettings = { enabled: true, volume: 1, voice: DEFAULT_ARCHIVE_VOICE };
 
 const isVoiceId = (value: unknown): value is ArchiveVoiceId => ARCHIVE_VOICES.some((voice) => voice.id === value);
@@ -22,12 +28,12 @@ function clampVolume(value: unknown) {
 
 export function getVoiceSettings(): VoiceSettings {
   if (cached) return cached;
-  let parsed: Partial<VoiceSettings> = {};
+  let parsed: Partial<VoiceSettings> & { v?: number } = {};
   try { parsed = JSON.parse(localStorage.getItem(VOICE_STORAGE_KEY) ?? '{}'); } catch { /* sem armazenamento: usa o padrão */ }
   cached = {
     enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : VOICE_DEFAULTS.enabled,
     volume: clampVolume(parsed.volume),
-    voice: isVoiceId(parsed.voice) ? parsed.voice : VOICE_DEFAULTS.voice,
+    voice: parsed.v === VOICE_CHOICE_VERSION && isVoiceId(parsed.voice) ? parsed.voice : VOICE_DEFAULTS.voice,
   };
   return cached;
 }
@@ -39,7 +45,7 @@ export function setVoiceSettings(next: Partial<VoiceSettings>) {
     volume: next.volume === undefined ? current.volume : clampVolume(next.volume),
     voice: isVoiceId(next.voice) ? next.voice : current.voice,
   };
-  try { localStorage.setItem(VOICE_STORAGE_KEY, JSON.stringify(cached)); } catch { /* ignora */ }
+  try { localStorage.setItem(VOICE_STORAGE_KEY, JSON.stringify({ ...cached, v: VOICE_CHOICE_VERSION })); } catch { /* ignora */ }
   listeners.forEach(listener => listener());
 }
 

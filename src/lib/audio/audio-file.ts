@@ -58,10 +58,10 @@ export const ARCHIVE_VOICES = [
   { id: 'masculina', label: 'Masculina', folder: 'ryusei', speaker: 13, credit: 'VOICEVOX:青山龍星' },
 ] as const;
 export type ArchiveVoiceId = (typeof ARCHIVE_VOICES)[number]['id'];
-export const DEFAULT_ARCHIVE_VOICE: ArchiveVoiceId = 'feminina';
+export const DEFAULT_ARCHIVE_VOICE: ArchiveVoiceId = 'masculina';
 
 export function archiveVoice(id: string | undefined) {
-  return ARCHIVE_VOICES.find((voice) => voice.id === id) ?? ARCHIVE_VOICES[0];
+  return ARCHIVE_VOICES.find((voice) => voice.id === id) ?? ARCHIVE_VOICES.find((voice) => voice.id === DEFAULT_ARCHIVE_VOICE)!;
 }
 
 /** Pasta pública com os MP3 pré-gerados (sem barra no fim), ou `null` quando o acervo não está configurado. */

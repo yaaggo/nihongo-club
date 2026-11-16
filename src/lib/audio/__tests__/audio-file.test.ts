@@ -14,9 +14,9 @@ describe('audio-file', () => {
   it('builds the archive URL from the normalized text, and nothing without an https archive or Japanese text', () => {
     expect(archiveAudioUrl('あ')).toBeNull();
     vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', 'https://cdn.example.com/ja/');
-    expect(archiveAudioUrl(' おおい ')).toBe(`https://cdn.example.com/ja/tsumugi/${createHash('sha256').update('おおい').digest('hex')}.mp3`);
-    expect(archiveAudioUrl('おおい', 'masculina')).toBe(`https://cdn.example.com/ja/ryusei/${createHash('sha256').update('おおい').digest('hex')}.mp3`);
-    expect(archiveAudioUrl('おおい', 'desconhecida')).toContain('/tsumugi/');
+    expect(archiveAudioUrl(' おおい ')).toBe(`https://cdn.example.com/ja/ryusei/${createHash('sha256').update('おおい').digest('hex')}.mp3`);
+    expect(archiveAudioUrl('おおい', 'feminina')).toBe(`https://cdn.example.com/ja/tsumugi/${createHash('sha256').update('おおい').digest('hex')}.mp3`);
+    expect(archiveAudioUrl('おおい', 'desconhecida')).toContain('/ryusei/');
     expect(archiveAudioUrl('hello')).toBeNull();
     vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', 'http://insecure.example.com');
     expect(archiveAudioUrl('あ')).toBeNull();

@@ -4,17 +4,18 @@ import { createTtlCache } from '@/lib/cache/ttl';
 import { duelRecords, completedDuelModules } from '@/lib/duels/service';
 import { rankingPage } from './service';
 
-/** Quadros de classificação além do geral (por RP): Duelo (vitórias) e Estudos (módulos concluídos). */
-export type BoardId = 'geral' | 'duelo' | 'estudos';
-export const BOARD_IDS: readonly BoardId[] = ['geral', 'duelo', 'estudos'];
+/** Quadros de classificação além do geral (por RP): Duelo (vitórias), Estudos (módulos concluídos) e Tempo (tempo de jogo). */
+export type BoardId = 'geral' | 'duelo' | 'estudos' | 'tempo';
+export type SideBoardId = Exclude<BoardId, 'geral'>;
+export const BOARD_IDS: readonly BoardId[] = ['geral', 'duelo', 'estudos', 'tempo'];
 export const BOARD_PAGE_SIZE = 10;
 export const boardId = (value: unknown): BoardId => (BOARD_IDS as readonly unknown[]).includes(value) ? value as BoardId : 'geral';
 
 export interface BoardEntry {
   user_id: string; username: string; display_name: string; avatar_url: string | null;
-  /** Número principal: vitórias (Duelo) ou módulos concluídos (Estudos). */
+  /** Número principal: vitórias (Duelo), módulos concluídos (Estudos) ou segundos de jogo (Tempo). */
   value: number;
-  /** Detalhe/desempate: derrotas (Duelo) ou exercícios feitos (Estudos). */
+  /** Detalhe/desempate: derrotas (Duelo), exercícios feitos (Estudos) ou dias com estudo (Tempo). */
   secondary: number;
   position: number;
 }
@@ -60,6 +61,27 @@ async function loadModulesAndExercises(people: Person[]): Promise<Map<string, { 
   return stats;
 }
 
+/**
+ * Tempo de jogo de cada pessoa: soma de `profile_study_days` (o mesmo "Horas de estudo" do perfil) e quantos dias
+ * tiveram tempo creditado. Lido pelo servidor e somado em memória, como os outros quadros.
+ */
+async function loadStudyTime(people: Person[]): Promise<Map<string, { seconds: number; days: number }>> {
+  const stats = new Map<string, { seconds: number; days: number }>(people.map((p) => [p.id, { seconds: 0, days: 0 }]));
+  const add = (userId: string, seconds: number) => { const e = stats.get(userId); if (e && seconds > 0) { e.seconds += seconds; e.days += 1; } };
+  if (!supabase) {
+    const store = (globalThis as { __nihongoStudy?: Map<string, { days: Map<string, number> }> }).__nihongoStudy;
+    for (const [userId, entry] of store ?? []) for (const seconds of entry.days.values()) add(userId, seconds);
+    return stats;
+  }
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from('profile_study_days').select('user_id,activity_day,seconds').order('user_id').order('activity_day').range(from, from + 999);
+    if (error) throw new Error(error.message);
+    for (const row of (data ?? []) as { user_id: string; seconds: number }[]) add(row.user_id, Number(row.seconds) || 0);
+    if ((data?.length ?? 0) < 1000) break;
+  }
+  return stats;
+}
+
 /** Ordena e numera: maior valor primeiro; empate pelo desempate e, por fim, pelo nome (estável). */
 export function rankBoard(rows: Omit<BoardEntry, 'position'>[]): BoardEntry[] {
   return rows.filter((r) => r.value > 0)
@@ -67,8 +89,13 @@ export function rankBoard(rows: Omit<BoardEntry, 'position'>[]): BoardEntry[] {
     .map((r, index) => ({ ...r, position: index + 1 }));
 }
 
-async function buildBoard(id: 'duelo' | 'estudos'): Promise<BoardEntry[]> {
+async function buildBoard(id: SideBoardId): Promise<BoardEntry[]> {
   const people = await students();
+  if (id === 'tempo') {
+    // Tempo: total de tempo de jogo; desempate por dias com estudo. Menos de 1 minuto não aparece (a tela mostra minutos).
+    const time = await loadStudyTime(people);
+    return rankBoard(people.map((p) => { const t = time.get(p.id); return { user_id: p.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, value: (t?.seconds ?? 0) >= 60 ? t!.seconds : 0, secondary: t?.days ?? 0 }; }));
+  }
   if (id === 'duelo') {
     const records = await duelRecords();
     return rankBoard(people.map((p) => ({ user_id: p.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, value: records.get(p.id)?.wins ?? 0, secondary: records.get(p.id)?.losses ?? 0 })));
@@ -80,9 +107,13 @@ async function buildBoard(id: 'duelo' | 'estudos'): Promise<BoardEntry[]> {
 
 // Em desenvolvimento sem banco os dados mudam o tempo todo: sem cache.
 const ttl = supabase ? 30_000 : 0;
-const caches = { duelo: createTtlCache(() => buildBoard('duelo'), ttl), estudos: createTtlCache(() => buildBoard('estudos'), ttl) };
+const caches: Record<SideBoardId, ReturnType<typeof createTtlCache<BoardEntry[]>>> = {
+  duelo: createTtlCache(() => buildBoard('duelo'), ttl),
+  estudos: createTtlCache(() => buildBoard('estudos'), ttl),
+  tempo: createTtlCache(() => buildBoard('tempo'), ttl),
+};
 
-export async function getBoard(id: 'duelo' | 'estudos', userId: string, requestedPage = 1): Promise<BoardSnapshot> {
+export async function getBoard(id: SideBoardId, userId: string, requestedPage = 1): Promise<BoardSnapshot> {
   const all = await caches[id].get();
   const page = rankingPage(requestedPage);
   return { entries: all.slice((page - 1) * BOARD_PAGE_SIZE, page * BOARD_PAGE_SIZE), personal: all.find((e) => e.user_id === userId) ?? null, total: all.length, page };

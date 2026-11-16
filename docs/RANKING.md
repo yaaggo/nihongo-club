@@ -17,7 +17,7 @@ Conteúdo disponível: Vogais (`hiragana-vogais`), Linha K (`hiragana-linha-k`) 
 | `src/lib/ranking/config.ts` | 21 elos/divisões, faixas, requisitos, currículo e distribuição de RP |
 | `src/lib/ranking/service.ts` | Consulta do snapshot global, paginação validada, fallback de desenvolvimento |
 | `src/app/leaderboard/page.tsx` | Autenticação, ranking e preservação dos links antigos para rankings por módulo |
-| `src/components/leaderboard/RankingScreen.tsx` / `.css` | Tela de Ranking atual, com as abas Geral, Duelo e Estudos; substituiu `GlobalRanking.tsx` em 09/11/2026 (ver "Tela de Ranking") |
+| `src/components/leaderboard/RankingScreen.tsx` / `.css` | Tela de Ranking atual, com as abas Geral, Duelo, Estudos e Tempo; substituiu `GlobalRanking.tsx` em 09/11/2026 (ver "Tela de Ranking") |
 | `src/components/leaderboard/RankEmblem.tsx` | Imagens e fallback acessível |
 | `src/components/leaderboard/RankingInfo.tsx` | Explicação sobreposta, seleção de elos e requisitos, sem expandir a página |
 | `public/images/ranks/manifest.json` | Mapeamento dos arquivos originais para WebP e recortes |
@@ -187,6 +187,7 @@ Status remoto: a migração consta no histórico do Supabase vinculado (conferid
 ## Tela de Ranking (09/11/2026)
 
 - **Tela de Ranking reformulada (09/11/2026)** (`/leaderboard`, `components/leaderboard/RankingScreen.tsx/.css`, substitui `GlobalRanking`): três abas por URL (`?tab=geral|duelo|estudos&page=N`). **Geral** = RP (`getGlobalRanking`); **Duelo** = vitórias em duelos (derrotas na coluna ao lado); **Estudos** = módulos concluídos, desempate por exercícios feitos (`lib/ranking/boards.ts`: lê perfis, `duel_results`, `rp_module_completions` e `exercise_attempts` pelo servidor, soma em memória e guarda 30 s; só alunos, sem admin/professor, quem tem 0 não aparece; sem migração; para muitos jogadores vale trocar por RPC SQL). Top 3 usam `public/images/ranks/medal-1|2|3.webp` (recortadas e reduzidas de ~230 KB para ~25 KB). Painel "Sua classificação" (elo com barra de progresso e quanto falta), "Composição do seu RP" (fixo/tabelas/competitivo, conta da antiga tela de Elo), "Suas estatísticas", "Ganhe RP" (leva só a `/stage/hiragana`) e "Escala de ranks" (7 elos; sem divisão em botão nem N1–N5). No computador tudo escala por `--u` e a tela não rola; no celular/tablet os painéis se empilham e a página rola. `RankingInfo` ganhou `RankingInfo.css`; `GlobalRanking.css` segue em uso só pelo ranking de módulo.
+- **Aba Tempo (16/11/2026)**: quarta aba (`?tab=tempo`, `BoardId` `tempo`) ordena por tempo de jogo = soma de `profile_study_days` (o mesmo "Horas de estudo" do perfil, ver [PERFIL.md](PERFIL.md)); desempate e coluna **Dias** = dias com tempo creditado; valor exibido com `formatStudyTime`. `boards.ts` lê a tabela pelo servidor, paginada, e soma em memória (cache de 30 s, sem migração); menos de 1 minuto não aparece; só alunos. No celular em pé (≤480px) as quatro abas ficam compactas e cabem numa linha até em 320px.
 
 ## Ranking do módulo: visual e recordes contestados
 

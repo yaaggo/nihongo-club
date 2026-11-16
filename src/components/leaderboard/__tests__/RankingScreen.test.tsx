@@ -23,7 +23,7 @@ describe('tela de ranking', () => {
   it('mostra as três abas, com links por aba, e a medalha só no top 3', () => {
     render(<RankingScreen tab="geral" user={user} global={global([make('a', 1, 900), make('b', 2, 800), make('c', 3, 700), make('d', 4, 600)])} board={null} duel={duel} />);
     const tabs = within(screen.getByRole('navigation', { name: 'Tipo de classificação' })).getAllByRole('link');
-    expect(tabs.map((t) => [t.textContent, t.getAttribute('href')])).toEqual([['Geral', '/leaderboard'], ['Duelo', '/leaderboard?tab=duelo'], ['Estudos', '/leaderboard?tab=estudos']]);
+    expect(tabs.map((t) => [t.textContent, t.getAttribute('href')])).toEqual([['Geral', '/leaderboard'], ['Duelo', '/leaderboard?tab=duelo'], ['Estudos', '/leaderboard?tab=estudos'], ['Tempo', '/leaderboard?tab=tempo']]);
     expect(tabs[0].getAttribute('aria-current')).toBe('page');
     expect(screen.getAllByRole('img').filter((img) => /º lugar/.test(img.getAttribute('alt') ?? '')).map((img) => img.getAttribute('src')))
       .toEqual(['/images/ranks/medal-1.webp', '/images/ranks/medal-2.webp', '/images/ranks/medal-3.webp']);
@@ -38,6 +38,10 @@ describe('tela de ranking', () => {
     expect(screen.getByRole('columnheader', { name: 'Módulos' })).toBeDefined();
     expect(screen.getByRole('columnheader', { name: 'Exercícios' })).toBeDefined();
     expect(screen.getByText('Ana')).toBeDefined();
+    rerender(<RankingScreen tab="tempo" user={user} global={global([])} board={{ entries: [{ ...entries[0], value: 3 * 3600 + 5 * 60, secondary: 4 }], personal: null, total: 1, page: 1 }} duel={duel} />);
+    expect(screen.getByRole('columnheader', { name: 'Tempo' })).toBeDefined();
+    expect(screen.getByRole('columnheader', { name: 'Dias' })).toBeDefined();
+    expect(screen.getByText('3h 05min')).toBeDefined();
   });
   it('painel pessoal: elo, barra de progresso, quanto falta, composição do RP e estatísticas, sem divisão/N1-N5', () => {
     render(<RankingScreen tab="geral" user={user} global={global([])} board={null} duel={duel} />);

@@ -197,3 +197,9 @@
   .rk { --u: 7px; }
   .rk-pair { grid-template-columns: 1.4fr 1fr; }
 }
+/* Celular em pé: as quatro abas (Geral, Duelo, Estudos, Tempo) cabem numa linha até em 320px */
+@media (max-width: 480px) and (orientation: portrait) {
+  .rk-tabs { gap: 4px; }
+  .rk-tab { flex: 1 1 0; min-width: 0; padding: 0 4px; gap: 4px; font-size: 12px; }
+  .rk-tab svg { width: 14px; height: 14px; flex: none; }
+}

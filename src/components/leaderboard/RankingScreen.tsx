@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { isTeacher } from '@/lib/auth/roles';
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Layers, Swords, Trophy, Target, ChartNoAxesColumnIncreasing } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, Clock, ChevronRight, Layers, Swords, Trophy, Target, ChartNoAxesColumnIncreasing } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { RankEmblem } from './RankEmblem';
 import { RankingInfo } from './RankingInfo';
@@ -10,6 +10,7 @@ import { BOARD_PAGE_SIZE, type BoardId, type BoardSnapshot } from '@/lib/ranking
 import type { RankingSnapshot } from '@/lib/ranking/service';
 import type { SessionUser } from '@/types';
 import { PageHeading } from '@/components/ui/PageHeading';
+import { formatStudyTime } from '@/lib/profile/study';
 import './RankingScreen.css';
 
 const number = (value: number) => value.toLocaleString('pt-BR');
@@ -17,13 +18,15 @@ const TABS: { id: BoardId; label: string; icon: ReactNode }[] = [
   { id: 'geral', label: 'Geral', icon: <Trophy aria-hidden="true" /> },
   { id: 'duelo', label: 'Duelo', icon: <Swords aria-hidden="true" /> },
   { id: 'estudos', label: 'Estudos', icon: <BookOpen aria-hidden="true" /> },
+  { id: 'tempo', label: 'Tempo', icon: <Clock aria-hidden="true" /> },
 ];
-const COLUMN: Record<BoardId, string> = { geral: 'Pontos', duelo: 'Vitórias', estudos: 'Módulos' };
-const MIDDLE: Record<BoardId, string> = { geral: 'Rank', duelo: 'Derrotas', estudos: 'Exercícios' };
+const COLUMN: Record<BoardId, string> = { geral: 'Pontos', duelo: 'Vitórias', estudos: 'Módulos', tempo: 'Tempo' };
+const MIDDLE: Record<BoardId, string> = { geral: 'Rank', duelo: 'Derrotas', estudos: 'Exercícios', tempo: 'Dias' };
 const SUBTITLE: Record<BoardId, string> = {
   geral: 'Classificação por pontos de ranking (RP).',
   duelo: 'Classificação por vitórias em duelos.',
   estudos: 'Classificação por módulos concluídos; empate por exercícios feitos.',
+  tempo: 'Classificação por tempo de jogo; empate por dias com estudo.',
 };
 
 export const rankingHref = (tab: BoardId, page: number) => {
@@ -116,12 +119,12 @@ export function RankingScreen({ tab, user, global, board, duel, unavailable = fa
                 : <b>{row.position}</b>}</span></td>
               <td><Link href={`/profile/${row.id}`} className="rk-player"><Avatar src={row.avatar} name={row.name} /><span>{row.name}{row.isSelf && <small>Você</small>}</span></Link></td>
               <td>{row.middle}</td>
-              <td className="rk-value"><strong>{number(row.value)}</strong>{tab === 'geral' && <small>RP</small>}</td>
+              <td className="rk-value"><strong>{tab === 'tempo' ? formatStudyTime(row.value) : number(row.value)}</strong>{tab === 'geral' && <small>RP</small>}</td>
             </tr>)}</tbody>
           </table>
           {!rows.length && <div className="rk-empty"><Trophy aria-hidden="true" />
             <h2>{total ? 'Nenhum jogador nesta página' : 'A jornada começa aqui'}</h2>
-            <p>{total ? 'Volte à primeira página para ver a classificação.' : teacher ? 'Ainda não há alunos classificados neste quadro.' : tab === 'duelo' ? 'Vença duelos para aparecer entre os destaques.' : tab === 'estudos' ? 'Conclua módulos para aparecer entre os destaques.' : 'Conclua atividades para conquistar RP e aparecer entre os destaques.'}</p>
+            <p>{total ? 'Volte à primeira página para ver a classificação.' : teacher ? 'Ainda não há alunos classificados neste quadro.' : tab === 'duelo' ? 'Vença duelos para aparecer entre os destaques.' : tab === 'estudos' ? 'Conclua módulos para aparecer entre os destaques.' : tab === 'tempo' ? 'Estude pelo menos um minuto para aparecer entre os destaques.' : 'Conclua atividades para conquistar RP e aparecer entre os destaques.'}</p>
             <Link href={total ? rankingHref(tab, 1) : tab === 'duelo' ? '/duels' : '/stage/hiragana'}>{total ? 'Ver classificação' : tab === 'duelo' ? 'Ir para os duelos' : 'Continuar aprendendo'}<ArrowRight size={16} /></Link>
           </div>}
         </div>

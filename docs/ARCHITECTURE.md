@@ -96,3 +96,7 @@ Cada página dinâmica fazia ~6 consultas Supabase em sequência. Agora: dedupe 
 - Rascunho local perde para o desenho já salvo ao recarregar; `finishStroke` pode perder os últimos pontos; POST de conclusão do Aprender é fire-and-forget; `getWritingDrawings` esconde erro do Supabase; nó bloqueado do mapa sem `role`.
 - `JOURNEY_STEPS` fixa os exercícios das vogais (generalizar por `module_id` ao criar o módulo 2).
 - Jornada: mapa só em telas >= 16:10 (`.journey-map-svg`); senão lista.
+
+## Guia de consulta (silabário), palavras repetidas (16/11/2026)
+
+O banco ainda guarda as palavras dos módulos antigos `hiragana-combinacoes` e `hiragana-dakuten`, que a jornada e o admin escondem, ao lado das cópias dos submódulos (`-sub`, `-family`). とけい também está em dois módulos. Em 16/11/2026 eram 24 kana repetidos. A aba Palavras do silabário usa `syllabaryVocabulary` (`lib/content/syllabary.ts`): uma palavra por kana, aprendida se qualquer cópia for de módulo concluído. Antes, a palavra aparecia duas vezes e as duas cópias acendiam juntas. Os dados não foram apagados, porque o histórico pode referenciar as linhas antigas.

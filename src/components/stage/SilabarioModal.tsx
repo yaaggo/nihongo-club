@@ -7,7 +7,7 @@ import type { Word } from '@/types';
 import { playJapaneseText, preloadJapaneseText } from '@/lib/audio/speech';
 import {
   HIRAGANA_BASIC_ROWS, HIRAGANA_DAKUTEN_ROWS, HIRAGANA_YOON_ROWS,
-  HIRAGANA_SMALL_ROWS, getLearnedWords, toKatakana, type SyllableCell,
+  HIRAGANA_SMALL_ROWS, syllabaryVocabulary, toKatakana, type SyllableCell,
 } from '@/lib/content/syllabary';
 import './Silabario.css';
 
@@ -43,8 +43,8 @@ export function SilabarioModal({ isOpen, onClose, seenCharacters, allWords, comp
   const titleId = useId();
   const descriptionId = useId();
   const seen = new Set(seenCharacters);
-  const learnedWords = getLearnedWords(seenCharacters, allWords, completedModuleIds);
-  const learnedIds = new Set(learnedWords.map((word) => word.id));
+  const { words: vocabulary, learnedKana } = syllabaryVocabulary(allWords, completedModuleIds);
+  const learnedWordCount = vocabulary.filter((word) => learnedKana.has(word.kana)).length;
   const search = normalize(query.trim());
   const matches = (...values: string[]) => values.some((value) => normalize(value).includes(search));
   const kanaSections = sections.map((section) => ({ ...section, rows: section.rows.map((row) => ({
@@ -52,7 +52,7 @@ export function SilabarioModal({ isOpen, onClose, seenCharacters, allWords, comp
   })) }));
   const kanaCells = kanaSections.flatMap((section) => section.rows.flatMap((row) => row.cells)).filter((cell): cell is SyllableCell => !!cell);
   const learnedCount = kanaCells.filter((cell) => seen.has(cell.kana)).length;
-  const filteredWords = allWords.filter((word) => (!onlyLearned || learnedIds.has(word.id)) && matches(word.kana, word.romaji, word.meaning));
+  const filteredWords = vocabulary.filter((word) => (!onlyLearned || learnedKana.has(word.kana)) && matches(word.kana, word.romaji, word.meaning));
   const visibleKana = kanaCells.filter((cell) => (!onlyLearned || seen.has(cell.kana)) && matches(cell.kana, cell.romaji));
 
   useEffect(() => {
@@ -92,7 +92,7 @@ export function SilabarioModal({ isOpen, onClose, seenCharacters, allWords, comp
           {tabs.map((item) => <button key={item.key} type="button" aria-pressed={tab === item.key}
             onClick={() => { setTab(item.key); setSelected(null); setAudioError(''); }}>
             <span lang="ja">{item.japanese}</span>{item.label}
-            {item.key === 'palavras' && <small>{learnedWords.length}</small>}
+            {item.key === 'palavras' && <small>{learnedWordCount}</small>}
           </button>)}
         </nav>
         {tab !== 'outros' && <div className="syllabary-toolbar">
@@ -101,10 +101,10 @@ export function SilabarioModal({ isOpen, onClose, seenCharacters, allWords, comp
         </div>}
         <div className="syllabary-body">
           {tab === 'outros' ? <div className="syllabary-empty"><BookOpen size={32} /><h3>Sua coleção continua crescendo</h3><p>Kanji, expressões e gramática terão seu lugar aqui quando entrarem na jornada.</p><span>Conteúdos futuros</span></div> : <>
-            <div className="syllabary-summary"><div><h3>{tab === 'palavras' ? 'Seu vocabulário' : tab === 'hiragana' ? 'Hiragana' : 'Katakana'}</h3><p>{tab === 'palavras' ? `${learnedWords.length} de ${allWords.length} palavras aprendidas` : `${learnedCount} de ${kanaCells.length} formas aprendidas · toque para ouvir`}</p></div><span className="syllabary-legend"><Check size={12} />Aprendido</span></div>
-            {tab === 'palavras' ? <div className="syllabary-words">{filteredWords.map((word) => <button type="button" key={word.id} className={`syllabary-word ${learnedIds.has(word.id) ? 'is-learned' : ''} ${selected?.kana === word.kana ? 'is-selected' : ''}`}
-              aria-label={`Ouvir ${word.kana}, ${word.meaning}${learnedIds.has(word.id) ? ', aprendido' : ', a aprender'}`} onPointerEnter={() => preloadJapaneseText(word.kana)} onClick={() => play({ kana: word.kana, romaji: word.romaji })}>
-              <span className="syllabary-word-top"><span lang="ja">{word.kana}</span>{learnedIds.has(word.id) ? <Check size={14} /> : <Volume2 size={14} />}</span>
+            <div className="syllabary-summary"><div><h3>{tab === 'palavras' ? 'Seu vocabulário' : tab === 'hiragana' ? 'Hiragana' : 'Katakana'}</h3><p>{tab === 'palavras' ? `${learnedWordCount} de ${vocabulary.length} palavras aprendidas` : `${learnedCount} de ${kanaCells.length} formas aprendidas · toque para ouvir`}</p></div><span className="syllabary-legend"><Check size={12} />Aprendido</span></div>
+            {tab === 'palavras' ? <div className="syllabary-words">{filteredWords.map((word) => <button type="button" key={word.kana} className={`syllabary-word ${learnedKana.has(word.kana) ? 'is-learned' : ''} ${selected?.kana === word.kana ? 'is-selected' : ''}`}
+              aria-label={`Ouvir ${word.kana}, ${word.meaning}${learnedKana.has(word.kana) ? ', aprendido' : ', a aprender'}`} onPointerEnter={() => preloadJapaneseText(word.kana)} onClick={() => play({ kana: word.kana, romaji: word.romaji })}>
+              <span className="syllabary-word-top"><span lang="ja">{word.kana}</span>{learnedKana.has(word.kana) ? <Check size={14} /> : <Volume2 size={14} />}</span>
               <span className="syllabary-romaji">{word.romaji}</span><span className="syllabary-meaning">{word.meaning}</span>
             </button>)}</div> : kanaSections.map((section) => {
               const hasResults = section.rows.some((row) => row.cells.some((cell) => cell && (!onlyLearned || seen.has(cell.kana)) && matches(cell.kana, cell.romaji)));

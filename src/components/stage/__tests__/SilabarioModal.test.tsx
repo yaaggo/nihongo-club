@@ -65,6 +65,23 @@ describe('Quick reference', () => {
     expect(screen.queryByText('casa')).toBeNull();
   });
 
+  it('shows a word kept in two modules only once, learned if either copy is, and selects only that card', () => {
+    const duplicated: Word[] = [
+      { id: 'word-combo-chuui', module_id: 'legacy', kana: 'ちゅうい', romaji: 'chuui', meaning: 'atenção' },
+      { id: 'word-combo-chuui-sub', module_id: 'vowels', kana: 'ちゅうい', romaji: 'chuui', meaning: 'atenção' },
+      ...words,
+    ];
+    render(<SilabarioModalTrigger seenCharacters={['あ']} allWords={duplicated} completedModuleIds={['vowels']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir silabário' }));
+    fireEvent.click(screen.getByRole('button', { name: /Palavras/ }));
+    const cards = screen.getAllByRole('button', { name: /^Ouvir ちゅうい/ });
+    expect(cards).toHaveLength(1);
+    expect(cards[0].getAttribute('aria-label')).toBe('Ouvir ちゅうい, atenção, aprendido');
+    expect(screen.getByText('2 de 3 palavras aprendidas')).toBeDefined();
+    fireEvent.click(cards[0]);
+    expect(document.querySelectorAll('.syllabary-word.is-selected')).toHaveLength(1);
+  });
+
   it('closes on native Escape cancel and reports unavailable audio', () => {
     open();
     vi.mocked(playJapaneseText).mockReturnValueOnce(false);

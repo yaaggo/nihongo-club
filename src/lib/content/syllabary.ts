@@ -442,6 +442,24 @@ export function getLearnedWords(
   return allWords.filter((word) => completedSet.has(word.module_id));
 }
 
+/**
+ * Vocabulário do guia de consulta: uma palavra por kana. A mesma palavra pode estar em mais de um módulo: os módulos
+ * antigos "Combinações" e "Dakuten" continuam no banco com as palavras que depois foram para os submódulos, e とけい
+ * está na Linha T e em Vogais longas. Sem isso, a palavra aparecia duas vezes e as duas cópias acendiam juntas.
+ * Conta como aprendida se qualquer cópia for de um módulo concluído; fica a cópia aprendida, ou a primeira.
+ */
+export function syllabaryVocabulary(allWords: Word[], completedModuleIds?: string[]): { words: Word[]; learnedKana: Set<string> } {
+  const completedSet = new Set(completedModuleIds || []);
+  const byKana = new Map<string, Word>();
+  const learnedKana = new Set<string>();
+  for (const word of allWords) {
+    const learned = completedSet.has(word.module_id);
+    if (learned) learnedKana.add(word.kana);
+    if (!byKana.has(word.kana) || (learned && !completedSet.has(byKana.get(word.kana)!.module_id))) byKana.set(word.kana, word);
+  }
+  return { words: [...byKana.values()], learnedKana };
+}
+
 export function toKatakana(kana: string): string {
   return kana.replace(/[ぁ-ゖ]/g, (character) => String.fromCharCode(character.charCodeAt(0) + 0x60));
 }

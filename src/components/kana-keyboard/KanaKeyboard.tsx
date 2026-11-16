@@ -247,7 +247,7 @@ export function KanaKeyboard({ value, onChange, learned, dakuten = true, small =
           b.on = true;
           b.home = { x: homes[i].x - cx, y: homes[i].y - cy };
           b.pending = { t: (i * GOO.staggerMs) / 1000, pos: b.home, k: SPRINGS.gooOut[0], c: SPRINGS.gooOut[1] };
-          b.s.t = 1; tune(b.s, 300, 14);
+          b.s.t = 1; tune(b.s, 520, 22);
         } else {
           b.on = false; b.pending = null; b.s.t = 0.5;
         }

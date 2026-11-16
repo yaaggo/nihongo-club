@@ -25,8 +25,11 @@ export const SPRINGS = {
   pop: [520, 16],
   /** Opacidade e pequenos deslizes. */
   fade: [420, 32],
-  /** Bolhas saindo da tecla (token --goo-out). */
-  gooOut: [230, 15],
+  /**
+   * Bolhas saindo da tecla. A referência usa 230/15 (token --goo-out); aqui é mais dura (520/26) porque há questões de
+   * velocidade: o leque assenta em ~0,36 s em vez de ~0,6 s e ainda tem um leve balanço de gota.
+   */
+  gooOut: [520, 26],
   /** Bolhas voltando (--goo-in). */
   gooIn: [520, 34],
   /** Cauda do tooltip. */
@@ -35,8 +38,8 @@ export const SPRINGS = {
 
 /** Outros números do Goo menu / Morph tooltip. */
 export const GOO = {
-  /** ms entre uma bolha e a próxima (--goo-stagger). */
-  staggerMs: 45,
+  /** ms entre uma bolha e a próxima (a referência usa 45, --goo-stagger; mais curto pelo mesmo motivo do gooOut). */
+  staggerMs: 18,
   /** Desfoque do filtro goo (--goo-blur): quanto maior, mais longe as bolhas se fundem. */
   blur: 10,
 } as const;

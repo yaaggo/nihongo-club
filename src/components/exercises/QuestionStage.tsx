@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { playJapaneseText, preloadJapaneseText } from '@/lib/audio/speech';
+import { playJapaneseSequence, playJapaneseText, preloadJapaneseSequence, preloadJapaneseText } from '@/lib/audio/speech';
 import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionAnswer, type QuestionAnswerProps } from './QuestionAnswer';
 import { QuestionPrompt } from './QuestionPrompt';
@@ -39,8 +39,18 @@ type Props = Pick<QuestionAnswerProps, 'onAnswer' | 'onIncorrectAttempt' | 'disa
 export function QuestionStage({ question, srTitle, invalid = false, between, fitViewport = true, studyAid = false, onAnswer, onIncorrectAttempt, disabled, highlight, serverOnly, onSkipReveal }: Props) {
   const [playing, setPlaying] = useState(false);
   // Sem voz japonesa no navegador, o áudio do servidor desta questão já fica baixado antes do toque.
-  useEffect(() => { if (question.audioPrompt) preloadJapaneseText(question.audioPrompt); }, [question.audioPrompt]);
-  const play = (text: string) => { setPlaying(true); playJapaneseText(text); setTimeout(() => setPlaying(false), 900); };
+  // Sequência sorteada de kana: pré-carrega e toca kana por kana (cada um tem o próprio MP3 no acervo).
+  const parts = question.audioParts;
+  const partsKey = parts?.join(' ');
+  useEffect(() => {
+    if (partsKey) preloadJapaneseSequence(partsKey.split(' '));
+    else if (question.audioPrompt) preloadJapaneseText(question.audioPrompt);
+  }, [partsKey, question.audioPrompt]);
+  const play = (text: string) => {
+    setPlaying(true);
+    if (parts?.length && text === question.audioPrompt) playJapaneseSequence(parts); else playJapaneseText(text);
+    setTimeout(() => setPlaying(false), 900);
+  };
   const search = isWordSearchKind(question.kind) && !!question.wordSearch;
   // Fios e caça-palavras: o próprio tabuleiro é o foco; o selo ⇄ fica logo sob a instrução (o caça-palavras não tem selo).
   const board = question.format === 'connections' || search;

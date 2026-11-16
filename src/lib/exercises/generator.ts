@@ -52,6 +52,8 @@ export interface GeneratedQuestion {
   type: 'char_to_romaji' | 'romaji_to_char';
   /** Áudio para pronúncia sob demanda ou exercício sonoro puro */
   audioPrompt?: string;
+  /** Sequência sorteada de kana: cada pedaço tem o próprio MP3 no acervo e eles tocam juntos (`playJapaneseSequence`). */
+  audioParts?: string[];
   /** Alternativas (choice) ou peças do teclado virtual (tiles); vazio quando se digita. */
   options: string[];
   /** Montagem de kana: todos os kana que o módulo já liberou (as peças em `options` podem ser só uma amostra). Alimenta o teclado de kana. */
@@ -73,6 +75,7 @@ export interface ClientQuestion {
   promptSubtext?: string;
   type: 'char_to_romaji' | 'romaji_to_char';
   audioPrompt?: string;
+  audioParts?: string[];
   options: string[];
   /** Montagem de kana: kana liberados no módulo, para o teclado de kana (ver GeneratedQuestion). */
   keyboard?: string[];
@@ -93,6 +96,7 @@ export function toClientQuestion(q: GeneratedQuestion): ClientQuestion {
     promptSubtext: q.promptSubtext,
     type: q.type,
     audioPrompt: q.audioPrompt,
+    ...(q.audioParts ? { audioParts: q.audioParts } : {}),
     options: q.options,
     ...(q.keyboard ? { keyboard: q.keyboard } : {}),
     acceptedHashes: q.format === 'connections' ? undefined : q.accepted?.map((ans) => hashAnswer(ans, q.format)),
@@ -348,6 +352,7 @@ function buildBase(kind: QuestionKind, id: string, source: Source, item: Charact
       return { id, kind, format: 'typed', type: 'char_to_romaji', prompt: kana,
         promptSubtext: kind === 'audio-type-sequence' ? 'Ouça a sequência e digite o romaji, na ordem certa' : 'Digite a leitura completa desta sequência',
         audioPrompt: kind === 'audio-type-sequence' ? kana : undefined,
+        ...(kind === 'audio-type-sequence' ? { audioParts: sequence.map((c) => c.japanese_character) } : {}),
         options: [], accepted: romajiVariants(answer), correctAnswer: answer };
     }
     case 'word-choice-meaning':

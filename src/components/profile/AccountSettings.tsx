@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Keyboard, KeyRound, Volume2, VolumeX } from 'lucide-react';
 import { getSfxSettings, playSfx, setSfxSettings, subscribeSfx } from '@/lib/audio/sfx';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { ARCHIVE_VOICES, audioArchiveBase } from '@/lib/audio/audio-file';
 import { getVoiceSettings, setVoiceSettings, subscribeVoice, VOICE_DEFAULTS } from '@/lib/audio/voice-settings';
 import { validatePassword } from '@/lib/auth/validation';
 import { getKanaKeyboardEnabled, setKanaKeyboardEnabled, subscribeKanaKeyboard } from '@/lib/exercises/kana-keyboard-settings';
@@ -51,6 +52,14 @@ export function SoundSettings() {
       <input type="range" min={0} max={100} step={5} value={Math.round(voice.volume * 100)} disabled={!voice.enabled} aria-label="Volume da voz japonesa"
         onChange={(event) => setVoiceSettings({ volume: Number(event.target.value) / 100 })} onPointerUp={() => playJapaneseText(VOICE_SAMPLE)} onKeyUp={() => playJapaneseText(VOICE_SAMPLE)}/>
     </label>
+    {audioArchiveBase() && <fieldset className="profile-voice-choice" disabled={!voice.enabled}>
+      <legend>Voz</legend>
+      {ARCHIVE_VOICES.map((option) => <label key={option.id}>
+        <input type="radio" name="japanese-voice" value={option.id} checked={voice.voice === option.id}
+          onChange={() => { setVoiceSettings({ voice: option.id }); playJapaneseText(VOICE_SAMPLE); }}/>
+        <span>{option.label}</span>
+      </label>)}
+    </fieldset>}
     <div className="profile-sound-tests"><button type="button" className="profile-text-button" disabled={!voice.enabled} onClick={() => playJapaneseText(VOICE_SAMPLE)}>Ouvir: Voz</button></div>
     <p className="profile-editor-hint">Valem só para este aparelho.</p>
   </section>;

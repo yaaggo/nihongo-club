@@ -127,6 +127,11 @@
 .profile-switch-voice { margin-top: 18px !important; }
 .profile-volume { display: flex !important; align-items: center; gap: 12px; margin-top: 12px !important; }
 .profile-editor-fields .profile-volume input { margin: 0; padding: 0; accent-color: #d44b57; flex: 1; }
+.profile-voice-choice { display: flex; align-items: center; gap: 18px; margin: 12px 0 0; padding: 0; border: 0; color: #e9dde2; font-size: 13px; }
+.profile-voice-choice legend { float: left; margin-right: 6px; padding: 0; color: inherit; }
+.profile-voice-choice label { display: inline-flex !important; align-items: center; gap: 7px; margin: 0 !important; cursor: pointer; color: inherit !important; font-size: 13px !important; }
+.profile-editor-fields .profile-voice-choice input { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: #d44b57; }
+.profile-voice-choice:disabled { opacity: .5; }
 .profile-sound-tests { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .profile-sound-tests .profile-text-button { margin-left: 0; display: inline; }
 .profile-password-fields { display: grid; gap: 2px; }

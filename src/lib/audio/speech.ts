@@ -7,7 +7,7 @@
 
 import { ttsUrl } from './tts-text';
 import { archiveAudioUrl, audioArchiveBase } from './audio-file';
-import { voiceVolume } from './voice-settings';
+import { getVoiceSettings, voiceVolume } from './voice-settings';
 
 export interface SpeechOptions {
   rate?: number;
@@ -242,8 +242,100 @@ function clearWatchdog() {
   speechWatchdog = null;
 }
 
-/** Para qualquer pronúncia em andamento (fala nativa e áudio do servidor). */
+/** URL do acervo na voz escolhida no perfil. */
+function archiveUrl(kana: string): string | null {
+  return archiveAudioUrl(kana, getVoiceSettings().voice);
+}
+
+// Sequências de kana montadas na hora (Web Audio): cada kana é um MP3 do acervo, tocados um depois do outro.
+let audioContext: AudioContext | null = null;
+const decoded = new Map<string, Promise<AudioBuffer>>();
+let sequenceSources: AudioBufferSourceNode[] = [];
+let sequenceToken = 0;
+/** Pausa entre os kana de uma sequência. */
+export const SEQUENCE_GAP_S = 0.12;
+// O script de geração põe 0,1 s de silêncio antes e 0,15 s depois de cada fala; na sequência corta quase tudo.
+const TRIM_START_S = 0.07, TRIM_END_S = 0.1;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  try { audioContext ??= new Ctor(); } catch { return null; }
+  return audioContext;
+}
+
+function decodeUrl(context: AudioContext, url: string): Promise<AudioBuffer> {
+  let pending = decoded.get(url);
+  if (!pending) {
+    pending = fetch(url)
+      .then((response) => { if (!response.ok) throw new Error(`áudio ${response.status}`); return response.arrayBuffer(); })
+      .then((data) => context.decodeAudioData(data));
+    pending.catch(() => decoded.delete(url));
+    if (decoded.size >= MAX_PRELOADED * 2) decoded.delete(decoded.keys().next().value as string);
+    decoded.set(url, pending);
+  }
+  return pending;
+}
+
+function sequenceUrls(parts: readonly string[]): string[] | null {
+  if (!parts.length || typeof fetch === 'undefined') return null;
+  const urls = parts.map((part) => archiveUrl(sanitizeToJapaneseKana(part.trim())));
+  return urls.every((url): url is string => !!url) ? urls : null;
+}
+
+/** Deixa os kana de uma sequência baixados e decodificados (só com o acervo). */
+export function preloadJapaneseSequence(parts: readonly string[]): void {
+  if (voiceVolume() <= 0) return;
+  const urls = sequenceUrls(parts);
+  const context = urls && getAudioContext();
+  if (!urls || !context) return;
+  for (const url of urls) void decodeUrl(context, url).catch(() => undefined);
+}
+
+/**
+ * Toca uma sequência de kana sorteada (ex.: か + さ + き) juntando o MP3 de cada kana, com uma pausa curta entre eles.
+ * Sem acervo, sem Web Audio ou se algum arquivo falhar, fala a sequência inteira com `playJapaneseText`.
+ * Toca na velocidade original: a Web Audio desacelera abaixando o tom, o que deixa a voz grave e embolada.
+ */
+export function playJapaneseSequence(parts: readonly string[], options: SpeechOptions = {}): boolean {
+  const joined = parts.join('');
+  const urls = sequenceUrls(parts);
+  const context = urls && getAudioContext();
+  if (!urls || !context) return playJapaneseText(joined, options);
+  const volume = Math.min(1, Math.max(0, (options.volume ?? 1) * voiceVolume()));
+  stopJapaneseAudio();
+  if (volume <= 0) return true;
+  // Precisa ser chamado dentro do toque (iPhone); o agendamento pode vir depois, com o contexto já liberado.
+  try { void context.resume?.(); } catch {}
+  const token = sequenceToken;
+  Promise.all(urls.map((url) => decodeUrl(context, url))).then((buffers) => {
+    if (token !== sequenceToken) return;
+    const gain = context.createGain();
+    gain.gain.value = volume;
+    gain.connect(context.destination);
+    let at = context.currentTime + 0.02;
+    sequenceSources = buffers.map((buffer) => {
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(gain);
+      const start = Math.min(TRIM_START_S, buffer.duration / 4);
+      const length = Math.max(0.05, buffer.duration - start - TRIM_END_S);
+      source.start(at, start, length);
+      at += length + SEQUENCE_GAP_S;
+      return source;
+    });
+  }).catch(() => {
+    if (token === sequenceToken) speakNative(sanitizeToJapaneseKana(joined), options.rate ?? 0.85, options.pitch ?? 1, volume);
+  });
+  return true;
+}
+
+/** Para qualquer pronúncia em andamento (fala nativa, MP3 e sequência de kana). */
 export function stopJapaneseAudio(): void {
+  sequenceToken++;
+  for (const source of sequenceSources) { try { source.stop(); } catch {} }
+  sequenceSources = [];
   clearWatchdog();
   if (isSpeechSupported()) cancelSpeechIfBusy();
   if (remoteAudio) {
@@ -322,7 +414,7 @@ export function preloadJapaneseText(text: string): void {
   if (typeof text !== 'string' || !text.trim()) return;
   if (!canPlayRemote() || voiceVolume() <= 0) return;
   const kana = sanitizeToJapaneseKana(text.trim());
-  const archived = archiveAudioUrl(kana);
+  const archived = archiveUrl(kana);
   if (archived) return preloadUrl(archived);
   if (isSpeechSupported() && getBestJapaneseVoice()) return;
   preloadUrl(ttsUrl(kana));
@@ -338,7 +430,7 @@ async function fetchAudio(url: string, signal?: AbortSignal): Promise<boolean> {
 export async function prepareJapaneseText(text: string, signal?: AbortSignal): Promise<void> {
   if (!text.trim() || voiceVolume() <= 0) throw new Error('Ative a voz e aumente o volume nas configurações de áudio.');
   const kana = sanitizeToJapaneseKana(text.trim());
-  const archived = canPlayRemote() ? archiveAudioUrl(kana) : null;
+  const archived = canPlayRemote() ? archiveUrl(kana) : null;
   if (archived && await fetchAudio(archived, signal).catch(() => false)) return;
   if (isSpeechSupported() && getBestJapaneseVoice()) return;
   if (!canPlayRemote()) throw new Error('Este navegador não consegue reproduzir a pronúncia.');
@@ -350,7 +442,7 @@ export async function prepareJapaneseText(text: string, signal?: AbortSignal): P
 /**
  * Reproduz o texto em japonês com velocidade calibrada para aprendizagem.
  * Cancela qualquer fala anterior imediatamente para evitar filas de áudio indesejadas.
- * Ordem: MP3 pré-gerado do acervo (`NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL`, voz Nanami do Azure); se não houver
+ * Ordem: MP3 pré-gerado do acervo (`NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL`, VOICEVOX); se não houver
  * acervo ou o arquivo faltar, a voz japonesa do navegador; sem ela (ou se a fala falhar ou não começar), o áudio
  * gerado na rota do servidor.
  *
@@ -376,8 +468,9 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
 
   const pitch = options.pitch ?? 1.0;
   // 1. MP3 pré-gerado (mesma voz em todo navegador, pré-carregável). Se o arquivo não existir, cai na voz do navegador.
-  const archived = canPlayRemote() ? archiveAudioUrl(phoneticText) : null;
-  if (archived) return playAudioUrl(archived, rate, volume, () => { speakNative(phoneticText, rate, pitch, volume); });
+  // Toca na velocidade original da gravação: a voz já foi gerada num ritmo de estudo e desacelerar distorce.
+  const archived = canPlayRemote() ? archiveUrl(phoneticText) : null;
+  if (archived) return playAudioUrl(archived, 1, volume, () => { speakNative(phoneticText, rate, pitch, volume); });
   return speakNative(phoneticText, rate, pitch, volume);
 }
 

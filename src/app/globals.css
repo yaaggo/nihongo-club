@@ -348,3 +348,19 @@ body:has(.focus-screen) .site-navbar{display:none}
 
 /* Toques rápidos em botões e links nunca viram "zoom de toque duplo" no celular: o segundo toque não é engolido nem atrasado. */
 button, [role="button"], a, label, summary, select, input[type="range"] { touch-action: manipulation; }
+
+/* Crédito das vozes do VOICEVOX (ver VoiceCredit.tsx): discreto, no canto inferior direito, sem receber cliques. */
+.voice-credit {
+  position: fixed;
+  right: 8px;
+  bottom: 4px;
+  z-index: 1;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: #4a4d55;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}

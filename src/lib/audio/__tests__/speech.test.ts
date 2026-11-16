@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana, stopJapaneseAudio, prepareJapaneseText, preloadJapaneseText, SPEECH_START_TIMEOUT_MS } from '../speech';
 import { resetVoiceCache, setVoiceSettings } from '../voice-settings';
+import { playJapaneseSequence, preloadJapaneseSequence } from '../speech';
 
 const JA_VOICES = [{ lang: 'ja-JP', name: 'Kyoko Japanese' }];
 
@@ -42,7 +43,9 @@ describe('Web Speech API Audio Utility', () => {
       vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
       const audios = stubAudio();
       expect(playJapaneseText('ka')).toBe(true);
-      expect(audios[0].src).toMatch(/^https:\/\/cdn\.example\.com\/ja\/[a-f0-9]{64}\.mp3$/);
+      expect(audios[0].src).toMatch(/^https:\/\/cdn\.example\.com\/ja\/tsumugi\/[a-f0-9]{64}\.mp3$/);
+      // Na velocidade original: desacelerar a gravação distorce a voz.
+      expect(audios[0].playbackRate).toBe(1);
       expect(speak).not.toHaveBeenCalled();
     });
 
@@ -70,6 +73,49 @@ describe('Web Speech API Audio Utility', () => {
       playJapaneseText('こ');
       expect(audios[0].play).not.toHaveBeenCalled();
       expect(speak).toHaveBeenCalledOnce();
+    });
+
+    it('uses the voice chosen in the profile', () => {
+      vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', ARCHIVE);
+      vi.stubGlobal('speechSynthesis', undefined);
+      const audios = stubAudio();
+      setVoiceSettings({ voice: 'masculina' });
+      playJapaneseText('あ');
+      expect(audios[0].src).toContain('/ryusei/');
+    });
+
+    it('plays a kana sequence by joining each kana file, and falls back to the whole text without the archive', async () => {
+      const started: { at: number; offset: number; length: number; buffer: unknown }[] = [];
+      class FakeContext {
+        currentTime = 10;
+        destination = {};
+        resume = vi.fn(() => Promise.resolve());
+        decodeAudioData = vi.fn(async (data: ArrayBuffer) => ({ duration: 0.6, id: new Uint8Array(data)[0] }));
+        createGain() { return { gain: { value: 1 }, connect: vi.fn() }; }
+        createBufferSource() {
+          const node = { buffer: null as unknown, connect: vi.fn(), stop: vi.fn(), start: (at: number, offset: number, length: number) => { started.push({ at, offset, length, buffer: node.buffer }); } };
+          return node;
+        }
+      }
+      vi.stubGlobal('AudioContext', FakeContext);
+      const fetchMock = vi.fn(async (url: string) => new Response(new Uint8Array([url.length % 250])));
+      vi.stubGlobal('fetch', fetchMock);
+      vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', ARCHIVE);
+      vi.stubGlobal('speechSynthesis', undefined);
+      stubAudio();
+
+      preloadJapaneseSequence(['か', 'さ', 'き']);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(playJapaneseSequence(['か', 'さ', 'き'])).toBe(true);
+      await vi.waitFor(() => expect(started).toHaveLength(3));
+      expect(fetchMock).toHaveBeenCalledTimes(3); // reaproveita o que o pré-carregamento já baixou
+      expect(started[1].at).toBeGreaterThan(started[0].at);
+      expect(started[0].offset).toBeGreaterThan(0); // corta o silêncio do começo de cada kana
+
+      vi.unstubAllEnvs();
+      const audios = stubAudio();
+      playJapaneseSequence(['か', 'さ', 'き']);
+      expect(audios[0].src).toContain(encodeURIComponent('かさき'));
     });
 
     it('preloads the archive MP3 even with a Japanese voice and reuses it on play', () => {

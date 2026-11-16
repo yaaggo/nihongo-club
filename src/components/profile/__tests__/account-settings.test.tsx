@@ -75,7 +75,7 @@ describe('sons no editar perfil', () => {
     expect(getVoiceSettings().enabled).toBe(false);
     expect(getSfxSettings().enabled).toBe(true);
     expect((screen.getByLabelText('Volume da voz japonesa') as HTMLInputElement).disabled).toBe(true);
-    expect(JSON.parse(localStorage.getItem('nihongo-voice')!)).toEqual({ enabled: false, volume: 0.4 });
+    expect(JSON.parse(localStorage.getItem('nihongo-voice')!)).toEqual({ enabled: false, volume: 0.4, voice: 'feminina' });
   });
 });
 

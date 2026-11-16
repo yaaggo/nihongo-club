@@ -1,6 +1,6 @@
 /**
- * Endereço do MP3 pré-gerado (Azure, voz Nanami) de um texto japonês. O nome do arquivo é o SHA-256 do texto
- * normalizado por `normalizeTtsText`, o mesmo nome que a rota `/api/audio/tts` usa no acervo. O hash é síncrono de
+ * Endereço do MP3 pré-gerado (VOICEVOX) de um texto japonês. O caminho é a pasta da voz + o SHA-256 do texto
+ * normalizado por `normalizeTtsText`, o mesmo que a rota `/api/audio/tts` usa no acervo. O hash é síncrono de
  * propósito: o áudio precisa começar dentro do próprio toque (o iPhone recusa `play()` depois de um `await`).
  */
 import { normalizeTtsText } from './tts-text';
@@ -48,6 +48,22 @@ export function sha256Hex(text: string): string {
   return Array.from(h, (x) => x.toString(16).padStart(8, '0')).join('');
 }
 
+/**
+ * Vozes do acervo (VOICEVOX). Cada personagem tem a própria pasta: trocar de personagem cria uma pasta nova, e os
+ * arquivos imutáveis em cache nos aparelhos nunca se misturam. `speaker` é o id do estilo no VOICEVOX. A licença
+ * exige o crédito "VOICEVOX:<personagem>" visível no app (está em Editar perfil → Sons).
+ */
+export const ARCHIVE_VOICES = [
+  { id: 'feminina', label: 'Feminina', folder: 'tsumugi', speaker: 8, credit: 'VOICEVOX:春日部つむぎ' },
+  { id: 'masculina', label: 'Masculina', folder: 'ryusei', speaker: 13, credit: 'VOICEVOX:青山龍星' },
+] as const;
+export type ArchiveVoiceId = (typeof ARCHIVE_VOICES)[number]['id'];
+export const DEFAULT_ARCHIVE_VOICE: ArchiveVoiceId = 'feminina';
+
+export function archiveVoice(id: string | undefined) {
+  return ARCHIVE_VOICES.find((voice) => voice.id === id) ?? ARCHIVE_VOICES[0];
+}
+
 /** Pasta pública com os MP3 pré-gerados (sem barra no fim), ou `null` quando o acervo não está configurado. */
 export function audioArchiveBase(): string | null {
   const base = process.env.NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL;
@@ -59,9 +75,14 @@ export function audioFileName(normalizedText: string): string {
   return `${sha256Hex(normalizedText)}.mp3`;
 }
 
-/** URL do MP3 pré-gerado de um texto em kana, ou `null` sem acervo ou com texto que a voz não fala. */
-export function archiveAudioUrl(kanaText: string): string | null {
+/** Caminho do arquivo dentro do acervo: pasta da voz + nome. */
+export function audioFilePath(normalizedText: string, voiceId: string | undefined): string {
+  return `${archiveVoice(voiceId).folder}/${audioFileName(normalizedText)}`;
+}
+
+/** URL do MP3 pré-gerado de um texto em kana na voz pedida, ou `null` sem acervo ou com texto que a voz não fala. */
+export function archiveAudioUrl(kanaText: string, voiceId: string | undefined = DEFAULT_ARCHIVE_VOICE): string | null {
   const base = audioArchiveBase();
   const text = normalizeTtsText(kanaText);
-  return base && text ? `${base}/${audioFileName(text)}` : null;
+  return base && text ? `${base}/${audioFilePath(text, voiceId)}` : null;
 }

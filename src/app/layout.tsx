@@ -3,6 +3,7 @@ import { Inter, Noto_Serif_JP, Noto_Sans_JP, Playfair_Display } from 'next/font/
 import './globals.css';
 import { SfxUnlock } from '@/components/ui/SfxUnlock';
 import { AppBackground } from '@/components/ui/AppBackground';
+import { VoiceCredit } from '@/components/ui/VoiceCredit';
 import { PresenceHeartbeat } from '@/components/profile/PresenceHeartbeat';
 import { RankUpWatcher } from '@/components/leaderboard/RankUpWatcher';
 import { siteUrl } from '@/lib/site-url';
@@ -69,6 +70,7 @@ export default function RootLayout({
         <PresenceHeartbeat />
         <RankUpWatcher />
         {children}
+        <VoiceCredit />
         {/* Estatísticas de visitas da Vercel (gratuito, sem cookies). Só carrega na Vercel, de forma assíncrona; se for bloqueado, o site segue igual. */}
         <Analytics />
       </body>

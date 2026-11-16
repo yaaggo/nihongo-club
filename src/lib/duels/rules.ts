@@ -17,7 +17,7 @@ export function questionIdentity(q: GeneratedQuestion): string {
 /** Explicit allowlist: the ordinary serializer contains offline answer verifiers. */
 export function publicQuestion(q: GeneratedQuestion): ClientQuestion {
   return { id: q.id, kind: q.kind, difficulty: q.difficulty, format: q.format, prompt: q.prompt, promptSubtext: q.promptSubtext,
-    type: q.type, options: [...q.options], ...(q.keyboard ? { keyboard: [...q.keyboard] } : {}), audioPrompt: q.audioPrompt,
+    type: q.type, options: [...q.options], ...(q.keyboard ? { keyboard: [...q.keyboard] } : {}), audioPrompt: q.audioPrompt, ...(q.audioParts ? { audioParts: [...q.audioParts] } : {}),
     ...(q.wordSearch ? { wordSearch: { size: q.wordSearch.size, cells: [...q.wordSearch.cells], words: q.wordSearch.words.map(w => ({ ...w })) } } : {}),
     ...(q.connections ? { connections: { tiles: q.connections.tiles.map(t => ({...t})), requiredPairs: q.connections.requiredPairs, pairHashes: [] } } : {}) };
 }

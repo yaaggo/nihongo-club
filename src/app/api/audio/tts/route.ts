@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { normalizeTtsText } from '@/lib/audio/tts-text';
-import { audioArchiveBase, audioFileName } from '@/lib/audio/audio-file';
+import { audioArchiveBase, audioFilePath } from '@/lib/audio/audio-file';
 
 /**
  * Áudio da pronúncia gerado no servidor. É a alternativa para navegadores sem voz japonesa
@@ -68,10 +68,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    // Acervo pré-gerado (Azure, voz Nanami; ver docs/AUDIO.md). Nomes imutáveis: SHA-256 do texto normalizado.
+    // Acervo pré-gerado (VOICEVOX, voz padrão; ver docs/AUDIO.md). Nomes imutáveis: SHA-256 do texto normalizado.
     // Texto sem arquivo no acervo (ex.: sequências sorteadas de kana) cai no Google Tradutor.
     const archive = audioArchiveBase();
-    const body = (archive ? await fetchAudio(`${archive}/${audioFileName(text)}`).catch(() => null) : null)
+    const body = (archive ? await fetchAudio(`${archive}/${audioFilePath(text, undefined)}`).catch(() => null) : null)
       ?? await fetchAudio(`${UPSTREAM}?ie=UTF-8&tl=ja&client=tw-ob&q=${encodeURIComponent(text)}`);
     if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value as string);
     cache.set(text, body);

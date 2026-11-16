@@ -46,7 +46,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 | Revisões de módulo: suspensão e recuperação de RP, selo e bolinha em Aprender | [MODULE_REVIEWS.md](MODULE_REVIEWS.md) |
 | Flashcards de palavras, repetição espaçada, janelinha flutuante (modo de confiança) e app nativo em Rust (`desktop/`) | [FLASHCARDS.md](FLASHCARDS.md) |
 | Quadros colaborativos: sala, tempo real, motor, quadros salvos | [QUADROS.md](QUADROS.md) |
-| Efeitos sonoros, voz japonesa e acervo de MP3 pré-gerado (Azure) | [AUDIO.md](AUDIO.md) |
+| Efeitos sonoros, voz japonesa e acervo de MP3 pré-gerado (VOICEVOX) | [AUDIO.md](AUDIO.md) |
 | Perfil: senha, tempo de estudo, cargo de professor | [PERFIL.md](PERFIL.md) |
 | Sequência de dias e gráfico de atividade no cabeçalho | [ATIVIDADE.md](ATIVIDADE.md) |
 | Preferências visuais do dono, cabeçalho padrão, Torii no cume, cartões, celular em pé, nome do app, prévia do link | [UI.md](UI.md) |

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Antes de cada push, gera os áudios do acervo que estiverem faltando (conteúdo novo no código ou no banco),
+# para a voz já existir quando o deploy entrar no ar. Ver docs/AUDIO.md.
+# Liga o motor do VOICEVOX sozinho, sem janela, só se faltar áudio. Nunca bloqueia o push.
+# Pular uma vez: SKIP_AUDIO=1 git push
+[ -n "$SKIP_AUDIO" ] && exit 0
+command -v node >/dev/null 2>&1 || exit 0
+echo "[áudio] Conferindo se falta algum áudio no acervo..."
+if ! node scripts/generate-japanese-audio.mjs </dev/null; then
+  echo "[áudio] Aviso: não deu para gerar todos os áudios. O push continua; rode 'npm run audio:generate' depois."
+fi
+exit 0

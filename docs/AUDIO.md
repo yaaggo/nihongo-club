@@ -20,9 +20,16 @@ Todo texto japonês do curso tem um MP3 gerado uma vez em cada voz e guardado no
 - **Crédito**: os termos das duas personagens permitem uso comercial e não comercial e exigem o crédito em qualquer lugar visível ("VOICEVOX:春日部つむぎ", "VOICEVOX:青山龍星"). Pedido prévio só se aplica a empresas e profissionais autônomos, no caso do 青山龍星. Os termos proíbem, entre outras coisas, redistribuir as vozes e usá-las para treinar modelos de voz. `VoiceCredit` (`components/ui/VoiceCredit.tsx`, no layout raiz) mostra os créditos em 10 px, cinza escuro, no canto inferior direito, sem receber cliques, só com o acervo ligado.
 - **Lista de textos**: `staticSpokenTexts()` (`lib/audio/spoken-texts.ts`) junta os campos falados do conteúdo do repositório (caracteres, palavras, exemplos, regras, silabário com katakana, amostra da voz e leituras das partículas). O script soma o conteúdo do banco (`get_learning_content`), para incluir o que o admin criou.
 
+### Geração automática
+
+- **Antes de cada `git push`** o hook `.githooks/pre-push` roda `npm run audio:generate`. Ele confere o que falta no bucket (cerca de 3 s quando não falta nada) e gera o que faltar nas duas vozes, inclusive conteúdo criado pelo admin no banco. Nunca bloqueia o push: se der erro, avisa e o push segue. Para pular uma vez: `SKIP_AUDIO=1 git push`.
+- **Motor do VOICEVOX**: se o VOICEVOX não estiver aberto, o script liga o motor sem janela (`vv-engine/run.exe`; procura na Área de Trabalho, em `%LOCALAPPDATA%\Programs\VOICEVOX` ou em `VOICEVOX_ENGINE_PATH`) só quando falta áudio, e desliga no fim. Ligar leva uns 15 s.
+- **Ativação**: o hook vale neste clone com `git config core.hooksPath .githooks`, que já está configurado aqui. Num clone novo, rode esse comando uma vez. Não use o script `prepare` do npm para isso, porque ele rodaria no build da Vercel, que não tem git.
+- **Conteúdo novo só pelo admin, sem push**: rode `npm run audio:generate` à mão. Até lá, o texto novo toca na voz do navegador.
+
 ### Gerar ou atualizar
 
-1. Abra o VOICEVOX e deixe-o aberto: ele atende em `http://127.0.0.1:50021`. O ffmpeg precisa estar instalado (ou defina `FFMPEG_PATH`).
+1. O VOICEVOX precisa estar instalado (não precisa estar aberto: o script liga o motor sozinho). O ffmpeg também (ou defina `FFMPEG_PATH`).
 2. `npm run audio:generate -- --dry-run` mostra quantos arquivos faltam em cada voz.
 3. `npm run audio:generate` cria o bucket público na primeira vez, gera só o que falta nas duas vozes (MP3 mono 48 kbps) e envia, com cache de 1 ano e arquivos imutáveis. `--voice=feminina` gera só uma voz.
 4. Na Vercel, defina `NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL` com a URL que o script mostra (`https://<projeto>.supabase.co/storage/v1/object/public/japanese-audio`) e publique de novo: a variável entra no código do navegador no build.

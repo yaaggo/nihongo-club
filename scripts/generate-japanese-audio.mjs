@@ -4,7 +4,9 @@
  * Só gera o que ainda não existe no bucket, então pode rodar de novo sempre que entrar conteúdo novo.
  * Detalhes e passo a passo em docs/AUDIO.md.
  *
- * Voz padrão: VOICEVOX rodando no computador (grátis; http://127.0.0.1:50021), convertida para MP3 pelo ffmpeg.
+ * Voz: VOICEVOX no computador (grátis; http://127.0.0.1:50021), convertida para MP3 pelo ffmpeg. Se o VOICEVOX não estiver
+ * aberto, o script liga o motor dele sem janela (vv-engine/run.exe) só quando falta áudio, e desliga no fim.
+ * Roda sozinho antes de cada `git push` (.githooks/pre-push).
  *   npm run audio:generate -- --list-speakers   # lista as vozes do VOICEVOX e o número (id) de cada estilo
  *   npm run audio:generate -- --dry-run         # só conta textos e caracteres (não gera nem envia nada)
  *   npm run audio:generate -- --sample=こんにちは # gera só uma amostra em scripts/.audio-sample.mp3 para ouvir
@@ -20,6 +22,7 @@ import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import os from 'node:os';
 import { createJiti } from 'jiti';
 import { createClient } from '@supabase/supabase-js';
 
@@ -51,6 +54,42 @@ const { audioFilePath, ARCHIVE_VOICES } = await jiti.import(path.join(root, 'src
 const VOICEVOX_URL = (process.env.VOICEVOX_URL || 'http://127.0.0.1:50021').replace(/\/$/, '');
 const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg';
 
+// Motor do VOICEVOX (o programa sem janela que fala). Se ninguém o abriu, o script liga sozinho e desliga no fim.
+let engineProcess = null;
+const ENGINE_CANDIDATES = [
+  process.env.VOICEVOX_ENGINE_PATH,
+  path.join(os.homedir(), 'Desktop', 'VOICEVOX', 'vv-engine', 'run.exe'),
+  path.join(os.homedir(), 'OneDrive', 'Desktop', 'VOICEVOX', 'vv-engine', 'run.exe'),
+  path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'VOICEVOX', 'vv-engine', 'run.exe'),
+].filter(Boolean);
+
+async function engineIsUp() {
+  return fetch(`${VOICEVOX_URL}/version`, { signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false);
+}
+
+async function ensureEngine() {
+  if (await engineIsUp()) return;
+  const exe = ENGINE_CANDIDATES.find((candidate) => existsSync(candidate));
+  if (!exe) throw new Error(`VOICEVOX não está aberto e o motor não foi encontrado. Abra o VOICEVOX ou defina VOICEVOX_ENGINE_PATH (caminho do vv-engine/run.exe). Procurado em: ${ENGINE_CANDIDATES.join(', ')}`);
+  const port = new URL(VOICEVOX_URL).port || '50021';
+  console.log('Ligando o motor do VOICEVOX em segundo plano...');
+  engineProcess = spawn(exe, ['--host', '127.0.0.1', '--port', port], { cwd: path.dirname(exe), stdio: 'ignore', windowsHide: true });
+  engineProcess.on('error', () => undefined);
+  for (let waited = 0; waited < 120; waited++) {
+    if (await engineIsUp()) return;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  stopEngine();
+  throw new Error('O motor do VOICEVOX não respondeu em 2 minutos.');
+}
+
+function stopEngine() {
+  if (!engineProcess) return;
+  try { engineProcess.kill(); } catch {}
+  engineProcess = null;
+}
+process.on('exit', stopEngine);
+
 async function voicevox(pathAndQuery, init, attempt = 1) {
   let response;
   try {
@@ -69,11 +108,13 @@ async function voicevox(pathAndQuery, init, attempt = 1) {
 }
 
 if (process.argv.includes('--list-speakers')) {
+  await ensureEngine();
   const speakers = await (await voicevox('/speakers')).json();
   for (const speaker of speakers) console.log(`${speaker.name}: ${speaker.styles.map((style) => `${style.name}=${style.id}`).join(', ')}`);
   console.log('\nPara testar uma voz: VOICEVOX_SPEAKER=<id> npm run audio:generate -- --sample=こんにちは. Para usar no acervo, mude ARCHIVE_VOICES e confira os termos da personagem.');
   process.exit(0);
 }
+
 
 /** WAV → MP3 mono 48 kbps pelo ffmpeg (stdin → stdout). */
 function wavToMp3(wav) {
@@ -102,6 +143,7 @@ async function synthesizeVoicevox(text, speaker = process.env.VOICEVOX_SPEAKER |
 
 const sample = arg('sample');
 if (sample) {
+  await ensureEngine();
   writeFileSync(path.join(root, 'scripts/.audio-sample.mp3'), await synthesizeVoicevox(sample));
   console.log('Amostra salva em scripts/.audio-sample.mp3');
   process.exit(0);
@@ -190,7 +232,10 @@ if (engine === 'azure' && (!process.env.AZURE_SPEECH_KEY || !process.env.AZURE_S
 const synthesize = (text, voice) => engine === 'azure' ? synthesizeAzure(text) : synthesizeVoicevox(text, voice.speaker);
 // O VOICEVOX usa o processador do próprio computador: dois pedidos por vez já o deixam ocupado.
 const workers = engine === 'azure' ? CONCURRENCY : 2;
-if (engine !== 'azure') for (const voice of voices) await synthesizeVoicevox('あ', voice.speaker); // falha logo se o VOICEVOX, a voz ou o ffmpeg não estiverem prontos
+if (engine !== 'azure') {
+  await ensureEngine();
+  for (const voice of voices) await synthesizeVoicevox('あ', voice.speaker); // falha logo se a voz ou o ffmpeg não estiverem prontos
+}
 
 let done = 0, failed = 0;
 const queue = [...missing];
@@ -210,4 +255,5 @@ await Promise.all(Array.from({ length: workers }, async () => {
   }
 }));
 console.log(`Pronto: ${done} gerados e enviados, ${failed} falharam.`);
+stopEngine();
 if (failed) process.exit(1);

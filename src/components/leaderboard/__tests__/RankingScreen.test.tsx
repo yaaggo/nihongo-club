@@ -40,7 +40,8 @@ describe('tela de ranking', () => {
     expect(screen.getByText('Ana')).toBeDefined();
     rerender(<RankingScreen tab="tempo" user={user} global={global([])} board={{ entries: [{ ...entries[0], value: 3 * 3600 + 5 * 60, secondary: 4 }], personal: null, total: 1, page: 1 }} duel={duel} />);
     expect(screen.getByRole('columnheader', { name: 'Tempo' })).toBeDefined();
-    expect(screen.getByRole('columnheader', { name: 'Dias' })).toBeDefined();
+    expect(screen.getByRole('columnheader', { name: 'Sequência' })).toBeDefined();
+    expect(screen.getByLabelText('4 dias seguidos').textContent).toBe('4');
     expect(screen.getByText('3h 05min')).toBeDefined();
   });
   it('painel pessoal: elo, barra de progresso, quanto falta, composição do RP e estatísticas, sem divisão/N1-N5', () => {

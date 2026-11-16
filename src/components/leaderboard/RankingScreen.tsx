@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { isTeacher } from '@/lib/auth/roles';
-import { ArrowRight, BookOpen, ChevronLeft, Clock, ChevronRight, Layers, Swords, Trophy, Target, ChartNoAxesColumnIncreasing } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, Clock, Flame, ChevronRight, Layers, Swords, Trophy, Target, ChartNoAxesColumnIncreasing } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { RankEmblem } from './RankEmblem';
 import { RankingInfo } from './RankingInfo';
@@ -21,12 +21,12 @@ const TABS: { id: BoardId; label: string; icon: ReactNode }[] = [
   { id: 'tempo', label: 'Tempo', icon: <Clock aria-hidden="true" /> },
 ];
 const COLUMN: Record<BoardId, string> = { geral: 'Pontos', duelo: 'Vitórias', estudos: 'Módulos', tempo: 'Tempo' };
-const MIDDLE: Record<BoardId, string> = { geral: 'Rank', duelo: 'Derrotas', estudos: 'Exercícios', tempo: 'Dias' };
+const MIDDLE: Record<BoardId, string> = { geral: 'Rank', duelo: 'Derrotas', estudos: 'Exercícios', tempo: 'Sequência' };
 const SUBTITLE: Record<BoardId, string> = {
   geral: 'Classificação por pontos de ranking (RP).',
   duelo: 'Classificação por vitórias em duelos.',
   estudos: 'Classificação por módulos concluídos; empate por exercícios feitos.',
-  tempo: 'Classificação por tempo de jogo; empate por dias com estudo.',
+  tempo: 'Classificação por tempo de jogo; empate pela sequência atual.',
 };
 
 export const rankingHref = (tab: BoardId, page: number) => {
@@ -69,7 +69,9 @@ export function RankingScreen({ tab, user, global, board, duel, unavailable = fa
   } else if (board) {
     total = board.total; page = board.page;
     rows = board.entries.map((entry) => ({ id: entry.user_id, position: entry.position, name: entry.display_name, avatar: entry.avatar_url, value: entry.value, isSelf: entry.user_id === user.id,
-      middle: <span className="rk-detail">{number(entry.secondary)}</span> }));
+      middle: tab === 'tempo'
+        ? <span className="rk-detail" aria-label={`${number(entry.secondary)} ${entry.secondary === 1 ? 'dia' : 'dias'} seguidos`}><Flame aria-hidden="true" className="rk-streak" data-on={entry.secondary > 0 || undefined} />{number(entry.secondary)}</span>
+        : <span className="rk-detail">{number(entry.secondary)}</span> }));
   }
   const pages = Math.max(1, Math.ceil(total / BOARD_PAGE_SIZE));
   const myPosition = tab === 'geral' ? personal?.rank_position ?? null : board?.personal?.position ?? null;

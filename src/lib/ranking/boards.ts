@@ -2,6 +2,7 @@ import { supabase } from '@/lib/db/client';
 import { getContent } from '@/lib/content/repository';
 import { createTtlCache } from '@/lib/cache/ttl';
 import { duelRecords, completedDuelModules } from '@/lib/duels/service';
+import { getDashboardActivity } from '@/lib/profile/dashboard-activity-service';
 import { rankingPage } from './service';
 
 /** Quadros de classificação além do geral (por RP): Duelo (vitórias), Estudos (módulos concluídos) e Tempo (tempo de jogo). */
@@ -15,7 +16,7 @@ export interface BoardEntry {
   user_id: string; username: string; display_name: string; avatar_url: string | null;
   /** Número principal: vitórias (Duelo), módulos concluídos (Estudos) ou segundos de jogo (Tempo). */
   value: number;
-  /** Detalhe/desempate: derrotas (Duelo), exercícios feitos (Estudos) ou dias com estudo (Tempo). */
+  /** Detalhe/desempate: derrotas (Duelo), exercícios feitos (Estudos) ou sequência atual de dias (Tempo). */
   secondary: number;
   position: number;
 }
@@ -62,12 +63,12 @@ async function loadModulesAndExercises(people: Person[]): Promise<Map<string, { 
 }
 
 /**
- * Tempo de jogo de cada pessoa: soma de `profile_study_days` (o mesmo "Horas de estudo" do perfil) e quantos dias
- * tiveram tempo creditado. Lido pelo servidor e somado em memória, como os outros quadros.
+ * Tempo de jogo de cada pessoa: soma de `profile_study_days` (o mesmo "Horas de estudo" do perfil).
+ * Lido pelo servidor e somado em memória, como os outros quadros.
  */
-async function loadStudyTime(people: Person[]): Promise<Map<string, { seconds: number; days: number }>> {
-  const stats = new Map<string, { seconds: number; days: number }>(people.map((p) => [p.id, { seconds: 0, days: 0 }]));
-  const add = (userId: string, seconds: number) => { const e = stats.get(userId); if (e && seconds > 0) { e.seconds += seconds; e.days += 1; } };
+async function loadStudyTime(people: Person[]): Promise<Map<string, number>> {
+  const stats = new Map<string, number>(people.map((p) => [p.id, 0]));
+  const add = (userId: string, seconds: number) => { if (stats.has(userId) && seconds > 0) stats.set(userId, stats.get(userId)! + seconds); };
   if (!supabase) {
     const store = (globalThis as { __nihongoStudy?: Map<string, { days: Map<string, number> }> }).__nihongoStudy;
     for (const [userId, entry] of store ?? []) for (const seconds of entry.days.values()) add(userId, seconds);
@@ -82,6 +83,17 @@ async function loadStudyTime(people: Person[]): Promise<Map<string, { seconds: n
   return stats;
 }
 
+/** Sequência atual de dias (a mesma da chama do cabeçalho), de 10 em 10 pessoas; falha de uma conta vale 0. */
+async function loadStreaks(userIds: string[]): Promise<Map<string, number>> {
+  const streaks = new Map<string, number>();
+  for (let i = 0; i < userIds.length; i += 10) {
+    await Promise.all(userIds.slice(i, i + 10).map(async (id) => {
+      try { streaks.set(id, (await getDashboardActivity(id)).streak); } catch { streaks.set(id, 0); }
+    }));
+  }
+  return streaks;
+}
+
 /** Ordena e numera: maior valor primeiro; empate pelo desempate e, por fim, pelo nome (estável). */
 export function rankBoard(rows: Omit<BoardEntry, 'position'>[]): BoardEntry[] {
   return rows.filter((r) => r.value > 0)
@@ -92,9 +104,11 @@ export function rankBoard(rows: Omit<BoardEntry, 'position'>[]): BoardEntry[] {
 async function buildBoard(id: SideBoardId): Promise<BoardEntry[]> {
   const people = await students();
   if (id === 'tempo') {
-    // Tempo: total de tempo de jogo; desempate por dias com estudo. Menos de 1 minuto não aparece (a tela mostra minutos).
+    // Tempo: total de tempo de jogo; desempate pela sequência atual. Menos de 1 minuto não aparece (a tela mostra minutos).
     const time = await loadStudyTime(people);
-    return rankBoard(people.map((p) => { const t = time.get(p.id); return { user_id: p.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, value: (t?.seconds ?? 0) >= 60 ? t!.seconds : 0, secondary: t?.days ?? 0 }; }));
+    const ranked = people.filter((p) => (time.get(p.id) ?? 0) >= 60);
+    const streaks = await loadStreaks(ranked.map((p) => p.id));
+    return rankBoard(ranked.map((p) => ({ user_id: p.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, value: time.get(p.id)!, secondary: streaks.get(p.id) ?? 0 })));
   }
   if (id === 'duelo') {
     const records = await duelRecords();

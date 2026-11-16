@@ -7,7 +7,7 @@ import { playJapaneseText } from '@/lib/audio/speech';
 import type { FlashWord } from '@/lib/flashcards/deck';
 
 vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn(), getSfxSettings: () => ({ enabled: true, volume: 0.6 }), setSfxSettings: vi.fn(), subscribeSfx: () => () => {} }));
-vi.mock('@/lib/audio/speech', () => ({ playJapaneseText: vi.fn() }));
+vi.mock('@/lib/audio/speech', () => ({ playJapaneseText: vi.fn(), preloadJapaneseText: vi.fn() }));
 
 const WORDS: FlashWord[] = [
   { id: 'w-ai', kana: 'あい', romaji: 'ai', meaning: 'amor', aliases: ['o amor'] },

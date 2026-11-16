@@ -20,7 +20,7 @@ Use Node.js 22, `npm ci` e as variáveis de `.env.example`. No desenvolvimento s
 | `AUTH_SECRET` | Segredo aleatório de pelo menos 32 caracteres para cookies e chaves de limites |
 | `SESSION_MAX_AGE` | Duração positiva de até 2.592.000 segundos; padrão 30 dias |
 | `APP_METRICS` | `1` ativa logs estruturados de operações sensíveis |
-| `JAPANESE_AUDIO_BASE_URL` | Opcional: arquivo HTTPS de pronúncias próprias/licenciadas |
+| `NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL` | Opcional: pasta HTTPS pública com as pronúncias pré-geradas (Azure, voz Nanami). O navegador toca direto dela. Geração em [AUDIO.md](AUDIO.md#acervo-pré-gerado-azure-16112026) |
 | `LOCAL_ADMIN_PASSWORD` | Opcional, só no desenvolvimento em memória (sem Supabase e fora de produção): senha da conta de teste `adm` (12+ caracteres), para conferir telas com o cargo de administrador. Fica no `.env.local` |
 
 Nunca prefixar segredos com `NEXT_PUBLIC_`, colocá-los no Git ou fornecê-los como argumentos de senha. Cadastre-os no ambiente da hospedagem ou em `.env.local` ignorado pelo Git.
@@ -68,7 +68,7 @@ Os JWTs de quadros expiram em 60 segundos e incluem usuário, sessão, sala e ve
 
 ## Áudio
 
-Sem `JAPANESE_AUDIO_BASE_URL`, o fallback legado usa o endpoint de voz do Google Translate e continua sujeito a indisponibilidade. Para substituir essa dependência, hospedar pronúncias próprias/licenciadas: o nome de cada MP3 é o SHA-256 em hexadecimal do texto após `normalizeTtsText`, seguido de `.mp3`. O servidor consulta `BASE_URL/HASH.mp3`; manter o catálogo completo e versionar o caminho-base ao trocar gravações.
+Sem `NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL`, o fallback legado usa o endpoint de voz do Google Translate e continua sujeito a indisponibilidade. Para substituir essa dependência, hospedar pronúncias próprias/licenciadas: o nome de cada MP3 é o SHA-256 em hexadecimal do texto após `normalizeTtsText`, seguido de `.mp3`. O navegador toca `BASE_URL/HASH.mp3` direto e a rota consulta o mesmo arquivo antes do Google; manter o catálogo completo e versionar o caminho-base ao trocar gravações.
 
 Não houve produção nem publicação de um catálogo de gravações nesta entrega. O Karuta agora pré-carrega as leituras possíveis e exige testar/ouvir a amostra antes de enviar `ready`. Falhas de preparação oferecem retry; a preparação pode durar até um minuto. Interrupção de áudio no meio de uma partida ainda precisa do ensaio em dois navegadores e de uma política de recuperação de partida.
 

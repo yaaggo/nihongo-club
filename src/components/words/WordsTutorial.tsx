@@ -14,6 +14,7 @@ import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { breakdownWord, type GuidedItem } from '@/lib/words/tutorial';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { usePreloadJapanese } from '@/lib/audio/use-preload-japanese';
 import { pressToPlay } from '@/lib/audio/press-to-play';
 
 interface WordsTutorialProps {
@@ -177,6 +178,7 @@ function Parts({
   onPlayKana?: (kana: string) => void;
 }) {
   const parts = breakdownWord(word, characters);
+  usePreloadJapanese([word.kana, ...parts.map((part) => part.kana)]);
   const isCompact = size === 'sm' || parts.length >= 4;
   const buttonDimensions =
     size === 'sm'

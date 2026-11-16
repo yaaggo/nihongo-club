@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Check, Search, Volume2, X } from 'lucide-react';
 import type { Word } from '@/types';
-import { playJapaneseText } from '@/lib/audio/speech';
+import { playJapaneseText, preloadJapaneseText } from '@/lib/audio/speech';
 import {
   HIRAGANA_BASIC_ROWS, HIRAGANA_DAKUTEN_ROWS, HIRAGANA_YOON_ROWS,
   HIRAGANA_SMALL_ROWS, getLearnedWords, toKatakana, type SyllableCell,
@@ -103,7 +103,7 @@ export function SilabarioModal({ isOpen, onClose, seenCharacters, allWords, comp
           {tab === 'outros' ? <div className="syllabary-empty"><BookOpen size={32} /><h3>Sua coleção continua crescendo</h3><p>Kanji, expressões e gramática terão seu lugar aqui quando entrarem na jornada.</p><span>Conteúdos futuros</span></div> : <>
             <div className="syllabary-summary"><div><h3>{tab === 'palavras' ? 'Seu vocabulário' : tab === 'hiragana' ? 'Hiragana' : 'Katakana'}</h3><p>{tab === 'palavras' ? `${learnedWords.length} de ${allWords.length} palavras aprendidas` : `${learnedCount} de ${kanaCells.length} formas aprendidas · toque para ouvir`}</p></div><span className="syllabary-legend"><Check size={12} />Aprendido</span></div>
             {tab === 'palavras' ? <div className="syllabary-words">{filteredWords.map((word) => <button type="button" key={word.id} className={`syllabary-word ${learnedIds.has(word.id) ? 'is-learned' : ''} ${selected?.kana === word.kana ? 'is-selected' : ''}`}
-              aria-label={`Ouvir ${word.kana}, ${word.meaning}${learnedIds.has(word.id) ? ', aprendido' : ', a aprender'}`} onClick={() => play({ kana: word.kana, romaji: word.romaji })}>
+              aria-label={`Ouvir ${word.kana}, ${word.meaning}${learnedIds.has(word.id) ? ', aprendido' : ', a aprender'}`} onPointerEnter={() => preloadJapaneseText(word.kana)} onClick={() => play({ kana: word.kana, romaji: word.romaji })}>
               <span className="syllabary-word-top"><span lang="ja">{word.kana}</span>{learnedIds.has(word.id) ? <Check size={14} /> : <Volume2 size={14} />}</span>
               <span className="syllabary-romaji">{word.romaji}</span><span className="syllabary-meaning">{word.meaning}</span>
             </button>)}</div> : kanaSections.map((section) => {
@@ -113,7 +113,7 @@ export function SilabarioModal({ isOpen, onClose, seenCharacters, allWords, comp
                 <div className="syllabary-kana-grid">{section.rows.flatMap((row) => row.cells.map((cell, index) => {
                   if (!cell || (onlyLearned && !seen.has(cell.kana)) || !matches(cell.kana, cell.romaji)) return !search && !onlyLearned ? <span key={`${row.name}-${index}`} aria-hidden="true" /> : null;
                   return <button type="button" key={cell.kana} className={`syllabary-kana ${seen.has(cell.kana) ? 'is-learned' : ''} ${selected?.kana === cell.kana ? 'is-selected' : ''}`}
-                    aria-label={`Ouvir ${cell.kana} (${cell.romaji}), ${seen.has(cell.kana) ? 'aprendido' : 'a aprender'}`} onClick={() => play(cell)}>
+                    aria-label={`Ouvir ${cell.kana} (${cell.romaji}), ${seen.has(cell.kana) ? 'aprendido' : 'a aprender'}`} onPointerEnter={() => preloadJapaneseText(cell.kana)} onClick={() => play(cell)}>
                     {seen.has(cell.kana) && <Check className="syllabary-check" size={11} />}<span lang="ja">{cell.kana}</span><small>{cell.romaji}</small>
                   </button>;
                 }))}</div></section>;

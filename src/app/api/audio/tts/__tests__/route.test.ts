@@ -28,11 +28,14 @@ describe('normalizeTtsText', () => {
 });
 
 describe('GET /api/audio/tts', () => {
-  it('uses a controlled pronunciation archive when configured',async()=>{
-    vi.stubEnv('JAPANESE_AUDIO_BASE_URL','https://recordings.example.com/ja/');
+  it('uses the pre-generated archive when configured, and falls back to Google when the file is missing',async()=>{
+    vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL','https://recordings.example.com/ja/');
     const fetchMock=vi.fn(async()=>mp3());vi.stubGlobal('fetch',fetchMock);
     expect((await get('音声')).status).toBe(200);
     expect((fetchMock.mock.calls[0] as unknown[])[0]).toMatch(/^https:\/\/recordings\.example\.com\/ja\/[a-f0-9]{64}\.mp3$/);
+    const missing=vi.fn(async(url:string)=>url.startsWith('https://recordings')?new Response('no',{status:404}):mp3());vi.stubGlobal('fetch',missing);
+    expect((await get('音読')).status).toBe(200);
+    expect((missing.mock.calls[1] as unknown[])[0]).toContain('translate.google.com');
   });
   it('exige login', async () => {
     current.user = null;

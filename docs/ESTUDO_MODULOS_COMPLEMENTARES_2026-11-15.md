@@ -156,7 +156,7 @@ Mudar a ordem só é seguro agora, enquanto ninguém passou da Linha H. Na imple
    - completar a partícula na frase.
 3. **Etapa "Frases"** (Partículas): reaproveita o cartão de vocabulário com palavras clicáveis.
 4. **Tutorial de palavras**: ensinar `breakdownWord` a tratar っ (dobra a consoante) e は = wa em expressões marcadas. Hoje o romaji é sempre a soma dos kana.
-5. **Áudio**: a voz do navegador e o MP3 de reserva precisam deixar a diferença clara (きて × きって, とり × とおり). Testar antes. Se não ficar claro, usar gravações próprias (`JAPANESE_AUDIO_BASE_URL`).
+5. **Áudio**: a voz do navegador e o MP3 de reserva precisam deixar a diferença clara (きて × きって, とり × とおり). Testar antes. Se não ficar claro, usar gravações próprias (`NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL`).
 6. **Ordem, desbloqueio e RP**: reordenar módulos (seguro só enquanto ninguém passou da Linha H), atualizar os módulos planejados da trilha Hiragana (de 26 para 29) e definir o orçamento de RP de cada módulo curto. Uma sugestão é 40 RP cada, menor que uma linha de 150.
 7. **Telas**: os três módulos podem aparecer como cartões normais na lista de Hiragana, com um selo "Regra de leitura" que os distinga das linhas. Conferir no celular em pé e no computador.
 

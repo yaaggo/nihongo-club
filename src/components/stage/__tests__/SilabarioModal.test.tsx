@@ -4,7 +4,7 @@ import { SilabarioModalTrigger } from '../SilabarioModalTrigger';
 import { playJapaneseText } from '@/lib/audio/speech';
 import type { Word } from '@/types';
 
-vi.mock('@/lib/audio/speech', () => ({ playJapaneseText: vi.fn(() => true) }));
+vi.mock('@/lib/audio/speech', () => ({ playJapaneseText: vi.fn(() => true), preloadJapaneseText: vi.fn() }));
 const words: Word[] = [
   { id: 'w1', module_id: 'vowels', kana: 'あい', romaji: 'ai', meaning: 'amor' },
   { id: 'w2', module_id: 'future', kana: 'いえ', romaji: 'ie', meaning: 'casa' },

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, BookOpen, ChevronsRight, Layers, Lightbulb, Mess
 import type { Character, Word } from '@/types';
 import { breakdownWord } from '@/lib/words/tutorial';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { usePreloadJapanese } from '@/lib/audio/use-preload-japanese';
 import { pressToPlay } from '@/lib/audio/press-to-play';
 import { ViewportFit } from '@/components/exercises/ViewportFit';
 
@@ -49,6 +50,7 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
   const [pinned, setPinned] = useState<string | null>(null);
   const active = hovered ?? focused ?? pinned;
   const sentenceParts = example ? splitSentence(example.japanese, word.kana, example.vocabulary.map(entry => entry.text)) : [];
+  usePreloadJapanese([word.kana, ...parts.map((part) => part.kana), example?.japanese, ...(example?.vocabulary ?? []).map((entry) => PARTICLE_READINGS[entry.text] ?? entry.text)]);
 
   useEffect(() => {
     function handleArrow(event: KeyboardEvent) {

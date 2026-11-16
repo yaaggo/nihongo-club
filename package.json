@@ -17,7 +17,8 @@
     "db:pull": "supabase db pull",
     "db:status": "supabase migration list",
     "db:new": "supabase migration new",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "audio:generate": "node scripts/generate-japanese-audio.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.118.0",
@@ -39,6 +40,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
+    "jiti": "^2.7.0",
     "jsdom": "^29.1.1",
     "supabase": "^3.0.0",
     "tailwindcss": "^4",

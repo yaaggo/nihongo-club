@@ -4,7 +4,7 @@ import { resetVoiceCache, setVoiceSettings } from '../voice-settings';
 
 const JA_VOICES = [{ lang: 'ja-JP', name: 'Kyoko Japanese' }];
 
-type FakeAudioInstance = { src: string; playbackRate: number; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn> };
+type FakeAudioInstance = { src: string; playbackRate: number; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn>; listeners: Record<string, () => void> };
 function stubAudio() {
   const created: FakeAudioInstance[] = [];
   class FakeAudio {
@@ -12,6 +12,8 @@ function stubAudio() {
     playbackRate = 1;
     play = vi.fn(() => Promise.resolve());
     pause = vi.fn();
+    listeners: Record<string, () => void> = {};
+    addEventListener = (type: string, fn: () => void) => { this.listeners[type] = fn; };
     constructor(src: string) { this.src = src; created.push(this); }
   }
   vi.stubGlobal('Audio', FakeAudio);
@@ -29,6 +31,57 @@ describe('Web Speech API Audio Utility', () => {
     stopJapaneseAudio();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  describe('pre-generated archive', () => {
+    const ARCHIVE = 'https://cdn.example.com/ja';
+    it('plays the archive MP3 first, even when the browser has a Japanese voice', () => {
+      vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', ARCHIVE);
+      const speak = vi.fn();
+      vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
+      const audios = stubAudio();
+      expect(playJapaneseText('ka')).toBe(true);
+      expect(audios[0].src).toMatch(/^https:\/\/cdn\.example\.com\/ja\/[a-f0-9]{64}\.mp3$/);
+      expect(speak).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the browser voice when the archive file is missing, and ignores errors of an old sound', () => {
+      vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', ARCHIVE);
+      const speak = vi.fn();
+      vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
+      const audios = stubAudio();
+      playJapaneseText('き');
+      playJapaneseText('く');
+      audios[0].listeners.error();
+      expect(speak).not.toHaveBeenCalled();
+      audios[1].listeners.error();
+      expect(speak).toHaveBeenCalledOnce();
+      expect(speak.mock.calls[0][0].text).toBe('く');
+    });
+
+    it('falls back right away when the preloaded archive file had already failed before the tap', () => {
+      vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', ARCHIVE);
+      const speak = vi.fn();
+      vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak, getVoices: () => JA_VOICES });
+      const audios = stubAudio() as (FakeAudioInstance & { error?: unknown })[];
+      preloadJapaneseText('こ');
+      audios[0].error = { code: 4 };
+      playJapaneseText('こ');
+      expect(audios[0].play).not.toHaveBeenCalled();
+      expect(speak).toHaveBeenCalledOnce();
+    });
+
+    it('preloads the archive MP3 even with a Japanese voice and reuses it on play', () => {
+      vi.stubEnv('NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL', ARCHIVE);
+      vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak: vi.fn(), getVoices: () => JA_VOICES });
+      const audios = stubAudio();
+      preloadJapaneseText('けさ');
+      expect(audios).toHaveLength(1);
+      playJapaneseText('けさ');
+      expect(audios).toHaveLength(1);
+      expect(audios[0].play).toHaveBeenCalledOnce();
+    });
   });
 
   it('detects if speech synthesis is supported', () => {

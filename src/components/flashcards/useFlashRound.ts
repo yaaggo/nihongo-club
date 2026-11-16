@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { usePreloadJapanese } from '@/lib/audio/use-preload-japanese';
 import { playSfx } from '@/lib/audio/sfx';
 import { finalizeKana } from '@/lib/exercises/romaji-input';
 import { FLASH_MODES, buildBothRound, buildRound, isFlashAnswerCorrect, reinsertOffset, type FlashDirection, type FlashMode, type FlashWord } from '@/lib/flashcards/deck';
@@ -90,6 +91,8 @@ export function useFlashRound({ words: allWords, modules = [], initialStats, use
 
   const card = queue && phase !== 'summary' ? queue[pos] ?? null : null;
   const direction: FlashDirection = card ? directionOf(mode, card) : 'jp-pt';
+  // A próxima palavra já fica baixada: ela é falada assim que aparece.
+  usePreloadJapanese([card?.word.kana, queue?.[pos + 1]?.word.kana]);
 
   const changeMode = useCallback((next: FlashMode) => { setModeState(next); save(MODE_KEY, next); setValue(''); setRevealed(false); }, []);
   const changeModules = useCallback((next: string[]) => { setSelectedModules(next); save(FLASH_MODULES_KEY, JSON.stringify(next)); }, []);

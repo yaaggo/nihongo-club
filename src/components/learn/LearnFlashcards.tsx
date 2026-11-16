@@ -15,6 +15,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { usePreloadJapanese } from '@/lib/audio/use-preload-japanese';
 import { pressToPlay } from '@/lib/audio/press-to-play';
 import { getCharacterExamples } from '@/lib/content/examples';
 import './LearnFlashcards.css';
@@ -63,6 +64,8 @@ export function LearnFlashcards({
 
   const current = characters[currentIndex];
   const examples = current ? getCharacterExamples(current) : [];
+  // Som do caractere, dos exemplos e do próximo caractere já baixados antes do toque.
+  usePreloadJapanese([current?.japanese_character, ...examples.map((example) => example.kana), characters[currentIndex + 1]?.japanese_character]);
   const currentCustomMnemonic = current ? mnemonics[current.id] ?? '' : '';
   const activeMeaning = current ? group ? current.pronunciation : `Representa o som "${current.romaji}".` : '';
   const customPrompt = 'Como você acha que se parece?';

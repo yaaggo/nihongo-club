@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { normalizeTtsText } from '@/lib/audio/tts-text';
-import {createHash} from 'node:crypto';
+import { audioArchiveBase, audioFileName } from '@/lib/audio/audio-file';
 
 /**
  * Áudio da pronúncia gerado no servidor. É a alternativa para navegadores sem voz japonesa
@@ -27,6 +27,19 @@ function allow(userId: string, now: number): boolean {
   recent.push(now);
   hits.set(userId, recent);
   return true;
+}
+
+async function fetchAudio(url: string): Promise<ArrayBuffer> {
+  const upstream = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (NihongoClimb pronunciation)' },
+    signal: AbortSignal.timeout(8000),
+    cache: 'no-store',
+  });
+  const type = upstream.headers.get('content-type') ?? '';
+  if (!upstream.ok || !type.includes('audio')) throw new Error(`upstream ${upstream.status} ${type}`);
+  const body = await upstream.arrayBuffer();
+  if (!body.byteLength) throw new Error('upstream vazio');
+  return body;
 }
 
 function audioResponse(body: ArrayBuffer) {
@@ -55,19 +68,11 @@ export async function GET(request: Request) {
   }
 
   try {
-    // Optional, controlled archive of licensed Japanese recordings. Immutable names are SHA-256 of normalized text.
-    const archive=process.env.JAPANESE_AUDIO_BASE_URL;
-    if(archive && !archive.startsWith('https://'))throw new Error('invalid_audio_archive');
-    const url = archive ? `${archive.replace(/\/$/,'')}/${createHash('sha256').update(text).digest('hex')}.mp3` : `${UPSTREAM}?ie=UTF-8&tl=ja&client=tw-ob&q=${encodeURIComponent(text)}`;
-    const upstream = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (NihongoClimb pronunciation)' },
-      signal: AbortSignal.timeout(8000),
-      cache: 'no-store',
-    });
-    const type = upstream.headers.get('content-type') ?? '';
-    if (!upstream.ok || !type.includes('audio')) throw new Error(`upstream ${upstream.status} ${type}`);
-    const body = await upstream.arrayBuffer();
-    if (!body.byteLength) throw new Error('upstream vazio');
+    // Acervo pré-gerado (Azure, voz Nanami; ver docs/AUDIO.md). Nomes imutáveis: SHA-256 do texto normalizado.
+    // Texto sem arquivo no acervo (ex.: sequências sorteadas de kana) cai no Google Tradutor.
+    const archive = audioArchiveBase();
+    const body = (archive ? await fetchAudio(`${archive}/${audioFileName(text)}`).catch(() => null) : null)
+      ?? await fetchAudio(`${UPSTREAM}?ie=UTF-8&tl=ja&client=tw-ob&q=${encodeURIComponent(text)}`);
     if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value as string);
     cache.set(text, body);
     return audioResponse(body);

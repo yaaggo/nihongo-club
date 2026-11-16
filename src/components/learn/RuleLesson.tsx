@@ -7,6 +7,7 @@ import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { ViewportFit } from '@/components/exercises/ViewportFit';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { usePreloadJapanese } from '@/lib/audio/use-preload-japanese';
 import { pressToPlay } from '@/lib/audio/press-to-play';
 import { playSfx } from '@/lib/audio/sfx';
 import type { ActivityCompletion } from '@/lib/journey/completion';
@@ -33,6 +34,7 @@ export function RuleLesson({ slides, moduleTitle, stageSlug, moduleId, symbol }:
   const sending = useRef(false);
   const slide = slides[index];
   const check = slide?.check;
+  usePreloadJapanese([...(slide?.examples ?? []).map((example) => example.kana), check?.audio]);
   const solved = !check || selected === check.answer;
   const last = index === slides.length - 1;
 

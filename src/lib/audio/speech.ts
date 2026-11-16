@@ -6,6 +6,7 @@
  */
 
 import { ttsUrl } from './tts-text';
+import { archiveAudioUrl, audioArchiveBase } from './audio-file';
 import { voiceVolume } from './voice-settings';
 
 export interface SpeechOptions {
@@ -212,7 +213,8 @@ function warmUpSpeech() {
     synth.speak(utterance);
   } catch {}
 }
-if (typeof document !== 'undefined' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+// Com o acervo pré-gerado a voz do navegador vira só plano B, e não vale acordar o motor de fala.
+if (typeof document !== 'undefined' && typeof window !== 'undefined' && 'speechSynthesis' in window && !audioArchiveBase()) {
   document.addEventListener('pointerdown', warmUpSpeech, true);
   document.addEventListener('keydown', warmUpSpeech, true);
 }
@@ -223,8 +225,8 @@ let remoteAudio: HTMLAudioElement | null = null;
 let speechWatchdog: ReturnType<typeof setTimeout> | null = null;
 /** Tempo máximo para a fala nativa começar antes de trocar pelo áudio do servidor. */
 export const SPEECH_START_TIMEOUT_MS = 800;
-// Elementos de áudio do servidor já baixados e decodificados (ver `preloadJapaneseText`), por texto em kana.
-const MAX_PRELOADED = 40;
+// Elementos de áudio já baixados e decodificados (ver `preloadJapaneseText`), por URL.
+const MAX_PRELOADED = 60;
 const preloaded = new Map<string, HTMLAudioElement>();
 
 /** Só chama `cancel()` quando há algo falando: chamar sempre atrasa o `speak()` seguinte em alguns navegadores. */
@@ -254,54 +256,93 @@ function canPlayRemote(): boolean {
   return typeof window !== 'undefined' && typeof window.Audio === 'function';
 }
 
-/** Toca a pronúncia pelo áudio do servidor (`/api/audio/tts`). */
-export function playRemoteJapanese(kanaText: string, rate = 1, volume = voiceVolume()): boolean {
+/**
+ * Toca um MP3 (acervo pré-gerado ou rota do servidor), reaproveitando o elemento já pré-carregado daquela URL.
+ * `onFail` roda uma vez se o arquivo não existir ou não puder ser lido, e só se ele ainda for o som atual.
+ */
+function playAudioUrl(url: string, rate: number, volume: number, onFail?: () => void): boolean {
   if (!canPlayRemote()) return false;
   try {
     if (remoteAudio) { try { remoteAudio.pause(); } catch {} }
-    const ready = preloaded.get(kanaText);
-    const audio = ready ?? new window.Audio(ttsUrl(kanaText));
-    if (ready) { try { audio.currentTime = 0; } catch {} }
+    const ready = preloaded.get(url);
+    // O pré-carregamento já falhou (ex.: arquivo que não existe no acervo): o evento de erro já passou.
+    if (ready?.error) {
+      preloaded.delete(url);
+      if (onFail) { remoteAudio = null; onFail(); return true; }
+    }
+    const audio = ready && !ready.error ? ready : new window.Audio(url);
+    if (audio === ready) { try { audio.currentTime = 0; } catch {} }
     audio.playbackRate = Math.min(1, Math.max(0.5, rate));
     audio.volume = Math.min(1, Math.max(0, volume));
     remoteAudio = audio;
+    let failed = false;
+    const fail = () => {
+      if (failed || !onFail) return;
+      failed = true;
+      preloaded.delete(url);
+      if (remoteAudio === audio) { remoteAudio = null; onFail(); }
+    };
+    if (onFail && typeof audio.addEventListener === 'function') audio.addEventListener('error', fail, { once: true });
     const played = audio.play();
     if (played && typeof played.catch === 'function') {
-      played.catch((err: unknown) => console.warn('[Audio] Falha ao tocar o áudio do servidor:', err));
+      played.catch((err: unknown) => {
+        if (!onFail) console.warn('[Audio] Falha ao tocar o áudio:', err);
+        else if (audio.error) fail();
+      });
     }
     return true;
   } catch (err) {
-    console.warn('[Audio] Falha ao tocar o áudio do servidor:', err);
+    console.warn('[Audio] Falha ao tocar o áudio:', err);
     return false;
   }
 }
 
-/**
- * Baixa antes o áudio do servidor de um texto (quando o navegador não tem voz japonesa e vai usar esse áudio), para
- * que tocar depois seja instantâneo: o elemento de áudio já fica carregado e a resposta fica no cache do navegador
- * (30 dias). Com voz japonesa, não faz nada.
- */
-export function preloadJapaneseText(text: string): void {
-  if (typeof text !== 'string' || !text.trim()) return;
-  if (isSpeechSupported() && getBestJapaneseVoice()) return;
-  if (!canPlayRemote() || voiceVolume() <= 0) return;
-  const kana = sanitizeToJapaneseKana(text.trim());
-  if (preloaded.has(kana)) return;
+/** Toca a pronúncia pelo áudio do servidor (`/api/audio/tts`). */
+export function playRemoteJapanese(kanaText: string, rate = 1, volume = voiceVolume()): boolean {
+  return playAudioUrl(ttsUrl(kanaText), rate, volume);
+}
+
+function preloadUrl(url: string) {
+  if (preloaded.has(url)) return;
   try {
-    const audio = new window.Audio(ttsUrl(kana));
+    const audio = new window.Audio(url);
     audio.preload = 'auto';
     if (typeof audio.load === 'function') audio.load();
     if (preloaded.size >= MAX_PRELOADED) preloaded.delete(preloaded.keys().next().value as string);
-    preloaded.set(kana, audio);
+    preloaded.set(url, audio);
   } catch {}
+}
+
+/**
+ * Baixa antes o áudio de um texto para que tocar depois seja instantâneo: o elemento de áudio já fica carregado e o
+ * arquivo fica no cache do navegador. Com o acervo pré-gerado configurado, sempre baixa o MP3 dele. Sem acervo, só
+ * baixa o áudio da rota quando o navegador não tem voz japonesa (a voz nativa não tem como ser pré-carregada).
+ */
+export function preloadJapaneseText(text: string): void {
+  if (typeof text !== 'string' || !text.trim()) return;
+  if (!canPlayRemote() || voiceVolume() <= 0) return;
+  const kana = sanitizeToJapaneseKana(text.trim());
+  const archived = archiveAudioUrl(kana);
+  if (archived) return preloadUrl(archived);
+  if (isSpeechSupported() && getBestJapaneseVoice()) return;
+  preloadUrl(ttsUrl(kana));
+}
+
+async function fetchAudio(url: string, signal?: AbortSignal): Promise<boolean> {
+  const response = await fetch(url, {signal: signal ?? AbortSignal.timeout(8000)});
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) return false;
+  return (await response.arrayBuffer()).byteLength > 0;
 }
 
 /** Confirms that a pronunciation source is available before entering an audio-only match. */
 export async function prepareJapaneseText(text: string, signal?: AbortSignal): Promise<void> {
   if (!text.trim() || voiceVolume() <= 0) throw new Error('Ative a voz e aumente o volume nas configurações de áudio.');
+  const kana = sanitizeToJapaneseKana(text.trim());
+  const archived = canPlayRemote() ? archiveAudioUrl(kana) : null;
+  if (archived && await fetchAudio(archived, signal).catch(() => false)) return;
   if (isSpeechSupported() && getBestJapaneseVoice()) return;
   if (!canPlayRemote()) throw new Error('Este navegador não consegue reproduzir a pronúncia.');
-  const response = await fetch(ttsUrl(sanitizeToJapaneseKana(text.trim())), {signal: signal ?? AbortSignal.timeout(8000)});
+  const response = await fetch(ttsUrl(kana), {signal: signal ?? AbortSignal.timeout(8000)});
   if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) throw new Error('Não foi possível carregar a pronúncia. Tente novamente.');
   if (!(await response.arrayBuffer()).byteLength) throw new Error('A pronúncia recebida está vazia. Tente novamente.');
 }
@@ -309,8 +350,9 @@ export async function prepareJapaneseText(text: string, signal?: AbortSignal): P
 /**
  * Reproduz o texto em japonês com velocidade calibrada para aprendizagem.
  * Cancela qualquer fala anterior imediatamente para evitar filas de áudio indesejadas.
- * Usa a voz japonesa do navegador quando existe; sem ela (ou se a fala falhar ou não começar),
- * toca o áudio gerado no servidor.
+ * Ordem: MP3 pré-gerado do acervo (`NEXT_PUBLIC_JAPANESE_AUDIO_BASE_URL`, voz Nanami do Azure); se não houver
+ * acervo ou o arquivo faltar, a voz japonesa do navegador; sem ela (ou se a fala falhar ou não começar), o áudio
+ * gerado na rota do servidor.
  *
  * @param text Caractere ou palavra em japonês a ser vocalizada.
  * @param options Taxa de fala (rate, padrão 0.85), tom (pitch, padrão 1.0) e volume.
@@ -332,6 +374,15 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
   // Voz desligada (ou no zero): fica em silêncio de propósito; não é falha do navegador.
   if (volume <= 0) return true;
 
+  const pitch = options.pitch ?? 1.0;
+  // 1. MP3 pré-gerado (mesma voz em todo navegador, pré-carregável). Se o arquivo não existir, cai na voz do navegador.
+  const archived = canPlayRemote() ? archiveAudioUrl(phoneticText) : null;
+  if (archived) return playAudioUrl(archived, rate, volume, () => { speakNative(phoneticText, rate, pitch, volume); });
+  return speakNative(phoneticText, rate, pitch, volume);
+}
+
+/** Fala com a voz japonesa do navegador; sem ela (ou se falhar ou não começar), toca o áudio da rota do servidor. */
+function speakNative(phoneticText: string, rate: number, pitch: number, volume: number): boolean {
   const voice = getBestJapaneseVoice();
   // Sem voz japonesa o navegador lê o kana com a voz padrão (portuguesa/inglesa), que fica muda.
   if (!isSpeechSupported() || !voice) return playRemoteJapanese(phoneticText, rate, volume);
@@ -358,7 +409,7 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
     const utterance = new UtteranceConstructor(phoneticText);
     utterance.lang = 'ja-JP';
     utterance.rate = rate;
-    utterance.pitch = options.pitch ?? 1.0;
+    utterance.pitch = pitch;
     utterance.volume = volume;
     utterance.voice = voice;
 

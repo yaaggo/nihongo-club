@@ -5,7 +5,7 @@ import { Camera, ImagePlus, Pencil, X } from 'lucide-react';
 import type { Profile } from '@/types';
 import { DEFAULT_PROFILE_BANNER } from '@/lib/profile/daily';
 import { ImageCropDialog } from './ImageCropDialog';
-import { KanaKeyboardSettings, PasswordChange, SessionSettings, SoundSettings } from './AccountSettings';
+import { PasswordChange, SessionSettings } from './AccountSettings';
 
 type Draft = { file: File; url: string } | null;
 export function ProfileEditor({ profile, onSaved }: { profile: Profile; onSaved: (profile: Profile) => void }) {
@@ -71,8 +71,6 @@ function EditDialog({ profile, onClose, onSaved }: { profile: Profile; onClose: 
           {error && <p role="alert" className="profile-error">{error}</p>}
           <PasswordChange/>
           <SessionSettings/>
-          <SoundSettings/>
-          <KanaKeyboardSettings/>
         </div>
         <input ref={avatarInput} aria-label="Arquivo da foto de perfil" type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => { choose(event.target.files?.[0], 'avatar'); event.target.value = ''; }}/>
         <input ref={bannerInput} aria-label="Arquivo do banner" type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => { choose(event.target.files?.[0], 'banner'); event.target.value = ''; }}/>

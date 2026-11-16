@@ -34,6 +34,32 @@ export const SPRINGS = {
   gooIn: [520, 34],
   /** Cauda do tooltip. */
   tail: [300, 22],
+  /** Pousar num valor ao soltar: um pequeno overshoot (--spring-settle). */
+  settle: [280, 22],
+  /** Movimentos grandes: painéis e janelas (--spring-soft). */
+  soft: [260, 24],
+  /** Spring dropdown: altura do menu caindo (dropdown.js, `H`). */
+  dropHeight: [300, 23],
+  /** Spring dropdown: opacidade do menu (`O`). */
+  dropFade: [400, 34],
+  /** Spring dropdown: giro da setinha (`C`). */
+  chevron: [300, 18],
+  /** Spring dropdown: cada linha caindo no lugar (`opts[].s`). */
+  dropRow: [300, 24],
+  /** Spring dropdown: borda que fica para trás no destaque do hover (dropdown.js usa 200/20). */
+  dropTrail: [200, 20],
+  /** Jelly slider: bolinha presa ao dedo (--slider-follow). */
+  sliderFollow: [900, 50],
+  /** Jelly slider: gota do valor subindo (--slider-bubble). */
+  sliderBubble: [420, 22],
+  /** Jelly slider: volta depois de puxar além da ponta (--slider-release). */
+  sliderRelease: [300, 14],
+  /** Jelly slider: deslize pelo teclado (--slider-glide). */
+  sliderGlide: [420, 34],
+  /** Jelly slider: gota que se inclina atrás da bolinha (slider.js, `DX`). */
+  sliderLean: [260, 18],
+  /** Jelly slider: bolinha crescendo no hover e ao apertar (slider.js, `PS`). */
+  sliderPress: [520, 16],
 } as const satisfies Record<string, SpringPreset>;
 
 /** Outros números do Goo menu / Morph tooltip. */

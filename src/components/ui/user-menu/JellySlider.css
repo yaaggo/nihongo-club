@@ -1,0 +1,17 @@
+/* Jelly slider pequeno: trilho de 4px, bolinha de 16px e gota de 24px. Vermelho do app no preenchimento. */
+.js{position:relative;flex:1;min-width:0;height:24px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
+.js[data-disabled]{opacity:.32;cursor:default}
+.js-defs{position:absolute;width:0;height:0}
+.js-track{position:absolute;left:0;right:0;top:10px;height:4px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.js-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:#D9383A}
+/* Camada goo: bolinha e gota viram uma forma só. Começa 48px acima porque a gota sobe para fora do trilho. */
+.js-goo{position:absolute;left:-24px;right:-24px;top:-48px;height:84px;pointer-events:none}
+.js-blob{position:absolute;left:0;top:0;border-radius:50%;background:#D9383A;will-change:transform}
+.js-drop{width:24px;height:24px}
+.js-thumb{width:18px;height:18px}
+.js-label{
+  position:absolute;left:0;top:0;width:24px;height:24px;display:grid;place-items:center;opacity:0;pointer-events:none;
+  font:700 10px/1 var(--font-sans),sans-serif;font-variant-numeric:tabular-nums;color:#fff;will-change:transform,opacity;
+}
+.js-hit{position:absolute;top:4px;left:0;width:16px;height:16px;border-radius:50%;outline:none}
+.js-hit:focus-visible{box-shadow:0 0 0 2px rgba(239,68,68,.55)}

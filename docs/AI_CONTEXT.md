@@ -10,7 +10,8 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 - Banco: as 51 migrações de `supabase/migrations` constam no histórico do Supabase vinculado (conferido em 13/11/2026, após aplicar `20261113233900_flashcard_answers_activity.sql`). O que ainda falta validar da estabilização de 10/11/2026 está em [IMPLEMENTACAO_2026-11-10.md](IMPLEMENTACAO_2026-11-10.md) e [ROADMAP.md](ROADMAP.md).
 - Troca de 35 palavras da Linha H em diante, aplicada localmente; a migração remota está pendente: [ESTUDO_VOCABULARIO_2026-11-15.md](ESTUDO_VOCABULARIO_2026-11-15.md).
 - Módulos de regra de leitura (Vogais longas, Partículas, っ pequeno): implementados localmente, migração remota pendente. Estudo em [ESTUDO_MODULOS_COMPLEMENTARES_2026-11-15.md](ESTUDO_MODULOS_COMPLEMENTARES_2026-11-15.md), estado em [CONTEUDO.md](CONTEUDO.md#módulos-de-regra-de-leitura-15112026).
-- Teclado de kana nas questões de montar (substitui a grade de peças; dá para voltar em Editar perfil): [EXERCICIOS.md](EXERCICIOS.md#teclado-de-kana-15112026). Testes isolados em `/kana-keyboard-lab`.
+- Teclado de kana nas questões de montar (substitui a grade de peças; dá para voltar em menu da foto → Configurações): [EXERCICIOS.md](EXERCICIOS.md#teclado-de-kana-15112026). Testes isolados em `/kana-keyboard-lab`.
+- Menu da foto de perfil (Spring dropdown) com janela de Configurações conectada por goo: sons, voz e teclado de kana. Veja [UI.md](UI.md#menu-da-foto-e-configurações-16112026).
 - Ideias de produto e UX em aberto: [PLANO_MELHORIAS_2026-11-12.md](PLANO_MELHORIAS_2026-11-12.md).
 
 ## Como trabalhar

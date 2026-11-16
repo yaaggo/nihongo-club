@@ -1,13 +1,9 @@
 'use client';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Keyboard, KeyRound, Volume2, VolumeX } from 'lucide-react';
-import { getSfxSettings, playSfx, setSfxSettings, subscribeSfx } from '@/lib/audio/sfx';
-import { playJapaneseText } from '@/lib/audio/speech';
-import { ARCHIVE_VOICES, audioArchiveBase } from '@/lib/audio/audio-file';
-import { getVoiceSettings, setVoiceSettings, subscribeVoice, VOICE_DEFAULTS } from '@/lib/audio/voice-settings';
+import { KeyRound } from 'lucide-react';
+import { playSfx } from '@/lib/audio/sfx';
 import { validatePassword } from '@/lib/auth/validation';
-import { getKanaKeyboardEnabled, setKanaKeyboardEnabled, subscribeKanaKeyboard } from '@/lib/exercises/kana-keyboard-settings';
 
 export function SessionSettings() {
   const router = useRouter();
@@ -26,52 +22,6 @@ export function SessionSettings() {
     <p className="profile-editor-hint">Encerra o acesso em todos os aparelhos, incluindo este. Você precisará entrar novamente.</p>
     <button type="button" className="profile-button" disabled={busy} onClick={() => void signOutEverywhere()}>{busy ? 'Encerrando…' : 'Sair de todos os aparelhos'}</button>
     {error && <p className="profile-error" role="alert">{error}</p>}
-  </section>;
-}
-
-const SERVER_SFX = { enabled: true, volume: 0.6 };
-
-const VOICE_SAMPLE = 'こんにちは';
-
-/** Sons deste aparelho: efeitos e voz japonesa, cada um com liga/desliga, volume e botão para ouvir. Salva na hora (não depende do botão Salvar). */
-export function SoundSettings() {
-  const settings = useSyncExternalStore(subscribeSfx, getSfxSettings, () => SERVER_SFX);
-  const voice = useSyncExternalStore(subscribeVoice, getVoiceSettings, () => VOICE_DEFAULTS);
-  const anyOn = settings.enabled || voice.enabled;
-  return <section className="profile-editor-section" aria-labelledby="sound-settings-title">
-    <h3 id="sound-settings-title">{anyOn ? <Volume2 size={15}/> : <VolumeX size={15}/>}Sons</h3>
-    <label className="profile-switch"><input type="checkbox" role="switch" checked={settings.enabled} onChange={(event) => { setSfxSettings({ enabled: event.target.checked }); if (event.target.checked) playSfx('correct', { force: true }); }}/><span>Efeitos sonoros nos exercícios e duelos</span></label>
-    <label className="profile-volume">Volume
-      <input type="range" min={0} max={100} step={5} value={Math.round(settings.volume * 100)} disabled={!settings.enabled} aria-label="Volume dos efeitos sonoros"
-        onChange={(event) => setSfxSettings({ volume: Number(event.target.value) / 100 })} onPointerUp={() => playSfx('correct')} onKeyUp={() => playSfx('correct')}/>
-    </label>
-    <div className="profile-sound-tests">{([['correct', 'Acerto'], ['wrong', 'Erro'], ['complete', 'Conclusão'], ['rankup', 'Subida de elo']] as const).map(([name, label]) =>
-      <button key={name} type="button" className="profile-text-button" onClick={() => playSfx(name, { force: true })}>Ouvir: {label}</button>)}</div>
-    <label className="profile-switch profile-switch-voice"><input type="checkbox" role="switch" checked={voice.enabled} onChange={(event) => { setVoiceSettings({ enabled: event.target.checked }); if (event.target.checked) playJapaneseText(VOICE_SAMPLE); }}/><span>Voz que pronuncia o japonês</span></label>
-    <label className="profile-volume">Volume
-      <input type="range" min={0} max={100} step={5} value={Math.round(voice.volume * 100)} disabled={!voice.enabled} aria-label="Volume da voz japonesa"
-        onChange={(event) => setVoiceSettings({ volume: Number(event.target.value) / 100 })} onPointerUp={() => playJapaneseText(VOICE_SAMPLE)} onKeyUp={() => playJapaneseText(VOICE_SAMPLE)}/>
-    </label>
-    {audioArchiveBase() && <fieldset className="profile-voice-choice" disabled={!voice.enabled}>
-      <legend>Voz</legend>
-      {ARCHIVE_VOICES.map((option) => <label key={option.id}>
-        <input type="radio" name="japanese-voice" value={option.id} checked={voice.voice === option.id}
-          onChange={() => { setVoiceSettings({ voice: option.id }); playJapaneseText(VOICE_SAMPLE); }}/>
-        <span>{option.label}</span>
-      </label>)}
-    </fieldset>}
-    <div className="profile-sound-tests"><button type="button" className="profile-text-button" disabled={!voice.enabled} onClick={() => playJapaneseText(VOICE_SAMPLE)}>Ouvir: Voz</button></div>
-    <p className="profile-editor-hint">Valem só para este aparelho.</p>
-  </section>;
-}
-
-/** Teclado de kana nas questões de montagem. Desligado, as questões voltam à grade de peças de antes. Salva na hora e vale só neste aparelho. */
-export function KanaKeyboardSettings() {
-  const enabled = useSyncExternalStore(subscribeKanaKeyboard, getKanaKeyboardEnabled, () => true);
-  return <section className="profile-editor-section" aria-labelledby="kana-keyboard-title">
-    <h3 id="kana-keyboard-title"><Keyboard size={15}/>Teclado de kana</h3>
-    <label className="profile-switch"><input type="checkbox" role="switch" checked={enabled} onChange={(event) => setKanaKeyboardEnabled(event.target.checked)}/><span>Usar o teclado de kana nas questões de montar</span></label>
-    <p className="profile-editor-hint">Desligado, as questões voltam à grade com todas as peças. Vale só para este aparelho.</p>
   </section>;
 }
 

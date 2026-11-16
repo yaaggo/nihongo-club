@@ -47,6 +47,15 @@ Regras de aparência que valem para o app inteiro. O padrão das telas de pergun
 - `src/app/layout.tsx` define Open Graph + Twitter (`summary_large_image`) com a imagem `public/images/og-image.png` (1200×630, 145 KB: logo 日, "NihongoClimb", "Escale o japonês até a fluência." e o Fuji com a lua), título "NihongoClimb — 日本語の頂へ", descrição e `theme-color` `#b8323c` (cor da faixa do cartão no Discord). O endereço absoluto vem de `siteUrl()`: `NEXT_PUBLIC_APP_URL` (se não for localhost) → `VERCEL_PROJECT_PRODUCTION_URL` → `https://nihongo-club.vercel.app`. Com domínio próprio, defina `NEXT_PUBLIC_APP_URL` na Vercel.
 - Para trocar a imagem, gere outra 1200×630 e salve com NOME NOVO (Discord e WhatsApp guardam a antiga em cache por dias; `/images/*` também tem cache de 1 dia) e atualize `SHARE_IMAGE`. O Discord só atualiza a prévia de um link já enviado depois de um tempo; para forçar, acrescente `?v=2` ao link.
 
+## Menu da foto e Configurações (16/11/2026)
+
+- **Onde**: `components/ui/user-menu/` (`UserMenu`, `SettingsPanel`, `JellySlider`), usado pelo `Navbar`. A foto não se mexe ao abrir.
+- **Menu** (Spring dropdown, designbookmark.com/motion#db-spring-dropdown): altura em mola (300/23), linhas caindo em cascata (0,05 s + 0,045 s por linha), destaque do hover que estica entre as linhas (borda da frente 620/36, de trás 200/20). Itens: Meu Perfil, Configurações, Painel Admin (só admin), Sair da conta.
+- **Configurações**: janela que sai da linha "Configurações" como gota, no mesmo filtro goo das duas formas (desfoque 7px; separam-se a partir de ~12px, repouso a 16px). Ao lado do menu no computador; embaixo dele com menos de 640px de largura ou sem espaço. O conteúdo fica parado e é recortado pela gota (`clip-path`).
+- **Conteúdo**: efeitos sonoros (botão de volume liga/desliga, slider, ícones para ouvir acerto/erro/conclusão/subida de elo), voz japonesa (liga/desliga, slider, ♀/♂ só com o acervo, ouvir) e teclado de kana. Tudo em localStorage, só neste aparelho. Senha e "Sair de todos os aparelhos" continuam em Editar perfil.
+- **Slider**: Jelly slider pequeno, sem régua (molas `--slider-*` do tokens.css). Molas extras em `SPRINGS` de `kana-keyboard/springs.ts`.
+- **Teclado**: Esc fecha primeiro as Configurações, depois o menu; setas ↑/↓ andam pelos itens.
+
 ## Dica de desenvolvimento
 
 - Dica de desenvolvimento: ao mexer em CSS global ou componentes de cliente e a tela parecer antiga, pare o servidor, apague `.next` e suba de novo.

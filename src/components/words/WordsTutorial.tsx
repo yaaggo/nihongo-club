@@ -14,6 +14,7 @@ import type { ClientQuestion } from '@/lib/exercises/generator';
 import { QuestionStage } from '@/components/exercises/QuestionStage';
 import { breakdownWord, type GuidedItem } from '@/lib/words/tutorial';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { pressToPlay } from '@/lib/audio/press-to-play';
 
 interface WordsTutorialProps {
   moduleId?: string;
@@ -298,7 +299,7 @@ function PracticeCard({
         <div className="text-[11px] tracking-[.2em] text-[#e5484d] mb-2">MODELO</div>
         <button
           type="button"
-          onClick={() => playJapaneseText(item.word.kana)}
+          {...pressToPlay(() => playJapaneseText(item.word.kana))}
           title="Ouvir palavra completa"
           className="group inline-flex items-center gap-2 mb-3 focus:outline-none px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.1] transition-colors"
         >

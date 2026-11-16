@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana, stopJapaneseAudio, prepareJapaneseText, SPEECH_START_TIMEOUT_MS } from '../speech';
+import { isSpeechSupported, playJapaneseText, sanitizeToJapaneseKana, stopJapaneseAudio, prepareJapaneseText, preloadJapaneseText, SPEECH_START_TIMEOUT_MS } from '../speech';
 import { resetVoiceCache, setVoiceSettings } from '../voice-settings';
 
 const JA_VOICES = [{ lang: 'ja-JP', name: 'Kyoko Japanese' }];
@@ -144,6 +144,7 @@ describe('Web Speech API Audio Utility', () => {
       cancel: cancelMock,
       speak: speakMock,
       getVoices: getVoicesMock,
+      speaking: true,
     });
 
     const result = playJapaneseText('あ');
@@ -179,6 +180,40 @@ describe('Web Speech API Audio Utility', () => {
     const utterance = speakMock.mock.calls[0][0];
     expect(utterance.text).toBe('あう');
     expect(utterance.voice?.name).toBe('Microsoft Nanami Online (Natural) - Japanese (Japan)');
+  });
+
+  it('prefers a voice installed on the device over online voices, because it starts speaking sooner', () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', {
+      cancel: vi.fn(), speak,
+      getVoices: () => [
+        { lang: 'ja-JP', name: 'Microsoft Nanami Online (Natural) - Japanese (Japan)', localService: false },
+        { lang: 'ja-JP', name: 'Microsoft Haruka - Japanese (Japan)', localService: true },
+      ],
+    });
+    playJapaneseText('あ');
+    expect(speak.mock.calls[0][0].voice?.name).toBe('Microsoft Haruka - Japanese (Japan)');
+  });
+
+  it('only cancels speech when something is speaking or queued', () => {
+    const cancel = vi.fn();
+    const synth = { cancel, speak: vi.fn(), getVoices: () => JA_VOICES, speaking: false, pending: false };
+    vi.stubGlobal('speechSynthesis', synth);
+    playJapaneseText('あ');
+    expect(cancel).not.toHaveBeenCalled();
+    synth.pending = true;
+    playJapaneseText('い');
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('reuses the preloaded server audio element instead of downloading again on play', () => {
+    vi.stubGlobal('speechSynthesis', undefined);
+    const audios = stubAudio();
+    preloadJapaneseText('ku');
+    expect(audios).toHaveLength(1);
+    playJapaneseText('ku');
+    expect(audios).toHaveLength(1);
+    expect(audios[0].play).toHaveBeenCalledOnce();
   });
 
   it('handles empty text gracefully without speaking', () => {

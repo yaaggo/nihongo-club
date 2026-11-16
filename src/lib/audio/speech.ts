@@ -130,7 +130,15 @@ export function getBestJapaneseVoice(): SpeechSynthesisVoice | null {
       return null;
     }
 
-    // 1. Prioridade absoluta: Vozes Naturais Online do Edge (Nanami, Keita, etc.)
+    // 0. Voz instalada no aparelho: começa a falar quase na hora. As vozes online (Edge Natural, "Google 日本語")
+    // mandam cada frase para um servidor e levam de 300 ms a 1 s para começar.
+    const localVoice = jaVoices.find((v) => v.localService === true);
+    if (localVoice) {
+      cachedVoice = localVoice;
+      return localVoice;
+    }
+
+    // 1. Sem voz local: vozes Naturais Online do Edge (Nanami, Keita, etc.)
     const naturalVoice = jaVoices.find(
       (v) =>
         (v.name.includes('Natural') || v.name.includes('Online')) &&
@@ -188,12 +196,44 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   } catch {}
 }
 
+// Aquece o motor de fala no primeiro toque/tecla da página (o navegador só deixa falar depois de um gesto): uma fala
+// muda carrega a voz e abre a conexão das vozes online, e a primeira pronúncia de verdade sai mais rápido.
+function warmUpSpeech() {
+  document.removeEventListener('pointerdown', warmUpSpeech, true);
+  document.removeEventListener('keydown', warmUpSpeech, true);
+  try {
+    const voice = getBestJapaneseVoice();
+    const synth = window.speechSynthesis;
+    if (!voice || synth.speaking || synth.pending || typeof window.SpeechSynthesisUtterance === 'undefined') return;
+    const utterance = new window.SpeechSynthesisUtterance(' ');
+    utterance.lang = 'ja-JP';
+    utterance.voice = voice;
+    utterance.volume = 0;
+    synth.speak(utterance);
+  } catch {}
+}
+if (typeof document !== 'undefined' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  document.addEventListener('pointerdown', warmUpSpeech, true);
+  document.addEventListener('keydown', warmUpSpeech, true);
+}
+
 // Áudio gerado no servidor: usado quando o navegador não tem voz japonesa (Brave, Opera, Firefox
 // num Windows sem o pacote de voz japonês) ou quando a fala nativa falha / nunca começa.
 let remoteAudio: HTMLAudioElement | null = null;
 let speechWatchdog: ReturnType<typeof setTimeout> | null = null;
 /** Tempo máximo para a fala nativa começar antes de trocar pelo áudio do servidor. */
-export const SPEECH_START_TIMEOUT_MS = 1500;
+export const SPEECH_START_TIMEOUT_MS = 800;
+// Elementos de áudio do servidor já baixados e decodificados (ver `preloadJapaneseText`), por texto em kana.
+const MAX_PRELOADED = 40;
+const preloaded = new Map<string, HTMLAudioElement>();
+
+/** Só chama `cancel()` quando há algo falando: chamar sempre atrasa o `speak()` seguinte em alguns navegadores. */
+function cancelSpeechIfBusy() {
+  try {
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) synth.cancel();
+  } catch {}
+}
 
 function clearWatchdog() {
   if (speechWatchdog) clearTimeout(speechWatchdog);
@@ -203,7 +243,7 @@ function clearWatchdog() {
 /** Para qualquer pronúncia em andamento (fala nativa e áudio do servidor). */
 export function stopJapaneseAudio(): void {
   clearWatchdog();
-  try { if (isSpeechSupported()) window.speechSynthesis.cancel(); } catch {}
+  if (isSpeechSupported()) cancelSpeechIfBusy();
   if (remoteAudio) {
     try { remoteAudio.pause(); } catch {}
     remoteAudio = null;
@@ -219,7 +259,9 @@ export function playRemoteJapanese(kanaText: string, rate = 1, volume = voiceVol
   if (!canPlayRemote()) return false;
   try {
     if (remoteAudio) { try { remoteAudio.pause(); } catch {} }
-    const audio = new window.Audio(ttsUrl(kanaText));
+    const ready = preloaded.get(kanaText);
+    const audio = ready ?? new window.Audio(ttsUrl(kanaText));
+    if (ready) { try { audio.currentTime = 0; } catch {} }
     audio.playbackRate = Math.min(1, Math.max(0.5, rate));
     audio.volume = Math.min(1, Math.max(0, volume));
     remoteAudio = audio;
@@ -236,13 +278,22 @@ export function playRemoteJapanese(kanaText: string, rate = 1, volume = voiceVol
 
 /**
  * Baixa antes o áudio do servidor de um texto (quando o navegador não tem voz japonesa e vai usar esse áudio), para
- * que tocar depois seja instantâneo: a resposta fica no cache do navegador (30 dias). Com voz japonesa, não faz nada.
+ * que tocar depois seja instantâneo: o elemento de áudio já fica carregado e a resposta fica no cache do navegador
+ * (30 dias). Com voz japonesa, não faz nada.
  */
 export function preloadJapaneseText(text: string): void {
-  if (typeof text !== 'string' || !text.trim() || typeof fetch === 'undefined') return;
+  if (typeof text !== 'string' || !text.trim()) return;
   if (isSpeechSupported() && getBestJapaneseVoice()) return;
-  if (!canPlayRemote()) return;
-  void fetch(ttsUrl(sanitizeToJapaneseKana(text.trim()))).catch(() => undefined);
+  if (!canPlayRemote() || voiceVolume() <= 0) return;
+  const kana = sanitizeToJapaneseKana(text.trim());
+  if (preloaded.has(kana)) return;
+  try {
+    const audio = new window.Audio(ttsUrl(kana));
+    audio.preload = 'auto';
+    if (typeof audio.load === 'function') audio.load();
+    if (preloaded.size >= MAX_PRELOADED) preloaded.delete(preloaded.keys().next().value as string);
+    preloaded.set(kana, audio);
+  } catch {}
 }
 
 /** Confirms that a pronunciation source is available before entering an audio-only match. */
@@ -317,7 +368,7 @@ export function playJapaneseText(text: string, options: SpeechOptions = {}): boo
       if (started || fellBack) return;
       fellBack = true;
       clearWatchdog();
-      try { window.speechSynthesis.cancel(); } catch {}
+      cancelSpeechIfBusy();
       playRemoteJapanese(phoneticText, rate, volume);
     };
     utterance.onstart = () => { started = true; clearWatchdog(); };

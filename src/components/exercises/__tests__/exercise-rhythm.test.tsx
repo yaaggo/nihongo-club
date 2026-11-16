@@ -12,7 +12,7 @@ import { ActivityFailure } from '../ActivityFailure';
 vi.mock('next/link', () => ({ default: ({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props}>{children}</a> }));
 vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('@/lib/audio/sfx', () => ({ playSfx: vi.fn() }));
-vi.mock('@/lib/audio/speech', () => ({ playJapaneseText: vi.fn() }));
+vi.mock('@/lib/audio/speech', () => ({ playJapaneseText: vi.fn(), preloadJapaneseText: vi.fn() }));
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 

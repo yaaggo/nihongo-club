@@ -1,6 +1,7 @@
 'use client';
 
 import { Volume2 } from 'lucide-react';
+import { pressToPlay } from '@/lib/audio/press-to-play';
 import { isAudioQuestion } from '@/lib/exercises/difficulty';
 import { DirectionChip } from './DirectionChip';
 import type { ClientQuestion } from '@/lib/exercises/generator';
@@ -49,7 +50,7 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false
         <Waves active={isPlayingAudio} pattern={[10, 18, 26, 14, 22, 12]} />
         <button
           type="button"
-          onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}
+          {...pressToPlay(() => handlePlayPromptAudio(currentQ.audioPrompt!))}
           title="Ouvir pronúncia"
           aria-label={isPlayingAudio ? 'Reproduzindo som' : 'Ouvir pronúncia'}
           className={`qp-audio-btn w-[84px] h-[84px] rounded-full bg-[#EF4444] hover:bg-[#DC2626] active:scale-95 grid place-items-center text-white shadow-[0_8px_28px_rgba(239,68,68,0.4)] transition-all cursor-pointer ${
@@ -73,7 +74,7 @@ export function QuestionPrompt({ question, isPlayingAudio, onPlay, large = false
       {supportSound && currentQ?.audioPrompt && (
         <button
           type="button"
-          onClick={() => handlePlayPromptAudio(currentQ.audioPrompt!)}
+          {...pressToPlay(() => handlePlayPromptAudio(currentQ.audioPrompt!))}
           className="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs text-[#D1D5DB] hover:text-white transition-colors cursor-pointer select-none"
           title="Ouvir pronúncia deste som"
         >

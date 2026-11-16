@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, BookOpen, ChevronsRight, Layers, Lightbulb, Mess
 import type { Character, Word } from '@/types';
 import { breakdownWord } from '@/lib/words/tutorial';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { pressToPlay } from '@/lib/audio/press-to-play';
 import { ViewportFit } from '@/components/exercises/ViewportFit';
 
 type SentencePart = { text: string; isWord: boolean; playable: boolean };
@@ -94,7 +95,7 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
       <span lang="ja" className="font-sans-jp font-bold text-[56px] sm:text-[76px] leading-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.6)]">{word.kana}</span>
       <div className="sm:border-l border-white/10 sm:pl-10">
         <div className="flex items-center justify-center sm:justify-start gap-2 text-[#e5484d] font-semibold text-xl">{word.romaji}
-          <button type="button" onClick={() => playJapaneseText(word.kana)} aria-label={`Ouvir palavra completa: ${word.kana}`} title={`Ouvir palavra completa: ${word.kana} (${word.romaji})`} className="rounded-full bg-[#e5484d]/15 p-2 hover:bg-[#e5484d]/30 transition-colors"><Volume2 size={16}/><span className="sr-only">Ouvir palavra completa</span></button>
+          <button type="button" {...pressToPlay(() => playJapaneseText(word.kana))} aria-label={`Ouvir palavra completa: ${word.kana}`} title={`Ouvir palavra completa: ${word.kana} (${word.romaji})`} className="rounded-full bg-[#e5484d]/15 p-2 hover:bg-[#e5484d]/30 transition-colors"><Volume2 size={16}/><span className="sr-only">Ouvir palavra completa</span></button>
         </div>
         <p className="text-2xl sm:text-[28px] font-semibold text-white">{word.meaning}</p>
         {word.kanji && <p className="mt-1 text-sm text-[#9ca3af]">{word.kanji} · Escrita em kanji</p>}
@@ -106,7 +107,7 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
       <div className="flex flex-wrap justify-center items-center gap-2 mt-2">
         {parts.map((part, i) => <React.Fragment key={`${part.kana}-${i}`}>
           {i > 0 && <span className="text-[#e5484d]">+</span>}
-          <button type="button" title={`Ouvir caractere "${part.kana}" (${part.romaji})`} onClick={() => playJapaneseText(part.kana)} className="flex items-center gap-2 rounded-full bg-white/[0.05] ring-1 ring-white/[0.1] px-4 py-1.5 hover:bg-white/[0.1] transition-colors">
+          <button type="button" title={`Ouvir caractere "${part.kana}" (${part.romaji})`} {...pressToPlay(() => playJapaneseText(part.kana))} className="flex items-center gap-2 rounded-full bg-white/[0.05] ring-1 ring-white/[0.1] px-4 py-1.5 hover:bg-white/[0.1] transition-colors">
             <span lang="ja" className="font-sans-jp font-bold text-2xl">{part.kana}</span><span className="border-l border-white/15 pl-2 text-xs text-[#e5484d]">{part.romaji}</span><Volume2 size={14} className="text-[#e5484d]"/>
           </button>
         </React.Fragment>)}
@@ -130,7 +131,7 @@ export function VocabularyCard({ word, characters, index, count, onPrev, onNext,
                 </button>;
               })}
             </p>
-            <button type="button" aria-label="Ouvir frase de exemplo" onClick={() => playJapaneseText(example.japanese)} className="shrink-0 rounded-full bg-[#e5484d]/15 p-2 text-[#e5484d] hover:bg-[#e5484d]/30 transition-colors"><Volume2 size={16}/></button>
+            <button type="button" aria-label="Ouvir frase de exemplo" {...pressToPlay(() => playJapaneseText(example.japanese))} className="shrink-0 rounded-full bg-[#e5484d]/15 p-2 text-[#e5484d] hover:bg-[#e5484d]/30 transition-colors"><Volume2 size={16}/></button>
           </div>
           <p className="mt-1 text-sm text-[#9ca3af]">{example.romaji}</p><p className="mt-1 text-base font-medium text-white">{example.translation}</p>
         </div></div>

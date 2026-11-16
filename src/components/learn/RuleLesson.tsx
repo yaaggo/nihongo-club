@@ -7,6 +7,7 @@ import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
 import { ViewportFit } from '@/components/exercises/ViewportFit';
 import { ActivityCelebration } from '@/components/completion/ActivityCelebration';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { pressToPlay } from '@/lib/audio/press-to-play';
 import { playSfx } from '@/lib/audio/sfx';
 import type { ActivityCompletion } from '@/lib/journey/completion';
 import type { LessonExample, LessonSlide } from '@/lib/content/regras';
@@ -15,7 +16,7 @@ import './RuleLesson.css';
 const hasKana = (text: string) => /[぀-ゟ]/.test(text);
 
 function ExampleButton({ example }: { example: LessonExample }) {
-  return <button type="button" className="rule-lesson-example" onClick={() => playJapaneseText(example.kana)} title={`Ouvir "${example.kana}"`}>
+  return <button type="button" className="rule-lesson-example" {...pressToPlay(() => playJapaneseText(example.kana))} title={`Ouvir "${example.kana}"`}>
     <span lang="ja">{example.kana}</span><span>{example.romaji}</span><span>{example.meaning}</span>
     <Volume2 size={14} aria-hidden="true" />
   </button>;
@@ -99,7 +100,7 @@ export function RuleLesson({ slides, moduleTitle, stageSlug, moduleId, symbol }:
         <h2><Lightbulb size={17} aria-hidden="true" /> {check.question}</h2>
         {(check.prompt || check.audio) && <div className="rule-lesson-prompt">
           {check.prompt && <span lang="ja">{check.prompt}</span>}
-          {check.audio && <button type="button" onClick={() => playJapaneseText(check.audio!)} aria-label="Ouvir" title="Ouvir"><Volume2 size={20} /></button>}
+          {check.audio && <button type="button" {...pressToPlay(() => playJapaneseText(check.audio!))} aria-label="Ouvir" title="Ouvir"><Volume2 size={20} /></button>}
         </div>}
         <div className="rule-lesson-options" data-kana={kanaOptions ? 'true' : undefined} role="group" aria-label="Escolha uma resposta">
           {check.options.map((option) => <button key={option} type="button" lang={hasKana(option) ? 'ja' : undefined} disabled={solved}

@@ -15,6 +15,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { playJapaneseText } from '@/lib/audio/speech';
+import { pressToPlay } from '@/lib/audio/press-to-play';
 import { getCharacterExamples } from '@/lib/content/examples';
 import './LearnFlashcards.css';
 import { FocusCounter, FocusScreen } from '@/components/ui/FocusScreen';
@@ -204,7 +205,7 @@ export function LearnFlashcards({
             <p className="learn-romaji">({current.romaji})</p>
           </section>
           <div className="learn-details">
-            <button type="button" onClick={handlePlayAudio} title={current.pronunciation} className={`learn-glass learn-audio`} aria-label="Ouvir pronúncia">
+            <button type="button" {...pressToPlay(handlePlayAudio)} title={current.pronunciation} className={`learn-glass learn-audio`} aria-label="Ouvir pronúncia">
               <span className={`learn-speaker ${isPlayingAudio ? 'learn-playing' : ''}`}><Volume2/></span><span>Ouvir pronúncia</span>
               <span className="learn-waves" aria-hidden="true">{Array.from({length: 5}, (_,i) => <i key={i} style={{animationDelay: `${i * .09}s`, height: `${8 + (i % 3) * 6}px`}} className={isPlayingAudio ? 'learn-waveActive' : undefined}/>)}</span>
             </button>
@@ -214,7 +215,7 @@ export function LearnFlashcards({
             </section>
             <section className={`learn-glass learn-examples`}>
               <h2><Lightbulb/>Exemplos</h2>
-              <div className="learn-exampleGrid">{examples.length ? examples.map((example) => <button type="button" key={`${example.kana}-${example.romaji}`} onClick={() => playJapaneseText(example.kana)} title={`Ouvir exemplo "${example.kana}"`}>
+              <div className="learn-exampleGrid">{examples.length ? examples.map((example) => <button type="button" key={`${example.kana}-${example.romaji}`} {...pressToPlay(() => playJapaneseText(example.kana))} title={`Ouvir exemplo "${example.kana}"`}>
                 <span lang="ja">{example.kana}</span><span>({example.romaji})</span><span>{example.meaning}</span>
               </button>) : <p className="learn-example-empty">Exemplos de palavras ainda não disponíveis.</p>}</div>
             </section>

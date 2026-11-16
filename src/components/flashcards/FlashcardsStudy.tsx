@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check, RotateCcw, Shuffle, SkipForward, SquareStack, Volume2, X } from 'lucide-react';
 import { BrandName } from '@/components/ui/BrandName';
+import { pressToPlay } from '@/lib/audio/press-to-play';
 import { romajiToKana } from '@/lib/exercises/romaji-input';
 import type { FlashWord } from '@/lib/flashcards/deck';
 import type { WordStat } from '@/lib/flashcards/srs';
@@ -102,7 +103,7 @@ export function FlashcardsStudy({ words, modules = [], initialStats, backHref, u
         <span className="fc-chip fc-counter" aria-label={current.repeat ? 'Revendo uma que você errou' : `Palavra ${position} de ${cards}`}>{current.repeat ? 'Revendo' : <>{position} <span>/</span> {cards}</>}</span>
       </div>
       {syncNotice}
-      <button type="button" className="fc-prompt" tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={round.speak} aria-label={`Ouvir a palavra ${current.word.kana}`} title="Ouvir">
+      <button type="button" className="fc-prompt" tabIndex={-1} onMouseDown={(event) => event.preventDefault()} {...pressToPlay(round.speak)} aria-label={`Ouvir a palavra ${current.word.kana}`} title="Ouvir">
         <span className="fc-face is-front"><Face word={current.word} japanese={jp}/></span>
       </button>
 
@@ -113,7 +114,7 @@ export function FlashcardsStudy({ words, modules = [], initialStats, backHref, u
           <p className="fc-answer">{answer}</p>
           {extras.length > 0 && <p className="fc-also">também: {extras.join(' · ')}</p>}
           <p className="fc-reading"><span lang="ja">{current.word.kana}</span> · {current.word.romaji}
-            <button type="button" className="fc-speak-small" aria-label={`Ouvir a palavra ${current.word.kana}`} onClick={round.speak}><Volume2 size={16} aria-hidden="true"/></button></p>
+            <button type="button" className="fc-speak-small" aria-label={`Ouvir a palavra ${current.word.kana}`} {...pressToPlay(round.speak)}><Volume2 size={16} aria-hidden="true"/></button></p>
           <p className="fc-typed">{round.given ? <>Você escreveu: <s>{round.given}</s> · </> : null}Enter continua</p>
         </div> : <input key={`${queue.length}-${round.pos}-${direction}`} className="fc-input" value={answered ? round.given : round.value} readOnly={answered}
           onChange={(event) => round.setValue(jp ? event.target.value : romajiToKana(event.target.value))} lang={jp ? undefined : 'ja'} data-kana={jp ? undefined : 'true'}

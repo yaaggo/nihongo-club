@@ -96,6 +96,14 @@ describe('módulos de regra de leitura', () => {
     expect(ruleFor('hiragana-linha-k')).toBeUndefined();
   });
 
+  it('um tipo que o módulo não usa é recusado em vez de gerar uma pergunta sem resposta', () => {
+    for (const rule of RULES) {
+      const characters = getCumulativeCharacters(rule.module.id), words = getCumulativeWords(rule.module.id);
+      expect(() => generateRuleQuestions(rule, 'desafio-final', 1, characters, words, 'romaji-tiles-chars'), rule.module.title).toThrow();
+      expect(() => generateRuleQuestions(rule, 'desafio-final', 1, characters, words, 'char-choice-romaji'), rule.module.title).toThrow();
+    }
+  });
+
   it('a Partículas só abre depois de Vogais longas, e o Dakuten G só depois de Partículas', async () => {
     const user = await createUser('regras_ordem_test', 'hash', 'Aluno R');
     const finish = async (ex: string) => { const e = EXERCISES.find((x) => x.id === ex)!; const a = await startExerciseAttempt(user.id, ex); await finishExerciseAttempt(a.id, user.id, e.question_count, 0); };

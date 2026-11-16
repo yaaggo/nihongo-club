@@ -122,6 +122,8 @@ function sequenceFor(kinds: QuestionKind[], count: number, progressive: boolean)
 
 export function generateRuleQuestions(rule: RuleDefinition, slug: string, count: number, characters: Character[], words: Word[], onlyKind?: QuestionKind): GeneratedQuestion[] {
   const ownWords = words.filter((w) => w.module_id === rule.module.id);
+  // Um tipo que este módulo não usa (ex.: a sequência de kana soltos) não gera questão: sem isso saía uma pergunta sem resposta.
+  if (onlyKind && !kindsFor(rule, 'desafio-final').includes(onlyKind)) throw new Error('Este módulo não usa esse tipo de exercício.');
   const kinds = (onlyKind ? [onlyKind] : kindsFor(rule, slug)).filter((kind) => itemsFor(kind, rule, characters, ownWords).length > 0);
   if (!kinds.length) throw new Error('Este exercício não tem conteúdo disponível.');
   const sequence = sequenceFor(kinds, count, slug === 'desafio-final');

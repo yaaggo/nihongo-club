@@ -36,13 +36,47 @@ pub enum Action { Right, Left, Reveal, ToggleWindow }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Panel { None, Mode, Menu, Modules }
 enum Screen { Login, Loading, Study, Failed(String) }
+#[derive(Clone, Copy)]
+enum MsgAction { Retry, AllModules }
+
+/// Teclas modificadoras dos atalhos globais. Ctrl+Alt+setas é o atalho de girar a tela em muitos drivers de vídeo Intel:
+/// se o Windows recusar (ou a pessoa escolher no menu), usa Ctrl+Alt+Shift.
+#[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
+pub enum Combo { CtrlAlt, CtrlAltShift }
+impl Combo {
+    fn mods(self) -> Modifiers { match self { Combo::CtrlAlt => Modifiers::CONTROL | Modifiers::ALT, Combo::CtrlAltShift => Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT } }
+    pub fn label(self) -> &'static str { match self { Combo::CtrlAlt => "Ctrl + Alt", Combo::CtrlAltShift => "Ctrl + Alt + Shift" } }
+    fn short(self) -> &'static str { match self { Combo::CtrlAlt => "Ctrl+Alt", Combo::CtrlAltShift => "Ctrl+Alt+Shift" } }
+    fn other(self) -> Combo { match self { Combo::CtrlAlt => Combo::CtrlAltShift, Combo::CtrlAltShift => Combo::CtrlAlt } }
+}
+const HOTKEY_ACTIONS: [(Code, Action); 4] = [(Code::ArrowRight, Action::Right), (Code::ArrowLeft, Action::Left), (Code::ArrowUp, Action::Reveal), (Code::KeyN, Action::ToggleWindow)];
+
+/// Registra os quatro atalhos com a combinação preferida; se o Windows recusar algum, tenta a outra (tudo ou nada,
+/// para as setas nunca ficarem metade numa combinação e metade na outra). Devolve as teclas e a combinação que valeu.
+fn register_hotkeys(manager: &GlobalHotKeyManager, preferred: Combo) -> (Vec<(HotKey, Action)>, Option<Combo>) {
+    for combo in [preferred, preferred.other()] {
+        let mut done: Vec<(HotKey, Action)> = Vec::new();
+        for (code, action) in HOTKEY_ACTIONS {
+            let key = HotKey::new(Some(combo.mods()), code);
+            if manager.register(key).is_err() { break; }
+            done.push((key, action));
+        }
+        if done.len() == HOTKEY_ACTIONS.len() { return (done, Some(combo)); }
+        for (key, _) in done { let _ = manager.unregister(key); }
+    }
+    (Vec::new(), None)
+}
 
 #[derive(Clone)]
 struct Card { word: usize, repeat: bool, dir: Direction }
 
 pub struct App {
     api: Api,
-    hotkeys: Option<(GlobalHotKeyManager, Vec<(u32, Action)>)>,
+    hotkey_manager: Option<GlobalHotKeyManager>,
+    hotkeys: Vec<(HotKey, Action)>,
+    /// Combinação escolhida no menu (lembrada) e a que o Windows aceitou de fato (`None` = nenhuma funcionou).
+    combo_pref: Combo,
+    combo: Option<Combo>,
     hotkey_rx: Receiver<GlobalHotKeyEvent>,
     sfx: Sfx,
     bg: TextureHandle,
@@ -61,6 +95,14 @@ pub struct App {
     words: Vec<FlashWord>,
     stats: HashMap<String, WordStat>,
     outbox: Vec<PendingReview>,
+    /// Conta dona das respostas da fila. Só envia com a sessão DESSA conta: com outra conta, a fila é descartada.
+    outbox_owner: Option<String>,
+    /// Conta da sessão atual (vem com o baralho). Até chegar, nada da fila é enviado.
+    user_id: Option<String>,
+    /// A sessão veio salva da última vez (não de um login agora): uma fila antiga sem dono é desta conta.
+    resumed: bool,
+    /// Filas de outras contas que entraram neste computador, guardadas até a dona entrar de novo.
+    parked: HashMap<String, Vec<PendingReview>>,
     inflight: Option<String>,
     retry_at: Option<Instant>,
     mode: Mode,
@@ -120,30 +162,27 @@ impl App {
         let sound = get("sound").map(|p| p != "off").unwrap_or(true);
         let selected: Vec<String> = get("modules").and_then(|m| serde_json::from_str(&m).ok()).unwrap_or_default();
         let outbox: Vec<PendingReview> = get("outbox").and_then(|o| serde_json::from_str(&o).ok()).unwrap_or_default();
+        let outbox_owner = get("outbox_owner").filter(|o| !o.is_empty());
+        let parked: HashMap<String, Vec<PendingReview>> = get("outbox_parked").and_then(|o| serde_json::from_str(&o).ok()).unwrap_or_default();
+        let resumed = token.is_some();
 
         // Atalhos globais: o evento chega mesmo com a janela sem foco e acorda a interface.
         let (hk_tx, hotkey_rx) = channel();
         let wake = ctx.clone();
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| { let _ = hk_tx.send(event); wake.request_repaint(); }));
-        let hotkeys = GlobalHotKeyManager::new().ok().map(|manager| {
-            let mods = Some(Modifiers::CONTROL | Modifiers::ALT);
-            let mut ids = Vec::new();
-            for (code, action) in [(Code::ArrowRight, Action::Right), (Code::ArrowLeft, Action::Left), (Code::ArrowUp, Action::Reveal), (Code::KeyN, Action::ToggleWindow)] {
-                let key = HotKey::new(mods, code);
-                if manager.register(key).is_ok() { ids.push((key.id(), action)); }
-            }
-            (manager, ids)
-        });
+        let combo_pref: Combo = get("hotkeys").and_then(|c| serde_json::from_str(&c).ok()).unwrap_or(Combo::CtrlAlt);
+        let hotkey_manager = GlobalHotKeyManager::new().ok();
+        let (hotkeys, combo) = hotkey_manager.as_ref().map(|m| register_hotkeys(m, combo_pref)).unwrap_or((Vec::new(), None));
 
         let mut app = Self {
             api: api::start(crate::base_url(), ctx.clone()),
-            hotkeys, hotkey_rx, sfx: Sfx::new(sound),
+            hotkey_manager, hotkeys, combo_pref, combo, hotkey_rx, sfx: Sfx::new(sound),
             bg: texture(&ctx, "bg", include_bytes!("../assets/bg.jpg"), None),
             flowers: texture(&ctx, "flowers", include_bytes!("../assets/flowers.png"), None),
             logo: texture(&ctx, "logo", include_bytes!("../../public/images/logo-sun.png"), Some(96)),
             screen: if token.is_some() { Screen::Loading } else { Screen::Login },
             token, name: String::new(), username: String::new(), password: String::new(), login_error: String::new(), busy: false,
-            all_words: Vec::new(), modules: Vec::new(), selected, words: Vec::new(), stats: HashMap::new(), outbox, inflight: None, retry_at: None,
+            all_words: Vec::new(), modules: Vec::new(), selected, words: Vec::new(), stats: HashMap::new(), outbox, outbox_owner, user_id: None, resumed, parked, inflight: None, retry_at: None,
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
             queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, morph: 0.0, input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
@@ -152,9 +191,18 @@ impl App {
         if !app.pinned { ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal)); }
         if let Some(demo) = crate::demo::Demo::from_env() {
             app.all_words = crate::demo::words(); app.modules = crate::demo::modules(); app.selected.clear();
-            app.writing = demo.writing; app.mode = demo.mode; app.token = None; app.outbox.clear(); app.sfx.enabled = false;
+            app.writing = demo.writing; app.mode = demo.mode; app.token = None; app.outbox.clear(); app.parked.clear(); app.sfx.enabled = false;
             app.screen = if demo.login { Screen::Login } else { Screen::Study }; app.name = "Demo".into();
-            app.apply_modules(); app.queue.sort_by_key(|c| c.word); app.demo = Some(demo);
+            match demo.script_name.as_str() {
+                "loading" => app.screen = Screen::Loading,
+                "failed" => app.screen = Screen::Failed("Sem conexão com o NihongoClimb.".into()),
+                "empty" => app.all_words.clear(),
+                "nomods" => app.selected = vec!["linha-k".into()],
+                _ => {}
+            }
+            app.apply_modules(); app.queue.sort_by_key(|c| c.word);
+            if demo.script_name == "nomods" { app.words.clear(); app.queue.clear(); }
+            app.demo = Some(demo);
             return app;
         }
         if let Some(token) = app.token.clone() { let _ = app.api.tx.send(Request::Deck { token }); }
@@ -202,6 +250,7 @@ impl App {
         if !card.repeat {
             let next = deck::next_stat(self.stats.get(&word.id), correct, deck::now_ms());
             self.stats.insert(word.id.clone(), next);
+            if self.outbox.is_empty() { self.outbox_owner = self.user_id.clone(); }
             self.outbox.push(PendingReview {
                 review_id: uuid::Uuid::new_v4().to_string(), word_id: word.id.clone(), direction: card.dir.api().into(), value: typed, correct,
                 at: chrono::Utc::now().timestamp_millis(), round_id: Some(self.round_id.clone()), method: method.map(str::to_string),
@@ -227,7 +276,8 @@ impl App {
         if self.phase != Phase::Asking || self.input.trim().is_empty() { return; }
         let Some(card) = self.card().cloned() else { return };
         let correct = deck::is_correct(&self.words[card.word], card.dir, &self.input);
-        self.given = self.input.trim().to_string();
+        // Português → romaji: o que fica gravado é o hiragana final (um "n" sobrando vira ん), como no site.
+        self.given = if card.dir == Direction::PtRo { deck::finalize_kana(&self.input).trim().to_string() } else { self.input.trim().to_string() };
         self.phase = if correct { Phase::Right } else { Phase::Wrong };
         self.phase_at = Instant::now();
         self.revealed = true;
@@ -274,6 +324,15 @@ impl App {
         }
     }
 
+    /// Troca a combinação dos atalhos globais (menu ≡ → Atalhos).
+    fn switch_hotkeys(&mut self) {
+        let Some(manager) = &self.hotkey_manager else { return };
+        for (key, _) in self.hotkeys.drain(..) { let _ = manager.unregister(key); }
+        self.combo_pref = self.combo.unwrap_or(self.combo_pref).other();
+        let (keys, combo) = register_hotkeys(manager, self.combo_pref);
+        self.hotkeys = keys; self.combo = combo;
+    }
+
     fn set_mode(&mut self, mode: Mode) { if self.mode != mode { self.mode = mode; self.start_round(); } }
     fn set_writing(&mut self, on: bool) { self.writing = on; self.revealed = false; self.focus_input = true; }
 
@@ -287,11 +346,12 @@ impl App {
         while let Ok(response) = self.api.rx.try_recv() {
             match response {
                 Response::LoggedIn { token } => {
-                    self.token = Some(token.clone()); self.password.clear(); self.login_error.clear(); self.screen = Screen::Loading;
+                    self.token = Some(token.clone()); self.resumed = false; self.password.clear(); self.login_error.clear(); self.screen = Screen::Loading;
                     let _ = self.api.tx.send(Request::Deck { token });
                 }
                 Response::LoginFailed(message) => { self.busy = false; self.login_error = message; }
                 Response::Deck(d) => {
+                    self.claim_outbox(d.user_id.clone());
                     self.busy = false; self.name = d.display_name; self.all_words = d.words; self.modules = d.modules; self.stats = d.stats;
                     self.screen = Screen::Study; self.apply_modules();
                 }
@@ -308,7 +368,9 @@ impl App {
             }
         }
         // Fila de envio: uma por vez, em ordem; sem rede, tenta de novo a cada 10 s.
-        if self.inflight.is_none() && self.retry_at.map_or(true, |t| Instant::now() >= t) {
+        // Só com a sessão da conta dona da fila (a conta chega junto com o baralho).
+        let owner_ok = self.user_id.is_some() && self.outbox_owner == self.user_id;
+        if owner_ok && self.inflight.is_none() && self.retry_at.map_or(true, |t| Instant::now() >= t) {
             if let (Some(token), Some(review)) = (self.token.clone(), self.outbox.first().cloned()) {
                 self.inflight = Some(review.review_id.clone());
                 let _ = self.api.tx.send(Request::Review { token, review });
@@ -317,7 +379,12 @@ impl App {
         if let Some(t) = self.retry_at { ctx.request_repaint_after(t.saturating_duration_since(Instant::now())); }
     }
 
-    fn logout(&mut self) { self.token = None; self.screen = Screen::Login; self.all_words.clear(); self.words.clear(); self.queue.clear(); self.panel = Panel::None; }
+    fn claim_outbox(&mut self, me: String) {
+        if claim_outbox(&mut self.outbox, &mut self.outbox_owner, &mut self.parked, &me, self.resumed) { self.inflight = None; self.retry_at = None; }
+        self.user_id = Some(me);
+    }
+
+    fn logout(&mut self) { self.token = None; self.user_id = None; self.screen = Screen::Login; self.all_words.clear(); self.words.clear(); self.queue.clear(); self.panel = Panel::None; }
 
     // ---------- fundo, barra e cartão ----------
 
@@ -369,7 +436,8 @@ impl App {
         let (r, t) = hit(ui, close, "close"); hover_fill(&painter, close, t, true); icon_close(&painter, close.center(), 14.0, col(t));
         if r.on_hover_text("Fechar").clicked() { ctx.send_viewport_cmd(egui::ViewportCommand::Close); }
         let (r, t) = hit(ui, min, "min"); hover_fill(&painter, min, t, false); icon_minimize(&painter, min.center(), 14.0, col(t));
-        if r.on_hover_text("Minimizar (Ctrl+Alt+N traz de volta)").clicked() { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)); }
+        let tip = match self.combo { Some(c) => format!("Minimizar ({}+N traz de volta)", c.short()), None => "Minimizar".to_string() };
+        if r.on_hover_text(tip).clicked() { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)); }
         let (r, t) = hit(ui, compact, "compact"); hover_fill(&painter, compact, t, false); icon_compact(&painter, compact.center(), 16.0, col(t), strip);
         if r.on_hover_text(if strip { "Voltar à janela inteira" } else { "Deixar pequena (faixa)" }).clicked() { self.set_compact(ctx, !strip, rect.width()); }
         let (r, t) = hit(ui, pin, "pin"); hover_fill(&painter, pin, t, false); icon_pin(&painter, pin.center(), 15.0, if self.pinned { RED_SOFT } else { col(t) }, self.pinned);
@@ -505,7 +573,12 @@ impl App {
                 _ => vec![("←", "não sei", None), ("↑", "revelar", None), ("→", "acertei", None)],
             };
             key_row(&painter, pos2(body.center().x, bottom_y + 14.0), &keys);
-            painter.text(pos2(body.center().x, bottom_y + 44.0), Align2::CENTER_CENTER, "Ctrl + Alt + teclas funcionam em qualquer programa", regular(10.5), alpha(MUTED, 0.85));
+            let (hint, color) = match self.combo {
+                Some(c) => (format!("{} + teclas funcionam em qualquer programa", c.label()), alpha(MUTED, 0.85)),
+                None => ("Atalhos globais em uso por outro programa · ≡ → Atalhos".to_string(), alpha(ERR, 0.85)),
+            };
+            let g = fitted(&painter, &hint, regular(10.5), body.width() - 8.0, color);
+            painter.galley(pos2(body.center().x - g.size().x / 2.0, bottom_y + 44.0 - g.size().y / 2.0), g, Color32::WHITE);
         }
     }
 
@@ -520,12 +593,27 @@ impl App {
         painter.rect_filled(field, 12.0_f32, Color32::from_rgba_unmultiplied(10, 6, 8, 150));
         painter.rect_stroke(field, 12.0_f32, Stroke::new(1.5_f32, tone));
         let hint = if cur.dir == Direction::JpPt { "Digite a tradução..." } else { "Digite em romaji..." };
+        let japanese = cur.dir == Direction::PtRo;
         let mut shown = if self.phase == Phase::Asking { self.input.clone() } else { self.given.clone() };
-        let edit = egui::TextEdit::singleline(&mut shown).id(edit_id).hint_text(egui::RichText::new(hint).italics().color(alpha(Color32::WHITE, 0.4)))
-            .frame(false).font(regular(14.5)).text_color(Color32::WHITE).margin(vec2(12.0, 0.0)).vertical_align(egui::Align::Center)
+        let edit = egui::TextEdit::singleline(&mut shown).id(edit_id).hint_text(egui::RichText::new(hint).italics().font(regular(14.5)).color(alpha(Color32::WHITE, 0.4)))
+            .frame(false).font(if japanese { kana(15.5) } else { regular(14.5) }).char_limit(512).text_color(Color32::WHITE).margin(vec2(12.0, 0.0)).vertical_align(egui::Align::Center)
             .interactive(self.phase == Phase::Asking);
         let resp = ui.put(field.shrink2(vec2(2.0, 4.0)), edit);
-        if self.phase == Phase::Asking { self.input = shown; }
+        if self.phase == Phase::Asking {
+            // Português → romaji: o que já forma sílaba vira hiragana enquanto digita, como no site (o resto fica em letras).
+            if japanese && resp.changed() {
+                let converted = deck::romaji_to_kana(&shown);
+                if converted != shown {
+                    shown = converted;
+                    if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), edit_id) {
+                        let end = egui::text::CCursor::new(shown.chars().count());
+                        state.cursor.set_char_range(Some(egui::text::CCursorRange::one(end)));
+                        state.store(ui.ctx(), edit_id);
+                    }
+                }
+            }
+            self.input = shown;
+        }
         if self.focus_input && self.phase == Phase::Asking && self.panel == Panel::None { resp.request_focus(); self.focus_input = false; }
         if resp.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) && self.phase == Phase::Asking { self.submit(); }
 
@@ -684,11 +772,21 @@ impl App {
                 let has_modules = !self.modules.is_empty();
                 let sound = self.sfx.enabled;
                 let name = self.name.clone();
+                let has_hotkeys = self.hotkey_manager.is_some();
+                let combo = self.combo;
                 let resp = Self::popup(ctx, "menu-panel", at, 218.0, bounds, |ui| {
                     let mut action = 0;
                     if !name.is_empty() { ui.add_space(4.0); ui.label(egui::RichText::new(format!("   Conta: {name}")).color(MUTED).font(regular(11.5))); ui.add_space(2.0); }
                     if logged && has_modules && Self::row(ui, "m-mod", "Módulos", &modules_label, &|p, c, col| icon_layers(p, c, 16.0, col)).clicked() { action = 1; }
                     if Self::row(ui, "m-snd", if sound { "Som ligado" } else { "Som desligado" }, "", &|p, c, col| icon_volume(p, c, 16.0, col, sound)).clicked() { action = 2; }
+                    if has_hotkeys {
+                        let detail = combo.map_or("em uso", |c| c.short());
+                        let tip = match combo {
+                            Some(c) => format!("{} + ← ↑ → em qualquer programa. Clique para usar {}", c.label(), c.other().label()),
+                            None => "Outro programa já usa essas teclas. Clique para tentar de novo".to_string(),
+                        };
+                        if Self::row(ui, "m-keys", "Atalhos", detail, &|p, c, col| icon_keyboard(p, c, 16.0, col)).on_hover_text(tip).clicked() { action = 5; }
+                    }
                     if Self::row(ui, "m-site", "Abrir o site", "", &|p, c, col| icon_globe(p, c, 16.0, col)).clicked() { action = 3; }
                     if logged && Self::row(ui, "m-out", "Sair da conta", "", &|p, c, col| icon_logout(p, c, 16.0, col)).clicked() { action = 4; }
                     action
@@ -698,6 +796,7 @@ impl App {
                     2 => { self.sfx.enabled = !self.sfx.enabled; if self.sfx.enabled { self.sfx.play(true); } }
                     3 => { ctx.open_url(egui::OpenUrl::new_tab(format!("{}/flashcards", crate::base_url()))); close = true; }
                     4 => { self.logout(); close = true; }
+                    5 => self.switch_hotkeys(),
                     _ => {}
                 }
                 resp.response.rect
@@ -729,6 +828,7 @@ impl App {
                             p.text(pos2(badge.right() + 10.0, r.top() + 30.0), Align2::LEFT_CENTER, sub, regular(11.0), alpha(MUTED, a.max(0.7)));
                             let bx = Rect::from_center_size(pos2(r.right() - 18.0, r.center().y), vec2(18.0, 18.0));
                             if on { p.rect_filled(bx, 5.0_f32, RED); icon_check(p, bx.center(), 12.0, Color32::WHITE, 1.8); }
+                            else if !m.unlocked { icon_lock(p, bx.center(), 17.0, Color32::from_rgb(156, 163, 175)); }
                             else { p.rect_stroke(bx, 5.0_f32, Stroke::new(1.4_f32, alpha(Color32::from_gray(120), a))); }
                             if resp.clicked() && m.unlocked { if on { selected.retain(|s| s != &m.id) } else { selected.push(m.id.clone()) } }
                         }
@@ -805,17 +905,60 @@ impl App {
         }
     }
 
-    fn message(&mut self, ui: &mut egui::Ui, rect: Rect, text: &str, retry: bool) {
+    /// Telas de aviso (carregando, falha, sem palavras) no mesmo cartão de vidro do estudo, como os avisos da janelinha do site:
+    /// título, texto em cinza e, quando faz sentido, um botão. Na faixa compacta vira uma linha só.
+    fn message(&mut self, ui: &mut egui::Ui, rect: Rect, title_text: &str, text: &str, button: Option<(&str, MsgAction)>, spinner: bool) {
         let painter = ui.painter().clone();
-        let c = pos2(rect.center().x, rect.center().y + BAR_H / 2.0);
-        let g = painter.layout(text.to_string(), regular(13.0), SOFT, (rect.width() - 48.0).max(40.0));
-        painter.galley(pos2(c.x - g.size().x / 2.0, c.y - 24.0 - g.size().y / 2.0), g, Color32::WHITE);
-        if retry {
-            let btn = Rect::from_center_size(c + vec2(0.0, 18.0), vec2(150.0, 36.0));
-            let (resp, t) = hit(ui, btn, "retry");
-            painter.rect_filled(btn, 11.0_f32, mix(RED, Color32::from_rgb(245, 95, 95), t));
-            painter.text(btn.center(), Align2::CENTER_CENTER, "Tentar de novo", bold(13.0), Color32::WHITE);
-            if resp.clicked() { if let Some(token) = self.token.clone() { self.screen = Screen::Loading; let _ = self.api.tx.send(Request::Deck { token }); } }
+        if rect.height() < STRIP_BELOW {
+            let area = Rect::from_min_max(pos2(rect.left() + 8.0, rect.top() + BAR_H + 6.0), pos2(rect.right() - 8.0, rect.bottom() - 8.0));
+            if area.height() < 20.0 { return; }
+            painter.rect_filled(area, 12.0_f32, Color32::from_rgba_unmultiplied(16, 10, 12, 120));
+            painter.rect_stroke(area, 12.0_f32, Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 160, 160, 50)));
+            let line = if title_text.is_empty() { text.to_string() } else { title_text.to_string() };
+            let g = fitted(&painter, &line, regular(12.5), area.width() - 20.0, SOFT);
+            painter.galley(area.center() - g.size() / 2.0, g, Color32::WHITE);
+            if spinner { ui.ctx().request_repaint(); }
+            return;
+        }
+        let card = Rect::from_min_max(pos2(rect.left() + 10.0, rect.top() + BAR_H + 10.0), pos2(rect.right() - 10.0, rect.bottom() - 10.0));
+        self.glass_card(&painter, card);
+        let width = (card.width() - 48.0).max(60.0);
+        let body = painter.layout(text.to_string(), regular(12.5), alpha(Color32::from_rgb(156, 163, 175), 1.0), width);
+        let body = { let mut job = (*body.job).clone(); job.halign = egui::Align::Center; painter.ctx().fonts(|f| f.layout_job(job)) };
+        let title_h = if title_text.is_empty() { 0.0 } else { 30.0 };
+        let block = if spinner { 40.0 } else { 0.0 } + title_h + body.size().y + if button.is_some() { 56.0 } else { 0.0 };
+        let mut y = card.center().y - block / 2.0;
+        if spinner {
+            // Arco vermelho girando, com o trilho apagado por baixo.
+            let c = pos2(card.center().x, y + 14.0);
+            let t = ui.input(|i| i.time) as f32;
+            painter.circle_stroke(c, 11.0, Stroke::new(2.5_f32, Color32::from_white_alpha(18)));
+            let start = t * 5.0;
+            let pts: Vec<Pos2> = (0..=20).map(|i| { let a = start + 1.9 * i as f32 / 20.0; c + vec2(11.0 * a.cos(), 11.0 * a.sin()) }).collect();
+            painter.add(egui::Shape::line(pts, Stroke::new(2.5_f32, RED_SOFT)));
+            ui.ctx().request_repaint();
+            y += 40.0;
+        }
+        if !title_text.is_empty() {
+            painter.text(pos2(card.center().x, y + 11.0), Align2::CENTER_CENTER, title_text, bold(17.0), WHITE);
+            y += title_h;
+        }
+        // Centralizado linha a linha (`halign`): o x do galley é o centro.
+        painter.galley(pos2(card.center().x, y), body.clone(), Color32::WHITE);
+        y += body.size().y;
+        if let Some((label, action)) = button {
+            let g = painter.layout_no_wrap(label.to_string(), bold(13.0), Color32::WHITE);
+            let btn = Rect::from_center_size(pos2(card.center().x, y + 34.0), vec2(g.size().x + 40.0, 38.0));
+            let (resp, t) = hit(ui, btn, ("msg", label));
+            painter.rect_filled(btn.translate(vec2(0.0, 4.0)), 12.0_f32, alpha(RED, 0.25 + 0.15 * t));
+            painter.rect_filled(btn, 12.0_f32, mix(RED, Color32::from_rgb(245, 95, 95), t));
+            painter.galley(btn.center() - g.size() / 2.0, g, Color32::WHITE);
+            if resp.clicked() {
+                match action {
+                    MsgAction::Retry => if let Some(token) = self.token.clone() { self.screen = Screen::Loading; let _ = self.api.tx.send(Request::Deck { token }); },
+                    MsgAction::AllModules => { self.selected.clear(); self.apply_modules(); }
+                }
+            }
         }
     }
 
@@ -839,6 +982,26 @@ impl App {
     }
 }
 
+/// A fila de respostas guardadas é de uma conta só. Ao carregar o baralho da conta `me`, a fila de outra conta fica guardada
+/// à parte (volta quando a dona entrar de novo) e a fila guardada desta conta, se houver, volta a ser a fila de envio.
+/// Devolve `true` se a fila de envio trocou de dona.
+fn claim_outbox(outbox: &mut Vec<PendingReview>, owner: &mut Option<String>, parked: &mut HashMap<String, Vec<PendingReview>>, me: &str, resumed: bool) -> bool {
+    let current = match owner.take() {
+        Some(o) => Some(o),
+        // Fila de antes de guardar a dona: é desta conta se a sessão veio salva; num login novo não dá para saber de quem é.
+        None if resumed => Some(me.to_string()),
+        None => None,
+    };
+    let switched = current.as_deref() != Some(me);
+    if switched {
+        let theirs = std::mem::take(outbox);
+        if let Some(o) = current { if !theirs.is_empty() { parked.entry(o).or_default().extend(theirs); } }
+    }
+    if let Some(mine) = parked.remove(me) { outbox.extend(mine); }
+    *owner = Some(me.to_string());
+    switched
+}
+
 pub fn module_label(modules: &[Module], selected: &[String]) -> String {
     match selected.len() {
         0 => "Todos".into(),
@@ -857,9 +1020,12 @@ impl eframe::App for App {
         let writing = self.writing_before_strip.unwrap_or(self.writing);
         storage.set_string("writing", if writing { "on" } else { "off" }.into());
         storage.set_string("pinned", if self.pinned { "on" } else { "off" }.into());
+        storage.set_string("hotkeys", serde_json::to_string(&self.combo_pref).unwrap_or_default());
         storage.set_string("sound", if self.sfx.enabled { "on" } else { "off" }.into());
         storage.set_string("modules", serde_json::to_string(&self.selected).unwrap_or_else(|_| "[]".into()));
         storage.set_string("outbox", serde_json::to_string(&self.outbox).unwrap_or_else(|_| "[]".into()));
+        storage.set_string("outbox_owner", self.outbox_owner.clone().unwrap_or_default());
+        storage.set_string("outbox_parked", serde_json::to_string(&self.parked).unwrap_or_else(|_| "{}".into()));
     }
 
     fn auto_save_interval(&self) -> Duration { Duration::from_secs(5) }
@@ -870,6 +1036,7 @@ impl eframe::App for App {
                 match cmd {
                     crate::demo::Cmd::Reveal => self.revealed = !self.revealed,
                     crate::demo::Cmd::Type(t) => { self.input = t; self.submit(); }
+                    crate::demo::Cmd::Typing(t) => { self.input = deck::romaji_to_kana(&t); }
                     crate::demo::Cmd::Right => self.grade(true),
                     crate::demo::Cmd::Left => self.grade(false),
                     crate::demo::Cmd::Finish => { let mut guard = 0; while self.phase != Phase::Summary && guard < 100 { self.grade(true); if self.phase == Phase::Right { self.advance(); } guard += 1; } }
@@ -885,7 +1052,7 @@ impl eframe::App for App {
         if !strip_now { if let Some(on) = self.writing_before_strip.take() { if on && !self.writing { self.set_writing(true); } } }
         let actions: Vec<Action> = std::iter::from_fn(|| self.hotkey_rx.try_recv().ok())
             .filter(|e| e.state == HotKeyState::Pressed)
-            .filter_map(|e| self.hotkeys.as_ref().and_then(|(_, ids)| ids.iter().find(|(id, _)| *id == e.id).map(|(_, a)| *a)))
+            .filter_map(|e| self.hotkeys.iter().find(|(key, _)| key.id() == e.id).map(|(_, a)| *a))
             .collect();
         for action in actions { self.act(ctx, action); }
         self.keyboard(ctx);
@@ -916,12 +1083,12 @@ impl eframe::App for App {
             self.backdrop(&painter, rect);
             let strip = rect.height() < STRIP_BELOW;
             match self.screen {
-                Screen::Login => if strip { self.message(ui, rect, "Aumente a janela para entrar.", false) } else { self.login(ui, rect) },
-                Screen::Loading => self.message(ui, rect, "Carregando suas palavras…", false),
-                Screen::Failed(ref message) => { let m = message.clone(); self.message(ui, rect, &m, true) }
+                Screen::Login => if strip { self.message(ui, rect, "", "Aumente a janela para entrar.", None, false) } else { self.login(ui, rect) },
+                Screen::Loading => self.message(ui, rect, "", "Carregando suas palavras…", None, true),
+                Screen::Failed(ref message) => { let m = message.clone(); self.message(ui, rect, "Não deu para carregar", &m, Some(("Tentar de novo", MsgAction::Retry)), false) }
                 Screen::Study => {
-                    if self.all_words.is_empty() { self.message(ui, rect, "Chegue à prática com ajuda do nível Palavras de um módulo no site.", true); }
-                    else if self.words.is_empty() { self.message(ui, rect, "Os módulos escolhidos não têm palavras. Abra ≡ → Módulos.", false); }
+                    if self.all_words.is_empty() { self.message(ui, rect, "Ainda sem palavras", "Chegue à prática com ajuda do nível Palavras de um módulo no site.", Some(("Atualizar", MsgAction::Retry)), false); }
+                    else if self.words.is_empty() { self.message(ui, rect, "Nenhuma palavra", "Os módulos escolhidos não têm palavras.", Some(("Usar todos os módulos", MsgAction::AllModules)), false); }
                     else if strip { self.strip(ui, rect); }
                     else { self.study(ui, ctx, rect); }
                 }
@@ -955,5 +1122,50 @@ impl eframe::App for App {
             } else { self.resize_anchor = None; }
         });
         if screen.is_finite() && screen.width() >= 60.0 { self.panels(ctx, screen); }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn review(id: &str) -> PendingReview {
+        PendingReview { review_id: id.into(), word_id: "w".into(), direction: "jp-pt".into(), value: String::new(), correct: true, at: 0, round_id: None, method: None }
+    }
+    fn ids(list: &[PendingReview]) -> Vec<&str> { list.iter().map(|r| r.review_id.as_str()).collect() }
+
+    #[test]
+    fn fila_de_outra_conta_nao_vai_para_a_conta_nova() {
+        let (mut outbox, mut owner, mut parked) = (vec![review("a1")], Some("ana".to_string()), HashMap::new());
+        assert!(claim_outbox(&mut outbox, &mut owner, &mut parked, "bia", false));
+        assert!(outbox.is_empty());
+        assert_eq!(owner.as_deref(), Some("bia"));
+        assert_eq!(ids(&parked["ana"]), ["a1"]);
+        // A Bia responde; depois a Ana entra de novo e recebe a fila dela de volta, sem levar a da Bia.
+        outbox.push(review("b1"));
+        assert!(claim_outbox(&mut outbox, &mut owner, &mut parked, "ana", false));
+        assert_eq!(ids(&outbox), ["a1"]);
+        assert_eq!(ids(&parked["bia"]), ["b1"]);
+    }
+
+    #[test]
+    fn mesma_conta_mantem_a_fila() {
+        let (mut outbox, mut owner, mut parked) = (vec![review("a1")], Some("ana".to_string()), HashMap::new());
+        assert!(!claim_outbox(&mut outbox, &mut owner, &mut parked, "ana", false));
+        assert_eq!(ids(&outbox), ["a1"]);
+        assert!(parked.is_empty());
+    }
+
+    #[test]
+    fn fila_antiga_sem_dona() {
+        // Sessão salva: a fila é desta conta.
+        let (mut outbox, mut owner, mut parked) = (vec![review("x")], None, HashMap::new());
+        assert!(!claim_outbox(&mut outbox, &mut owner, &mut parked, "ana", true));
+        assert_eq!(ids(&outbox), ["x"]);
+        // Login novo: não dá para saber de quem é; não envia para a conta que entrou.
+        let (mut outbox, mut owner, mut parked) = (vec![review("x")], None, HashMap::new());
+        assert!(claim_outbox(&mut outbox, &mut owner, &mut parked, "bia", false));
+        assert!(outbox.is_empty());
+        assert_eq!(owner.as_deref(), Some("bia"));
     }
 }

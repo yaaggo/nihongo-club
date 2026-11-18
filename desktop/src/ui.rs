@@ -148,6 +148,24 @@ pub fn icon_refresh(p: &Painter, c: Pos2, s: f32, col: Color32) {
     p.add(Shape::line(vec![end + vec2(-s * 0.18, -s * 0.02), end, end + vec2(s * 0.02, -s * 0.2)], st));
 }
 
+pub fn icon_keyboard(p: &Painter, c: Pos2, s: f32, col: Color32) {
+    let r = Rect::from_center_size(c, vec2(s * 0.84, s * 0.56));
+    p.rect_stroke(r, 2.5_f32, Stroke::new(1.3_f32, col));
+    for (row, n) in [(-0.11, 4), (0.03, 4)] { for i in 0..n { p.circle_filled(c + vec2(s * (-0.24 + 0.16 * i as f32), s * row), s * 0.035, col); } }
+    p.line_segment([c + vec2(-s * 0.16, s * 0.16), c + vec2(s * 0.16, s * 0.16)], Stroke::new(1.3_f32, col));
+}
+/// Cadeado (módulo bloqueado).
+pub fn icon_lock(p: &Painter, c: Pos2, s: f32, col: Color32) {
+    let st = Stroke::new(1.2_f32, col);
+    let body = Rect::from_center_size(c + vec2(0.0, s * 0.12), vec2(s * 0.62, s * 0.46));
+    p.rect_stroke(body, 1.5_f32, st);
+    let pts: Vec<Pos2> = (0..=10).map(|i| { let a = std::f32::consts::PI * (1.0 + i as f32 / 10.0); c + vec2(s * 0.17 * a.cos(), -s * 0.2 + s * 0.17 * a.sin()) }).collect();
+    let (first, last) = (pts[0], pts[pts.len() - 1]);
+    p.add(Shape::line(pts, st));
+    p.line_segment([first, pos2(first.x, body.top())], st);
+    p.line_segment([last, pos2(last.x, body.top())], st);
+}
+
 /// Interruptor animado: trilho escuro com borda; ligado, trilho vermelho.
 pub fn toggle(ui: &Ui, rect: Rect, on: bool, id: impl std::hash::Hash) -> egui::Response {
     let (resp, hover) = hit(ui, rect.expand(4.0), id);

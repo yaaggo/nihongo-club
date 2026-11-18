@@ -1,23 +1,25 @@
 //! Modo de demonstração, só no build de desenvolvimento (no release `from_env` sempre devolve `None`).
 //! Abre com palavras de exemplo, sem login e sem tocar na conta, aplica um roteiro e salva um print da janela:
 //! `NIHONGO_DEMO=reveal NIHONGO_SHOT=saida.png cargo run`.
-//! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca), modules, mode, menu, shrink, minimize.
+//! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca), modules, mode, menu, shrink, minimize,
+//! loading, failed, empty (sem palavras), nomods (módulos sem palavras), typing-pt (romaji virando hiragana) e typed-pt.
 
 use crate::deck::{FlashWord, Mode, Module};
 
-pub enum Cmd { Reveal, Type(String), Right, Left, Finish, Open(crate::app::Panel) }
+pub enum Cmd { Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
 
-pub struct Demo { pub writing: bool, pub mode: Mode, pub login: bool, script: String, frame: u32, shot: Option<String>, shot_at: u32 }
+pub struct Demo { pub script_name: String, pub writing: bool, pub mode: Mode, pub login: bool, script: String, frame: u32, shot: Option<String>, shot_at: u32 }
 
 impl Demo {
     pub fn from_env() -> Option<Self> {
         if !cfg!(debug_assertions) { return None; }
         let script = std::env::var("NIHONGO_DEMO").ok()?;
-        let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing" | "strip-writing");
-        let mode = if std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") { Mode::PtRo } else { Mode::JpPt };
+        let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing" | "strip-writing" | "typing-pt" | "typed-pt");
+        let pt = std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") || script.ends_with("-pt");
+        let mode = if pt { Mode::PtRo } else { Mode::JpPt };
         // "mid" fotografa a ~40% da troca pergunta ⇄ resposta.
         let shot_at = match script.as_str() { "mid" => 27, "resize" => 150, "strip-menu" => 90, _ => 70 };
-        Some(Self { writing, mode, login: script == "login", script, frame: 0, shot: std::env::var("NIHONGO_SHOT").ok(), shot_at })
+        Some(Self { script_name: script.clone(), writing, mode, login: script == "login", script, frame: 0, shot: std::env::var("NIHONGO_SHOT").ok(), shot_at })
     }
 
     pub fn step(&mut self, ctx: &egui::Context) -> Vec<Cmd> {
@@ -30,6 +32,8 @@ impl Demo {
                 "wrong" => cmds.push(Cmd::Left),
                 "typed" => cmds.push(Cmd::Type("gato".into())),
                 "typed-wrong" => cmds.push(Cmd::Type("cachorro".into())),
+                "typing-pt" => cmds.push(Cmd::Typing("nek".into())),
+                "typed-pt" => cmds.push(Cmd::Type("neko".into())),
                 "summary" => cmds.push(Cmd::Finish),
                 "modules" => cmds.push(Cmd::Open(crate::app::Panel::Modules)),
                 "mode" => cmds.push(Cmd::Open(crate::app::Panel::Mode)),

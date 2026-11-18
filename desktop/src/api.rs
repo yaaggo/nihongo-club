@@ -26,7 +26,7 @@ pub struct PendingReview {
 }
 
 #[derive(Clone, Debug)]
-pub struct Deck { pub display_name: String, pub words: Vec<FlashWord>, pub modules: Vec<Module>, pub stats: HashMap<String, WordStat> }
+pub struct Deck { pub user_id: String, pub display_name: String, pub words: Vec<FlashWord>, pub modules: Vec<Module>, pub stats: HashMap<String, WordStat> }
 
 pub enum Request { Login { username: String, password: String }, Deck { token: String }, Review { token: String, review: PendingReview } }
 
@@ -89,7 +89,15 @@ fn handle(client: &reqwest::blocking::Client, base: &str, request: Request) -> R
                         let words: Vec<FlashWord> = serde_json::from_value(body["words"].clone()).unwrap_or_default();
                         let modules: Vec<Module> = serde_json::from_value(body["modules"].clone()).unwrap_or_default();
                         let display_name = body["user"]["displayName"].as_str().unwrap_or("").to_string();
-                        Response::Deck(Deck { display_name, words, modules, stats: parse_stats(&body["stats"]) })
+                        // Dono da fila de respostas: o id da conta (o nome de usuário só se o id faltar).
+                        let user = &body["user"];
+                        let user_id = match (&user["id"], &user["username"]) {
+                            (serde_json::Value::String(id), _) if !id.is_empty() => id.clone(),
+                            (serde_json::Value::Number(id), _) => id.to_string(),
+                            (_, serde_json::Value::String(name)) => format!("user:{name}"),
+                            _ => String::new(),
+                        };
+                        Response::Deck(Deck { user_id, display_name, words, modules, stats: parse_stats(&body["stats"]) })
                     }
                     Err(_) => Response::DeckFailed { message: "Resposta inesperada do servidor.".into(), unauthorized: false },
                 },

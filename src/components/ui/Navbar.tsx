@@ -4,10 +4,10 @@ import { isAdministrator } from '@/lib/auth/admin';
 import { ActivityStreak } from '@/components/profile/ActivityStreak';
 
 import React, { useState, useEffect } from 'react';
-import { UserMenu } from '@/components/ui/user-menu/UserMenu';
+import { UserMenu, useLogout } from '@/components/ui/user-menu/UserMenu';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { SessionUser } from '@/types';
 import {
   House,
@@ -25,7 +25,7 @@ interface NavbarProps {
 
 export function Navbar({ user }: NavbarProps) {
   const pathname = usePathname();
-  const router = useRouter();
+  const handleLogout = useLogout();
   // Revisões vencidas: bolinha vermelha em "Aprender" até a revisão ser feita (consulta ao entrar em cada tela).
   const [dueReviews, setDueReviews] = useState(0);
   useEffect(() => {
@@ -39,16 +39,6 @@ export function Navbar({ user }: NavbarProps) {
     window.addEventListener('nihongo:review-check', check);
     return () => { alive = false; window.removeEventListener('nihongo:review-check', check); };
   }, [pathname]);
-
-  async function handleLogout() {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      router.push('/login');
-      router.refresh();
-    } catch {
-      router.push('/login');
-    }
-  }
 
   const navItems = [
     { href: '/dashboard', label: 'Início', icon: House, isHome: true },

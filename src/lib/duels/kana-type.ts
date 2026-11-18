@@ -47,23 +47,3 @@ export function kanaTypeInput(raw: string, word: KanaTypeWord, script: KanaTypeS
   if (raw === word.romaji) return word.hiragana;
   return complete ? finalizeKana(raw) : romajiToKana(raw);
 }
-
-export function kanaTypeResult(text: string, words: readonly KanaTypeWord[], script: KanaTypeScript) {
-  let correct = 0;
-  let total = 0;
-  let rightWords = 0;
-  const parts = text.split(' ');
-  parts.forEach((raw, index) => {
-    const word = words[index];
-    if (!word || !raw) return;
-    const target = word[script];
-    const value = kanaTypeInput(raw, word, script, true);
-    if (value === target) rightWords++;
-    const submitted = index < parts.length - 1;
-    total += submitted ? Math.max(target.length, value.length) : value.length;
-    for (let letter = 0; letter < value.length; letter++) {
-      if (value[letter] === target[letter]) correct++;
-    }
-  });
-  return { correct, accuracy: total ? Math.round(correct * 100 / total) : 0, rightWords };
-}

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, LogOut, Settings, ShieldCheck, User } from 'lucide-react';
 import type { SessionUser } from '@/types';
@@ -27,6 +27,19 @@ const EDGE = 8;
 const STACK_QUERY = '(max-width: 639px)';
 
 interface Rect { x: number; y: number; w: number; h: number }
+
+export function useLogout() {
+  const router = useRouter();
+  return async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      router.push('/login');
+      router.refresh();
+    } catch {
+      router.push('/login');
+    }
+  };
+}
 
 export function UserMenu({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
   const pathname = usePathname();

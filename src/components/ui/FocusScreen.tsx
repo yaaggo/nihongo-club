@@ -5,6 +5,13 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 
+export function FocusBackLink({ href, label }: { href: string; label: string }) {
+  return <Link href={href} aria-label={label} title={label}
+    className="focus-back grid place-items-center w-10 h-10 shrink-0 rounded-full bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.1] text-[#D1D5DB] hover:text-white transition-colors lg:fixed lg:left-5 lg:top-1/2 lg:-translate-y-1/2 lg:w-12 lg:h-12 lg:z-[56]">
+    <ArrowLeft className="w-5 h-5 lg:w-6 lg:h-6" aria-hidden />
+  </Link>;
+}
+
 interface Props {
   backHref: string;
   backLabel: string;
@@ -35,10 +42,7 @@ export function FocusScreen({ backHref, backLabel, value, max, progressLabel, pr
     </div> : <div className="h-[4px] shrink-0" />}
     <header className="focus-bar grid grid-cols-[1fr_auto_1fr] items-center gap-3 shrink-0 px-4 sm:px-6 lg:px-8 xl:px-16 h-[64px] sm:h-[80px] lg:h-[96px]">
       <div className="flex items-center gap-3 min-w-0">
-        <Link href={backHref} aria-label={backLabel} title={backLabel}
-          className="focus-back grid place-items-center w-10 h-10 shrink-0 rounded-full bg-white/[0.06] hover:bg-white/[0.12] ring-1 ring-white/[0.1] text-[#D1D5DB] hover:text-white transition-colors lg:fixed lg:left-5 lg:top-1/2 lg:-translate-y-1/2 lg:w-12 lg:h-12 lg:z-[56]">
-          <ArrowLeft className="w-5 h-5 lg:w-6 lg:h-6" aria-hidden />
-        </Link>
+        <FocusBackLink href={backHref} label={backLabel} />
         <Image src="/images/logo-sun.png" alt="日" width={44} height={38} priority
           className="h-[38px] sm:h-[44px] lg:h-[52px] w-auto object-contain select-none" />
       </div>

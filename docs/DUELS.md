@@ -83,7 +83,11 @@ O treino individual usa as palavras aprendidas do baralho de flashcards (prátic
 
 O modo padrão é **Tempo** (10, 20 ou 30 s). **Palavras** permite 10, 25 ou todas. Os leques horizontais usam a mola do menu de perfil a 1,25× da velocidade original. Ao trocar de modo, o leque anterior fecha antes de o novo abrir. **Romaji** exibe letras latinas. **Hiragana** usa o conversor compartilhado e mostra os kana conforme o aluno digita. Frases, Katakana e Kanji estão bloqueados.
 
-O primeiro caractere digitado inicia o teste. Espaço ou Enter confirma a palavra, Backspace permite voltar até uma palavra anterior e Tab, quando o campo está em foco, reinicia com outro sorteio. A área exibe até três linhas. Quando a palavra ativa muda de linha, o texto sobe acompanhando o cursor. O resultado local mostra caracteres por minuto (ou kana por minuto), precisão e palavras certas.
+O primeiro caractere digitado inicia o teste. Espaço ou Enter confirma a palavra, Backspace permite voltar até uma palavra anterior e Tab, quando o campo está em foco, reinicia com outro sorteio. A área de vidro preto fosco exibe até três linhas. Quando a palavra ativa muda de linha, o texto sobe acompanhando o cursor. A tela de foco usa a seta lateral, o logo e o menu da foto.
+
+O resultado exibe WPM em Romaji (cinco caracteres equivalem a uma palavra) ou KPM em Hiragana, sempre com uma casa decimal. O gráfico mostra velocidade acumulada, velocidade bruta por intervalo e erros, incluindo os que foram corrigidos. O mapa de calor compara o tempo por palavra na mesma sessão, incluindo hesitações e revisitas. A tela detalha contagem de acertos, erros, extras e faltantes, consistência e duração.
+
+O histórico privado em `kana_type_results` guarda resultados, amostras do gráfico e o mapa de calor. O servidor usa a sessão atual para limitar leituras e gravações à própria conta. O recorde compara só sessões da mesma escrita, modo e meta. A gravação é idempotente e serializada por conta para preservar o recorde anterior mesmo com abas simultâneas. O histórico mostra a evolução dos últimos 20 treinos do filtro escolhido e permite abrir os detalhes de sessões mais antigas. Em desenvolvimento sem Supabase, o histórico fica na memória do servidor.
 
 ## Rapidez e justiça (08/11/2026)
 

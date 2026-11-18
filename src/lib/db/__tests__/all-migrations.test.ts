@@ -20,6 +20,35 @@ beforeAll(async()=>{
 },120000);
 afterAll(async()=>{await db?.close();});
 describe('complete database installation',()=>{
+  it('stores KanaType results per variant and retains the same record comparison on retries', async () => {
+    const hash = 'a'.repeat(32) + ':' + 'b'.repeat(128);
+    const { rows: [{ id: user }] } = await db.query<{ id: string }>(
+      "select (register_account('kana_type_owner',$1,'KanaType Owner')->>'id')::uuid id", [hash],
+    );
+    const result = (speed: number, script = 'romaji') => ({ summary: { speed, config: { script, mode: 'time', goal: 10 } } });
+    const save = (id: string, speed: number, script?: string) =>
+      db.query<{ created_at: Date; previous_best: string | null }>(
+        'select * from save_kana_type_result($1,$2,$3)', [user, id, JSON.stringify(result(speed, script))],
+      );
+    const access = await db.query<{ anon_reader: boolean; authenticated_writer: boolean }>(`
+      select has_table_privilege('anon','public.kana_type_results','select') as anon_reader,
+        has_function_privilege('authenticated','public.save_kana_type_result(uuid,uuid,jsonb)','execute') as authenticated_writer
+    `);
+    expect(access.rows[0]).toEqual({ anon_reader: false, authenticated_writer: false });
+    await db.exec('set role service_role');
+    try {
+      const id = randomUUID();
+      const first = (await save(id, 32.7)).rows[0];
+      expect(first.previous_best).toBeNull();
+      expect(Number((await save(randomUUID(), 40.1)).rows[0].previous_best)).toBe(32.7);
+      expect((await save(randomUUID(), 170.4, 'hiragana')).rows[0].previous_best).toBeNull();
+      expect((await save(id, 32.7)).rows[0]).toEqual(first);
+      await expect(save(id, 50)).rejects.toThrow('kana_type_result_conflict');
+    } finally {
+      await db.exec('reset role');
+    }
+  });
+
   it('commits competitive answers in order and recovers feedback without allowing a second choice',async()=>{
     const hash='a'.repeat(32)+':'+ 'b'.repeat(128);
     const user=(await db.query<{id:string}>("select (register_account('answer_owner',$1,'Answer Owner')->>'id')::uuid id",[hash])).rows[0].id;

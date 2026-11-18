@@ -1,26 +1,40 @@
+.kanatype-masthead {
+  width: min(100% - 44px, 1280px);
+  min-height: clamp(64px, 9vh, 82px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-inline: auto;
+}
+.kanatype-masthead > div:first-child { display: flex; align-items: center; gap: 13px; }
+.kanatype-masthead img { width: auto; }
+.kanatype-masthead > div:first-child img { height: clamp(34px, 4vw, 46px); }
+
 .kanatype {
   --typing-red: #fb5e65;
   --typing-ink: #f0e8e2;
   --typing-muted: #b6aeb3;
   --typing-motion: cubic-bezier(.22, .8, .28, 1);
-  width: min(100% - 40px, 1160px);
+  --typing-glass: linear-gradient(150deg, rgb(15 15 18 / .78), rgb(7 8 11 / .9) 82%);
+  width: min(100% - 144px, 1180px);
   margin-inline: auto;
-  padding: 6px 0 clamp(28px, 7vh, 84px);
+  padding: 2px 0 clamp(20px, 4vh, 46px);
   color: var(--typing-ink);
 }
 
-.kanatype-back {
-  display: inline-flex;
+.kanatype-intro {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin-bottom: clamp(15px, 3.4vh, 38px);
-  color: var(--typing-muted);
-  font-size: 13px;
-  transition: color .18s;
+  gap: 12px 18px;
+  margin-bottom: clamp(20px, 3.8vh, 35px);
 }
+.kanatype-intro:focus { outline: none; }
+.kanatype .page-heading { --u: 13px; margin: 0; }
+.kanatype[data-view=result] { padding-bottom: 12px; }
+.kanatype[data-view=result] .kanatype-intro, .kanatype[data-view=history] .kanatype-intro { margin-bottom: clamp(13px, 2vh, 19px); }
 
-.kanatype .page-heading { --u: 15px; }
-.kanatype-test { margin-top: clamp(26px, 6vh, 60px); }
 
 .kanatype-modes {
   display: flex;
@@ -59,7 +73,7 @@
 .kanatype button svg { flex: none; width: 15px; height: 15px; }
 .kanatype button svg.kanatype-lock, .kanatype-fan button:disabled svg { width: 11px; height: 11px; }
 .kanatype button:not(:disabled):hover { color: var(--typing-ink); background: #fae3ef12; }
-.kanatype-back:hover, .kanatype-empty a:hover { color: var(--typing-red); }
+.kanatype-empty a:hover { color: var(--typing-red); }
 .kanatype button:focus-visible, .kanatype a:focus-visible { outline: 2px solid var(--typing-red); outline-offset: 2px; }
 .kanatype button[aria-pressed=true], .kanatype button[aria-pressed=true]:hover {
   color: #ff9a9e;
@@ -94,9 +108,9 @@
   padding: clamp(12px, 2.5vw, 28px) clamp(16px, 4.3vw, 55px) clamp(20px, 4vw, 45px);
   border: 1px solid #f4dfe124;
   border-radius: clamp(17px, 2.2vw, 26px);
-  background: linear-gradient(155deg, #271c2380, #18151ad9 44%, #131115ed);
+  background: var(--typing-glass);
   box-shadow: 0 18px 65px #0005, inset 0 1px #ffdddc0a;
-  backdrop-filter: blur(12px) saturate(1.05);
+  backdrop-filter: blur(19px) saturate(.75);
   transition: border-color .25s, box-shadow .25s;
 }
 .kanatype-board:has(.kanatype-input:focus) {
@@ -182,7 +196,7 @@
 }
 .kanatype-entry:focus-within .kanatype-caret { opacity: 1; }
 .kanatype-entry { border-radius: 6px; }
-.kanatype-entry:not(:focus-within):not([data-finished]):hover { cursor: text; }
+.kanatype-entry:not(:focus-within):hover { cursor: text; }
 .kanatype-input {
   position: absolute;
   inset: 0;
@@ -193,20 +207,6 @@
   font-size: 16px;
   cursor: text;
 }
-.kanatype-entry[data-finished] .kanatype-input { cursor: default; pointer-events: none; }
-.kanatype-result {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  height: 100%;
-  text-align: center;
-  animation: kanatype-result-in .3s var(--typing-motion) both;
-}
-.kanatype-result > div { display: flex; flex-direction: column-reverse; gap: 5px; padding-inline: 6px; }
-.kanatype-result > div + div { border-left: 1px solid #f5d6dc24; }
-.kanatype-result dd { margin: 0; color: #ff9296; font-size: clamp(24px, 4vw, 50px); font-weight: 650; line-height: 1.1; }
-.kanatype-result dt { color: var(--typing-muted); font-size: clamp(10px, 1.4vw, 14px); }
-@keyframes kanatype-result-in { from { transform: translateY(6px); opacity: 0; } }
 
 .kanatype-footer {
   display: flex;
@@ -237,8 +237,13 @@
 }
 .kanatype-empty a { display: inline-block; margin-top: 12px; color: #ff9a9e; }
 
+@media (max-width: 1023px) { .kanatype { width: min(100% - 40px, 860px); } }
+
 @media (max-width: 620px) {
   .kanatype { width: min(100% - 28px, 480px); }
+  .kanatype-masthead { width: calc(100% - 28px); }
+  .kanatype-masthead .focus-back { width: 35px; height: 35px; }
+  .kanatype-intro { flex-wrap: wrap; }
   .kanatype-modes {
     display: grid;
     grid-template-columns: repeat(3, auto);

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KANA_TYPE_LOOKAHEAD, extendKanaTypeDeck, kanaTypeBank, kanaTypeInput, shuffleKanaTypeWords } from '@/lib/duels/kana-type';
 import { KanaType } from '../KanaType';
@@ -10,6 +10,8 @@ const bank = [
 ];
 
 function setup() {
+  const requests = vi.fn(async () => Response.json({ previousBest: null }));
+  vi.stubGlobal('fetch', requests);
   const initialDeck = extendKanaTypeDeck(bank, bank, KANA_TYPE_LOOKAHEAD);
   render(<KanaType bank={bank} initialDeck={initialDeck} />);
   return screen.getByRole<HTMLInputElement>('textbox');
@@ -18,6 +20,7 @@ function setup() {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('KanaType', () => {
@@ -41,7 +44,7 @@ describe('KanaType', () => {
     expect(kanaTypeInput('konnichiha', greeting, 'romaji', true)).toBe('konnichiha');
   });
 
-  it('começa ao digitar, volta à palavra anterior ao apagar o espaço e reinicia com Tab', () => {
+  it('começa ao digitar, volta à palavra anterior ao apagar o espaço e reinicia com Tab', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     const input = setup();
     const meter = screen.getByLabelText('Tempo restante');
@@ -59,12 +62,17 @@ describe('KanaType', () => {
     act(() => { vi.advanceTimersByTime(12_000); });
     expect(meter.textContent).toBe('10s');
     fireEvent.change(input, { target: { value: 'h' } });
-    act(() => { vi.advanceTimersByTime(10_000); });
-    expect(meter.textContent).toBe('0s');
-    expect(screen.getByRole('status', { name: 'Resultado do treino' })).toBeTruthy();
+    await act(async () => { vi.advanceTimersByTime(10_000); });
+    const results = screen.getByRole('region', { name: 'Resultado do treino' });
+    expect(within(results).getByText('Desempenho')).toBeTruthy();
+    expect(within(results).getByText('Tempo por palavra')).toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, request] = vi.mocked(fetch).mock.calls[0];
+    expect(url).toBe('/api/duels/kana-type');
+    expect(JSON.parse(String(request?.body)).result.summary.elapsedMs).toBe(10_000);
   });
 
-  it('usa cada palavra uma vez em Todas e aceita a digitação em romaji para mostrar hiragana', () => {
+  it('usa cada palavra uma vez em Todas e aceita a digitação em romaji para mostrar hiragana', async () => {
     const input = setup();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Frases' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Palavras' }));
@@ -80,8 +88,10 @@ describe('KanaType', () => {
     expect(document.querySelector('.kanatype-pending')?.textContent).toBe(keys[0][0]);
     fireEvent.change(input, { target: { value: keys[0] } });
     expect(document.querySelectorAll('.kanatype-letter[data-state=correct]').length).toBe(prompts[0]?.length);
-    fireEvent.change(input, { target: { value: keys.join(' ') } });
-    expect(screen.getByLabelText('Progresso').textContent).toBe('3 / 3');
-    expect(screen.getByRole('status', { name: 'Resultado do treino' }).textContent).toContain('100%');
+    await act(async () => { fireEvent.change(input, { target: { value: keys.join(' ') } }); });
+    const results = screen.getByRole('region', { name: 'Resultado do treino' });
+    expect(within(results).getByText('Kana')).toBeTruthy();
+    expect(results.textContent).toContain('100%');
+    expect(within(results).getByText('Novo recorde pessoal')).toBeTruthy();
   });
 });

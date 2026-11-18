@@ -255,6 +255,23 @@ pub fn next_stat(previous: Option<&WordStat>, correct: bool, now: f64) -> WordSt
     }
 }
 
+/// Palavra entre as mais erradas (índice em `words`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Missed { pub word: usize, pub wrong: u32, pub seen: u32, pub rate: f32 }
+
+/// Palavras com ao menos um erro, da que mais erra para a que menos erra.
+/// Ordem: taxa suavizada `(erros + 1) / (vistas + 2)`, depois número de erros, depois o erro mais recente.
+pub fn missed_ranking(words: &[FlashWord], stats: &HashMap<String, WordStat>) -> Vec<Missed> {
+    let mut list: Vec<(Missed, f32, f64)> = words.iter().enumerate().filter_map(|(i, w)| {
+        let s = stats.get(&w.id).filter(|s| s.wrong >= 1)?;
+        let seen = s.seen.max(s.wrong);
+        let score = (s.wrong + 1) as f32 / (seen + 2) as f32;
+        Some((Missed { word: i, wrong: s.wrong, seen, rate: s.wrong as f32 / seen as f32 }, score, parse_ms(&s.last_wrong_at).unwrap_or(0.0)))
+    }).collect();
+    list.sort_by(|a, b| b.1.total_cmp(&a.1).then(b.0.wrong.cmp(&a.0.wrong)).then(b.2.total_cmp(&a.2)));
+    list.into_iter().map(|(m, _, _)| m).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -301,6 +318,36 @@ mod tests {
         assert!(is_correct(&w, Direction::PtRo, "hon"));
         assert!(is_correct(&w, Direction::PtRo, " ほん "));
         assert!(!is_correct(&w, Direction::PtRo, "ほ"));
+    }
+
+    fn stat(seen: u32, wrong: u32, last_wrong: Option<&str>) -> WordStat {
+        WordStat { seen, wrong, correct: seen - wrong, last_wrong_at: last_wrong.map(str::to_string), ..Default::default() }
+    }
+
+    #[test]
+    fn mais_erradas_ordem() {
+        let words: Vec<FlashWord> = ["a", "b", "c", "d"].iter().map(|id| word(id, "あ", "a", "x")).collect();
+        let stats: HashMap<String, WordStat> = [("a", stat(4, 3, None)), ("b", stat(1, 1, None)), ("c", stat(5, 0, None)), ("d", stat(10, 2, None))]
+            .into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        let r = missed_ranking(&words, &stats);
+        assert_eq!(r.iter().map(|m| words[m.word].id.as_str()).collect::<Vec<_>>(), ["a", "b", "d"]);
+        assert_eq!(r[0].wrong, 3);
+        assert!((r[0].rate - 0.75).abs() < 1e-6);
+    }
+
+    #[test]
+    fn empate_desfaz_pelo_erro_recente() {
+        let words: Vec<FlashWord> = ["velha", "nova"].iter().map(|id| word(id, "あ", "a", "x")).collect();
+        let stats: HashMap<String, WordStat> = [("velha", stat(3, 1, Some("2026-11-01T10:00:00Z"))), ("nova", stat(3, 1, Some("2026-11-17T10:00:00Z")))]
+            .into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        let r = missed_ranking(&words, &stats);
+        assert_eq!(words[r[0].word].id, "nova");
+    }
+
+    #[test]
+    fn sem_estatisticas_vazio() {
+        let words = vec![word("a", "あ", "a", "x")];
+        assert!(missed_ranking(&words, &HashMap::new()).is_empty());
     }
 
     #[test]

@@ -134,6 +134,8 @@ pub struct App {
     keyboard: KanaKeyboard,
     learned: Learned,
     keyboard_active: bool,
+    /// "Treinar só estas": ids das até 10 palavras mais erradas, fixos até desligar (não lembrado ao fechar).
+    missed_only: Option<Vec<String>>,
     input: String,
     given: String,
     first_right: usize,
@@ -204,7 +206,7 @@ impl App {
             token, name: String::new(), username: String::new(), password: String::new(), login_error: String::new(), busy: false,
             all_words: Vec::new(), modules: Vec::new(), selected, words: Vec::new(), stats: HashMap::new(), outbox, outbox_owner, user_id: None, resumed, parked, inflight: None, retry_at: None,
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
-            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, pulses: KeyPulses::default(), score_ok: CountRoll::new(0), score_err: CountRoll::new(0), progress: Spring::new(0.0, presets::SETTLE), shake: Shake::new(), kana_keyboard, keyboard: KanaKeyboard::new(), learned: Learned::default(), keyboard_active: false, input: String::new(), given: String::new(),
+            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, pulses: KeyPulses::default(), score_ok: CountRoll::new(0), score_err: CountRoll::new(0), progress: Spring::new(0.0, presets::SETTLE), shake: Shake::new(), kana_keyboard, keyboard: KanaKeyboard::new(), learned: Learned::default(), keyboard_active: false, missed_only: None, input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
             phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, writing_before_strip: None, last_resize: Instant::now(), demo: None,
         };
@@ -236,9 +238,23 @@ impl App {
         // Ignora módulos que sumiram ou estão bloqueados.
         let modules = self.modules.clone();
         self.selected.retain(|id| modules.iter().any(|m| &m.id == id && m.unlocked));
-        self.words = deck::filter_by_modules(&self.all_words, &self.selected);
+        self.words = match &self.missed_only {
+            Some(ids) => self.all_words.iter().filter(|w| ids.contains(&w.id)).cloned().collect(),
+            None => deck::filter_by_modules(&self.all_words, &self.selected),
+        };
         self.start_round();
     }
+
+    /// Liga o filtro das mais erradas (até 10, calculadas agora). Sem nenhuma palavra errada, não faz nada.
+    fn train_missed(&mut self) {
+        let ids: Vec<String> = deck::missed_ranking(&self.all_words, &self.stats).into_iter().take(10).map(|m| self.all_words[m.word].id.clone()).collect();
+        if ids.is_empty() { return; }
+        self.missed_only = Some(ids);
+        self.apply_modules();
+    }
+
+    /// Volta a treinar todas (o filtro de módulos guardado volta a valer).
+    fn train_all(&mut self) { if self.missed_only.take().is_some() { self.apply_modules(); } }
 
     fn start_round(&mut self) {
         self.round_id = uuid::Uuid::new_v4().to_string();

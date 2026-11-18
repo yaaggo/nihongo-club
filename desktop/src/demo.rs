@@ -3,11 +3,11 @@
 //! `NIHONGO_DEMO=reveal NIHONGO_SHOT=saida.png cargo run`.
 //! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca), modules, mode, menu, shrink, minimize,
 //! loading, failed, empty (sem palavras), nomods (módulos sem palavras), typing-pt (romaji virando hiragana), typed-pt e
-//! menu-goo (Módulos saindo do menu como gota), menu-sheet (use NIHONGO_SIZE=340x260), missed, missed-empty, missed-train, keyboard, keyboard-fan (leque de か aberto), keyboard-typed (ねこ conferido), keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
+//! grow (faixa crescendo com mola; NIHONGO_SIZE=340x104), menu-goo (Módulos saindo do menu como gota), menu-sheet (use NIHONGO_SIZE=340x260), missed, missed-empty, missed-train, keyboard, keyboard-fan (leque de か aberto), keyboard-typed (ねこ conferido), keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
 
 use crate::deck::{FlashWord, Mode, Module};
 
-pub enum Cmd { OpenFromRow(crate::app::Panel), TrainMissed, Fan(usize), Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
+pub enum Cmd { Grow, OpenFromRow(crate::app::Panel), TrainMissed, Fan(usize), Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
 
 pub struct Demo { pub script_name: String, pub writing: bool, pub mode: Mode, pub login: bool, script: String, frame: u32, shot: Option<String>, shot_at: u32, started: std::time::Instant, shot_sent: bool }
 
@@ -49,6 +49,8 @@ impl Demo {
             }
         }
         if self.script == "summary" && self.frame == 10 { cmds.push(Cmd::Right); }
+        // Faixa → janela inteira com o tamanho animado (use NIHONGO_SIZE=340x104).
+        if self.script == "grow" && self.frame == 20 { cmds.push(Cmd::Grow); }
         // Painel Módulos saindo da linha do menu ≡ (a gota): fotografado no meio da passagem.
         if self.script == "menu-goo" && self.frame == 40 { cmds.push(Cmd::OpenFromRow(crate::app::Panel::Modules)); }
         // O Windows reaplica o tamanho padrão na abertura: reaplica NIHONGO_SIZE depois de alguns quadros.

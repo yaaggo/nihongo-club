@@ -45,7 +45,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 | Duelos: regras, modos, sincronização, desempate, tela de resultado, feedback por resposta | [DUELS.md](DUELS.md) |
 | RP, elos, Top 3, tela de Ranking, ranking do módulo, subida e descida de elo | [RANKING.md](RANKING.md) |
 | Revisões de módulo: suspensão e recuperação de RP, selo e bolinha em Aprender | [MODULE_REVIEWS.md](MODULE_REVIEWS.md) |
-| Flashcards de palavras, repetição espaçada, janelinha flutuante (modo de confiança) e app nativo em Rust (`desktop/`) | [FLASHCARDS.md](FLASHCARDS.md) |
+| Flashcards de palavras, repetição espaçada, janelinha flutuante (modo de confiança) e app nativo em Rust (`desktop/`: rolagem, teclado de hiragana, menus em mola, Mais erradas) | [FLASHCARDS.md](FLASHCARDS.md) |
 | Quadros colaborativos: sala, tempo real, motor, quadros salvos | [QUADROS.md](QUADROS.md) |
 | Efeitos sonoros, voz japonesa e acervo de MP3 pré-gerado (VOICEVOX) | [AUDIO.md](AUDIO.md) |
 | Perfil: senha, tempo de estudo, cargo de professor | [PERFIL.md](PERFIL.md) |

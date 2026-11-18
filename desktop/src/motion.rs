@@ -2,9 +2,6 @@
 //! `src/components/kana-keyboard/springs.ts`. Aceleração `-k (x - alvo) - c v`, integração semi-implícita,
 //! quatro subpassos por quadro, passo máximo de 1/30 s. Tudo que se mexe no app passa por aqui.
 
-// Usado aos poucos pelas próximas peças; o aviso some quando todas usarem.
-#![allow(dead_code)]
-
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// (rigidez, amortecimento), com os mesmos números do `tokens.css` das referências.

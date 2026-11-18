@@ -322,10 +322,46 @@ pub fn spring_bool(ctx: &egui::Context, id: egui::Id, on: bool) -> f32 {
     x
 }
 
+/// Enter numa caixa de uma linha vazia: o egui solta o foco, mas não há o que conferir. Devolve o foco para a caixa
+/// (acontecia com o Enter logo depois de a carta avançar: a caixa nova, vazia, ficava sem foco).
+pub fn keep_focus_if_empty(resp: &egui::Response, text: &str, enter: bool) {
+    if enter && resp.lost_focus() && text.trim().is_empty() { resp.request_focus(); }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     fn steps(n: usize, mut f: impl FnMut()) { for _ in 0..n { f(); } }
+
+    /// Quadro com a caixa de texto; `enter` manda o Enter; `keep` usa `keep_focus_if_empty`. Devolve se a caixa tem foco.
+    fn field_frame(ctx: &egui::Context, text: &mut String, enter: bool, focus: bool, keep: bool) -> bool {
+        let id = egui::Id::new("resposta");
+        let events = if enter { vec![egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }] } else { vec![] };
+        let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(300.0, 300.0))), events, ..Default::default() };
+        let mut has = false;
+        let _ = ctx.run(raw, |ctx| { egui::CentralPanel::default().show(ctx, |ui| {
+            let r = ui.add(egui::TextEdit::singleline(text).id(id));
+            if focus { r.request_focus(); }
+            if keep { keep_focus_if_empty(&r, text, ui.input(|i| i.key_pressed(egui::Key::Enter))); }
+            has = ui.memory(|m| m.has_focus(id));
+        }); });
+        has
+    }
+
+    fn enter_on_empty(keep: bool) -> bool {
+        let ctx = egui::Context::default();
+        let mut text = String::new();
+        field_frame(&ctx, &mut text, false, true, keep);
+        field_frame(&ctx, &mut text, false, false, keep);
+        field_frame(&ctx, &mut text, true, false, keep);
+        field_frame(&ctx, &mut text, false, false, keep)
+    }
+
+    #[test]
+    fn enter_na_caixa_vazia_mantem_o_foco() {
+        assert!(!enter_on_empty(false), "sem a correção o egui solta o foco (é o defeito)");
+        assert!(enter_on_empty(true), "com a correção a caixa continua selecionada");
+    }
 
     #[test]
     fn pulso_afunda_e_volta() {

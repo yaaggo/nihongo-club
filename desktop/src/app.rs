@@ -156,6 +156,8 @@ pub struct App {
     /// A escrita estava ligada quando a janela virou faixa (não dá para digitar nela): religa ao voltar ao tamanho normal.
     writing_before_strip: Option<bool>,
     last_resize: Instant,
+    /// Despertador de reserva (thread): o eframe 0.29 às vezes perde o pedido de repintura feito dentro do quadro.
+    waker: crate::waker::Waker,
     /// Faixa ⇄ janela inteira: largura e altura andam numa mola, com o canto superior esquerdo parado.
     size_anim: Option<(Spring, Spring)>,
     /// Só no build de desenvolvimento: `NIHONGO_DEMO` + `NIHONGO_SHOT` para conferir o visual sem login.
@@ -216,7 +218,7 @@ impl App {
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
             queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, pulses: KeyPulses::default(), score_ok: CountRoll::new(0), score_err: CountRoll::new(0), progress: Spring::new(0.0, presets::SETTLE), shake: Shake::new(), kana_keyboard, keyboard: KanaKeyboard::new(), learned: Learned::default(), keyboard_active: false, missed_only: None, menu_main: SpringMenu::default(), menu_mode: SpringMenu::default(), menu_modules: SpringMenu::default(), menu_missed: SpringMenu::default(), missed_bars: Vec::new(), input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
-            phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, writing_before_strip: None, last_resize: Instant::now(), size_anim: None, demo: None,
+            phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, writing_before_strip: None, last_resize: Instant::now(), waker: { let c = ctx.clone(); let hwnd = crate::waker::window_handle(cc); crate::waker::Waker::new(move || { c.request_repaint(); crate::waker::invalidate(hwnd); }) }, size_anim: None, demo: None,
         };
         if !app.pinned { ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal)); }
         if let Some(demo) = crate::demo::Demo::from_env() {
@@ -455,7 +457,7 @@ impl App {
                 let _ = self.api.tx.send(Request::Review { token, review });
             }
         }
-        if let Some(t) = self.retry_at { ctx.request_repaint_after(t.saturating_duration_since(Instant::now())); }
+        if let Some(t) = self.retry_at { ctx.request_repaint_after(t.saturating_duration_since(Instant::now())); self.waker.wake_at(t); }
     }
 
     fn claim_outbox(&mut self, me: String) {
@@ -750,7 +752,10 @@ impl App {
             self.input = shown;
         }
         if self.focus_input && self.phase == Phase::Asking && self.panel == Panel::None { resp.request_focus(); self.focus_input = false; }
-        if resp.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) && self.phase == Phase::Asking { self.submit(); }
+        let enter = ui.input(|i| i.key_pressed(Key::Enter));
+        if resp.lost_focus() && enter && self.phase == Phase::Asking { self.submit(); }
+        // Enter com a caixa vazia (ex.: logo depois de a carta avançar) não tira a seleção da caixa.
+        if self.phase == Phase::Asking { keep_focus_if_empty(&resp, &self.input, enter); }
 
         let btn = Rect::from_min_size(pos2(field.right() + 6.0, y), vec2(40.0, 40.0));
         let enabled = (self.phase == Phase::Asking && !self.input.trim().is_empty()) || self.phase == Phase::Wrong;
@@ -1295,16 +1300,20 @@ impl eframe::App for App {
         // Demonstração: `NIHONGO_ROLL=0.4` congela a rolagem aos 0,4 × 0,5 s depois da troca, para conferir o meio.
         let freeze = self.demo.as_ref().and(std::env::var("NIHONGO_ROLL").ok()).and_then(|v| v.parse::<f32>().ok()).is_some_and(|t| self.roll_clock >= t * 0.5);
         self.roll_clock += dt;
-        if !freeze && (self.face_roll.step(dt) | self.reading_roll.step(dt)) { ctx.request_repaint(); }
+        let rolling = !freeze && (self.face_roll.step(dt) | self.reading_roll.step(dt));
+        if rolling { ctx.request_repaint(); }
         let moving = self.menu_main.step(dt) | self.menu_mode.step(dt) | self.menu_modules.step(dt) | self.menu_missed.step(dt)
             | self.missed_bars.iter_mut().fold(false, |m, b| { b.step(dt); m | !b.settled() }) | self.keyboard.step(dt) | self.pulses.step(dt) | self.score_ok.step(dt) | self.score_err.step(dt) | { self.progress.step(dt); !self.progress.settled() } | self.shake.step(dt);
         let sizing = self.step_size(ctx, dt);
         if moving || sizing { ctx.request_repaint(); }
         if self.phase == Phase::Right {
             let wait = if self.writing { ADVANCE_TYPED } else { ADVANCE_SELF };
-            if self.phase_at.elapsed() >= wait { self.advance(); } else { ctx.request_repaint_after(wait - self.phase_at.elapsed()); }
+            // Avanço depois do acerto: o pedido ao egui e, de reserva, o despertador na mesma hora.
+            if self.phase_at.elapsed() >= wait { self.advance(); } else { ctx.request_repaint_after(wait - self.phase_at.elapsed()); self.waker.wake_at(self.phase_at + wait); }
         }
         if let Some((_, at)) = self.flash { if at.elapsed() > Duration::from_millis(500) { self.flash = None; } else { ctx.request_repaint(); } }
+        // Enquanto algo anima, o despertador de reserva garante o próximo quadro se o eframe perder o pedido.
+        if rolling || moving || sizing || self.flash.is_some() { self.waker.wake_at(Instant::now() + Duration::from_millis(40)); }
 
         let mut screen = Rect::NOTHING;
         egui::CentralPanel::default().frame(egui::Frame::none()).show(ctx, |ui| {

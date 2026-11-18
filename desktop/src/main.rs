@@ -13,6 +13,7 @@ mod kana;
 mod keyboard;
 mod menu;
 mod goo;
+mod waker;
 mod ui;
 
 use egui::{FontData, FontDefinitions, FontFamily};

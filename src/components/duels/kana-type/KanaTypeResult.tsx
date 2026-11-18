@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChartNoAxesCombined, Flame, Gauge, History, Keyboard, Layers, RotateCcw, Target, Timer, Trophy } from 'lucide-react';
+import { ChartNoAxesCombined, Crown, Flame, Gauge, History, Keyboard, Layers, RotateCcw, Target, Timer } from 'lucide-react';
 import { formatKanaTypeSpeed, formatKanaTypeTime, kanaTypeModeLabel, kanaTypeSpeedLabel, kanaTypeUnit, KANA_TYPE_SCRIPTS,
   type KanaTypeHeatWord, type KanaTypeResult as Result } from '@/lib/duels/kana-type-result';
 import { KanaTypeChart } from './KanaTypeChart';
@@ -57,6 +57,8 @@ export function KanaTypeResult({ result, save, retrySave, restart, openHistory, 
   const hiragana = config.script === 'hiragana';
   const previous = save?.kind === 'saved' ? save.previousBest : null;
   const record = save?.kind === 'saved' && speed > (previous ?? 0);
+  const recordLabel = backToHistory ? 'Recorde na data do treino' : 'Novo recorde pessoal';
+  const bestLabel = previous === null ? null : `Recorde mantido. Melhor marca: ${formatKanaTypeSpeed(previous)} ${unit}.`;
   const points = result.samples.map((point) => ({ ...point, at: point.ms, label: formatKanaTypeTime(point.ms) }));
 
   return (
@@ -64,23 +66,23 @@ export function KanaTypeResult({ result, save, retrySave, restart, openHistory, 
       <div className="kanatype-glass kanatype-overview">
         <div className="kanatype-result-score">
           <dl>
-            <div><dt title={kanaTypeSpeedLabel(config.script)}>{unit}</dt><dd>{formatKanaTypeSpeed(speed)}</dd></div>
+            <div>
+              <dt className="kanatype-score-unit" title={(!record && bestLabel) || kanaTypeSpeedLabel(config.script)}>
+                {unit}
+                {record && <span className="kanatype-record-crown" title={recordLabel} aria-hidden="true"><Crown size={14} /></span>}
+              </dt>
+              <dd>{formatKanaTypeSpeed(speed)}</dd>
+            </div>
             <div><dt>Precisão</dt><dd>{accuracy}<small>%</small></dd></div>
           </dl>
         </div>
         <KanaTypeChart points={points} unit={unit} title="Desempenho" axis="Tempo de sessão" />
       </div>
 
-      {save && (
-        <div className="kanatype-record" data-record={record || undefined} data-error={save.kind === 'error' || undefined} role="status">
-          <Trophy aria-hidden="true" />
-          {save.kind === 'saving' ? <span>Salvando treino…</span>
-            : save.kind === 'error' ? <><span>Falha ao salvar o treino.</span><button type="button" onClick={retrySave}>Tentar salvar</button></>
-            : record ? <><strong>{backToHistory ? 'Recorde na data do treino' : 'Novo recorde pessoal'}</strong><span>{previous === null ? 'Primeira marca neste modo' : `+${formatKanaTypeSpeed(speed - previous)} ${unit} sobre a marca anterior`}</span></>
-            : previous === null ? <span>Treino salvo. A primeira marca aparece ao pontuar.</span>
-            : <><strong>Recorde mantido</strong><span>Sua melhor marca é {formatKanaTypeSpeed(previous)} {unit}</span></>}
-        </div>
-      )}
+      <span className="sr-only" role="status">
+        {save?.kind === 'saving' ? 'Salvando treino…'
+          : save?.kind === 'saved' ? record ? recordLabel : bestLabel ?? 'Treino salvo.' : ''}
+      </span>
 
       <dl className="kanatype-glass kanatype-result-details">
         <div>
@@ -114,6 +116,11 @@ export function KanaTypeResult({ result, save, retrySave, restart, openHistory, 
 
       <KanaTypeHeatmap words={result.heat} hiragana={hiragana} />
 
+      {save?.kind === 'error' && (
+        <div className="kanatype-save-error" role="alert">
+          <span>Falha ao salvar o treino.</span><button type="button" onClick={retrySave}>Tentar salvar</button>
+        </div>
+      )}
       <div className="kanatype-result-actions">
         <button className="kanatype-action is-primary" type="button" onClick={restart}><RotateCcw aria-hidden="true" />Tentar novamente</button>
         <button className="kanatype-action" type="button" disabled={save?.kind === 'saving'} onClick={openHistory}>

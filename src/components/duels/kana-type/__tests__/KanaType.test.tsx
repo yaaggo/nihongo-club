@@ -47,6 +47,7 @@ describe('KanaType', () => {
   it('começa ao digitar, volta à palavra anterior ao apagar o espaço e reinicia com Tab', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     const input = setup();
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ previousBest: 100 }));
     const meter = screen.getByLabelText('Tempo restante');
     act(() => { vi.advanceTimersByTime(12_000); });
     expect(meter.textContent).toBe('10s');
@@ -66,6 +67,8 @@ describe('KanaType', () => {
     const results = screen.getByRole('region', { name: 'Resultado do treino' });
     expect(within(results).getByText('Desempenho')).toBeTruthy();
     expect(within(results).getByText('Tempo por palavra')).toBeTruthy();
+    expect(within(results).queryByTitle('Novo recorde pessoal')).toBeNull();
+    expect(within(results).getByRole('status').textContent).toContain('Recorde mantido');
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, request] = vi.mocked(fetch).mock.calls[0];
     expect(url).toBe('/api/duels/kana-type');
@@ -92,6 +95,7 @@ describe('KanaType', () => {
     const results = screen.getByRole('region', { name: 'Resultado do treino' });
     expect(within(results).getByText('Kana')).toBeTruthy();
     expect(results.textContent).toContain('100%');
-    expect(within(results).getByText('Novo recorde pessoal')).toBeTruthy();
+    expect(within(results).getByTitle('Novo recorde pessoal').parentElement?.textContent).toBe('KPM');
+    expect(within(results).getByRole('status').textContent).toBe('Novo recorde pessoal');
   });
 });

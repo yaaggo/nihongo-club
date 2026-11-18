@@ -47,6 +47,8 @@
 }
 .kanatype-result-score dl { display: grid; gap: 13px; }
 .kanatype-result-score dt { color: var(--typing-muted); font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.kanatype-score-unit { display: flex; align-items: center; gap: 6px; }
+.kanatype-record-crown { display: inline-flex; flex: none; color: #d5ad7c; }
 .kanatype-result-score dd { color: #ff7178; font-size: clamp(32px, 4.6vw, 58px); font-weight: 650; letter-spacing: -.05em; line-height: .99; }
 .kanatype-result-score dd small { font-size: .56em; margin-left: .1em; }
 .kanatype-result-score dt + dd { margin-top: 5px; }
@@ -80,25 +82,16 @@
 .kanatype-chart-tail { margin-top: 22px; font-size: 11px; }
 .kanatype-chart-tail b { color: #ff9da1; font-weight: 600; }
 
-.kanatype-record {
+.kanatype-save-error {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 3px 9px;
-  min-height: 36px;
-  padding: 5px 13px;
-  border: 1px solid #e1cbd31c;
-  border-radius: 10px;
-  background: #141116b2;
   color: #c7bfc6;
   font-size: 12px;
 }
-.kanatype-record svg { flex: none; width: 15px; height: 15px; color: #aaa0ad; }
-.kanatype-record strong { font-weight: 650; color: var(--typing-ink); }
-.kanatype-record[data-record] { border-color: #cba37a57; background: #231913be; }
-.kanatype-record[data-record] svg, .kanatype-record[data-record] strong { color: #ebc596; }
-.kanatype-record[data-error] svg { color: #ff858c; }
-.kanatype-record button { padding: 3px 7px; border-radius: 5px; color: #ff989f; cursor: pointer; }
+.kanatype-save-error button { padding: 3px 7px; border-radius: 5px; color: #ff989f; cursor: pointer; }
 
 .kanatype-result-details { display: grid; grid-template-columns: 1fr .9fr 1.4fr 1.25fr .95fr .75fr; padding: 12px 5px; }
 .kanatype-result-details > div { padding: 0 clamp(9px, 1.45vw, 20px); min-width: 0; }

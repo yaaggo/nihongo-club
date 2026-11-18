@@ -87,7 +87,7 @@ O primeiro caractere digitado inicia o teste. Espaço ou Enter confirma a palavr
 
 O resultado exibe WPM em Romaji (cinco caracteres equivalem a uma palavra) ou KPM em Hiragana, sempre com uma casa decimal. O gráfico mostra velocidade acumulada, velocidade bruta por intervalo e erros, incluindo os que foram corrigidos. O mapa de calor compara o tempo por palavra na mesma sessão, incluindo hesitações e revisitas. A tela detalha contagem de acertos, erros, extras e faltantes, consistência e duração.
 
-O histórico privado em `kana_type_results` guarda resultados, amostras do gráfico e o mapa de calor. O servidor usa a sessão atual para limitar leituras e gravações à própria conta. O recorde compara só sessões da mesma escrita, modo e meta. A gravação é idempotente e serializada por conta para preservar o recorde anterior mesmo com abas simultâneas. O histórico mostra a evolução dos últimos 20 treinos do filtro escolhido e permite abrir os detalhes de sessões mais antigas. Em desenvolvimento sem Supabase, o histórico fica na memória do servidor.
+O histórico privado em `kana_type_results` guarda resultados, amostras do gráfico e o mapa de calor. O servidor usa a sessão atual para limitar leituras e gravações à própria conta. O recorde compara só sessões da mesma escrita, modo e meta. Uma coroa ao lado de WPM ou KPM identifica as sessões que superaram a marca. A gravação é idempotente e serializada por conta para preservar o recorde anterior mesmo com abas simultâneas. O histórico mostra a evolução dos últimos 20 treinos do filtro escolhido e permite abrir os detalhes de sessões mais antigas. Em desenvolvimento sem Supabase, o histórico fica na memória do servidor.
 
 ## Rapidez e justiça (08/11/2026)
 

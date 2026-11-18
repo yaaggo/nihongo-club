@@ -7,6 +7,7 @@ mod app;
 mod audio;
 mod deck;
 mod demo;
+mod motion;
 mod ui;
 
 use egui::{FontData, FontDefinitions, FontFamily};
@@ -84,6 +85,7 @@ fn round_corners(cc: &eframe::CreationContext<'_>) {
 
 fn main() -> eframe::Result<()> {
     install_crash_log();
+    motion::detect_reduced_motion();
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NihongoClimb Flashcards")
         .with_app_id("NihongoClimbFlashcards")

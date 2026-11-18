@@ -5,6 +5,7 @@
 use crate::api::{self, Api, PendingReview, Request, Response};
 use crate::audio::Sfx;
 use crate::deck::{self, Direction, FlashWord, Mode, Module, WordStat};
+use crate::roll::{FaceFont, RollDir, WordRoll};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, CursorIcon, Key, Order, Pos2, Rect, Sense, Stroke, TextureHandle};
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
@@ -26,8 +27,6 @@ const PANEL_MIN_H: f32 = 300.0;
 /// Acertou digitando: tempo para ler o "Certo!". Acertou no modo de confiança: só o brilho verde.
 const ADVANCE_TYPED: Duration = Duration::from_millis(850);
 const ADVANCE_SELF: Duration = Duration::from_millis(320);
-/// Duração da troca pergunta ⇄ resposta (a que sai some no começo; a que entra assenta no fim).
-const MORPH_SECS: f32 = 0.26;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Phase { Asking, Right, Wrong, Summary }
@@ -114,7 +113,13 @@ pub struct App {
     pos: usize,
     phase: Phase,
     revealed: bool,
-    morph: f32,
+    /// Palavra do cartão e linha da leitura, trocando em rolagem (Word roll).
+    face_roll: WordRoll,
+    reading_roll: WordRoll,
+    /// Última face mostrada: (posição na fila, revelada). Voltar da resposta para a pergunta rola para baixo.
+    last_face: Option<(usize, bool)>,
+    /// Só demo: tempo desde a última troca, para `NIHONGO_ROLL` congelar a rolagem num ponto.
+    roll_clock: f32,
     input: String,
     given: String,
     first_right: usize,
@@ -184,7 +189,7 @@ impl App {
             token, name: String::new(), username: String::new(), password: String::new(), login_error: String::new(), busy: false,
             all_words: Vec::new(), modules: Vec::new(), selected, words: Vec::new(), stats: HashMap::new(), outbox, outbox_owner, user_id: None, resumed, parked, inflight: None, retry_at: None,
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
-            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, morph: 0.0, input: String::new(), given: String::new(),
+            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
             phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, writing_before_strip: None, last_resize: Instant::now(), demo: None,
         };
@@ -236,7 +241,7 @@ impl App {
     }
 
     fn reset_card(&mut self) {
-        self.phase = Phase::Asking; self.revealed = false; self.morph = 0.0; self.input.clear(); self.given.clear(); self.focus_input = true; self.phase_at = Instant::now();
+        self.phase = Phase::Asking; self.revealed = false; self.input.clear(); self.given.clear(); self.focus_input = true; self.phase_at = Instant::now();
     }
 
     fn card(&self) -> Option<&Card> { if self.phase == Phase::Summary { None } else { self.queue.get(self.pos) } }
@@ -481,22 +486,22 @@ impl App {
 
     // ---------- palavra ----------
 
-    /// Pergunta ⇄ resposta no MESMO lugar (centro da tinta das letras): a que sai sobe e some depressa;
-    /// a que entra vem de baixo, ganha opacidade e assenta com uma leve mola.
-    fn morph(&self, painter: &egui::Painter, center: Pos2, max_w: f32, word: &FlashWord, dir: Direction, big: f32) {
-        let t = self.morph;
-        let face = |japanese: bool, scale: f32, a: f32, dy: f32| {
-            if a <= 0.01 { return; }
-            let (text, font) = if japanese { (word.kana.as_str(), kana(big * scale)) } else { (word.meaning.as_str(), bold(big * 0.68 * scale)) };
-            let g = fitted(painter, text, font.clone(), max_w, alpha(WHITE, a));
-            let shadow = fitted(painter, text, font, max_w, alpha(Color32::BLACK, 0.5 * a));
-            optically_centered(painter, g, if japanese { "あ" } else { "x" }, center + vec2(0.0, dy), Some(shadow));
-        };
-        let jp_front = dir == Direction::JpPt;
-        let out = ease_in((t / 0.55).min(1.0));
-        face(jp_front, 1.0 + 0.05 * out, 1.0 - out, -12.0 * out);
-        let u = ((t - 0.2) / 0.8).clamp(0.0, 1.0);
-        face(!jp_front, 0.9 + 0.1 * ease_out_back(u), ease_out(u), 12.0 * (1.0 - ease_out(u)));
+    /// Mantém a palavra e a leitura em rolagem de acordo com a carta e a fase: chave nova = troca rolando.
+    fn sync_roll(&mut self) {
+        let Some(cur) = self.card().cloned() else { return };
+        let word = &self.words[cur.word];
+        let jp_front = cur.dir == Direction::JpPt;
+        let show_jp = jp_front != self.revealed;
+        let (text, font) = if show_jp { (word.kana.clone(), FaceFont::Kana) } else { (word.meaning.clone(), FaceFont::Bold) };
+        let face = (self.pos, self.revealed);
+        let dir = match self.last_face { Some((pos, true)) if pos == self.pos && !self.revealed => RollDir::Down, _ => RollDir::Up };
+        let first = self.last_face.is_none();
+        if self.last_face != Some(face) { self.roll_clock = 0.0; }
+        self.last_face = Some(face);
+        let key = { use std::hash::{Hash, Hasher}; let mut h = std::collections::hash_map::DefaultHasher::new(); (&self.round_id, self.pos, self.revealed, &word.id, cur.dir.api()).hash(&mut h); h.finish() };
+        self.face_roll.show(key, &text, font, dir, 0.0, first);
+        let line = if !self.revealed { String::new() } else if jp_front { format!("{} · {}", word.kana, word.romaji) } else { format!("{} · {}", word.romaji, word.meaning) };
+        self.reading_roll.show(key, &line, FaceFont::Regular, dir, 0.04, first);
     }
 
     fn study(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, rect: Rect) {
@@ -546,7 +551,6 @@ impl App {
         let body = Rect::from_min_max(pos2(card.left() + 14.0, row_y + 18.0), pos2(card.right() - 14.0, card.bottom() - 12.0));
         if self.phase == Phase::Summary { self.summary(ui, body); return; }
         let Some(cur) = self.card().cloned() else { return };
-        let word = self.words[cur.word].clone();
 
         let position = (if self.phase == Phase::Asking { self.first_tries() + 1 } else { self.first_tries() }).min(cards);
         let count = if cur.repeat { "Revendo uma que você errou".to_string() } else { format!("{position} / {cards}") };
@@ -556,13 +560,9 @@ impl App {
         let top = (body.center().y - block / 2.0).max(body.top());
         let mc = pos2(body.center().x, top + 18.0 + big * 0.62);
         painter.text(pos2(body.center().x, mc.y - big * 0.95 - 2.0), Align2::CENTER_CENTER, count, regular(11.5), MUTED);
-        self.morph(&painter, mc, body.width() - 8.0, &word, cur.dir, big);
-        // Linha da leitura, que aparece junto com a resposta.
-        let la = ease_out(((self.morph - 0.35) / 0.65).clamp(0.0, 1.0));
-        if la > 0.01 {
-            let line = if cur.dir == Direction::JpPt { format!("{} · {}", word.kana, word.romaji) } else { format!("{} · {}", word.romaji, word.meaning) };
-            painter.text(pos2(body.center().x, mc.y + big * 0.62 + 5.0 * (1.0 - la)), Align2::CENTER_CENTER, line, regular(12.5), alpha(SOFT, la));
-        }
+        self.face_roll.paint(&painter, mc, body.width() - 8.0, big, WHITE, true);
+        // Linha da leitura, que entra rolando logo depois da resposta.
+        self.reading_roll.paint(&painter, pos2(body.center().x, mc.y + big * 0.62 + 4.0), body.width() - 8.0, 12.5, SOFT, false);
 
         let bottom_y = mc.y + big * 0.62 + 28.0;
         if self.writing { self.answer_field(ui, body, bottom_y, &cur); }
@@ -647,11 +647,10 @@ impl App {
         if area.height() < 20.0 { return; }
         painter.rect_filled(area, 12.0_f32, Color32::from_rgba_unmultiplied(16, 10, 12, 120));
         painter.rect_stroke(area, 12.0_f32, Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 160, 160, 50)));
-        let Some(cur) = self.card().cloned() else {
+        if self.card().is_none() {
             painter.text(area.center(), Align2::CENTER_CENTER, "Rodada completa · → recomeça", regular(12.5), SOFT);
             return;
-        };
-        let word = self.words[cur.word].clone();
+        }
         let keys_w = if area.width() > 260.0 { 108.0 } else { 0.0 };
         let ok_g = painter.layout_no_wrap(self.first_right.to_string(), bold(11.5), OK);
         let err_g = painter.layout_no_wrap(self.missed.len().to_string(), bold(11.5), ERR);
@@ -663,7 +662,7 @@ impl App {
         x += 13.0 + ok_g.size().x.max(err_g.size().x);
         let left = x + 10.0;
         let c = pos2((left + area.right() - keys_w) / 2.0, area.center().y);
-        self.morph(&painter, c, (area.right() - keys_w - left - 8.0).max(30.0), &word, cur.dir, (area.height() * 0.5).clamp(16.0, 32.0));
+        self.face_roll.paint(&painter, c, (area.right() - keys_w - left - 8.0).max(30.0), (area.height() * 0.5).clamp(16.0, 32.0), WHITE, true);
         if keys_w > 0.0 { key_row(&painter, pos2(area.right() - keys_w / 2.0 - 2.0, area.center().y), &[("←", "", None), ("↑", "", None), ("→", "", None)]); }
     }
 
@@ -1059,14 +1058,11 @@ impl eframe::App for App {
 
         // Animações: troca de face e avanço automático depois do acerto.
         let dt = ctx.input(|i| i.stable_dt).min(0.05);
-        let target = if self.revealed { 1.0 } else { 0.0 };
-        if (self.morph - target).abs() > 0.001 {
-            let step = dt / MORPH_SECS;
-            self.morph = if target > self.morph { (self.morph + step).min(1.0) } else { (self.morph - step).max(0.0) };
-            ctx.request_repaint();
-        }
-        // Demonstração: congela a troca num ponto (ex.: NIHONGO_MORPH=0.5) para conferir o alinhamento.
-        if self.demo.is_some() { if let Some(t) = std::env::var("NIHONGO_MORPH").ok().and_then(|v| v.parse::<f32>().ok()) { self.morph = t; } }
+        if matches!(self.screen, Screen::Study) { self.sync_roll(); }
+        // Demonstração: `NIHONGO_ROLL=0.4` congela a rolagem aos 0,4 × 0,5 s depois da troca, para conferir o meio.
+        let freeze = self.demo.as_ref().and(std::env::var("NIHONGO_ROLL").ok()).and_then(|v| v.parse::<f32>().ok()).is_some_and(|t| self.roll_clock >= t * 0.5);
+        self.roll_clock += dt;
+        if !freeze && (self.face_roll.step(dt) | self.reading_roll.step(dt)) { ctx.request_repaint(); }
         if self.phase == Phase::Right {
             let wait = if self.writing { ADVANCE_TYPED } else { ADVANCE_SELF };
             if self.phase_at.elapsed() >= wait { self.advance(); } else { ctx.request_repaint_after(wait - self.phase_at.elapsed()); }

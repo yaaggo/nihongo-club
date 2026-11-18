@@ -28,9 +28,6 @@ pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     Color32::from_rgba_premultiplied(l(a.r(), b.r()), l(a.g(), b.g()), l(a.b(), b.b()), l(a.a(), b.a()))
 }
 pub fn ease_out(t: f32) -> f32 { 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3) }
-pub fn ease_in(t: f32) -> f32 { let t = t.clamp(0.0, 1.0); t * t }
-/// Leve mola no fim (a resposta "assenta" no lugar).
-pub fn ease_out_back(t: f32) -> f32 { let t = t.clamp(0.0, 1.0); let c = 1.5; 1.0 + (c + 1.0) * (t - 1.0).powi(3) + c * (t - 1.0).powi(2) }
 
 /// Visual escuro do site para os poucos widgets nativos (campo de texto, rolagem).
 pub fn install_style(ctx: &egui::Context) {
@@ -219,15 +216,4 @@ pub fn fitted(p: &Painter, text: &str, font: FontId, max_w: f32, color: Color32)
     if galley.size().x <= max_w || max_w <= 1.0 { return galley; }
     let size = (font.size * max_w / galley.size().x).max(10.0);
     p.layout_no_wrap(text.into(), FontId::new(size, font.family), color)
-}
-
-/// Centraliza pela tinta das letras na horizontal; na vertical usa uma letra de referência sem haste nem perna (x / あ) na mesma fonte:
-/// assim "gato" (com o "g" descendo) e "ねこ" ficam na mesma altura visual.
-pub fn optically_centered(p: &Painter, galley: std::sync::Arc<egui::Galley>, reference: &str, center: Pos2, shadow: Option<std::sync::Arc<egui::Galley>>) {
-    let font = galley.job.sections.first().map(|s| s.format.font_id.clone());
-    let ink = if galley.mesh_bounds.is_positive() { galley.mesh_bounds } else { galley.rect };
-    let mid_y = font.map(|f| { let r = p.layout_no_wrap(reference.to_string(), f, Color32::WHITE); if r.mesh_bounds.is_positive() { r.mesh_bounds.center().y } else { ink.center().y } }).unwrap_or(ink.center().y);
-    let at = pos2(center.x - ink.center().x, center.y - mid_y);
-    if let Some(s) = shadow { p.galley(at + vec2(0.0, 3.0), s, Color32::BLACK); }
-    p.galley(at, galley, Color32::WHITE);
 }

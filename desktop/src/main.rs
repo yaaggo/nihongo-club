@@ -8,6 +8,7 @@ mod audio;
 mod deck;
 mod demo;
 mod motion;
+mod roll;
 mod ui;
 
 use egui::{FontData, FontDefinitions, FontFamily};

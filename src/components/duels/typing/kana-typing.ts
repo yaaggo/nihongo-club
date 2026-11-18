@@ -29,19 +29,4 @@ export function compareWord(target: string, typed: string): { chars: { char: str
 /** Quantos kana a pessoa já digitou na palavra (a posição do cursor que vai para o adversário). */
 export const typedCount = (typed: string) => [...kanaPart(typed)].length;
 
-/** Kana por minuto: kana certos dividido pelo tempo. */
-export const kanaPerMinute = (kana: number, ms: number) => (ms > 0 ? Math.round(kana / (ms / 60_000)) : 0);
-
-/** Recorde do treino guardado neste navegador (tempo total e de cada fase), usado como "fantasma" na próxima vez. */
-export interface PracticeRecord { totalMs: number; stageMs: number[]; kpm: number; at: number }
-const RECORD_KEY = 'nihongo-kanaclimb-record';
-export function readRecord(): PracticeRecord | null {
-  try {
-    const raw = localStorage.getItem(RECORD_KEY);
-    const data = raw ? JSON.parse(raw) as PracticeRecord : null;
-    return data && Number.isFinite(data.totalMs) && Array.isArray(data.stageMs) ? data : null;
-  } catch { return null; }
-}
-export function saveRecord(record: PracticeRecord) { try { localStorage.setItem(RECORD_KEY, JSON.stringify(record)); } catch { /* sem armazenamento: o recorde vale só agora */ } }
-export const formatClock = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export const formatSeconds = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')}s`;

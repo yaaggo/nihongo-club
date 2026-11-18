@@ -17,5 +17,5 @@ export default async function DuelsPage() {
   if (live) redirect(`/duels/${live.id}`);
   const teacher = isTeacher(user);
   const [eligible, wins, losses] = await Promise.all([canDuel(user), teacher ? 0 : duelWins(user.id), teacher ? 0 : duelLosses(user.id)]);
-  return <div className="text-[#E8E8E8]"><Navbar user={user} /><DuelHub eligible={eligible} teacher={teacher} wins={wins} losses={losses} /></div>;
+  return <div className="duel-pages text-[#E8E8E8]"><Navbar user={user} /><DuelHub eligible={eligible} teacher={teacher} wins={wins} losses={losses} /></div>;
 }

@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DuelArena } from '../DuelArena';
 import { DuelHub } from '../DuelHub';
@@ -13,11 +13,23 @@ vi.mock('next/navigation', () => ({ useRouter: () => nav }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.mocked(playSfx).mockClear(); });
 
 describe('modos de duelo', () => {
-  it('o seletor mostra os três modos (mais o "Em breve") e o treino só do KanaClimb', () => {
+  it('abre duelo ou treino pelo primeiro cartão conforme o modo selecionado', () => {
     render(<DuelHub eligible />);
     const links = screen.getAllByRole('link', { name: /buscar partida/ }).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/duels/buscar?modo=quiz', '/duels/buscar?modo=karuta', '/duels/buscar?modo=tug', '/duels/buscar?modo=typing']);
-    expect(screen.getAllByRole('link', { name: /Treinar/ }).map((a) => a.getAttribute('href'))).toEqual(['/duels/treino?modo=typing']);
+    expect(links).toEqual(['/duels/buscar?modo=typing', '/duels/buscar?modo=quiz', '/duels/buscar?modo=karuta', '/duels/buscar?modo=tug']);
+    expect(screen.queryByText('Treino de Duelo')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'KanaClimb: alternar para KanaType' }));
+    expect(screen.getByRole('link', { name: 'KanaType: abrir treino' }).getAttribute('href')).toBe('/duels/treino?modo=typing');
+    fireEvent.click(screen.getByRole('button', { name: 'KanaType: alternar para KanaClimb' }));
+    expect(screen.getByRole('link', { name: 'KanaClimb: buscar partida' }).getAttribute('href')).toBe('/duels/buscar?modo=typing');
+  });
+
+  it('mantém o duelo e o treino bloqueados quando o jogador não tem acesso', () => {
+    render(<DuelHub eligible={false} />);
+    expect(screen.queryByRole('link', { name: /buscar partida|abrir treino/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /alternar para/i })).toBeNull();
+    const modes = screen.getByRole('region', { name: 'Modos de duelo' });
+    expect(within(modes).getByText('KanaType')).toBeTruthy();
   });
 
   it('a busca do KanaClimb já sai do servidor com o texto do modo (sem divergir na hidratação)', () => {

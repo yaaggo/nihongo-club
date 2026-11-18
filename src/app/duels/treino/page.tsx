@@ -2,15 +2,19 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { canDuel } from '@/lib/duels/service';
-import { KanaClimbPractice } from '@/components/duels/typing/KanaClimbPractice';
+import { learnedWords } from '@/lib/flashcards/service';
+import { extendKanaTypeDeck, KANA_TYPE_LOOKAHEAD, kanaTypeBank, shuffleKanaTypeWords } from '@/lib/duels/kana-type';
+import { Navbar } from '@/components/ui/Navbar';
+import { KanaType } from '@/components/duels/kana-type/KanaType';
 
-export const metadata: Metadata = { title: 'Treino KanaClimb | NihongoClimb' };
+export const metadata: Metadata = { title: 'KanaType | NihongoClimb' };
 export const dynamic = 'force-dynamic';
 
-/** Treino dos modos que dão para treinar sozinho (por enquanto, o KanaClimb). */
 export default async function DuelPracticePage() {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
   if (!(await canDuel(user))) redirect('/duels');
-  return <KanaClimbPractice me={{ name: user.display_name || user.username, avatar: user.avatar_url }} />;
+  const bank = kanaTypeBank(await learnedWords(user));
+  const initialDeck = extendKanaTypeDeck(shuffleKanaTypeWords(bank), bank, KANA_TYPE_LOOKAHEAD);
+  return <div className="duel-pages"><Navbar user={user} /><KanaType bank={bank} initialDeck={initialDeck} /></div>;
 }

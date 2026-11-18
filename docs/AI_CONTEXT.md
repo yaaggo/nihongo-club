@@ -42,7 +42,7 @@ Plataforma web (Next.js 16, React 19, Tailwind 4, Supabase) para amigos aprender
 | Tipos de questão, padrão das telas de pergunta, fios, caça-palavras, atalhos (R, 1–9, Enter), treino dos erros, cronômetro, resultado, Modo Tempo, aprovação de 90%, caligrafia, tutorial de Palavras | [EXERCICIOS.md](EXERCICIOS.md) |
 | Níveis de dificuldade, perfil progressivo, janela de conteúdo e pesos do vocabulário | [DIFFICULTY.md](DIFFICULTY.md) |
 | Módulos de Hiragana, submódulos de Dakuten e Combinações, regras de japonês, RP por módulo, migrações de conteúdo | [CONTEUDO.md](CONTEUDO.md) |
-| Duelos: regras, modos, sincronização, desempate, tela de resultado, feedback por resposta | [DUELS.md](DUELS.md) |
+| Duelos e KanaType: regras, modos, treino de digitação, sincronização, desempate e resultado | [DUELS.md](DUELS.md) |
 | RP, elos, Top 3, tela de Ranking, ranking do módulo, subida e descida de elo | [RANKING.md](RANKING.md) |
 | Revisões de módulo: suspensão e recuperação de RP, selo e bolinha em Aprender | [MODULE_REVIEWS.md](MODULE_REVIEWS.md) |
 | Flashcards de palavras, repetição espaçada, janelinha flutuante (modo de confiança) e app nativo em Rust (`desktop/`: rolagem, teclado de hiragana, menus em mola, Mais erradas) | [FLASHCARDS.md](FLASHCARDS.md) |

@@ -1,7 +1,4 @@
-/* Seletor de duelos. No computador tudo escala por --u (≈ 0,9% da largura ou 1/52 da altura útil, o que for menor): a tela cabe sem rolar. */
-.duel-hub { --red: #ef4444; --nav: 72px; --u: min(.82vw, calc((100svh - var(--nav)) / 60)); height: calc(100svh - var(--nav)); display: flex; flex-direction: column; justify-content: flex-start; gap: calc(var(--u) * 1.5); width: min(100%, calc(var(--u) * 104)); margin: 0 auto; padding: calc(var(--u) * .4) calc(var(--u) * 2.9) calc(var(--u) * 1.4); color: #eee9e9; overflow: hidden; }
-@media (min-width: 640px) { .duel-hub { --nav: 88px; } }
-@media (min-width: 1024px) { .duel-hub { --nav: 112px; } }
+.duel-hub { --red: #ef4444; --u: clamp(9px, .85vw, 15px); display: flex; flex-direction: column; gap: 16px; width: min(100%, 1600px); margin: 0 auto; padding: 10px clamp(14px, 4vw, 60px) 36px; color: #eee9e9; }
 .duel-hub svg { flex: none; }
 
 /* Cabeçalho: ver components/ui/PageHeading */
@@ -18,18 +15,15 @@
 .duel-hub-locked strong { color: #fff; }
 .duel-hub-back { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(239, 68, 68, .5); color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
 
-/* Barra "Modos de Duelo" */
-.duel-hub-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: calc(var(--u) * 1); }
-.duel-hub-bar h2 { display: inline-flex; align-items: center; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 1.5); font-weight: 650; color: #fff; }
-.duel-hub-bar h2 svg { width: calc(var(--u) * 2); height: calc(var(--u) * 2); color: var(--red); }
-.duel-hub-help { display: inline-flex; align-items: center; gap: calc(var(--u) * .6); height: calc(var(--u) * 2.5); padding: 0 calc(var(--u) * 1.4); border-radius: 999px; background: rgba(14, 11, 14, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); color: #eee9e9; font-size: calc(var(--u) * .9); cursor: pointer; transition: box-shadow .15s, background .15s; }
+.duel-hub-bar { display: flex; align-items: center; justify-content: flex-end; margin-bottom: clamp(16px, 6.4vh, 78px); }
+.duel-hub-help { display: inline-flex; align-items: center; gap: calc(var(--u) * .6); min-height: 32px; padding: 0 calc(var(--u) * 1.4); border-radius: 999px; background: rgba(14, 11, 14, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); color: #eee9e9; font-size: max(12px, calc(var(--u) * .9)); cursor: pointer; transition: box-shadow .15s, background .15s; }
 .duel-hub-help svg { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); }
 .duel-hub-help:hover { background: rgba(239, 68, 68, .1); box-shadow: inset 0 0 0 1px rgba(239, 68, 68, .55); }
 
 /* Cartões */
-.duel-hub-modes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 1.2); }
-.duel-hub-card { position: relative; height: calc(var(--u) * 15.4); border-radius: calc(var(--u) * 1.2); isolation: isolate; overflow: hidden; background: linear-gradient(150deg, rgba(150, 30, 45, .07), rgba(90, 14, 26, .04) 55%, transparent), rgba(15, 11, 14, .68); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 170, 175, .06), 0 10px 28px rgba(0, 0, 0, .28); backdrop-filter: blur(5px) saturate(1.15); transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
-.duel-hub-card > a, .duel-hub-card > div { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; gap: calc(var(--u) * .7) calc(var(--u) * 1.1); align-items: center; height: 100%; padding: calc(var(--u) * 1.9) calc(var(--u) * 2.1) calc(var(--u) * 1.6); color: inherit; text-decoration: none; }
+.duel-hub-modes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 1.2); }
+.duel-hub-card { position: relative; min-height: calc(var(--u) * 20); border-radius: max(15px, calc(var(--u) * 1.35)); isolation: isolate; overflow: hidden; background: linear-gradient(150deg, rgba(150, 30, 45, .10), rgba(90, 14, 26, .04) 55%, transparent), rgba(15, 11, 14, .76); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 170, 175, .06), 0 10px 28px rgba(0, 0, 0, .28); backdrop-filter: blur(5px) saturate(1.15); transition: transform .2s ease, box-shadow .25s ease, background .25s ease; }
+.duel-hub-card > a, .duel-hub-card > div { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: calc(var(--u) * .9) calc(var(--u) * 1.1); align-items: start; height: 100%; padding: calc(var(--u) * 1.65) calc(var(--u) * 1.55) calc(var(--u) * 4.65); color: inherit; text-decoration: none; }
 /* arte: só um detalhe no canto superior direito, esfumado por uma névoa (máscara radial + brilho difuso) */
 .duel-hub-card::before { content: ''; position: absolute; inset: 0; z-index: -2; background-repeat: no-repeat; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 62% 70% at 82% 24%, #000 30%, transparent 78%); mask-image: radial-gradient(ellipse 62% 70% at 82% 24%, #000 30%, transparent 78%); transition: transform .35s ease; }
 .duel-hub-card::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 52% 52% at 84% 22%, rgba(190, 60, 80, .05), transparent 72%), radial-gradient(ellipse 80% 55% at 12% 118%, rgba(200, 40, 60, .04), transparent 70%); }
@@ -37,21 +31,17 @@
 .duel-hub-card[data-mode="typing"]::before { background-image: url('/images/duel-keys.webp'); background-size: 88% auto; background-position: right calc(var(--u) * -2.2) top calc(var(--u) * -1.2); }
 .duel-hub-card[data-mode="tug"]::before { background-image: url('/images/duel-tug-bg.webp'); background-size: 92% auto; background-position: right calc(var(--u) * -1.4) top calc(var(--u) * -.6); }
 .duel-hub-card[data-mode="quiz"]::before { background-image: url('/images/duel-quiz-bg.webp'); background-size: 150% auto; background-position: 92% 6%; opacity: .8; }
-.duel-hub-card[data-mode="soon"] { background: rgba(15, 12, 15, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .06); opacity: .9; }
-.duel-hub-card[data-mode="soon"] > div { cursor: default; }
-.duel-hub-card[data-mode="soon"] .duel-hub-icon { color: #9a9094; filter: none; }
-.duel-hub-card[data-mode="soon"] h3 { color: #d3cbcf; }
-.duel-hub-card:not([data-mode="soon"]):not([data-locked]):hover, .duel-hub-card:not([data-mode="soon"]):focus-within { transform: translateY(-2px); background: linear-gradient(150deg, rgba(150, 30, 45, .14), rgba(90, 14, 26, .08) 55%, transparent), rgba(20, 11, 14, .7); box-shadow: inset 0 0 0 1.5px rgba(239, 68, 68, .85), inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 30px rgba(239, 68, 68, .3), 0 14px 30px rgba(0, 0, 0, .45); }
-.duel-hub-card:not([data-mode="soon"]):not([data-locked]):hover::before { transform: scale(1.04); }
+.duel-hub-card:not([data-locked]):hover, .duel-hub-card:focus-within { transform: translateY(-2px); background: linear-gradient(150deg, rgba(150, 30, 45, .14), rgba(90, 14, 26, .08) 55%, transparent), rgba(20, 11, 14, .76); box-shadow: inset 0 0 0 1.5px rgba(239, 68, 68, .85), inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 30px rgba(239, 68, 68, .3), 0 14px 30px rgba(0, 0, 0, .45); }
+.duel-hub-card:not([data-locked]):hover::before { transform: scale(1.04); }
 .duel-hub-card a:focus-visible { outline: none; }
 
-.duel-hub-icon { grid-row: 1; color: #ff5a5f; display: grid; place-items: center; width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); filter: drop-shadow(0 0 12px rgba(239, 68, 68, .5)); }
+.duel-hub-icon { grid-row: 1; color: #ff5a5f; display: grid; place-items: center; width: calc(var(--u) * 3.8); height: calc(var(--u) * 3.8); filter: drop-shadow(0 0 12px rgba(239, 68, 68, .5)); }
 .duel-hub-icon svg { width: 100%; height: 100%; }
 .duel-hub-mask-icon { width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 .duel-hub-mask-icon.is-rope { --icon: url('/images/duels/tug-icon.webp'); }
-.duel-hub-card h3 { grid-row: 1; font-size: calc(var(--u) * 1.5); font-weight: 650; color: #fff; line-height: 1.2; }
-.duel-hub-card h3 small { display: block; margin-top: 2px; color: #bdb4b8; font-size: calc(var(--u) * 1.3); font-weight: 400; letter-spacing: .06em; }
-.duel-hub-card p { grid-column: 1 / -1; align-self: start; max-width: 82%; color: #dad2d6; font-size: calc(var(--u) * 1.05); line-height: 1.55; }
+.duel-hub-card h3 { grid-row: 1; align-self: center; font-size: max(15px, calc(var(--u) * 1.53)); font-weight: 650; color: #fff; line-height: 1.2; }
+.duel-hub-card h3 small { display: block; margin-top: 3px; color: #bdb4b8; font-size: max(12px, calc(var(--u) * 1.15)); font-weight: 400; letter-spacing: .06em; }
+.duel-hub-card p { grid-column: 1 / -1; align-self: start; color: #dad2d6; font-size: max(13px, calc(var(--u) * 1.12)); line-height: 1.5; }
 .duel-hub-go { position: absolute; right: calc(var(--u) * 1.3); bottom: calc(var(--u) * 1.3); display: grid; place-items: center; width: calc(var(--u) * 2.8); height: calc(var(--u) * 2.8); border-radius: calc(var(--u) * .75); background: #c9363e; color: #fff; box-shadow: 0 4px 14px rgba(201, 54, 62, .35); transition: background .15s, transform .15s; }
 .duel-hub-go svg { width: 52%; height: 52%; }
 .duel-hub-card:hover .duel-hub-go { background: #e0424a; transform: scale(1.06); }
@@ -59,29 +49,29 @@
 .duel-hub-card[data-locked] { opacity: .6; }
 .duel-hub-card[data-locked] > div { cursor: not-allowed; }
 
-/* Treino: o torii é só um detalhe no canto direito */
-.duel-hub-practice { position: relative; padding: calc(var(--u) * 1.6) calc(var(--u) * 2) calc(var(--u) * 1.8); border-radius: calc(var(--u) * 1.4); overflow: hidden; isolation: isolate; background: linear-gradient(150deg, rgba(150, 30, 45, .07), rgba(90, 14, 26, .04) 55%, transparent), rgba(15, 11, 14, .68); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 170, 175, .06), 0 10px 28px rgba(0, 0, 0, .28); backdrop-filter: blur(5px) saturate(1.15); }
-.duel-hub-practice::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 30%; z-index: -1; pointer-events: none; background: url('/images/duel-torii-bg.webp') right bottom / auto 118% no-repeat; -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(180deg, transparent, #000 40%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(180deg, transparent, #000 40%); mask-composite: intersect; }
-.duel-hub-practice-head { display: flex; align-items: center; gap: calc(var(--u) * 1); }
-.duel-hub-practice-head svg { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); color: var(--red); }
-.duel-hub-practice-head h2 { font-size: calc(var(--u) * 1.5); font-weight: 650; color: #fff; line-height: 1.2; }
-.duel-hub-practice-head p { color: #d1c8cc; font-size: calc(var(--u) * 1); }
-.duel-hub-row { display: flex; align-items: center; gap: calc(var(--u) * 1.4); width: 80%; margin-top: calc(var(--u) * 1.2); padding: calc(var(--u) * 1.2) calc(var(--u) * 1.5); border-radius: calc(var(--u) * 1.2); background: rgba(12, 8, 11, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13); backdrop-filter: blur(6px); }
-.duel-hub-row-icon { flex: none; display: grid; place-items: center; width: calc(var(--u) * 3.8); height: calc(var(--u) * 3.8); border-radius: calc(var(--u) * 1); background: rgba(239, 68, 68, .1); box-shadow: inset 0 0 0 1px rgba(239, 68, 68, .2); color: #ff5a5f; }
-.duel-hub-row-icon svg { width: 56%; height: 56%; }
-.duel-hub-row-info { flex: 1; min-width: 0; }
-.duel-hub-row-info h3 { font-size: calc(var(--u) * 1.5); font-weight: 650; color: #fff; }
-.duel-hub-row-info p { margin-top: 2px; color: #d1c8cc; font-size: calc(var(--u) * 1); }
-.duel-hub-record { flex: none; display: grid; justify-items: center; gap: 2px; padding: calc(var(--u) * .7) calc(var(--u) * 1.6); border-radius: calc(var(--u) * 1); background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13); }
-.duel-hub-record span { color: #cfc6ca; font-size: calc(var(--u) * .85); }
-.duel-hub-record strong { display: inline-flex; align-items: center; gap: calc(var(--u) * .5); color: #fff; font-size: calc(var(--u) * 1.1); font-weight: 600; white-space: nowrap; }
-.duel-hub-record strong svg { width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); }
-.duel-hub-record small { color: #9c9498; font-size: calc(var(--u) * .8); }
-.duel-hub-train { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u) * .6); min-width: calc(var(--u) * 11.5); height: calc(var(--u) * 3.6); padding: 0 calc(var(--u) * 1.8); border-radius: calc(var(--u) * .9); background: linear-gradient(180deg, #e84444, #d13636); color: #fff; font-size: calc(var(--u) * 1.25); font-weight: 650; text-decoration: none; box-shadow: 0 6px 18px rgba(239, 68, 68, .3); transition: filter .15s, transform .1s; }
-.duel-hub-train svg { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); }
-.duel-hub-train:hover { filter: brightness(1.1); }
-.duel-hub-train:active { transform: scale(.98); }
-.duel-hub-train.is-disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.duel-hub-card[data-mode="typing"]:not([data-locked]) { border: 1px solid #ea505360; }
+.duel-hub-card[data-training]::before { transform: translate(-4%, 4%) scale(1.12) rotate(-6deg); }
+.duel-hub-card[data-training]:hover::before { transform: translate(-4%, 4%) scale(1.16) rotate(-6deg); }
+.duel-hub-card > .duel-hub-typing { grid-template-rows: auto 1fr auto; padding-bottom: calc(var(--u) * 1.25); }
+.duel-hub-typing-foot { grid-column: 1 / -1; display: flex; align-items: center; padding-top: calc(var(--u) * .65); padding-right: calc(var(--u) * 3.3); border-top: 1px solid #f7cfda29; }
+.duel-hub-typing-link::before { content: ''; position: absolute; z-index: 1; inset: 0; }
+.duel-hub-typing-link .duel-hub-go { z-index: 1; }
+.duel-hub-typing-link:focus-visible .duel-hub-go { outline: 2px solid #ffd3d3; outline-offset: 3px; }
+.duel-hub-switch-title, .duel-hub-switch { position: relative; z-index: 2; text-align: left; cursor: pointer; transition: color .2s; }
+.duel-hub-switch-title { border-radius: 4px; }
+.duel-hub-switch { display: inline-flex; align-items: center; min-height: 32px; gap: calc(var(--u) * .55); padding: 3px 5px; margin-left: -5px; border-radius: 7px; }
+.duel-hub-switch svg { width: max(13px, calc(var(--u) * 1.4)); height: auto; color: #ff787d; }
+.duel-hub-switch strong, .duel-hub-switch small { display: block; }
+.duel-hub-switch strong { color: #ff9da0; font-size: max(12px, calc(var(--u) * 1.08)); line-height: 1.25; }
+.duel-hub-switch small { color: #c6b9c0; font-size: max(10px, calc(var(--u) * .82)); line-height: 1.3; }
+.duel-hub-switch-title:hover, .duel-hub-switch:hover strong { color: #ff9da0; }
+button.duel-hub-switch:hover, button.duel-hub-switch:focus-visible { background: #ff72851a; }
+.duel-hub-switch-title:focus-visible, button.duel-hub-switch:focus-visible { outline: 2px solid #ff9da0; outline-offset: 3px; }
+.duel-hub-swap { display: grid; }
+.duel-hub-swap > span { grid-area: 1 / 1; transition: opacity .22s ease, transform .3s cubic-bezier(.22, .8, .28, 1), filter .24s ease; }
+.duel-hub-swap > span:nth-child(2), [data-training] .duel-hub-swap > span:first-child { opacity: 0; transform: translateY(6px); filter: blur(5px); pointer-events: none; }
+[data-training] .duel-hub-swap > span:first-child { transform: translateY(-6px); }
+[data-training] .duel-hub-swap > span:nth-child(2) { opacity: 1; transform: none; filter: none; pointer-events: auto; }
 
 /* "Como funcionam?" */
 .duel-hub-dialog { width: min(92vw, 560px); max-height: 90svh; overflow-y: auto; margin: auto; padding: 22px 24px 20px; border: 0; border-radius: 20px; background: #15100f; color: #eee9e9; box-shadow: inset 0 0 0 1px rgba(239, 68, 68, .4), 0 30px 80px rgba(0, 0, 0, .7); }
@@ -95,62 +85,36 @@
 .duel-hub-dialog li strong { color: #ff6b70; }
 .duel-hub-dialog-note { color: #9c9498 !important; font-size: 12.5px !important; }
 
-@media (prefers-reduced-motion: reduce) { .duel-hub-card, .duel-hub-card::before, .duel-hub-go { transition: none; } .duel-hub-card:hover, .duel-hub-card:hover::before { transform: none !important; } }
-/* telas muito baixas (celular deitado): não dá para encolher mais, então rola */
-@media (max-height: 460px) { .duel-hub { height: auto; min-height: calc(100svh - var(--nav)); overflow: visible; padding-block: 12px; } }
-
-/* Celular em pé: cartões 2×2 compactos, a tela inteira cabe sem rolar */
-@media (max-width: 639px) and (orientation: portrait) {
-  .duel-hub { --u: 4.6px; gap: 12px; padding: 0 14px 10px; justify-content: flex-start; }
-              .duel-hub .page-heading { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .duel-hub-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .duel-hub-bar { margin-bottom: 16px; }
+  .duel-hub-card { min-height: 190px; }
+}
+@media (max-width: 639px) {
+  .duel-hub { --u: 8px; gap: 12px; padding-block: 4px 22px; }
+  .duel-hub .page-heading { flex-wrap: wrap; }
   .duel-hub-stats { flex: 1 1 100%; width: 100%; border-radius: 14px; }
   .duel-hub-stats > div { flex: 1; padding: 6px 14px; column-gap: 10px; }
   .duel-hub-stats svg { width: 22px; height: 22px; }
   .duel-hub-stats dt { font-size: 12px; }
   .duel-hub-stats dd { font-size: 19px; }
-  .duel-hub-bar { margin-bottom: 8px; }
-  .duel-hub-bar h2 { font-size: 17px; gap: 8px; }
-  .duel-hub-bar h2 svg { width: 20px; height: 20px; }
-  .duel-hub-help { height: 32px; padding: 0 12px; font-size: 12px; gap: 6px; }
+  .duel-hub-help { padding: 0 12px; gap: 6px; }
   .duel-hub-help svg { width: 14px; height: 14px; }
-  .duel-hub-modes { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .duel-hub-card { height: auto; min-height: 0; border-radius: 16px; }
-  .duel-hub-card > a, .duel-hub-card > div { padding: 12px 12px 44px; gap: 4px 8px; }
-  .duel-hub-icon { width: 34px; height: 34px; }
+  .duel-hub-card { min-height: 0; }
+  .duel-hub-card > a, .duel-hub-card > div { gap: 6px; padding-inline: 11px; }
+  .duel-hub-icon { width: 30px; height: 30px; }
   .duel-hub-card h3 { font-size: 14px; }
-  .duel-hub-card h3 small { font-size: 12px; }
-  .duel-hub-card p { grid-column: 1 / -1; max-width: 100%; font-size: 11.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .duel-hub-card h3 small { font-size: 11px; }
+  .duel-hub-card p { font-size: 12px; line-height: 1.4; }
+  .duel-hub-typing-foot { padding-right: 32px; }
+  .duel-hub-switch { gap: 4px; }
+  .duel-hub-switch > svg { display: none; }
+  .duel-hub-switch small { font-size: 9px; }
   .duel-hub-go { width: 30px; height: 30px; right: 10px; bottom: 10px; border-radius: 9px; }
-  .duel-hub-practice { padding: 12px; border-radius: 16px; }
-  .duel-hub-practice::before { width: 46%; }
-  .duel-hub-practice-head { gap: 8px; }
-  .duel-hub-practice-head svg { width: 22px; height: 22px; }
-  .duel-hub-practice-head h2 { font-size: 16px; }
-  .duel-hub-practice-head p { display: none; }
-  .duel-hub-row { flex-wrap: wrap; width: 100%; gap: 8px 10px; margin-top: 10px; padding: 10px; border-radius: 14px; }
-  .duel-hub-row-icon { width: 38px; height: 38px; border-radius: 10px; }
-  .duel-hub-row-info { flex: 1 1 calc(100% - 60px); }
-  .duel-hub-row-info h3 { font-size: 15px; }
-  .duel-hub-row-info p { display: none; }
-  .duel-hub-record { padding: 5px 10px; border-radius: 10px; }
-  .duel-hub-record span { font-size: 10.5px; }
-  .duel-hub-record strong { font-size: 13px; gap: 4px; }
-  .duel-hub-record strong svg { width: 13px; height: 13px; }
-  .duel-hub-record small { display: none; }
-  .duel-hub-train { flex: 1; min-width: 0; height: 44px; font-size: 16px; border-radius: 12px; gap: 8px; }
-  .duel-hub-train svg { width: 16px; height: 16px; }
   .duel-hub-locked { flex-wrap: wrap; }
 }
 
-/* Celulares baixos (≈ 640–740 px de altura): sem as descrições dos cartões, para tudo caber sem rolar */
-@media (max-width: 639px) and (orientation: portrait) and (max-height: 740px) {
-  .duel-hub { gap: 10px; }
-  .duel-hub-card p { display: none; }
-  .duel-hub-card > a, .duel-hub-card > div { padding-bottom: 42px; }
-  .duel-hub-go { width: 28px; height: 28px; }
-    .duel-hub-stats > div { padding: 4px 14px; }
-}
-@media (max-width: 639px) and (orientation: portrait) and (max-height: 560px) { .duel-hub { overflow-y: auto; } }
-@media (max-width: 639px) and (orientation: portrait) and (max-height: 740px) {
-  .duel-hub .page-heading-text > p:first-child, .duel-hub .page-heading-text > p:last-child { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .duel-hub-card, .duel-hub-card::before, .duel-hub-go, .duel-hub-swap > span { transition: none; }
+  .duel-hub-card:hover, .duel-hub-card:hover::before { transform: none !important; }
 }

@@ -3,6 +3,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { SPRINGS, S, atRest, createEngine, step } from '@/components/kana-keyboard/springs';
 
+const FAN_SPEED = 1.25;
+
 /** The profile menu's height spring, applied to the width of an inline group. */
 export function KanaTypeFan({ id, open, initial = false, onClosed, children }: {
   id: string; open: boolean; initial?: boolean; onClosed?: () => void; children: ReactNode;
@@ -19,7 +21,7 @@ export function KanaTypeFan({ id, open, initial = false, onClosed, children }: {
       viewport.style.width = `${Math.max(0, width.x)}px`;
     }
     const engine = createEngine({
-      frame: (dt) => step(width, dt),
+      frame: (dt) => step(width, dt * FAN_SPEED),
       render: draw,
       busy: () => open ? !atRest(width) : width.x > 1,
       settle() {

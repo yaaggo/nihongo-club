@@ -81,7 +81,7 @@ No primeiro cartão de Duelos, o título e a faixa inferior alternam entre KanaC
 
 O treino individual usa as palavras aprendidas do baralho de flashcards (prática guiada de Palavras iniciada ou nível Palavras concluído). O servidor envia apenas as leituras do banco pessoal. O sorteio usa cada grafia em hiragana uma vez por passada e embaralha de novo se faltarem palavras para completar um teste de 10 ou 25. **Todas** percorre o banco uma vez. O acesso segue a liberação da arena. A rota antiga do treino abre o KanaType e a API legada de fases permanece disponível.
 
-O modo padrão é **Tempo** (10, 20 ou 30 s). **Quantidade** permite 10, 25 ou todas. Os seletores usam as molas do menu de perfil para abrir os leques horizontalmente, fechando o anterior antes de abrir o novo. **Romaji** exibe letras latinas. **Hiragana** usa o conversor compartilhado e mostra os kana conforme o aluno digita. Frases, Katakana e Kanji estão bloqueados.
+O modo padrão é **Tempo** (10, 20 ou 30 s). **Palavras** permite 10, 25 ou todas. Os leques horizontais usam a mola do menu de perfil a 1,25× da velocidade original. Ao trocar de modo, o leque anterior fecha antes de o novo abrir. **Romaji** exibe letras latinas. **Hiragana** usa o conversor compartilhado e mostra os kana conforme o aluno digita. Frases, Katakana e Kanji estão bloqueados.
 
 O primeiro caractere digitado inicia o teste. Espaço ou Enter confirma a palavra, Backspace permite voltar até uma palavra anterior e Tab, quando o campo está em foco, reinicia com outro sorteio. A área exibe até três linhas. Quando a palavra ativa muda de linha, o texto sobe acompanhando o cursor. O resultado local mostra caracteres por minuto (ou kana por minuto), precisão e palavras certas.
 

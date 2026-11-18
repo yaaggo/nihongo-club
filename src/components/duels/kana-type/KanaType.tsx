@@ -162,7 +162,7 @@ export function KanaType({ bank, initialDeck }: { bank: KanaTypeWord[]; initialD
             </div>
             <div className="kanatype-mode-slot">
               <button type="button" className="kanatype-mode" aria-pressed={mode === 'words'} aria-controls="kanatype-amounts"
-                onClick={(event) => changeMode('words', event)}><List aria-hidden="true" />Quantidade</button>
+                onClick={(event) => changeMode('words', event)}><List aria-hidden="true" />Palavras</button>
               <KanaTypeFan id="kanatype-amounts" open={mode === 'words' && expandedMode === 'words'} onClosed={onWordsClosed}>
                 {AMOUNTS.map((option) => (
                   <button type="button" key={option} aria-pressed={amount === option}

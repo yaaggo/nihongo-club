@@ -67,7 +67,7 @@ describe('KanaType', () => {
   it('usa cada palavra uma vez em Todas e aceita a digitação em romaji para mostrar hiragana', () => {
     const input = setup();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Frases' }).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Quantidade' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Palavras' }));
     fireEvent.click(screen.getByRole('button', { name: 'Todas as 3 palavras' }));
     fireEvent.click(screen.getByRole('button', { name: /Japonês.*Romaji/ }));
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Katakana' }).disabled).toBe(true);

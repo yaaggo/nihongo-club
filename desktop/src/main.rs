@@ -12,6 +12,7 @@ mod roll;
 mod kana;
 mod keyboard;
 mod menu;
+mod goo;
 mod ui;
 
 use egui::{FontData, FontDefinitions, FontFamily};
@@ -109,6 +110,7 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(if demo { "NihongoClimb Flashcards Demo" } else { "NihongoClimb Flashcards" }, options, Box::new(|cc| {
         install_fonts(&cc.egui_ctx);
         round_corners(cc);
+        goo::init(cc.wgpu_render_state.as_ref());
         ui::install_style(&cc.egui_ctx);
         Ok(Box::new(app::App::new(cc)))
     }))

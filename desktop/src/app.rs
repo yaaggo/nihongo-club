@@ -9,7 +9,8 @@ use crate::roll::{FaceFont, RollDir, WordRoll};
 use crate::motion::{presets, Spring};
 use crate::kana::{self, Learned};
 use crate::keyboard::{KanaKeyboard, KEYBOARD_MIN_BODY_H};
-use crate::menu::{use_sheet, MenuUi, SpringMenu};
+use crate::menu::{use_sheet, MenuUi, SpringMenu, MENU_FILL, MENU_STROKE};
+use crate::goo::{self, GooShape};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, CursorIcon, Key, Pos2, Rect, Sense, Stroke, TextureHandle};
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
@@ -833,6 +834,11 @@ impl App {
         let bounds = Rect::from_min_max(pos2(rect.left() + 4.0, rect.top() + BAR_H + 2.0), pos2(rect.right() - 4.0, rect.bottom() - 4.0));
         let mut target_rect = None;
         let mut action = MenuAction::None;
+        let mut origin = None;
+        // Painel saindo de uma linha do menu ≡: o fundo dos dois é desenhado junto, pela gota.
+        let melting = goo::available() && self.menu_main.is_visible() && (self.menu_modules.transitioning() || self.menu_missed.transitioning());
+        for kind in [Panel::Menu, Panel::Modules, Panel::Missed] { self.menu_for(kind).external_bg = melting; }
+        let mut goo_shapes: Vec<GooShape> = Vec::new();
         for kind in [Panel::Menu, Panel::Mode, Panel::Modules, Panel::Missed] {
             if !self.menu_for(kind).is_visible() { continue; }
             let live = target == kind;
@@ -847,7 +853,9 @@ impl App {
                 Panel::Menu => {
                     let sheet = use_sheet(rect, 7.0 * 34.0 + 24.0);
                     let ctx_menu = self.menu_info();
-                    menu.show(ctx, "menu-panel", pos2(rect.right() - 238.0, rect.top() + BAR_H + 4.0), 218.0, bounds, sheet, live, |mu| Self::main_menu(mu, &ctx_menu))
+                    let ((a, o), r) = menu.show(ctx, "menu-panel", pos2(rect.right() - 238.0, rect.top() + BAR_H + 4.0), 218.0, bounds, sheet, live, |mu| Self::main_menu(mu, &ctx_menu));
+                    if live { origin = o; }
+                    (a, r)
                 }
                 Panel::Modules => {
                     let width = (rect.width() - 36.0).clamp(190.0, 300.0);
@@ -871,12 +879,14 @@ impl App {
                 }
             };
             *self.menu_for(kind) = menu;
+            if melting && kind != Panel::Mode && r.height() > 1.0 { goo_shapes.push(GooShape { rect: r, radius: 14.0 }); }
             if live { target_rect = Some(r); action = a; }
         }
+        if melting { goo::paint_goo(&ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("menu-goo"))), &goo_shapes, MENU_FILL, MENU_STROKE); }
         let close = match action {
             MenuAction::None => false,
             MenuAction::Back => { self.panel = Panel::Menu; false }
-            MenuAction::Open(p) => { self.panel = p; false }
+            MenuAction::Open(p) => { self.menu_for(p).set_origin(origin); self.panel = p; false }
             MenuAction::Mode(mode) => { self.set_mode(mode); true }
             MenuAction::Sound => { self.sfx.enabled = !self.sfx.enabled; if self.sfx.enabled { self.sfx.play(true); } false }
             MenuAction::Site => { ctx.open_url(egui::OpenUrl::new_tab(format!("{}/flashcards", crate::base_url()))); true }
@@ -903,13 +913,15 @@ impl App {
         }
     }
 
-    fn main_menu(mu: &mut MenuUi, i: &MenuInfo) -> MenuAction {
+    /// Menu ≡. Devolve a escolha e, para Módulos e Mais erradas, a linha de onde o painel vai nascer.
+    fn main_menu(mu: &mut MenuUi, i: &MenuInfo) -> (MenuAction, Option<Rect>) {
         let mut action = MenuAction::None;
+        let mut from = None;
         if !i.name.is_empty() { mu.label(&format!("Conta: {}", i.name), regular(11.5), MUTED, 24.0); }
-        if i.logged && i.has_modules && mu.row("Módulos", &i.modules_label, |p, c, col| icon_layers(p, c, 16.0, col)).clicked() { action = MenuAction::Open(Panel::Modules); }
+        if i.logged && i.has_modules { let it = mu.row("Módulos", &i.modules_label, |p, c, col| icon_layers(p, c, 16.0, col)); if it.clicked() { action = MenuAction::Open(Panel::Modules); from = Some(it.resp.rect); } }
         if i.logged && i.has_words {
             if i.training { if mu.row("Treinar todas", "", |p, c, col| icon_refresh(p, c, 15.0, col)).clicked() { action = MenuAction::TrainAll; } }
-            else if mu.row("Mais erradas", "", |p, c, col| icon_bars(p, c, 16.0, col)).clicked() { action = MenuAction::Open(Panel::Missed); }
+            else { let it = mu.row("Mais erradas", "", |p, c, col| icon_bars(p, c, 16.0, col)); if it.clicked() { action = MenuAction::Open(Panel::Missed); from = Some(it.resp.rect); } }
         }
         if mu.row(if i.sound { "Som ligado" } else { "Som desligado" }, "", |p, c, col| icon_volume(p, c, 16.0, col, i.sound)).clicked() { action = MenuAction::Sound; }
         if i.has_hotkeys {
@@ -926,7 +938,7 @@ impl App {
         item.resp.on_hover_text("Responder Português → romaji com o teclado de hiragana na tela");
         if mu.row("Abrir o site", "", |p, c, col| icon_globe(p, c, 16.0, col)).clicked() { action = MenuAction::Site; }
         if i.logged && mu.row("Sair da conta", "", |p, c, col| icon_logout(p, c, 16.0, col)).clicked() { action = MenuAction::Logout; }
-        action
+        (action, from)
     }
 
     fn mode_menu(mu: &mut MenuUi, current: Mode, sheet: bool) -> MenuAction {
@@ -1218,6 +1230,12 @@ impl eframe::App for App {
                     crate::demo::Cmd::Reveal => self.revealed = !self.revealed,
                     crate::demo::Cmd::Press => self.pulses.right.trigger(),
                     crate::demo::Cmd::TrainMissed => self.train_missed(),
+                    crate::demo::Cmd::OpenFromRow(panel) => {
+                        // Linha "Módulos" do menu ≡ na posição da janela padrão (logo abaixo de "Conta").
+                        let w = ctx.screen_rect().right();
+                        self.menu_for(panel).set_origin(Some(Rect::from_min_size(pos2(w - 232.0, BAR_H + 4.0 + 6.0 + 24.0), vec2(206.0, 34.0))));
+                        self.panel = panel;
+                    }
                     crate::demo::Cmd::Fan(key) => self.keyboard.request_fan(key),
                     crate::demo::Cmd::Type(t) => { self.input = t; self.submit(); }
                     crate::demo::Cmd::Typing(t) => { self.input = deck::romaji_to_kana(&t); }

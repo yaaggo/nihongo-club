@@ -10,6 +10,9 @@ use egui::{pos2, vec2, Color32, CursorIcon, Painter, Pos2, Rect, Response, Sense
 /// Altura da barra da janela (os menus ficam sempre abaixo dela).
 const BAR_H: f32 = 34.0;
 const ROW_H: f32 = 34.0;
+/// Fundo e borda dos menus (também usados pela gota).
+pub const MENU_FILL: Color32 = Color32::from_rgba_premultiplied(20, 15, 19, 250);
+pub const MENU_STROKE: Color32 = Color32::from_rgba_premultiplied(26, 26, 26, 26);
 
 /// Folha (dentro do cartão) quando a área abaixo da barra não tem altura para o menu.
 pub fn use_sheet(window: Rect, wanted_h: f32) -> bool { window.height() - BAR_H - 6.0 < wanted_h + 12.0 }
@@ -27,6 +30,11 @@ pub struct SpringMenu {
     items_last: usize,
     content_h: f32,
     open: bool,
+    /// O fundo é desenhado por fora (pela gota, junto com outro menu) enquanto um painel sai do outro.
+    pub external_bg: bool,
+    /// Linha de onde o painel nasce (Módulos, Mais erradas): o painel cresce dela até o tamanho final.
+    origin: Option<Rect>,
+    grow: Option<Spring>,
 }
 
 fn cascade(i: usize) -> Spring { let mut s = Spring::new(0.0, presets::FADE); s.aim(1.0, 0.05 + 0.045 * i as f32); s }
@@ -35,9 +43,15 @@ impl SpringMenu {
     fn height(&mut self) -> &mut Spring { self.height.get_or_insert_with(|| Spring::new(0.0, presets::MENU_HEIGHT)) }
 
     /// Abre: a altura sobe na mola do menu e `rows` linhas caem em cascata (linhas a mais entram na hora em que aparecem).
+    /// Próxima abertura nasce de `r` (retângulo da linha clicada).
+    pub fn set_origin(&mut self, r: Option<Rect>) { self.origin = r; }
+    /// Ainda nascendo da linha de outro menu.
+    pub fn transitioning(&self) -> bool { self.origin.is_some() && self.grow.is_some() }
+
     pub fn open(&mut self, rows: usize) {
         self.open = true;
         self.focus = None;
+        self.grow = self.origin.map(|_| { let mut g = Spring::new(0.0, presets::GOO_OUT); g.aim(1.0, 0.0); g });
         let h = self.height();
         h.set_preset(presets::MENU_HEIGHT);
         h.aim(1.0, 0.0);
@@ -48,6 +62,8 @@ impl SpringMenu {
     pub fn close(&mut self) {
         if !self.open { return; }
         self.open = false;
+        self.origin = None;
+        self.grow = None;
         let h = self.height();
         h.set_preset(presets::FADE);
         h.aim(0.0, 0.0);
@@ -62,6 +78,11 @@ impl SpringMenu {
         if let Some(h) = &mut self.height { h.step(dt); moving |= !h.settled(); }
         for r in &mut self.rows { r.step(dt); moving |= !r.settled(); }
         if let Some((a, b, c)) = &mut self.hl { for s in [a, b, c] { s.step(dt); moving |= !s.settled(); } }
+        if let Some(g) = &mut self.grow {
+            g.step(dt);
+            moving |= !g.settled();
+            if g.settled() { self.grow = None; self.origin = None; }
+        }
         moving
     }
 
@@ -77,8 +98,17 @@ impl SpringMenu {
             let x = at.x.clamp(bounds.left(), (bounds.right() - width).max(bounds.left()));
             let y = at.y.max(bounds.top());
             let full = if self.content_h > 1.0 { self.content_h } else { self.rows.len().max(1) as f32 * ROW_H + 12.0 };
-            Rect::from_min_size(pos2(x, y), vec2(width, (full * prog).min(bounds.bottom() - y).max(0.0)))
+            match (self.origin, &self.grow) {
+                // Nascendo da linha: o retângulo vai da linha até o tamanho final na mola da gota.
+                (Some(o), Some(g)) => {
+                    let end = Rect::from_min_size(pos2(x, y), vec2(width, full.min(bounds.bottom() - y).max(0.0)));
+                    let t = g.x.max(0.0);
+                    Rect::from_min_max(o.min.lerp(end.min, t), o.max.lerp(end.max, t)).intersect(bounds)
+                }
+                _ => Rect::from_min_size(pos2(x, y), vec2(width, (full * prog).min(bounds.bottom() - y).max(0.0))),
+            }
         };
+        let external_bg = self.external_bg;
         let (enter, up, down) = if interactive && self.open {
             ctx.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown)))
         } else { (false, false, false) };
@@ -95,10 +125,12 @@ impl SpringMenu {
         let mut content_h = self.content_h;
         let inner_r = egui::Area::new(egui::Id::new(id)).order(egui::Order::Foreground).fixed_pos(panel.min).interactable(interactive).show(ctx, |ui| {
             let painter = ui.painter().clone().with_clip_rect(bounds.expand(2.0));
-            let shadow = egui::epaint::Shadow { offset: vec2(0.0, 10.0), blur: 28.0, spread: 0.0, color: Color32::from_black_alpha((140.0 * prog.min(1.0)) as u8) };
-            painter.add(shadow.as_shape(panel, 14.0));
-            painter.rect_filled(panel, 14.0_f32, Color32::from_rgba_unmultiplied(20, 15, 19, 250));
-            painter.rect_stroke(panel, 14.0_f32, Stroke::new(1.0_f32, Color32::from_white_alpha(26)));
+            if !external_bg {
+                let shadow = egui::epaint::Shadow { offset: vec2(0.0, 10.0), blur: 28.0, spread: 0.0, color: Color32::from_black_alpha((140.0 * prog.min(1.0)) as u8) };
+                painter.add(shadow.as_shape(panel, 14.0));
+                painter.rect_filled(panel, 14.0_f32, MENU_FILL);
+                painter.rect_stroke(panel, 14.0_f32, Stroke::new(1.0_f32, MENU_STROKE));
+            }
             let hl_idx = painter.add(egui::Shape::Noop);
             let inner = Rect::from_min_size(panel.min + vec2(6.0, 6.0), vec2(panel.width() - 12.0, if sheet { panel.height() - 12.0 } else { 4000.0 }));
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::top_down(egui::Align::Min)));

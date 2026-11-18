@@ -3,11 +3,11 @@
 //! `NIHONGO_DEMO=reveal NIHONGO_SHOT=saida.png cargo run`.
 //! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca), modules, mode, menu, shrink, minimize,
 //! loading, failed, empty (sem palavras), nomods (módulos sem palavras), typing-pt (romaji virando hiragana), typed-pt e
-//! menu-sheet (use NIHONGO_SIZE=340x260), missed, missed-empty, missed-train, keyboard, keyboard-fan (leque de か aberto), keyboard-typed (ねこ conferido), keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
+//! menu-goo (Módulos saindo do menu como gota), menu-sheet (use NIHONGO_SIZE=340x260), missed, missed-empty, missed-train, keyboard, keyboard-fan (leque de か aberto), keyboard-typed (ねこ conferido), keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
 
 use crate::deck::{FlashWord, Mode, Module};
 
-pub enum Cmd { TrainMissed, Fan(usize), Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
+pub enum Cmd { OpenFromRow(crate::app::Panel), TrainMissed, Fan(usize), Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
 
 pub struct Demo { pub script_name: String, pub writing: bool, pub mode: Mode, pub login: bool, script: String, frame: u32, shot: Option<String>, shot_at: u32, started: std::time::Instant, shot_sent: bool }
 
@@ -19,7 +19,7 @@ impl Demo {
         let pt = std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") || script.ends_with("-pt") || script.starts_with("keyboard");
         let mode = if pt { Mode::PtRo } else { Mode::JpPt };
         // "mid" fotografa a ~40% da troca pergunta ⇄ resposta.
-        let shot_at = match script.as_str() { "mid" => 27, "roll-mid" => 40, "keys-press" => 22, "resize" => 150, "strip-menu" => 90, _ => 70 };
+        let shot_at = match script.as_str() { "menu-goo" => 44, "mid" => 27, "roll-mid" => 40, "keys-press" => 22, "resize" => 150, "strip-menu" => 90, _ => 70 };
         Some(Self { script_name: script.clone(), writing, mode, login: script == "login", script, frame: 0, shot: std::env::var("NIHONGO_SHOT").ok(), shot_at, started: std::time::Instant::now(), shot_sent: false })
     }
 
@@ -40,7 +40,7 @@ impl Demo {
                 "summary" => cmds.push(Cmd::Finish),
                 "modules" => cmds.push(Cmd::Open(crate::app::Panel::Modules)),
                 "mode" => cmds.push(Cmd::Open(crate::app::Panel::Mode)),
-                "menu" | "menu-sheet" => cmds.push(Cmd::Open(crate::app::Panel::Menu)),
+                "menu" | "menu-sheet" | "menu-goo" => cmds.push(Cmd::Open(crate::app::Panel::Menu)),
                 "missed" | "missed-empty" => cmds.push(Cmd::Open(crate::app::Panel::Missed)),
                 "missed-train" => cmds.push(Cmd::TrainMissed),
                 // Faixa pequena + abrir o menu: a janela precisa crescer e o painel aparecer sem travar nada.
@@ -49,6 +49,8 @@ impl Demo {
             }
         }
         if self.script == "summary" && self.frame == 10 { cmds.push(Cmd::Right); }
+        // Painel Módulos saindo da linha do menu ≡ (a gota): fotografado no meio da passagem.
+        if self.script == "menu-goo" && self.frame == 40 { cmds.push(Cmd::OpenFromRow(crate::app::Panel::Modules)); }
         // O Windows reaplica o tamanho padrão na abertura: reaplica NIHONGO_SIZE depois de alguns quadros.
         if self.frame == 6 {
             if let Some((w, h)) = std::env::var("NIHONGO_SIZE").ok().and_then(|v| v.split_once('x').and_then(|(w, h)| Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?)))) {
@@ -70,7 +72,7 @@ impl Demo {
         if self.script == "minimize" && self.frame == 20 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)); }
         if self.script == "minimize" && self.frame == 60 { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false)); }
         // A foto espera o quadro E o tempo real equivalente a 60 quadros/s: com quadros mais rápidos as molas ainda não assentaram.
-        if self.frame >= self.shot_at && !self.shot_sent && self.shot.is_some() && self.started.elapsed().as_secs_f32() >= self.shot_at as f32 / 60.0 {
+        if self.frame >= self.shot_at && !self.shot_sent && self.shot.is_some() && (self.script == "menu-goo" || self.started.elapsed().as_secs_f32() >= self.shot_at as f32 / 60.0) {
             self.shot_sent = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot);
         }

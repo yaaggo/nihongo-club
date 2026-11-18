@@ -87,6 +87,9 @@ impl Spring {
         if delay <= 0.0 { self.t = target; self.pending = None; } else { self.pending = Some((delay, target)); }
     }
 
+    /// Troca rigidez e amortecimento sem mexer na posição (bordas do realce trocam de papel conforme a direção).
+    pub fn set_preset(&mut self, preset: Preset) { self.k = preset.0; self.c = preset.1; }
+
     /// Empurrão (tremida, pulo): soma na velocidade.
     pub fn kick(&mut self, velocity: f32) { self.v += velocity; }
 

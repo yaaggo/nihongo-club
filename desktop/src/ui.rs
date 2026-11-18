@@ -163,6 +163,14 @@ pub fn icon_lock(p: &Painter, c: Pos2, s: f32, col: Color32) {
     p.line_segment([last, pos2(last.x, body.top())], st);
 }
 
+/// Apagar (⌫): etiqueta apontando para a esquerda com um ×.
+pub fn icon_backspace(p: &Painter, c: Pos2, s: f32, col: Color32) {
+    let st = Stroke::new(1.4_f32, col);
+    let (l, r, h) = (c.x - s * 0.42, c.x + s * 0.4, s * 0.26);
+    p.add(Shape::closed_line(vec![pos2(l, c.y), pos2(l + s * 0.22, c.y - h), pos2(r, c.y - h), pos2(r, c.y + h), pos2(l + s * 0.22, c.y + h)], st));
+    icon_cross(p, pos2(c.x + s * 0.06, c.y), s * 0.62, col, 1.4);
+}
+
 /// Interruptor animado: trilho escuro com borda; ligado, trilho vermelho.
 pub fn toggle(ui: &Ui, rect: Rect, on: bool, id: impl std::hash::Hash) -> egui::Response {
     let (resp, hover) = hit(ui, rect.expand(4.0), id);

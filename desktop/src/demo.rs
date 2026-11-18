@@ -3,11 +3,11 @@
 //! `NIHONGO_DEMO=reveal NIHONGO_SHOT=saida.png cargo run`.
 //! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca), modules, mode, menu, shrink, minimize,
 //! loading, failed, empty (sem palavras), nomods (módulos sem palavras), typing-pt (romaji virando hiragana), typed-pt e
-//! keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
+//! keyboard, keyboard-fan (leque de か aberto), keyboard-typed (ねこ conferido), keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
 
 use crate::deck::{FlashWord, Mode, Module};
 
-pub enum Cmd { Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
+pub enum Cmd { Fan(usize), Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
 
 pub struct Demo { pub script_name: String, pub writing: bool, pub mode: Mode, pub login: bool, script: String, frame: u32, shot: Option<String>, shot_at: u32, started: std::time::Instant, shot_sent: bool }
 
@@ -15,8 +15,8 @@ impl Demo {
     pub fn from_env() -> Option<Self> {
         if !cfg!(debug_assertions) { return None; }
         let script = std::env::var("NIHONGO_DEMO").ok()?;
-        let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing" | "strip-writing" | "typing-pt" | "typed-pt");
-        let pt = std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") || script.ends_with("-pt");
+        let writing = matches!(script.as_str(), "typed" | "typed-wrong" | "ask-writing" | "strip-writing" | "typing-pt" | "typed-pt" | "keyboard" | "keyboard-fan" | "keyboard-typed");
+        let pt = std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") || script.ends_with("-pt") || script.starts_with("keyboard");
         let mode = if pt { Mode::PtRo } else { Mode::JpPt };
         // "mid" fotografa a ~40% da troca pergunta ⇄ resposta.
         let shot_at = match script.as_str() { "mid" => 27, "roll-mid" => 40, "keys-press" => 22, "resize" => 150, "strip-menu" => 90, _ => 70 };
@@ -35,7 +35,8 @@ impl Demo {
                 "typed" => cmds.push(Cmd::Type("gato".into())),
                 "typed-wrong" => cmds.push(Cmd::Type("cachorro".into())),
                 "typing-pt" => cmds.push(Cmd::Typing("nek".into())),
-                "typed-pt" => cmds.push(Cmd::Type("neko".into())),
+                "typed-pt" | "keyboard-typed" => cmds.push(Cmd::Type("neko".into())),
+                "keyboard-fan" => { cmds.push(Cmd::Typing("ne".into())); cmds.push(Cmd::Fan(1)); }
                 "summary" => cmds.push(Cmd::Finish),
                 "modules" => cmds.push(Cmd::Open(crate::app::Panel::Modules)),
                 "mode" => cmds.push(Cmd::Open(crate::app::Panel::Mode)),

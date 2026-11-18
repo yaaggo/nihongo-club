@@ -10,6 +10,7 @@ mod demo;
 mod motion;
 mod roll;
 mod kana;
+mod keyboard;
 mod ui;
 
 use egui::{FontData, FontDefinitions, FontFamily};

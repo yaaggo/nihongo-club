@@ -7,6 +7,8 @@ use crate::audio::Sfx;
 use crate::deck::{self, Direction, FlashWord, Mode, Module, WordStat};
 use crate::roll::{FaceFont, RollDir, WordRoll};
 use crate::motion::{presets, Spring};
+use crate::kana::{self, Learned};
+use crate::keyboard::{KanaKeyboard, KEYBOARD_MIN_BODY_H};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, CursorIcon, Key, Order, Pos2, Rect, Sense, Stroke, TextureHandle};
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
@@ -127,6 +129,11 @@ pub struct App {
     score_err: CountRoll,
     progress: Spring,
     shake: Shake,
+    /// Teclado de hiragana (menu ≡ liga/desliga; lembrado), kana liberados (das palavras) e se está na tela agora.
+    kana_keyboard: bool,
+    keyboard: KanaKeyboard,
+    learned: Learned,
+    keyboard_active: bool,
     input: String,
     given: String,
     first_right: usize,
@@ -172,6 +179,7 @@ impl App {
         let writing = get("writing").map(|w| w != "off").unwrap_or(true);
         let pinned = get("pinned").map(|p| p != "off").unwrap_or(true);
         let sound = get("sound").map(|p| p != "off").unwrap_or(true);
+        let kana_keyboard = get("kana_keyboard").map(|p| p != "off").unwrap_or(true);
         let selected: Vec<String> = get("modules").and_then(|m| serde_json::from_str(&m).ok()).unwrap_or_default();
         let outbox: Vec<PendingReview> = get("outbox").and_then(|o| serde_json::from_str(&o).ok()).unwrap_or_default();
         let outbox_owner = get("outbox_owner").filter(|o| !o.is_empty());
@@ -196,7 +204,7 @@ impl App {
             token, name: String::new(), username: String::new(), password: String::new(), login_error: String::new(), busy: false,
             all_words: Vec::new(), modules: Vec::new(), selected, words: Vec::new(), stats: HashMap::new(), outbox, outbox_owner, user_id: None, resumed, parked, inflight: None, retry_at: None,
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
-            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, pulses: KeyPulses::default(), score_ok: CountRoll::new(0), score_err: CountRoll::new(0), progress: Spring::new(0.0, presets::SETTLE), shake: Shake::new(), input: String::new(), given: String::new(),
+            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, pulses: KeyPulses::default(), score_ok: CountRoll::new(0), score_err: CountRoll::new(0), progress: Spring::new(0.0, presets::SETTLE), shake: Shake::new(), kana_keyboard, keyboard: KanaKeyboard::new(), learned: Learned::default(), keyboard_active: false, input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
             phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, writing_before_strip: None, last_resize: Instant::now(), demo: None,
         };
@@ -212,6 +220,7 @@ impl App {
                 "nomods" => app.selected = vec!["linha-k".into()],
                 _ => {}
             }
+            app.learned = kana::learned_from_words(&app.all_words);
             app.apply_modules(); app.queue.sort_by_key(|c| c.word);
             if demo.script_name == "nomods" { app.words.clear(); app.queue.clear(); }
             app.demo = Some(demo);
@@ -249,6 +258,7 @@ impl App {
     }
 
     fn reset_card(&mut self) {
+        self.keyboard.close_fan();
         self.phase = Phase::Asking; self.revealed = false; self.input.clear(); self.given.clear(); self.focus_input = true; self.phase_at = Instant::now();
     }
 
@@ -369,6 +379,7 @@ impl App {
                 Response::Deck(d) => {
                     self.claim_outbox(d.user_id.clone());
                     self.busy = false; self.name = d.display_name; self.all_words = d.words; self.modules = d.modules; self.stats = d.stats;
+                    self.learned = kana::learned_from_words(&self.all_words);
                     self.screen = Screen::Study; self.apply_modules();
                 }
                 Response::DeckFailed { message, unauthorized } => {
@@ -570,6 +581,9 @@ impl App {
 
         let position = (if self.phase == Phase::Asking { self.first_tries() + 1 } else { self.first_tries() }).min(cards);
         let count = if cur.repeat { "Revendo uma que você errou".to_string() } else { format!("{position} / {cards}") };
+        // Português → romaji escrevendo: teclado de hiragana, se ligado e se couber (senão, o campo de texto de sempre).
+        self.keyboard_active = self.writing && cur.dir == Direction::PtRo && self.kana_keyboard && body.height() >= KEYBOARD_MIN_BODY_H;
+        if self.keyboard_active { self.keyboard_card(ui, card, body, count); return; }
         let big = (body.height() * 0.21).clamp(30.0, 62.0);
         // Bloco (contador, palavra, leitura, resposta) centralizado na vertical do cartão.
         let block = 18.0 + big * 1.25 + 24.0 + if self.writing { 76.0 } else { 62.0 };
@@ -596,6 +610,52 @@ impl App {
             let g = fitted(&painter, &hint, regular(10.5), body.width() - 8.0, color);
             // Janela estreita demais até para a fonte mínima: a dica some em vez de vazar do cartão.
             if g.size().x <= body.width() { painter.galley(pos2(body.center().x - g.size().x / 2.0, bottom_y + 44.0 - g.size().y / 2.0), g, Color32::WHITE); }
+        }
+    }
+
+    /// Cartão com o teclado de hiragana: contador, palavra (menor), leitura depois de conferir, palavra montada com ✓,
+    /// teclado e a linha de aviso (Pular / Certo! / Você escreveu…).
+    fn keyboard_card(&mut self, ui: &mut egui::Ui, card: Rect, body: Rect, count: String) {
+        let painter = ui.painter().clone();
+        let cx = body.center().x;
+        let bt = body.top();
+        painter.text(pos2(cx, bt + 6.0), Align2::CENTER_CENTER, count, regular(11.5), MUTED);
+        self.face_roll.paint(&painter, pos2(cx, bt + 38.0) + vec2(self.shake.offset(), 0.0), body.width() - 8.0, 36.0, WHITE, true);
+        self.reading_roll.paint(&painter, pos2(cx, bt + 64.0), body.width() - 8.0, 12.5, SOFT, false);
+
+        let strip = Rect::from_min_size(pos2(body.left(), bt + 78.0), vec2(body.width() - 42.0, 34.0));
+        let tone = match self.phase { Phase::Right => GREEN, Phase::Wrong => RED, _ => alpha(RED, 0.6) };
+        let shown = if self.phase == Phase::Asking { self.input.clone() } else { self.given.clone() };
+        self.keyboard.paint_word(&painter, strip, &shown, tone, self.phase == Phase::Asking, "Monte em hiragana…");
+        let btn = Rect::from_min_size(pos2(strip.right() + 8.0, strip.top()), vec2(34.0, 34.0));
+        let enabled = (self.phase == Phase::Asking && !self.input.trim().is_empty()) || self.phase == Phase::Wrong;
+        let (b, bt_hover) = hit(ui, btn, "kb-ok");
+        painter.rect_filled(btn, 11.0_f32, if enabled { mix(RED, Color32::from_rgb(245, 95, 95), bt_hover) } else { alpha(RED, 0.35) });
+        if self.phase == Phase::Wrong { icon_arrow_right(&painter, btn.center(), 16.0, Color32::WHITE, 2.0) } else { icon_check(&painter, btn.center(), 16.0, Color32::WHITE, 2.2) }
+        if b.clicked() { if self.phase == Phase::Wrong { self.advance() } else { self.submit() } }
+
+        let kb_h = (body.height() - 150.0).clamp(119.0, 151.0);
+        let kb_w = body.width().min(280.0);
+        let kb = Rect::from_min_size(pos2(cx - kb_w / 2.0, strip.bottom() + 10.0), vec2(kb_w, kb_h));
+        let bounds = card.shrink(2.0);
+        let asking = self.phase == Phase::Asking;
+        self.keyboard.show(ui, kb, bounds, &self.learned, &mut self.input, asking);
+
+        let msg_y = kb.bottom() + 15.0;
+        match self.phase {
+            Phase::Right => { painter.text(pos2(cx, msg_y), Align2::CENTER_CENTER, "Certo!", bold(13.0), OK); }
+            Phase::Wrong => {
+                let text = if self.given.is_empty() { "Enter continua".to_string() } else { format!("Você escreveu: {} · Enter continua", self.given) };
+                let g = fitted(&painter, &text, regular(11.5), body.width(), ERR);
+                painter.galley(pos2(cx - g.size().x / 2.0, msg_y - g.size().y / 2.0), g, ERR);
+            }
+            Phase::Asking => {
+                let skip = Rect::from_center_size(pos2(cx, msg_y), vec2(64.0, 20.0));
+                let (sresp, st) = hit(ui, skip, "kb-skip");
+                painter.text(skip.center(), Align2::CENTER_CENTER, "Pular", regular(12.0), mix(MUTED, FG, st));
+                if sresp.on_hover_text("Conta como não sei e mostra a resposta").clicked() { self.skip(); }
+            }
+            Phase::Summary => {}
         }
     }
 
@@ -790,6 +850,7 @@ impl App {
                 let name = self.name.clone();
                 let has_hotkeys = self.hotkey_manager.is_some();
                 let combo = self.combo;
+                let kana_on = self.kana_keyboard;
                 let resp = Self::popup(ctx, "menu-panel", at, 218.0, bounds, |ui| {
                     let mut action = 0;
                     if !name.is_empty() { ui.add_space(4.0); ui.label(egui::RichText::new(format!("   Conta: {name}")).color(MUTED).font(regular(11.5))); ui.add_space(2.0); }
@@ -803,6 +864,8 @@ impl App {
                         };
                         if Self::row(ui, "m-keys", "Atalhos", detail, &|p, c, col| icon_keyboard(p, c, 16.0, col)).on_hover_text(tip).clicked() { action = 5; }
                     }
+                    if Self::row(ui, "m-kana", "Teclado de kana", if kana_on { "ligado" } else { "desligado" }, &|p, c, col| { p.text(c, Align2::CENTER_CENTER, "あ", kana(14.0), col); })
+                        .on_hover_text("Responder Português → romaji com o teclado de hiragana na tela").clicked() { action = 6; }
                     if Self::row(ui, "m-site", "Abrir o site", "", &|p, c, col| icon_globe(p, c, 16.0, col)).clicked() { action = 3; }
                     if logged && Self::row(ui, "m-out", "Sair da conta", "", &|p, c, col| icon_logout(p, c, 16.0, col)).clicked() { action = 4; }
                     action
@@ -813,6 +876,7 @@ impl App {
                     3 => { ctx.open_url(egui::OpenUrl::new_tab(format!("{}/flashcards", crate::base_url()))); close = true; }
                     4 => { self.logout(); close = true; }
                     5 => self.switch_hotkeys(),
+                    6 => { self.kana_keyboard = !self.kana_keyboard; self.keyboard.close_fan(); self.focus_input = true; }
                     _ => {}
                 }
                 resp.response.rect
@@ -982,12 +1046,20 @@ impl App {
         // Teclado só fica de lado enquanto um painel está realmente na tela (na faixa ele não aparece).
         let panel_shown = self.panel != Panel::None && ctx.screen_rect().height() >= PANEL_MIN_H;
         if !matches!(self.screen, Screen::Study) || panel_shown { return; }
-        let typing = ctx.memory(|m| m.focused().is_some()) && self.writing && self.phase == Phase::Asking;
+        let kb_typing = self.keyboard_active && self.writing && self.phase == Phase::Asking;
+        let typing = (ctx.memory(|m| m.focused().is_some()) || kb_typing) && self.writing && self.phase == Phase::Asking;
         let (up, right, left, enter, m, w) = ctx.input(|i| {
             let plain = !i.modifiers.ctrl && !i.modifiers.alt && !i.modifiers.command;
             (plain && i.key_pressed(Key::ArrowUp), plain && i.key_pressed(Key::ArrowRight), plain && i.key_pressed(Key::ArrowLeft), i.key_pressed(Key::Enter), plain && i.key_pressed(Key::M), plain && i.key_pressed(Key::W))
         });
         if enter { self.pulses.enter.trigger(); }
+        // Teclado de hiragana na tela: o teclado do computador continua valendo (romaji vira hiragana ao digitar).
+        if kb_typing {
+            let (typed, back) = ctx.input(|i| (i.events.iter().filter_map(|e| if let egui::Event::Text(t) = e { Some(t.as_str()) } else { None }).collect::<String>(), i.key_pressed(Key::Backspace)));
+            if !typed.is_empty() { let joined = format!("{}{}", self.input, typed); self.input = deck::romaji_to_kana(&joined); }
+            if back { self.input = kana::backspace(&self.input); }
+            if enter { self.submit(); return; }
+        }
         if enter && self.phase == Phase::Summary { self.start_round(); return; }
         if enter && self.phase == Phase::Wrong && self.phase_at.elapsed() > Duration::from_millis(150) { self.advance(); return; }
         if typing { return; }
@@ -1037,6 +1109,7 @@ impl eframe::App for App {
         let writing = self.writing_before_strip.unwrap_or(self.writing);
         storage.set_string("writing", if writing { "on" } else { "off" }.into());
         storage.set_string("pinned", if self.pinned { "on" } else { "off" }.into());
+        storage.set_string("kana_keyboard", if self.kana_keyboard { "on" } else { "off" }.into());
         storage.set_string("hotkeys", serde_json::to_string(&self.combo_pref).unwrap_or_default());
         storage.set_string("sound", if self.sfx.enabled { "on" } else { "off" }.into());
         storage.set_string("modules", serde_json::to_string(&self.selected).unwrap_or_else(|_| "[]".into()));
@@ -1053,6 +1126,7 @@ impl eframe::App for App {
                 match cmd {
                     crate::demo::Cmd::Reveal => self.revealed = !self.revealed,
                     crate::demo::Cmd::Press => self.pulses.right.trigger(),
+                    crate::demo::Cmd::Fan(key) => self.keyboard.request_fan(key),
                     crate::demo::Cmd::Type(t) => { self.input = t; self.submit(); }
                     crate::demo::Cmd::Typing(t) => { self.input = deck::romaji_to_kana(&t); }
                     crate::demo::Cmd::Right => self.grade(true),
@@ -1082,7 +1156,7 @@ impl eframe::App for App {
         let freeze = self.demo.as_ref().and(std::env::var("NIHONGO_ROLL").ok()).and_then(|v| v.parse::<f32>().ok()).is_some_and(|t| self.roll_clock >= t * 0.5);
         self.roll_clock += dt;
         if !freeze && (self.face_roll.step(dt) | self.reading_roll.step(dt)) { ctx.request_repaint(); }
-        let moving = self.pulses.step(dt) | self.score_ok.step(dt) | self.score_err.step(dt) | { self.progress.step(dt); !self.progress.settled() } | self.shake.step(dt);
+        let moving = self.keyboard.step(dt) | self.pulses.step(dt) | self.score_ok.step(dt) | self.score_err.step(dt) | { self.progress.step(dt); !self.progress.settled() } | self.shake.step(dt);
         if moving { ctx.request_repaint(); }
         if self.phase == Phase::Right {
             let wait = if self.writing { ADVANCE_TYPED } else { ADVANCE_SELF };

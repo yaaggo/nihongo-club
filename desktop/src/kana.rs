@@ -1,27 +1,24 @@
 //! Regras do teclado de kana, iguais às do site (`src/components/kana-keyboard/`: `layout.ts`, `kana-input.ts`,
 //! `learned.ts`): a grade 4 × 4, as linhas de kana, ゛゜ e 小, apagar, e quais kana ficam liberados.
 
-// Usado pelo teclado na tela (próxima peça).
-#![allow(dead_code)]
-
 use crate::deck::FlashWord;
 use std::collections::HashSet;
 
-/// Uma linha do teclado: o kana da tecla e os que saem no leque (com o romaji das bolhas).
-pub struct KanaRow { pub id: &'static str, pub face: char, pub choices: &'static [(char, &'static str)] }
+/// Uma linha do teclado: os kana que saem no leque, com o romaji das bolhas (o kana da tecla está em `KEYS`).
+pub struct KanaRow { pub choices: &'static [(char, &'static str)] }
 
 /// As dez linhas básicas; a linha W leva o ん (わ を ん), como no site.
 pub const KANA_ROWS: [KanaRow; 10] = [
-    KanaRow { id: "a", face: 'あ', choices: &[('あ', "a"), ('い', "i"), ('う', "u"), ('え', "e"), ('お', "o")] },
-    KanaRow { id: "k", face: 'か', choices: &[('か', "ka"), ('き', "ki"), ('く', "ku"), ('け', "ke"), ('こ', "ko")] },
-    KanaRow { id: "s", face: 'さ', choices: &[('さ', "sa"), ('し', "shi"), ('す', "su"), ('せ', "se"), ('そ', "so")] },
-    KanaRow { id: "t", face: 'た', choices: &[('た', "ta"), ('ち', "chi"), ('つ', "tsu"), ('て', "te"), ('と', "to")] },
-    KanaRow { id: "n", face: 'な', choices: &[('な', "na"), ('に', "ni"), ('ぬ', "nu"), ('ね', "ne"), ('の', "no")] },
-    KanaRow { id: "h", face: 'は', choices: &[('は', "ha"), ('ひ', "hi"), ('ふ', "fu"), ('へ', "he"), ('ほ', "ho")] },
-    KanaRow { id: "m", face: 'ま', choices: &[('ま', "ma"), ('み', "mi"), ('む', "mu"), ('め', "me"), ('も', "mo")] },
-    KanaRow { id: "y", face: 'や', choices: &[('や', "ya"), ('ゆ', "yu"), ('よ', "yo")] },
-    KanaRow { id: "r", face: 'ら', choices: &[('ら', "ra"), ('り', "ri"), ('る', "ru"), ('れ', "re"), ('ろ', "ro")] },
-    KanaRow { id: "w", face: 'わ', choices: &[('わ', "wa"), ('を', "wo"), ('ん', "n")] },
+    KanaRow { choices: &[('あ', "a"), ('い', "i"), ('う', "u"), ('え', "e"), ('お', "o")] },
+    KanaRow { choices: &[('か', "ka"), ('き', "ki"), ('く', "ku"), ('け', "ke"), ('こ', "ko")] },
+    KanaRow { choices: &[('さ', "sa"), ('し', "shi"), ('す', "su"), ('せ', "se"), ('そ', "so")] },
+    KanaRow { choices: &[('た', "ta"), ('ち', "chi"), ('つ', "tsu"), ('て', "te"), ('と', "to")] },
+    KanaRow { choices: &[('な', "na"), ('に', "ni"), ('ぬ', "nu"), ('ね', "ne"), ('の', "no")] },
+    KanaRow { choices: &[('は', "ha"), ('ひ', "hi"), ('ふ', "fu"), ('へ', "he"), ('ほ', "ho")] },
+    KanaRow { choices: &[('ま', "ma"), ('み', "mi"), ('む', "mu"), ('め', "me"), ('も', "mo")] },
+    KanaRow { choices: &[('や', "ya"), ('ゆ', "yu"), ('よ', "yo")] },
+    KanaRow { choices: &[('ら', "ra"), ('り', "ri"), ('る', "ru"), ('れ', "re"), ('ろ', "ro")] },
+    KanaRow { choices: &[('わ', "wa"), ('を', "wo"), ('ん', "n")] },
 ];
 
 #[derive(Clone, Copy, PartialEq, Debug)]

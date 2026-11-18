@@ -56,7 +56,7 @@ pub fn rounded_image(painter: &Painter, rect: Rect, rounding: impl Into<Rounding
 /// Área clicável com hover animado; devolve (resposta, progresso do hover 0..1).
 pub fn hit(ui: &Ui, rect: Rect, id: impl std::hash::Hash) -> (egui::Response, f32) {
     let resp = ui.interact(rect, ui.id().with(id), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
-    let t = ui.ctx().animate_bool_with_time(resp.id.with("hover"), resp.hovered(), 0.12);
+    let t = spring_bool(ui.ctx(), resp.id.with("hover"), resp.hovered());
     (resp, t)
 }
 
@@ -166,7 +166,7 @@ pub fn icon_lock(p: &Painter, c: Pos2, s: f32, col: Color32) {
 /// Interruptor animado: trilho escuro com borda; ligado, trilho vermelho.
 pub fn toggle(ui: &Ui, rect: Rect, on: bool, id: impl std::hash::Hash) -> egui::Response {
     let (resp, hover) = hit(ui, rect.expand(4.0), id);
-    let t = ui.ctx().animate_bool_with_time(resp.id.with("on"), on, 0.16);
+    let t = spring_bool(ui.ctx(), resp.id.with("on"), on);
     let p = ui.painter();
     let track = mix(Color32::from_rgba_premultiplied(30, 26, 30, 220), RED, t);
     p.rect_filled(rect, rect.height() / 2.0, track);
@@ -178,15 +178,20 @@ pub fn toggle(ui: &Ui, rect: Rect, on: bool, id: impl std::hash::Hash) -> egui::
 }
 
 /// Tecla desenhada (ex.: ←, ↑, Enter) — devolve a largura usada.
-pub fn key_cap(p: &Painter, left_center: Pos2, label: &str, tone: Option<Color32>) -> f32 {
+/// Com `pulse`, a tecla afunda (sombra encolhe), dá um pulinho de escala e a borda acende na cor da ação.
+pub fn key_cap(p: &Painter, left_center: Pos2, label: &str, tone: Option<Color32>, pulse: Option<&KeyPulse>) -> f32 {
     let arrow = matches!(label, "←" | "→" | "↑");
     let galley = p.layout_no_wrap(if arrow { String::new() } else { label.to_string() }, regular(11.0), tone.unwrap_or(Color32::from_rgb(229, 231, 235)));
     let w = if arrow { 24.0 } else { galley.size().x + 14.0 };
-    let r = Rect::from_min_size(pos2(left_center.x, left_center.y - 11.0), vec2(w, 22.0));
-    p.rect_filled(r.translate(vec2(0.0, 1.5)), 6.0_f32, Color32::from_black_alpha(90));
-    p.rect_filled(r, 6.0_f32, Color32::from_rgba_premultiplied(38, 33, 38, 235));
-    p.rect_stroke(r, 6.0_f32, Stroke::new(1.0_f32, tone.map(|c| alpha(c, 0.7)).unwrap_or(Color32::from_gray(78))));
-    let col = tone.unwrap_or(Color32::from_rgb(229, 231, 235));
+    let (press, pop) = pulse.map_or((0.0, 1.0), |k| (k.press.x.clamp(0.0, 1.0), k.pop.x));
+    let base = Rect::from_min_size(pos2(left_center.x, left_center.y - 11.0), vec2(w, 22.0));
+    let r = Rect::from_center_size(base.center() + vec2(0.0, 1.5 * press), base.size() * (1.0 + 0.08 * (pop - 1.0)));
+    let flash = match (label, tone) { ("←", None) => Some(RED_SOFT), ("→", None) => Some(GREEN), (_, t) => t }.unwrap_or(Color32::WHITE);
+    p.rect_filled(base.translate(vec2(0.0, 1.5)), 6.0_f32, Color32::from_black_alpha(90));
+    p.rect_filled(r, 6.0_f32, mix(Color32::from_rgba_premultiplied(38, 33, 38, 235), Color32::from_rgba_premultiplied(56, 48, 54, 240), press));
+    let border = tone.map(|c| alpha(c, 0.7)).unwrap_or(Color32::from_gray(78));
+    p.rect_stroke(r, 6.0_f32, Stroke::new(1.0_f32 + press, mix(border, flash, press)));
+    let col = mix(tone.unwrap_or(Color32::from_rgb(229, 231, 235)), flash, press * 0.6);
     match label {
         "→" => icon_arrow_right(p, r.center(), 13.0, col, 1.5),
         "↑" => icon_arrow_up(p, r.center(), 13.0, col, 1.5),
@@ -196,16 +201,22 @@ pub fn key_cap(p: &Painter, left_center: Pos2, label: &str, tone: Option<Color32
     w
 }
 
-/// Fileira de teclas centralizada: (tecla, legenda, cor).
-pub fn key_row(p: &Painter, center: Pos2, keys: &[(&str, &str, Option<Color32>)]) {
+/// Fileira de teclas centralizada: (tecla, legenda, cor). Se não couber em `max_w`, some com as legendas.
+pub fn key_row(p: &Painter, center: Pos2, keys: &[(&str, &str, Option<Color32>)], pulses: &KeyPulses, max_w: f32) {
     let measure = |k: &str| if matches!(k, "←" | "→" | "↑") { 24.0 } else { p.layout_no_wrap(k.to_string(), regular(11.0), Color32::WHITE).size().x + 14.0 };
-    let widths: Vec<f32> = keys.iter().map(|(k, l, _)| measure(k) + if l.is_empty() { 0.0 } else { 6.0 + p.layout_no_wrap(l.to_string(), regular(11.5), MUTED).size().x }).collect();
-    let gap = if keys.iter().all(|(_, l, _)| l.is_empty()) { 5.0 } else { 14.0 };
-    let total: f32 = widths.iter().sum::<f32>() + gap * keys.len().saturating_sub(1) as f32;
+    let layout = |labels: bool| -> (Vec<f32>, f32, f32) {
+        let widths: Vec<f32> = keys.iter().map(|(k, l, _)| measure(k) + if l.is_empty() || !labels { 0.0 } else { 6.0 + p.layout_no_wrap(l.to_string(), regular(11.5), MUTED).size().x }).collect();
+        let gap = if !labels || keys.iter().all(|(_, l, _)| l.is_empty()) { 5.0 } else { 14.0 };
+        let total = widths.iter().sum::<f32>() + gap * keys.len().saturating_sub(1) as f32;
+        (widths, gap, total)
+    };
+    let (mut widths, mut gap, mut total) = layout(true);
+    let labels = total <= max_w;
+    if !labels { (widths, gap, total) = layout(false); }
     let mut x = center.x - total / 2.0;
     for ((k, l, tone), w) in keys.iter().zip(widths) {
-        let kw = key_cap(p, pos2(x, center.y), k, *tone);
-        if !l.is_empty() { p.text(pos2(x + kw + 6.0, center.y), Align2::LEFT_CENTER, *l, regular(11.5), MUTED); }
+        let kw = key_cap(p, pos2(x, center.y), k, *tone, pulses.get(k));
+        if labels && !l.is_empty() { p.text(pos2(x + kw + 6.0, center.y), Align2::LEFT_CENTER, *l, regular(11.5), MUTED); }
         x += w + gap;
     }
 }
@@ -216,4 +227,123 @@ pub fn fitted(p: &Painter, text: &str, font: FontId, max_w: f32, color: Color32)
     if galley.size().x <= max_w || max_w <= 1.0 { return galley; }
     let size = (font.size * max_w / galley.size().x).max(10.0);
     p.layout_no_wrap(text.into(), FontId::new(size, font.family), color)
+}
+
+// ---------- resposta visível a cada tecla ----------
+
+use crate::motion::{presets, Spring};
+
+/// Tecla desenhada que afunda na hora e volta com mola, com um pulinho de escala.
+#[derive(Clone)]
+pub struct KeyPulse { pub press: Spring, pub pop: Spring }
+impl Default for KeyPulse { fn default() -> Self { Self::new() } }
+impl KeyPulse {
+    pub fn new() -> Self { Self { press: Spring::new(0.0, presets::FADE), pop: Spring::new(1.0, presets::POP) } }
+    /// Afunda na hora (como a tecla de verdade), segura 80 ms e volta; a escala dá um pulinho.
+    pub fn trigger(&mut self) {
+        self.press.aim(1.0, 0.0); self.press.snap(); self.press.aim(0.0, 0.08);
+        self.pop.kick(6.0);
+    }
+    pub fn step(&mut self, dt: f32) -> bool { self.press.step(dt); self.pop.step(dt); !(self.press.settled() && self.pop.settled()) }
+}
+
+/// Pulsos das teclas desenhadas (← ↑ → Enter).
+#[derive(Clone, Default)]
+pub struct KeyPulses { pub left: KeyPulse, pub up: KeyPulse, pub right: KeyPulse, pub enter: KeyPulse }
+impl KeyPulses {
+    pub fn get(&self, label: &str) -> Option<&KeyPulse> {
+        match label { "←" => Some(&self.left), "↑" => Some(&self.up), "→" => Some(&self.right), "Enter" => Some(&self.enter), _ => None }
+    }
+    pub fn step(&mut self, dt: f32) -> bool { self.left.step(dt) | self.up.step(dt) | self.right.step(dt) | self.enter.step(dt) }
+}
+
+/// Número que rola até o valor novo (placar).
+#[derive(Clone)]
+pub struct CountRoll { value: u32, pub spring: Spring }
+impl CountRoll {
+    pub fn new(n: u32) -> Self { Self { value: n, spring: Spring::new(n as f32, presets::COUNT) } }
+    pub fn set(&mut self, n: u32) { if n != self.value { self.value = n; self.spring.aim(n as f32, 0.0); } }
+    /// Vai direto (rodada nova volta a zero sem rolar por todos os números).
+    pub fn reset(&mut self, n: u32) { self.value = n; self.spring.aim(n as f32, 0.0); self.spring.snap(); }
+    pub fn step(&mut self, dt: f32) -> bool { self.spring.step(dt); !self.spring.settled() }
+    /// Largura do número final (o chip não muda de tamanho no meio da troca).
+    pub fn width(&self, p: &Painter, font: &FontId) -> f32 { p.layout_no_wrap(self.value.to_string(), font.clone(), Color32::WHITE).size().x }
+    /// O número de baixo sobe e some enquanto o próximo entra por baixo, recortados na linha.
+    pub fn paint(&self, p: &Painter, left_center: Pos2, font: FontId, color: Color32) {
+        let x = self.spring.x.max(0.0);
+        let lo = x.floor();
+        let frac = x - lo;
+        let g = p.layout_no_wrap((lo as u32).to_string(), font.clone(), color);
+        let h = g.size().y;
+        let top = left_center.y - h / 2.0;
+        let clip = p.with_clip_rect(p.clip_rect().intersect(Rect::from_min_max(pos2(p.clip_rect().left(), top), pos2(p.clip_rect().right(), top + h))));
+        clip.galley(pos2(left_center.x, top - frac * h), p.layout_no_wrap((lo as u32).to_string(), font.clone(), alpha(color, 1.0 - frac)), color);
+        if frac > 0.001 { clip.galley(pos2(left_center.x, top + (1.0 - frac) * h), p.layout_no_wrap((lo as u32 + 1).to_string(), font, alpha(color, frac)), color); }
+    }
+}
+
+/// Tremida horizontal curta do erro.
+#[derive(Clone)]
+pub struct Shake { s: Spring }
+impl Default for Shake { fn default() -> Self { Self::new() } }
+/// Mola da tremida: rápida e amortecida (assenta em ~0,35 s).
+const SHAKE: (f32, f32) = (600.0, 30.0);
+impl Shake {
+    pub fn new() -> Self { Self { s: Spring::new(0.0, SHAKE) } }
+    pub fn trigger(&mut self) { self.s.kick(-250.0); }
+    pub fn step(&mut self, dt: f32) -> bool { self.s.step(dt); !self.s.settled() }
+    pub fn offset(&self) -> f32 { self.s.x.clamp(-6.0, 6.0) }
+}
+
+/// Valor 0..1 que persegue `on` com a mola de opacidade (hover, interruptores). Guardado no `ctx` por id.
+pub fn spring_bool(ctx: &egui::Context, id: egui::Id, on: bool) -> f32 {
+    let dt = ctx.input(|i| i.stable_dt).min(0.05);
+    let mut s = ctx.data_mut(|d| d.get_temp::<Spring>(id)).unwrap_or_else(|| Spring::new(if on { 1.0 } else { 0.0 }, presets::FADE));
+    s.aim(if on { 1.0 } else { 0.0 }, 0.0);
+    s.step(dt);
+    if !s.settled() { ctx.request_repaint(); }
+    let x = s.x.clamp(0.0, 1.0);
+    ctx.data_mut(|d| d.insert_temp(id, s));
+    x
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn steps(n: usize, mut f: impl FnMut()) { for _ in 0..n { f(); } }
+
+    #[test]
+    fn pulso_afunda_e_volta() {
+        let mut k = KeyPulse::new();
+        k.trigger();
+        assert_eq!(k.press.x, 1.0, "afunda na hora");
+        steps(3, || { k.step(1.0 / 60.0); });
+        assert!(k.press.x > 0.9, "segura um instante embaixo");
+        steps(36, || { k.step(1.0 / 60.0); });
+        assert!(k.press.x < 0.01, "volta");
+        assert!(!k.step(1.0 / 60.0) || k.pop.x != 1.0);
+    }
+
+    #[test]
+    fn contador_gira_ate_o_valor() {
+        let mut c = CountRoll::new(0);
+        c.set(3);
+        assert!(c.step(1.0 / 60.0));
+        steps(60, || { c.step(1.0 / 60.0); });
+        assert!((c.spring.x - 3.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn tremida_e_curta() {
+        let mut s = Shake::new();
+        s.trigger();
+        let mut max: f32 = 0.0;
+        for i in 0..60 {
+            s.step(1.0 / 60.0);
+            max = max.max(s.offset().abs());
+            if i == 21 { assert!(s.offset().abs() < 0.5, "já quase parada em ~0,35 s"); }
+        }
+        assert!(max <= 6.0 && max > 3.0, "visível e contida: {max}");
+        assert!(!s.step(1.0 / 60.0), "assentou em 1 s");
+    }
 }

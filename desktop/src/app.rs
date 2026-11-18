@@ -6,6 +6,7 @@ use crate::api::{self, Api, PendingReview, Request, Response};
 use crate::audio::Sfx;
 use crate::deck::{self, Direction, FlashWord, Mode, Module, WordStat};
 use crate::roll::{FaceFont, RollDir, WordRoll};
+use crate::motion::{presets, Spring};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, CursorIcon, Key, Order, Pos2, Rect, Sense, Stroke, TextureHandle};
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
@@ -120,6 +121,12 @@ pub struct App {
     last_face: Option<(usize, bool)>,
     /// Só demo: tempo desde a última troca, para `NIHONGO_ROLL` congelar a rolagem num ponto.
     roll_clock: f32,
+    /// Teclas desenhadas que afundam, placar rolando, barra com mola e tremida do erro.
+    pulses: KeyPulses,
+    score_ok: CountRoll,
+    score_err: CountRoll,
+    progress: Spring,
+    shake: Shake,
     input: String,
     given: String,
     first_right: usize,
@@ -189,7 +196,7 @@ impl App {
             token, name: String::new(), username: String::new(), password: String::new(), login_error: String::new(), busy: false,
             all_words: Vec::new(), modules: Vec::new(), selected, words: Vec::new(), stats: HashMap::new(), outbox, outbox_owner, user_id: None, resumed, parked, inflight: None, retry_at: None,
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
-            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, input: String::new(), given: String::new(),
+            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, pulses: KeyPulses::default(), score_ok: CountRoll::new(0), score_err: CountRoll::new(0), progress: Spring::new(0.0, presets::SETTLE), shake: Shake::new(), input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
             phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, writing_before_strip: None, last_resize: Instant::now(), demo: None,
         };
@@ -236,6 +243,7 @@ impl App {
             }
         };
         self.pos = 0; self.first_right = 0; self.missed.clear();
+        self.score_ok.reset(0); self.score_err.reset(0); self.progress.aim(0.0, 0.0); self.progress.snap();
         self.reset_card();
         if self.queue.is_empty() { self.phase = Phase::Summary; }
     }
@@ -263,6 +271,7 @@ impl App {
             if correct { self.first_right += 1 } else { self.missed.push(card.word) }
         }
         if !correct {
+            self.shake.trigger();
             let remaining = self.queue.len().saturating_sub(self.pos + 1);
             let at = (self.pos + 1 + deck::reinsert_offset(remaining, &mut self.rng)).min(self.queue.len());
             self.queue.insert(at, Card { repeat: true, ..card });
@@ -318,6 +327,8 @@ impl App {
             return;
         }
         if !matches!(self.screen, Screen::Study) || self.words.is_empty() { return; }
+        // A tecla desenhada responde na hora, mesmo quando a ação não muda nada (ex.: → antes de revelar no modo escrita).
+        match action { Action::Left => self.pulses.left.trigger(), Action::Right => self.pulses.right.trigger(), Action::Reveal => self.pulses.up.trigger(), Action::ToggleWindow => {} }
         if self.phase == Phase::Summary { if action == Action::Right { self.start_round(); } return; }
         match action {
             Action::Reveal => { if !self.writing && self.phase == Phase::Asking { self.revealed = !self.revealed; } }
@@ -504,11 +515,12 @@ impl App {
         self.reading_roll.show(key, &line, FaceFont::Regular, dir, 0.04, first);
     }
 
-    fn study(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, rect: Rect) {
+    fn study(&mut self, ui: &mut egui::Ui, _ctx: &egui::Context, rect: Rect) {
         let painter = ui.painter().clone();
         let cards = self.cards();
         let progress = if cards > 0 { self.first_tries().min(cards) as f32 / cards as f32 } else { 0.0 };
-        let shown = ctx.animate_value_with_time(ui.id().with("progress"), progress, 0.3);
+        if (self.progress.t - progress).abs() > 1e-4 { self.progress.aim(progress, 0.0); }
+        let shown = self.progress.x.clamp(0.0, 1.0);
         let line_y = rect.top() + BAR_H;
         let track = Rect::from_min_size(pos2(rect.left() + 12.0, line_y + 6.0), vec2(rect.width() - 24.0, 2.0));
         painter.rect_filled(track, 1.0_f32, Color32::from_white_alpha(14));
@@ -535,17 +547,21 @@ impl App {
         if toggle(ui, sw, self.writing, "write").on_hover_text(if self.writing { "Escrevendo · W liga o modo de confiança" } else { "Modo de confiança · W liga a escrita" }).clicked() { let w = !self.writing; self.set_writing(w); }
 
         let score_right = sw.left() - 26.0;
-        let chip = |right: f32, n: usize, good: bool| -> f32 {
-            let g = painter.layout_no_wrap(n.to_string(), bold(12.0), if good { OK } else { ERR });
-            let r = Rect::from_min_size(pos2(right - g.size().x - 30.0, row_y - 11.0), vec2(g.size().x + 30.0, 22.0));
-            painter.rect_filled(r, 11.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, 14));
+        self.score_ok.set(self.first_right as u32);
+        self.score_err.set(self.missed.len() as u32);
+        let chip = |right: f32, n: &CountRoll, good: bool| -> f32 {
+            let w = n.width(&painter, &bold(12.0));
+            // O chip dá um pulinho enquanto o número gira.
+            let lift = (n.spring.t - n.spring.x).abs().min(1.0) * 1.5;
+            let r = Rect::from_min_size(pos2(right - w - 30.0, row_y - 11.0 - lift), vec2(w + 30.0, 22.0));
+            painter.rect_filled(r, 11.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, (14.0 + 20.0 * lift) as u8));
             if good { icon_check(&painter, pos2(r.left() + 11.0, r.center().y), 12.0, OK, 1.8) } else { icon_cross(&painter, pos2(r.left() + 11.0, r.center().y), 12.0, ERR, 1.8) }
-            painter.galley(pos2(r.left() + 19.0, r.center().y - g.size().y / 2.0), g, Color32::WHITE);
+            n.paint(&painter, pos2(r.left() + 19.0, r.center().y), bold(12.0), if good { OK } else { ERR });
             r.left()
         };
         if card.width() > 250.0 {
-            let left = chip(score_right, self.missed.len(), false);
-            chip(left - 5.0, self.first_right, true);
+            let left = chip(score_right, &self.score_err, false);
+            chip(left - 5.0, &self.score_ok, true);
         }
 
         let body = Rect::from_min_max(pos2(card.left() + 14.0, row_y + 18.0), pos2(card.right() - 14.0, card.bottom() - 12.0));
@@ -560,7 +576,7 @@ impl App {
         let top = (body.center().y - block / 2.0).max(body.top());
         let mc = pos2(body.center().x, top + 18.0 + big * 0.62);
         painter.text(pos2(body.center().x, mc.y - big * 0.95 - 2.0), Align2::CENTER_CENTER, count, regular(11.5), MUTED);
-        self.face_roll.paint(&painter, mc, body.width() - 8.0, big, WHITE, true);
+        self.face_roll.paint(&painter, mc + vec2(self.shake.offset(), 0.0), body.width() - 8.0, big, WHITE, true);
         // Linha da leitura, que entra rolando logo depois da resposta.
         self.reading_roll.paint(&painter, pos2(body.center().x, mc.y + big * 0.62 + 4.0), body.width() - 8.0, 12.5, SOFT, false);
 
@@ -572,13 +588,14 @@ impl App {
                 (_, true) => vec![("←", "errei", Some(RED_SOFT)), ("↑", "voltar", None), ("→", "acertei", Some(GREEN))],
                 _ => vec![("←", "não sei", None), ("↑", "revelar", None), ("→", "acertei", None)],
             };
-            key_row(&painter, pos2(body.center().x, bottom_y + 14.0), &keys);
+            key_row(&painter, pos2(body.center().x, bottom_y + 14.0), &keys, &self.pulses, body.width());
             let (hint, color) = match self.combo {
                 Some(c) => (format!("{} + teclas funcionam em qualquer programa", c.label()), alpha(MUTED, 0.85)),
                 None => ("Atalhos globais em uso por outro programa · ≡ → Atalhos".to_string(), alpha(ERR, 0.85)),
             };
             let g = fitted(&painter, &hint, regular(10.5), body.width() - 8.0, color);
-            painter.galley(pos2(body.center().x - g.size().x / 2.0, bottom_y + 44.0 - g.size().y / 2.0), g, Color32::WHITE);
+            // Janela estreita demais até para a fonte mínima: a dica some em vez de vazar do cartão.
+            if g.size().x <= body.width() { painter.galley(pos2(body.center().x - g.size().x / 2.0, bottom_y + 44.0 - g.size().y / 2.0), g, Color32::WHITE); }
         }
     }
 
@@ -662,8 +679,8 @@ impl App {
         x += 13.0 + ok_g.size().x.max(err_g.size().x);
         let left = x + 10.0;
         let c = pos2((left + area.right() - keys_w) / 2.0, area.center().y);
-        self.face_roll.paint(&painter, c, (area.right() - keys_w - left - 8.0).max(30.0), (area.height() * 0.5).clamp(16.0, 32.0), WHITE, true);
-        if keys_w > 0.0 { key_row(&painter, pos2(area.right() - keys_w / 2.0 - 2.0, area.center().y), &[("←", "", None), ("↑", "", None), ("→", "", None)]); }
+        self.face_roll.paint(&painter, c + vec2(self.shake.offset(), 0.0), (area.right() - keys_w - left - 8.0).max(30.0), (area.height() * 0.5).clamp(16.0, 32.0), WHITE, true);
+        if keys_w > 0.0 { key_row(&painter, pos2(area.right() - keys_w / 2.0 - 2.0, area.center().y), &[("←", "", None), ("↑", "", None), ("→", "", None)], &self.pulses, keys_w); }
     }
 
     fn summary(&mut self, ui: &mut egui::Ui, body: Rect) {
@@ -698,7 +715,7 @@ impl App {
         painter.rect_filled(btn, 12.0_f32, mix(RED, Color32::from_rgb(245, 95, 95), t));
         icon_refresh(&painter, pos2(btn.left() + 24.0, btn.center().y), 15.0, Color32::WHITE);
         painter.text(btn.center() + vec2(10.0, 0.0), Align2::CENTER_CENTER, "Próxima rodada", bold(13.0), Color32::WHITE);
-        key_row(&painter, pos2(body.center().x, btn.bottom() + 20.0), &[("Enter", "", None)]);
+        key_row(&painter, pos2(body.center().x, btn.bottom() + 20.0), &[("Enter", "", None)], &self.pulses, body.width());
         if resp.clicked() { self.start_round(); }
     }
 
@@ -970,6 +987,7 @@ impl App {
             let plain = !i.modifiers.ctrl && !i.modifiers.alt && !i.modifiers.command;
             (plain && i.key_pressed(Key::ArrowUp), plain && i.key_pressed(Key::ArrowRight), plain && i.key_pressed(Key::ArrowLeft), i.key_pressed(Key::Enter), plain && i.key_pressed(Key::M), plain && i.key_pressed(Key::W))
         });
+        if enter { self.pulses.enter.trigger(); }
         if enter && self.phase == Phase::Summary { self.start_round(); return; }
         if enter && self.phase == Phase::Wrong && self.phase_at.elapsed() > Duration::from_millis(150) { self.advance(); return; }
         if typing { return; }
@@ -1034,6 +1052,7 @@ impl eframe::App for App {
             for cmd in demo.step(ctx) {
                 match cmd {
                     crate::demo::Cmd::Reveal => self.revealed = !self.revealed,
+                    crate::demo::Cmd::Press => self.pulses.right.trigger(),
                     crate::demo::Cmd::Type(t) => { self.input = t; self.submit(); }
                     crate::demo::Cmd::Typing(t) => { self.input = deck::romaji_to_kana(&t); }
                     crate::demo::Cmd::Right => self.grade(true),
@@ -1063,6 +1082,8 @@ impl eframe::App for App {
         let freeze = self.demo.as_ref().and(std::env::var("NIHONGO_ROLL").ok()).and_then(|v| v.parse::<f32>().ok()).is_some_and(|t| self.roll_clock >= t * 0.5);
         self.roll_clock += dt;
         if !freeze && (self.face_roll.step(dt) | self.reading_roll.step(dt)) { ctx.request_repaint(); }
+        let moving = self.pulses.step(dt) | self.score_ok.step(dt) | self.score_err.step(dt) | { self.progress.step(dt); !self.progress.settled() } | self.shake.step(dt);
+        if moving { ctx.request_repaint(); }
         if self.phase == Phase::Right {
             let wait = if self.writing { ADVANCE_TYPED } else { ADVANCE_SELF };
             if self.phase_at.elapsed() >= wait { self.advance(); } else { ctx.request_repaint_after(wait - self.phase_at.elapsed()); }

@@ -3,11 +3,11 @@
 //! `NIHONGO_DEMO=reveal NIHONGO_SHOT=saida.png cargo run`.
 //! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca), modules, mode, menu, shrink, minimize,
 //! loading, failed, empty (sem palavras), nomods (módulos sem palavras), typing-pt (romaji virando hiragana), typed-pt e
-//! roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
+//! keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
 
 use crate::deck::{FlashWord, Mode, Module};
 
-pub enum Cmd { Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
+pub enum Cmd { Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
 
 pub struct Demo { pub script_name: String, pub writing: bool, pub mode: Mode, pub login: bool, script: String, frame: u32, shot: Option<String>, shot_at: u32, started: std::time::Instant, shot_sent: bool }
 
@@ -19,7 +19,7 @@ impl Demo {
         let pt = std::env::var("NIHONGO_DEMO_MODE").as_deref() == Ok("pt") || script.ends_with("-pt");
         let mode = if pt { Mode::PtRo } else { Mode::JpPt };
         // "mid" fotografa a ~40% da troca pergunta ⇄ resposta.
-        let shot_at = match script.as_str() { "mid" => 27, "roll-mid" => 40, "resize" => 150, "strip-menu" => 90, _ => 70 };
+        let shot_at = match script.as_str() { "mid" => 27, "roll-mid" => 40, "keys-press" => 22, "resize" => 150, "strip-menu" => 90, _ => 70 };
         Some(Self { script_name: script.clone(), writing, mode, login: script == "login", script, frame: 0, shot: std::env::var("NIHONGO_SHOT").ok(), shot_at, started: std::time::Instant::now(), shot_sent: false })
     }
 
@@ -30,6 +30,7 @@ impl Demo {
         if self.frame == 20 {
             match self.script.as_str() {
                 "reveal" | "mid" | "roll-mid" => cmds.push(Cmd::Reveal),
+                "keys-press" => cmds.push(Cmd::Press),
                 "wrong" => cmds.push(Cmd::Left),
                 "typed" => cmds.push(Cmd::Type("gato".into())),
                 "typed-wrong" => cmds.push(Cmd::Type("cachorro".into())),

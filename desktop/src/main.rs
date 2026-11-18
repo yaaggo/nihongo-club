@@ -11,6 +11,7 @@ mod motion;
 mod roll;
 mod kana;
 mod keyboard;
+mod menu;
 mod ui;
 
 use egui::{FontData, FontDefinitions, FontFamily};

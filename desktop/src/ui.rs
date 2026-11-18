@@ -163,6 +163,13 @@ pub fn icon_lock(p: &Painter, c: Pos2, s: f32, col: Color32) {
     p.line_segment([last, pos2(last.x, body.top())], st);
 }
 
+/// Gráfico de barras (Mais erradas).
+pub fn icon_bars(p: &Painter, c: Pos2, s: f32, col: Color32) {
+    let st = Stroke::new(1.6_f32, col);
+    let base = c.y + s * 0.3;
+    for (dx, h) in [(-0.24, 0.3), (0.0, 0.6), (0.24, 0.45)] { p.line_segment([pos2(c.x + s * dx, base), pos2(c.x + s * dx, base - s * h)], st); }
+}
+
 /// Apagar (⌫): etiqueta apontando para a esquerda com um ×.
 pub fn icon_backspace(p: &Painter, c: Pos2, s: f32, col: Color32) {
     let st = Stroke::new(1.4_f32, col);

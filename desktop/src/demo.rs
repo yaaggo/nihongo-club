@@ -3,11 +3,11 @@
 //! `NIHONGO_DEMO=reveal NIHONGO_SHOT=saida.png cargo run`.
 //! Roteiros: ask, reveal, wrong, typed, typed-wrong, summary, login, compact, mid (no meio da troca), modules, mode, menu, shrink, minimize,
 //! loading, failed, empty (sem palavras), nomods (módulos sem palavras), typing-pt (romaji virando hiragana), typed-pt e
-//! keyboard, keyboard-fan (leque de か aberto), keyboard-typed (ねこ conferido), keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
+//! menu-sheet (use NIHONGO_SIZE=340x260), missed, missed-empty, missed-train, keyboard, keyboard-fan (leque de か aberto), keyboard-typed (ねこ conferido), keys-press (→ afundada), roll-mid (rolagem no meio; `NIHONGO_ROLL=<0..1>` congela a rolagem nesse ponto de 0,5 s).
 
 use crate::deck::{FlashWord, Mode, Module};
 
-pub enum Cmd { Fan(usize), Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
+pub enum Cmd { TrainMissed, Fan(usize), Press, Reveal, Type(String), Typing(String), Right, Left, Finish, Open(crate::app::Panel) }
 
 pub struct Demo { pub script_name: String, pub writing: bool, pub mode: Mode, pub login: bool, script: String, frame: u32, shot: Option<String>, shot_at: u32, started: std::time::Instant, shot_sent: bool }
 
@@ -40,7 +40,9 @@ impl Demo {
                 "summary" => cmds.push(Cmd::Finish),
                 "modules" => cmds.push(Cmd::Open(crate::app::Panel::Modules)),
                 "mode" => cmds.push(Cmd::Open(crate::app::Panel::Mode)),
-                "menu" => cmds.push(Cmd::Open(crate::app::Panel::Menu)),
+                "menu" | "menu-sheet" => cmds.push(Cmd::Open(crate::app::Panel::Menu)),
+                "missed" | "missed-empty" => cmds.push(Cmd::Open(crate::app::Panel::Missed)),
+                "missed-train" => cmds.push(Cmd::TrainMissed),
                 // Faixa pequena + abrir o menu: a janela precisa crescer e o painel aparecer sem travar nada.
                 "strip-menu" => { ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(340.0, 420.0))); cmds.push(Cmd::Open(crate::app::Panel::Menu)); }
                 _ => {}

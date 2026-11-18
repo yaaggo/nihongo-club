@@ -9,8 +9,9 @@ use crate::roll::{FaceFont, RollDir, WordRoll};
 use crate::motion::{presets, Spring};
 use crate::kana::{self, Learned};
 use crate::keyboard::{KanaKeyboard, KEYBOARD_MIN_BODY_H};
+use crate::menu::{use_sheet, MenuUi, SpringMenu};
 use crate::ui::*;
-use egui::{pos2, vec2, Align2, Color32, CursorIcon, Key, Order, Pos2, Rect, Sense, Stroke, TextureHandle};
+use egui::{pos2, vec2, Align2, Color32, CursorIcon, Key, Pos2, Rect, Sense, Stroke, TextureHandle};
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use rand::rngs::ThreadRng;
@@ -25,8 +26,6 @@ const RADIUS: f32 = 8.0;
 const STRIP_BELOW: f32 = 190.0;
 const FULL_SIZE: [f32; 2] = [340.0, 420.0];
 const STRIP_SIZE: f32 = 104.0;
-/// Altura mínima da janela para mostrar os painéis (menu, módulos, modo).
-const PANEL_MIN_H: f32 = 300.0;
 /// Acertou digitando: tempo para ler o "Certo!". Acertou no modo de confiança: só o brilho verde.
 const ADVANCE_TYPED: Duration = Duration::from_millis(850);
 const ADVANCE_SELF: Duration = Duration::from_millis(320);
@@ -36,7 +35,7 @@ enum Phase { Asking, Right, Wrong, Summary }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Action { Right, Left, Reveal, ToggleWindow }
 #[derive(Clone, Copy, PartialEq)]
-pub enum Panel { None, Mode, Menu, Modules }
+pub enum Panel { None, Mode, Menu, Modules, Missed }
 enum Screen { Login, Loading, Study, Failed(String) }
 #[derive(Clone, Copy)]
 enum MsgAction { Retry, AllModules }
@@ -136,6 +135,12 @@ pub struct App {
     keyboard_active: bool,
     /// "Treinar só estas": ids das até 10 palavras mais erradas, fixos até desligar (não lembrado ao fechar).
     missed_only: Option<Vec<String>>,
+    /// Menus com mola (cada painel tem o seu, para um fechar enquanto o outro abre) e as barras do gráfico das mais erradas.
+    menu_main: SpringMenu,
+    menu_mode: SpringMenu,
+    menu_modules: SpringMenu,
+    menu_missed: SpringMenu,
+    missed_bars: Vec<Spring>,
     input: String,
     given: String,
     first_right: usize,
@@ -206,7 +211,7 @@ impl App {
             token, name: String::new(), username: String::new(), password: String::new(), login_error: String::new(), busy: false,
             all_words: Vec::new(), modules: Vec::new(), selected, words: Vec::new(), stats: HashMap::new(), outbox, outbox_owner, user_id: None, resumed, parked, inflight: None, retry_at: None,
             mode, writing, pinned, panel: Panel::None, rng: rand::thread_rng(),
-            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, pulses: KeyPulses::default(), score_ok: CountRoll::new(0), score_err: CountRoll::new(0), progress: Spring::new(0.0, presets::SETTLE), shake: Shake::new(), kana_keyboard, keyboard: KanaKeyboard::new(), learned: Learned::default(), keyboard_active: false, missed_only: None, input: String::new(), given: String::new(),
+            queue: Vec::new(), pos: 0, phase: Phase::Asking, revealed: false, face_roll: WordRoll::new(), reading_roll: WordRoll::new(), last_face: None, roll_clock: 0.0, pulses: KeyPulses::default(), score_ok: CountRoll::new(0), score_err: CountRoll::new(0), progress: Spring::new(0.0, presets::SETTLE), shake: Shake::new(), kana_keyboard, keyboard: KanaKeyboard::new(), learned: Learned::default(), keyboard_active: false, missed_only: None, menu_main: SpringMenu::default(), menu_mode: SpringMenu::default(), menu_modules: SpringMenu::default(), menu_missed: SpringMenu::default(), missed_bars: Vec::new(), input: String::new(), given: String::new(),
             first_right: 0, missed: Vec::new(), last_word: None, round_id: uuid::Uuid::new_v4().to_string(),
             phase_at: Instant::now(), flash: None, focus_input: true, resize_anchor: None, writing_before_strip: None, last_resize: Instant::now(), demo: None,
         };
@@ -220,6 +225,11 @@ impl App {
                 "failed" => app.screen = Screen::Failed("Sem conexão com o NihongoClimb.".into()),
                 "empty" => app.all_words.clear(),
                 "nomods" => app.selected = vec!["linha-k".into()],
+                "missed" | "missed-train" | "missed-empty" if demo.script_name != "missed-empty" => {
+                    for (id, seen, wrong) in [("demo-0", 5, 3), ("demo-1", 4, 1), ("demo-3", 2, 2), ("demo-5", 6, 1)] {
+                        app.stats.insert(id.into(), WordStat { seen, wrong, correct: seen - wrong, ..Default::default() });
+                    }
+                }
                 _ => {}
             }
             app.learned = kana::learned_from_words(&app.all_words);
@@ -488,12 +498,12 @@ impl App {
             self.pinned = !self.pinned;
             ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(if self.pinned { egui::WindowLevel::AlwaysOnTop } else { egui::WindowLevel::Normal }));
         }
-        let open = self.panel == Panel::Menu || self.panel == Panel::Modules;
+        let open = matches!(self.panel, Panel::Menu | Panel::Modules | Panel::Missed);
         let (r, t) = hit(ui, menu, "menu"); hover_fill(&painter, menu, t.max(if open { 1.0 } else { 0.0 }), false); icon_menu(&painter, menu.center(), 15.0, col(t));
         if r.on_hover_text("Conta, módulos e som").clicked() {
             self.panel = if open { Panel::None } else { Panel::Menu };
             // Na faixa compacta o painel não cabe: volta ao tamanho normal antes de mostrar.
-            if !open && rect.height() < PANEL_MIN_H { self.set_compact(ctx, false, rect.width()); }
+            if !open && rect.height() < STRIP_BELOW { self.set_compact(ctx, false, rect.width()); }
         }
 
         // Ponto de sincronização: verde = tudo salvo na conta; amarelo = respostas guardadas esperando a internet.
@@ -567,7 +577,10 @@ impl App {
         painter.rect_stroke(mode_r, 13.0_f32, Stroke::new(1.0_f32, alpha(RED, 0.45 + 0.3 * mt)));
         painter.galley(pos2(mode_r.left() + 12.0, mode_r.center().y - mode_g.size().y / 2.0), mode_g, Color32::WHITE);
         icon_chevron_down(&painter, pos2(mode_r.right() - 13.0, mode_r.center().y + 0.5), 11.0, SOFT);
-        if mresp.on_hover_text(format!("{} · M troca", self.mode.name())).clicked() { self.panel = if open { Panel::None } else { Panel::Mode }; }
+        // Treinando só as mais erradas: ponto vermelho no chip.
+        if self.missed_only.is_some() { painter.circle_filled(mode_r.right_top() + vec2(-3.0, 3.0), 4.0, RED); painter.circle_stroke(mode_r.right_top() + vec2(-3.0, 3.0), 4.0, Stroke::new(1.5_f32, Color32::from_rgb(20, 12, 14))); }
+        let tip = if self.missed_only.is_some() { format!("{} · treinando só as mais erradas · M troca", self.mode.name()) } else { format!("{} · M troca", self.mode.name()) };
+        if mresp.on_hover_text(tip).clicked() { self.panel = if open { Panel::None } else { Panel::Mode }; }
 
         let sw = Rect::from_min_size(pos2(card.right() - 44.0, row_y - 9.0), vec2(32.0, 18.0));
         icon_pencil(&painter, pos2(sw.left() - 12.0, row_y), 14.0, if self.writing { FG } else { MUTED });
@@ -797,159 +810,214 @@ impl App {
 
     // ---------- painéis (por cima de tudo) ----------
 
-    /// Painel por cima de tudo, preso à área ABAIXO da barra (`bounds`): nunca cobre os botões da barra,
-    /// então fechar e minimizar continuam clicáveis mesmo que o painel não caiba.
-    fn popup<R>(ctx: &egui::Context, id: &str, at: Pos2, width: f32, bounds: Rect, add: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
-        let width = width.min(bounds.width() - 12.0).max(120.0);
-        let at = pos2(at.x.clamp(bounds.left(), (bounds.right() - width - 12.0).max(bounds.left())), at.y.max(bounds.top()));
-        egui::Area::new(egui::Id::new(id)).order(Order::Foreground).fixed_pos(at).constrain_to(bounds).show(ctx, |ui| {
-            egui::Frame::none().fill(Color32::from_rgba_unmultiplied(20, 15, 19, 250)).rounding(14.0).stroke(Stroke::new(1.0_f32, Color32::from_white_alpha(26)))
-                .shadow(egui::epaint::Shadow { offset: vec2(0.0, 10.0), blur: 28.0, spread: 0.0, color: Color32::from_black_alpha(140) })
-                .inner_margin(6.0).show(ui, |ui| { ui.set_width(width); add(ui) }).inner
-        })
+    fn menu_for(&mut self, panel: Panel) -> &mut SpringMenu {
+        match panel { Panel::Mode => &mut self.menu_mode, Panel::Modules => &mut self.menu_modules, Panel::Missed => &mut self.menu_missed, _ => &mut self.menu_main }
     }
 
-    /// Linha clicável dos painéis: ícone, título e detalhe à direita.
-    fn row(ui: &mut egui::Ui, id: &str, title_text: &str, detail: &str, icon: &dyn Fn(&egui::Painter, Pos2, Color32)) -> egui::Response {
-        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
-        let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
-        let t = ui.ctx().animate_bool_with_time(ui.id().with(id), resp.hovered(), 0.1);
-        let p = ui.painter();
-        if t > 0.01 { p.rect_filled(rect, 9.0_f32, alpha(RED, 0.12 * t)); }
-        icon(p, pos2(rect.left() + 18.0, rect.center().y), RED_SOFT);
-        p.text(pos2(rect.left() + 36.0, rect.center().y), Align2::LEFT_CENTER, title_text, regular(13.0), FG);
-        if !detail.is_empty() { p.text(pos2(rect.right() - 10.0, rect.center().y), Align2::RIGHT_CENTER, detail, regular(12.0), MUTED); }
-        resp
-    }
-
+    /// Painéis por cima de tudo, presos à área ABAIXO da barra: nunca cobrem os botões da barra. Cada painel abre e fecha
+    /// com a sua mola; com a janela baixa viram folha dentro do cartão; na faixa a janela cresce antes (o painel espera).
     fn panels(&mut self, ctx: &egui::Context, rect: Rect) {
-        if self.panel == Panel::None { return; }
-        // Janela ainda pequena (crescendo depois do clique): não desenha o painel; Esc ou qualquer clique cancela.
-        if rect.height() < PANEL_MIN_H {
+        let strip = rect.height() < STRIP_BELOW;
+        let target = if strip { Panel::None } else { self.panel };
+        for kind in [Panel::Menu, Panel::Mode, Panel::Modules, Panel::Missed] {
+            let want = target == kind;
+            let rows = match kind { Panel::Mode => 3, Panel::Missed => 10, Panel::Modules => 6, _ => 8 };
+            let m = self.menu_for(kind);
+            if want && !m.is_open() { m.open(rows); if kind == Panel::Missed { self.missed_bars.clear(); } } else if !want && m.is_open() { m.close(); }
+        }
+        if self.panel != Panel::None && strip {
+            // Janela ainda na faixa (crescendo depois do clique): Esc ou qualquer clique cancela.
             if ctx.input(|i| i.key_pressed(Key::Escape) || (i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|p| p.y > rect.top() + BAR_H))) { self.panel = Panel::None; }
             ctx.request_repaint();
-            return;
         }
         let bounds = Rect::from_min_max(pos2(rect.left() + 4.0, rect.top() + BAR_H + 2.0), pos2(rect.right() - 4.0, rect.bottom() - 4.0));
-        let mut close = false;
-        let panel_rect = match self.panel {
-            Panel::None => return,
-            Panel::Mode => {
-                let at = pos2(rect.left() + 22.0, rect.top() + BAR_H + 66.0);
-                let current = self.mode;
-                let width = (rect.width() - 50.0).clamp(200.0, 262.0);
-                let resp = Self::popup(ctx, "mode-panel", at, width, bounds, |ui| {
-                    let mut chosen = None;
-                    for (mode, hint) in [(Mode::JpPt, "Veja o hiragana, responda em português"), (Mode::PtRo, "Veja em português, responda em romaji"), (Mode::Both, "Alterna a cada palavra")] {
-                        let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::click());
-                        let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
-                        let sel = mode == current;
-                        let t = ui.ctx().animate_bool_with_time(ui.id().with(mode.name()), resp.hovered(), 0.1);
-                        if sel || t > 0.01 { ui.painter().rect_filled(r, 10.0_f32, alpha(RED, if sel { 0.15 } else { 0.11 * t })); }
-                        ui.painter().text(pos2(r.left() + 12.0, r.top() + 15.0), Align2::LEFT_CENTER, mode.name(), bold(13.0), FG);
-                        let g = fitted(ui.painter(), hint, regular(11.0), r.width() - 44.0, MUTED);
-                        ui.painter().galley(pos2(r.left() + 12.0, r.top() + 32.0 - g.size().y / 2.0), g, Color32::WHITE);
-                        if sel { icon_check(ui.painter(), pos2(r.right() - 16.0, r.center().y), 14.0, RED_SOFT, 1.8); }
-                        if resp.clicked() { chosen = Some(mode); }
-                    }
-                    chosen
-                });
-                if let Some(mode) = resp.inner { self.set_mode(mode); close = true; }
-                resp.response.rect
-            }
-            Panel::Menu => {
-                let at = pos2(rect.right() - 238.0, rect.top() + BAR_H + 4.0);
-                let modules_label = module_label(&self.modules, &self.selected);
-                let logged = self.token.is_some() || self.demo.is_some();
-                let has_modules = !self.modules.is_empty();
-                let sound = self.sfx.enabled;
-                let name = self.name.clone();
-                let has_hotkeys = self.hotkey_manager.is_some();
-                let combo = self.combo;
-                let kana_on = self.kana_keyboard;
-                let resp = Self::popup(ctx, "menu-panel", at, 218.0, bounds, |ui| {
-                    let mut action = 0;
-                    if !name.is_empty() { ui.add_space(4.0); ui.label(egui::RichText::new(format!("   Conta: {name}")).color(MUTED).font(regular(11.5))); ui.add_space(2.0); }
-                    if logged && has_modules && Self::row(ui, "m-mod", "Módulos", &modules_label, &|p, c, col| icon_layers(p, c, 16.0, col)).clicked() { action = 1; }
-                    if Self::row(ui, "m-snd", if sound { "Som ligado" } else { "Som desligado" }, "", &|p, c, col| icon_volume(p, c, 16.0, col, sound)).clicked() { action = 2; }
-                    if has_hotkeys {
-                        let detail = combo.map_or("em uso", |c| c.short());
-                        let tip = match combo {
-                            Some(c) => format!("{} + ← ↑ → em qualquer programa. Clique para usar {}", c.label(), c.other().label()),
-                            None => "Outro programa já usa essas teclas. Clique para tentar de novo".to_string(),
-                        };
-                        if Self::row(ui, "m-keys", "Atalhos", detail, &|p, c, col| icon_keyboard(p, c, 16.0, col)).on_hover_text(tip).clicked() { action = 5; }
-                    }
-                    if Self::row(ui, "m-kana", "Teclado de kana", if kana_on { "ligado" } else { "desligado" }, &|p, c, col| { p.text(c, Align2::CENTER_CENTER, "あ", kana(14.0), col); })
-                        .on_hover_text("Responder Português → romaji com o teclado de hiragana na tela").clicked() { action = 6; }
-                    if Self::row(ui, "m-site", "Abrir o site", "", &|p, c, col| icon_globe(p, c, 16.0, col)).clicked() { action = 3; }
-                    if logged && Self::row(ui, "m-out", "Sair da conta", "", &|p, c, col| icon_logout(p, c, 16.0, col)).clicked() { action = 4; }
-                    action
-                });
-                match resp.inner {
-                    1 => self.panel = Panel::Modules,
-                    2 => { self.sfx.enabled = !self.sfx.enabled; if self.sfx.enabled { self.sfx.play(true); } }
-                    3 => { ctx.open_url(egui::OpenUrl::new_tab(format!("{}/flashcards", crate::base_url()))); close = true; }
-                    4 => { self.logout(); close = true; }
-                    5 => self.switch_hotkeys(),
-                    6 => { self.kana_keyboard = !self.kana_keyboard; self.keyboard.close_fan(); self.focus_input = true; }
-                    _ => {}
+        let mut target_rect = None;
+        let mut action = MenuAction::None;
+        for kind in [Panel::Menu, Panel::Mode, Panel::Modules, Panel::Missed] {
+            if !self.menu_for(kind).is_visible() { continue; }
+            let live = target == kind;
+            let mut menu = std::mem::take(self.menu_for(kind));
+            let (a, r) = match kind {
+                Panel::Mode => {
+                    let width = (rect.width() - 50.0).clamp(200.0, 262.0);
+                    let sheet = use_sheet(rect, 3.0 * 46.0 + 12.0);
+                    let current = self.mode;
+                    menu.show(ctx, "mode-panel", pos2(rect.left() + 22.0, rect.top() + BAR_H + 66.0), width, bounds, sheet, live, |mu| Self::mode_menu(mu, current, sheet))
                 }
-                resp.response.rect
-            }
-            Panel::Modules => {
-                let width = (rect.width() - 36.0).clamp(190.0, 300.0);
-                let at = pos2(rect.center().x - width / 2.0 - 6.0, rect.top() + BAR_H + 6.0);
-                let max_h = (bounds.height() - 104.0).max(48.0);
-                let modules = self.modules.clone();
-                let mut selected = self.selected.clone();
-                let resp = Self::popup(ctx, "modules-panel", at, width, bounds, |ui| {
-                    let mut done = false;
-                    ui.add_space(4.0);
-                    ui.horizontal(|ui| { ui.add_space(8.0); ui.label(egui::RichText::new("De quais módulos você quer as palavras?").font(bold(12.0)).color(FG)); });
-                    ui.add_space(4.0);
-                    egui::ScrollArea::vertical().max_height(max_h).auto_shrink([false, true]).show(ui, |ui| {
-                        for m in &modules {
-                            let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 42.0), if m.unlocked { Sense::click() } else { Sense::hover() });
-                            let on = selected.contains(&m.id);
-                            let t = ui.ctx().animate_bool_with_time(ui.id().with(("mod", &m.id)), resp.hovered() && m.unlocked, 0.1);
-                            let p = ui.painter();
-                            let a = if m.unlocked { 1.0 } else { 0.45 };
-                            if on || t > 0.01 { p.rect_filled(r, 10.0_f32, alpha(RED, if on { 0.13 } else { 0.1 * t })); }
-                            let badge = Rect::from_min_size(pos2(r.left() + 8.0, r.center().y - 15.0), vec2(30.0, 30.0));
-                            p.rect_filled(badge, 9.0_f32, alpha(Color32::from_rgb(60, 52, 58), a));
-                            p.text(badge.center(), Align2::CENTER_CENTER, &m.kana, kana(16.0), alpha(WHITE, a));
-                            p.text(pos2(badge.right() + 10.0, r.top() + 14.0), Align2::LEFT_CENTER, &m.title, bold(13.0), alpha(FG, a));
-                            let sub = if m.unlocked { format!("{} palavras", m.words) } else { "Chegue à prática com ajuda para liberar".into() };
-                            p.text(pos2(badge.right() + 10.0, r.top() + 30.0), Align2::LEFT_CENTER, sub, regular(11.0), alpha(MUTED, a.max(0.7)));
-                            let bx = Rect::from_center_size(pos2(r.right() - 18.0, r.center().y), vec2(18.0, 18.0));
-                            if on { p.rect_filled(bx, 5.0_f32, RED); icon_check(p, bx.center(), 12.0, Color32::WHITE, 1.8); }
-                            else if !m.unlocked { icon_lock(p, bx.center(), 17.0, Color32::from_rgb(156, 163, 175)); }
-                            else { p.rect_stroke(bx, 5.0_f32, Stroke::new(1.4_f32, alpha(Color32::from_gray(120), a))); }
-                            if resp.clicked() && m.unlocked { if on { selected.retain(|s| s != &m.id) } else { selected.push(m.id.clone()) } }
-                        }
-                    });
-                    ui.add_space(6.0);
-                    ui.horizontal(|ui| {
-                        ui.add_space(4.0);
-                        let all = ui.add_enabled(!selected.is_empty(), egui::Button::new(egui::RichText::new("Usar todos").color(RED_SOFT).font(bold(12.5))).frame(false));
-                        if all.clicked() { selected.clear(); }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let ok = ui.add(egui::Button::new(egui::RichText::new("  Pronto  ").color(Color32::WHITE).font(bold(12.5))).fill(RED).rounding(9.0).min_size(vec2(0.0, 28.0)));
-                            if ok.clicked() { done = true; }
-                        });
-                    });
-                    ui.add_space(2.0);
-                    done
-                });
-                if selected != self.selected { self.selected = selected; self.apply_modules(); }
-                if resp.inner { close = true; }
-                resp.response.rect
-            }
+                Panel::Menu => {
+                    let sheet = use_sheet(rect, 7.0 * 34.0 + 24.0);
+                    let ctx_menu = self.menu_info();
+                    menu.show(ctx, "menu-panel", pos2(rect.right() - 238.0, rect.top() + BAR_H + 4.0), 218.0, bounds, sheet, live, |mu| Self::main_menu(mu, &ctx_menu))
+                }
+                Panel::Modules => {
+                    let width = (rect.width() - 36.0).clamp(190.0, 300.0);
+                    let sheet = use_sheet(rect, 260.0);
+                    let modules = self.modules.clone();
+                    let mut selected = self.selected.clone();
+                    let max_h = (bounds.height() - if sheet { 140.0 } else { 104.0 }).max(48.0);
+                    let (a, r) = menu.show(ctx, "modules-panel", pos2(rect.center().x - width / 2.0 - 6.0, rect.top() + BAR_H + 6.0), width, bounds, sheet, live, |mu| Self::modules_menu(mu, &modules, &mut selected, max_h, sheet));
+                    if live && selected != self.selected { self.selected = selected; self.apply_modules(); }
+                    (a, r)
+                }
+                _ => {
+                    let width = (rect.width() - 36.0).clamp(200.0, 300.0);
+                    let sheet = use_sheet(rect, 320.0);
+                    let list: Vec<(String, String, u32, u32, f32)> = deck::missed_ranking(&self.all_words, &self.stats).into_iter().take(8)
+                        .map(|m| (self.all_words[m.word].kana.clone(), self.all_words[m.word].meaning.clone(), m.wrong, m.seen, m.rate)).collect();
+                    while self.missed_bars.len() < list.len() { let i = self.missed_bars.len(); let mut b = Spring::new(0.0, presets::SETTLE); b.aim(1.0, 0.12 + 0.05 * i as f32); self.missed_bars.push(b); }
+                    let bars: Vec<f32> = self.missed_bars.iter().map(|b| b.x).collect();
+                    let training = self.missed_only.is_some();
+                    menu.show(ctx, "missed-panel", pos2(rect.center().x - width / 2.0 - 6.0, rect.top() + BAR_H + 6.0), width, bounds, sheet, live, |mu| Self::missed_menu(mu, &list, &bars, training, sheet))
+                }
+            };
+            *self.menu_for(kind) = menu;
+            if live { target_rect = Some(r); action = a; }
+        }
+        let close = match action {
+            MenuAction::None => false,
+            MenuAction::Back => { self.panel = Panel::Menu; false }
+            MenuAction::Open(p) => { self.panel = p; false }
+            MenuAction::Mode(mode) => { self.set_mode(mode); true }
+            MenuAction::Sound => { self.sfx.enabled = !self.sfx.enabled; if self.sfx.enabled { self.sfx.play(true); } false }
+            MenuAction::Site => { ctx.open_url(egui::OpenUrl::new_tab(format!("{}/flashcards", crate::base_url()))); true }
+            MenuAction::Logout => { self.logout(); true }
+            MenuAction::Hotkeys => { self.switch_hotkeys(); false }
+            MenuAction::KanaKeyboard => { self.kana_keyboard = !self.kana_keyboard; self.keyboard.close_fan(); false }
+            MenuAction::TrainMissed => { self.train_missed(); true }
+            MenuAction::TrainAll => { self.train_all(); true }
+            MenuAction::Done => true,
         };
-        // Clique fora fecha (o clique no botão que abriu já alternou o painel).
+        let Some(panel_rect) = target_rect else { return };
+        // Clique fora fecha (o clique no botão que abriu já alternou o painel). Esc fecha o painel de dentro primeiro.
         let clicked_outside = ctx.input(|i| i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|p| !panel_rect.contains(p) && p.y > rect.top() + BAR_H));
-        if close || clicked_outside || ctx.input(|i| i.key_pressed(Key::Escape)) { self.panel = Panel::None; self.focus_input = true; }
+        let esc = ctx.input(|i| i.key_pressed(Key::Escape));
+        if esc && matches!(self.panel, Panel::Modules | Panel::Missed) { self.panel = Panel::Menu; }
+        else if close || clicked_outside || esc { self.panel = Panel::None; self.focus_input = true; }
+    }
+
+    fn menu_info(&self) -> MenuInfo {
+        MenuInfo {
+            name: self.name.clone(), logged: self.token.is_some() || self.demo.is_some(), has_modules: !self.modules.is_empty(),
+            modules_label: module_label(&self.modules, &self.selected), sound: self.sfx.enabled, has_hotkeys: self.hotkey_manager.is_some(),
+            combo: self.combo, kana_on: self.kana_keyboard, training: self.missed_only.is_some(), has_words: !self.all_words.is_empty(),
+        }
+    }
+
+    fn main_menu(mu: &mut MenuUi, i: &MenuInfo) -> MenuAction {
+        let mut action = MenuAction::None;
+        if !i.name.is_empty() { mu.label(&format!("Conta: {}", i.name), regular(11.5), MUTED, 24.0); }
+        if i.logged && i.has_modules && mu.row("Módulos", &i.modules_label, |p, c, col| icon_layers(p, c, 16.0, col)).clicked() { action = MenuAction::Open(Panel::Modules); }
+        if i.logged && i.has_words {
+            if i.training { if mu.row("Treinar todas", "", |p, c, col| icon_refresh(p, c, 15.0, col)).clicked() { action = MenuAction::TrainAll; } }
+            else if mu.row("Mais erradas", "", |p, c, col| icon_bars(p, c, 16.0, col)).clicked() { action = MenuAction::Open(Panel::Missed); }
+        }
+        if mu.row(if i.sound { "Som ligado" } else { "Som desligado" }, "", |p, c, col| icon_volume(p, c, 16.0, col, i.sound)).clicked() { action = MenuAction::Sound; }
+        if i.has_hotkeys {
+            let tip = match i.combo {
+                Some(c) => format!("{} + ← ↑ → em qualquer programa. Clique para usar {}", c.label(), c.other().label()),
+                None => "Outro programa já usa essas teclas. Clique para tentar de novo".to_string(),
+            };
+            let item = mu.row("Atalhos", i.combo.map_or("em uso", |c| c.short()), |p, c, col| icon_keyboard(p, c, 16.0, col));
+            if item.clicked() { action = MenuAction::Hotkeys; }
+            item.resp.on_hover_text(tip);
+        }
+        let item = mu.row("Teclado de kana", if i.kana_on { "ligado" } else { "desligado" }, |p, c, col| { p.text(c, Align2::CENTER_CENTER, "あ", kana(14.0), col); });
+        if item.clicked() { action = MenuAction::KanaKeyboard; }
+        item.resp.on_hover_text("Responder Português → romaji com o teclado de hiragana na tela");
+        if mu.row("Abrir o site", "", |p, c, col| icon_globe(p, c, 16.0, col)).clicked() { action = MenuAction::Site; }
+        if i.logged && mu.row("Sair da conta", "", |p, c, col| icon_logout(p, c, 16.0, col)).clicked() { action = MenuAction::Logout; }
+        action
+    }
+
+    fn mode_menu(mu: &mut MenuUi, current: Mode, sheet: bool) -> MenuAction {
+        let mut action = MenuAction::None;
+        if sheet { mu.label("Modo dos flashcards", bold(12.0), FG, 26.0); }
+        for (mode, hint) in [(Mode::JpPt, "Veja o hiragana, responda em português"), (Mode::PtRo, "Veja em português, responda em romaji"), (Mode::Both, "Alterna a cada palavra")] {
+            let sel = mode == current;
+            let item = mu.item(46.0, true, |p, r, a| {
+                if sel { p.rect_filled(r, 10.0_f32, alpha(RED, 0.15 * a)); }
+                p.text(pos2(r.left() + 12.0, r.top() + 15.0), Align2::LEFT_CENTER, mode.name(), bold(13.0), alpha(FG, a));
+                let g = fitted(p, hint, regular(11.0), r.width() - 44.0, alpha(MUTED, a));
+                p.galley(pos2(r.left() + 12.0, r.top() + 32.0 - g.size().y / 2.0), g, MUTED);
+                if sel { icon_check(p, pos2(r.right() - 16.0, r.center().y), 14.0, alpha(RED_SOFT, a), 1.8); }
+            });
+            if item.clicked() { action = MenuAction::Mode(mode); }
+        }
+        action
+    }
+
+    fn modules_menu(mu: &mut MenuUi, modules: &[Module], selected: &mut Vec<String>, max_h: f32, sheet: bool) -> MenuAction {
+        let mut action = MenuAction::None;
+        if sheet && mu.row("Voltar", "", |p, c, col| icon_arrow_left(p, c, 14.0, col, 1.6)).clicked() { action = MenuAction::Back; }
+        mu.label("De quais módulos você quer as palavras?", bold(12.0), FG, 28.0);
+        mu.scroll(max_h, |mu| {
+            for m in modules {
+                let on = selected.contains(&m.id);
+                let item = mu.item(42.0, m.unlocked, |p, r, appear| {
+                    let a = appear * if m.unlocked { 1.0 } else { 0.45 };
+                    if on { p.rect_filled(r, 10.0_f32, alpha(RED, 0.13 * appear)); }
+                    let badge = Rect::from_min_size(pos2(r.left() + 8.0, r.center().y - 15.0), vec2(30.0, 30.0));
+                    p.rect_filled(badge, 9.0_f32, alpha(Color32::from_rgb(60, 52, 58), a));
+                    p.text(badge.center(), Align2::CENTER_CENTER, &m.kana, kana(16.0), alpha(WHITE, a));
+                    p.text(pos2(badge.right() + 10.0, r.top() + 14.0), Align2::LEFT_CENTER, &m.title, bold(13.0), alpha(FG, a));
+                    let sub = if m.unlocked { format!("{} palavras", m.words) } else { "Chegue à prática com ajuda para liberar".into() };
+                    let g = fitted(p, &sub, regular(11.0), r.width() - 90.0, alpha(MUTED, a.max(0.7 * appear)));
+                    p.galley(pos2(badge.right() + 10.0, r.top() + 30.0 - g.size().y / 2.0), g, MUTED);
+                    let bx = Rect::from_center_size(pos2(r.right() - 18.0, r.center().y), vec2(18.0, 18.0));
+                    if on { p.rect_filled(bx, 5.0_f32, alpha(RED, appear)); icon_check(p, bx.center(), 12.0, alpha(Color32::WHITE, appear), 1.8); }
+                    else if !m.unlocked { icon_lock(p, bx.center(), 17.0, alpha(Color32::from_rgb(156, 163, 175), appear)); }
+                    else { p.rect_stroke(bx, 5.0_f32, Stroke::new(1.4_f32, alpha(Color32::from_gray(120), a))); }
+                });
+                if !m.unlocked { item.resp.clone().on_hover_text("Chegue à prática com ajuda do nível Palavras deste módulo para liberar"); }
+                if item.clicked() && m.unlocked { if on { selected.retain(|s| s != &m.id) } else { selected.push(m.id.clone()) } }
+            }
+        });
+        // Rodapé: Usar todos (link) e Pronto (botão), como no site.
+        let foot = mu.item(38.0, false, |_, _, _| {}).resp.rect;
+        let all_r = Rect::from_min_size(pos2(foot.left() + 4.0, foot.center().y - 12.0), vec2(84.0, 24.0));
+        let ok_r = Rect::from_min_size(pos2(foot.right() - 76.0, foot.center().y - 14.0), vec2(72.0, 28.0));
+        let (ra, ta) = hit(mu.ui, all_r, "m-all");
+        let (ro, to) = hit(mu.ui, ok_r, "m-ok");
+        let p = mu.ui.painter();
+        let can = !selected.is_empty();
+        p.text(pos2(all_r.left() + 6.0, all_r.center().y), Align2::LEFT_CENTER, "Usar todos", bold(12.5), if can { mix(RED_SOFT, Color32::WHITE, ta * 0.3) } else { Color32::from_rgb(107, 114, 128) });
+        p.rect_filled(ok_r, 9.0_f32, mix(RED, Color32::from_rgb(245, 95, 95), to));
+        p.text(ok_r.center(), Align2::CENTER_CENTER, "Pronto", bold(12.5), Color32::WHITE);
+        if ra.clicked() && can { selected.clear(); }
+        if ro.clicked() { action = MenuAction::Done; }
+        action
+    }
+
+    fn missed_menu(mu: &mut MenuUi, list: &[(String, String, u32, u32, f32)], bars: &[f32], training: bool, sheet: bool) -> MenuAction {
+        let mut action = MenuAction::None;
+        if sheet && mu.row("Voltar", "", |p, c, col| icon_arrow_left(p, c, 14.0, col, 1.6)).clicked() { action = MenuAction::Back; }
+        mu.label("Palavras que você mais erra", bold(12.0), FG, 28.0);
+        if list.is_empty() {
+            mu.label("Você ainda não errou nenhuma palavra.", regular(12.0), MUTED, 34.0);
+            return action;
+        }
+        for (i, (k, m, wrong, seen, rate)) in list.iter().enumerate() {
+            let grow = bars.get(i).copied().unwrap_or(0.0).max(0.0);
+            mu.item(38.0, false, |p, r, a| {
+                p.text(pos2(r.left() + 8.0, r.top() + 13.0), Align2::LEFT_CENTER, k, kana(15.0), alpha(WHITE, a));
+                let g = fitted(p, m, regular(11.0), r.width() * 0.42, alpha(MUTED, a));
+                p.galley(pos2(r.left() + 8.0, r.top() + 29.0 - g.size().y / 2.0), g, MUTED);
+                let track = Rect::from_min_size(pos2(r.left() + r.width() * 0.48, r.top() + 11.0), vec2(r.width() * 0.5 - 8.0, 6.0));
+                p.rect_filled(track, 3.0_f32, alpha(Color32::from_white_alpha(18), a));
+                let fill = Rect::from_min_size(track.min, vec2((track.width() * rate * grow).max(if grow > 0.05 { 6.0 } else { 0.0 }), 6.0));
+                if fill.width() > 0.5 { p.rect_filled(fill.expand(1.5), 4.5_f32, alpha(RED, 0.18 * a)); p.rect_filled(fill, 3.0_f32, alpha(RED, a)); }
+                p.text(pos2(track.right(), r.top() + 29.0), Align2::RIGHT_CENTER, format!("errou {wrong} de {seen}"), regular(10.5), alpha(ERR, a));
+            });
+        }
+        let label = if training { "Treinar todas" } else { "Treinar só estas" };
+        let item = mu.item(44.0, true, |p, r, a| {
+            let b = Rect::from_center_size(r.center(), vec2(r.width() - 16.0, 34.0));
+            p.rect_filled(b.translate(vec2(0.0, 3.0)), 11.0_f32, alpha(RED, 0.25 * a));
+            p.rect_filled(b, 11.0_f32, alpha(RED, a));
+            p.text(b.center(), Align2::CENTER_CENTER, label, bold(13.0), alpha(Color32::WHITE, a));
+        });
+        if item.clicked() { action = if training { MenuAction::TrainAll } else { MenuAction::TrainMissed }; }
+        action
     }
 
     // ---------- login e mensagens ----------
@@ -1060,7 +1128,7 @@ impl App {
 
     fn keyboard(&mut self, ctx: &egui::Context) {
         // Teclado só fica de lado enquanto um painel está realmente na tela (na faixa ele não aparece).
-        let panel_shown = self.panel != Panel::None && ctx.screen_rect().height() >= PANEL_MIN_H;
+        let panel_shown = self.panel != Panel::None && ctx.screen_rect().height() >= STRIP_BELOW;
         if !matches!(self.screen, Screen::Study) || panel_shown { return; }
         let kb_typing = self.keyboard_active && self.writing && self.phase == Phase::Asking;
         let typing = (ctx.memory(|m| m.focused().is_some()) || kb_typing) && self.writing && self.phase == Phase::Asking;
@@ -1107,6 +1175,13 @@ fn claim_outbox(outbox: &mut Vec<PendingReview>, owner: &mut Option<String>, par
     switched
 }
 
+/// O que o usuário escolheu num menu (aplicado depois de desenhar).
+#[derive(Clone, Copy, PartialEq)]
+enum MenuAction { None, Back, Open(Panel), Mode(Mode), Sound, Site, Logout, Hotkeys, KanaKeyboard, TrainMissed, TrainAll, Done }
+
+/// Fotografia do estado que o menu ≡ mostra (o menu é desenhado sem acesso ao app).
+struct MenuInfo { name: String, logged: bool, has_modules: bool, modules_label: String, sound: bool, has_hotkeys: bool, combo: Option<Combo>, kana_on: bool, training: bool, has_words: bool }
+
 pub fn module_label(modules: &[Module], selected: &[String]) -> String {
     match selected.len() {
         0 => "Todos".into(),
@@ -1142,6 +1217,7 @@ impl eframe::App for App {
                 match cmd {
                     crate::demo::Cmd::Reveal => self.revealed = !self.revealed,
                     crate::demo::Cmd::Press => self.pulses.right.trigger(),
+                    crate::demo::Cmd::TrainMissed => self.train_missed(),
                     crate::demo::Cmd::Fan(key) => self.keyboard.request_fan(key),
                     crate::demo::Cmd::Type(t) => { self.input = t; self.submit(); }
                     crate::demo::Cmd::Typing(t) => { self.input = deck::romaji_to_kana(&t); }
@@ -1172,7 +1248,8 @@ impl eframe::App for App {
         let freeze = self.demo.as_ref().and(std::env::var("NIHONGO_ROLL").ok()).and_then(|v| v.parse::<f32>().ok()).is_some_and(|t| self.roll_clock >= t * 0.5);
         self.roll_clock += dt;
         if !freeze && (self.face_roll.step(dt) | self.reading_roll.step(dt)) { ctx.request_repaint(); }
-        let moving = self.keyboard.step(dt) | self.pulses.step(dt) | self.score_ok.step(dt) | self.score_err.step(dt) | { self.progress.step(dt); !self.progress.settled() } | self.shake.step(dt);
+        let moving = self.menu_main.step(dt) | self.menu_mode.step(dt) | self.menu_modules.step(dt) | self.menu_missed.step(dt)
+            | self.missed_bars.iter_mut().fold(false, |m, b| { b.step(dt); m | !b.settled() }) | self.keyboard.step(dt) | self.pulses.step(dt) | self.score_ok.step(dt) | self.score_err.step(dt) | { self.progress.step(dt); !self.progress.settled() } | self.shake.step(dt);
         if moving { ctx.request_repaint(); }
         if self.phase == Phase::Right {
             let wait = if self.writing { ADVANCE_TYPED } else { ADVANCE_SELF };

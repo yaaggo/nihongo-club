@@ -50,6 +50,16 @@ pub fn choice_at(fan: &[Pos2], p: Pos2, radius: f32) -> Option<usize> {
     fan.iter().enumerate().filter(|(_, c)| c.distance(p) <= radius).min_by(|a, b| a.1.distance(p).total_cmp(&b.1.distance(p))).map(|(i, _)| i)
 }
 
+/// Tamanho da fonte da palavra montada: 16 se couber em `avail`, senão menor (até 9).
+pub fn word_font_size(width_at_16: f32, avail: f32) -> f32 {
+    if width_at_16 <= avail || width_at_16 <= 0.0 { 16.0 } else { (16.0 * avail / width_at_16).max(9.0) }
+}
+
+/// Letras do teclado do computador na palavra montada: romaji vira hiragana; no máximo 512 caracteres.
+pub fn push_typed(value: &str, typed: &str) -> String {
+    crate::deck::romaji_to_kana(&format!("{value}{typed}")).chars().take(512).collect()
+}
+
 pub enum KeyboardOutcome { None, Changed }
 
 /// Bolha do leque: deslocamento a partir do centro da tecla (x, y) e escala, cada um numa mola.
@@ -129,10 +139,13 @@ impl KanaKeyboard {
 
     /// Desenha e trata o teclado em `rect`. `bounds` limita o leque (área do cartão). Com `enabled == false`
     /// (resposta já conferida) fica apagado e não responde.
-    pub fn show(&mut self, ui: &mut egui::Ui, rect: Rect, bounds: Rect, learned: &Learned, value: &mut String, enabled: bool) -> KeyboardOutcome {
+    /// `lit == false` desenha apagado (resposta já conferida); `enabled == false` só deixa de responder (menu por cima).
+    pub fn show(&mut self, ui: &mut egui::Ui, rect: Rect, bounds: Rect, learned: &Learned, value: &mut String, enabled: bool, lit: bool) -> KeyboardOutcome {
         let rects = grid_rects(rect);
         let painter = ui.painter().clone();
-        let (hover, pressed_now, released, down) = ui.input(|i| (i.pointer.hover_pos(), i.pointer.primary_pressed(), i.pointer.primary_released(), i.pointer.primary_down()));
+        let (mut hover, pressed_now, released, down) = ui.input(|i| (i.pointer.hover_pos(), i.pointer.primary_pressed(), i.pointer.primary_released(), i.pointer.primary_down()));
+        // Ponteiro sobre outra camada (um menu por cima do teclado): o teclado não vê o ponteiro nem o clique.
+        if hover.is_some_and(|p| ui.ctx().layer_id_at(p).is_some_and(|l| l != ui.layer_id())) { hover = None; }
         let mut outcome = KeyboardOutcome::None;
         let key_ok = |i: usize| -> bool {
             match KEYS[i].kind {
@@ -142,7 +155,8 @@ impl KanaKeyboard {
                 KeyKind::Back => true,
             }
         };
-        if !enabled { self.close_fan(); self.pressed = None; self.back_since = None; }
+        if !enabled { self.pressed = None; self.back_since = None; }
+        if !lit { self.close_fan(); }
         if let Some(k) = self.pending_fan.take() { self.open_fan(k, rects[k], bounds); }
         let fan_pos: Vec<Pos2> = match self.fan_key { Some(k) => self.bubbles.iter().map(|b| rects[k].center() + vec2(b.x.x, b.y.x)).collect(), None => Vec::new() };
         let fan_chars: Vec<(char, &str)> = match self.fan_key.map(|k| KEYS[k].kind) { Some(KeyKind::Row(r)) => KANA_ROWS[r].choices.to_vec(), _ => Vec::new() };
@@ -199,7 +213,7 @@ impl KanaKeyboard {
         } else { self.hl_alpha.aim(0.0, 0.0); }
 
         // Teclas.
-        let dim: f32 = if enabled { 1.0 } else { 0.45 };
+        let dim: f32 = if lit { 1.0 } else { 0.45 };
         for (i, r) in rects.iter().enumerate() {
             let ok = key_ok(i);
             let a = dim * if ok { 1.0 } else { 0.32 };
@@ -262,16 +276,21 @@ impl KanaKeyboard {
         self.sync_pops(value);
         painter.rect_filled(rect, 12.0_f32, Color32::from_rgba_unmultiplied(10, 6, 8, 150));
         painter.rect_stroke(rect, 12.0_f32, Stroke::new(1.5_f32, tone));
-        let mut x = rect.left() + 14.0;
         let cy = rect.center().y;
-        if value.is_empty() { painter.text(pos2(x, cy), Align2::LEFT_CENTER, hint, regular(13.0), alpha(Color32::WHITE, 0.4)); }
+        let inner = rect.shrink2(vec2(14.0, 2.0));
+        // Palavra longa: a fonte encolhe para caber; o que ainda passar fica recortado dentro da faixa.
+        let p = painter.with_clip_rect(painter.clip_rect().intersect(inner.expand2(vec2(4.0, 0.0))));
+        if value.is_empty() { p.text(pos2(inner.left(), cy), Align2::LEFT_CENTER, hint, regular(13.0), alpha(Color32::WHITE, 0.4)); }
+        let full: f32 = value.chars().map(|ch| painter.layout_no_wrap(ch.to_string(), kana(16.0), Color32::WHITE).size().x + 1.0).sum();
+        let size = word_font_size(full, inner.width() - 6.0);
+        let mut x = inner.left();
         for (ch, pop) in value.chars().zip(&self.pops) {
-            let g = painter.layout_no_wrap(ch.to_string(), kana(16.0 * pop.x.max(0.3)), Color32::WHITE);
-            let base = painter.layout_no_wrap(ch.to_string(), kana(16.0), Color32::WHITE).size().x;
-            painter.galley(pos2(x + (base - g.size().x) / 2.0, cy - g.size().y / 2.0), g, Color32::WHITE);
+            let g = painter.layout_no_wrap(ch.to_string(), kana(size * pop.x.max(0.3)), Color32::WHITE);
+            let base = painter.layout_no_wrap(ch.to_string(), kana(size), Color32::WHITE).size().x;
+            p.galley(pos2(x + (base - g.size().x) / 2.0, cy - g.size().y / 2.0), g, Color32::WHITE);
             x += base + 1.0;
         }
-        if caret && !value.is_empty() { painter.line_segment([pos2(x + 1.0, cy - 9.0), pos2(x + 1.0, cy + 9.0)], Stroke::new(1.5_f32, alpha(RED_SOFT, 0.8))); }
+        if caret && !value.is_empty() { p.line_segment([pos2(x + 1.0, cy - 9.0), pos2(x + 1.0, cy + 9.0)], Stroke::new(1.5_f32, alpha(RED_SOFT, 0.8))); }
     }
 }
 
@@ -318,6 +337,53 @@ mod tests {
             for w in fan.windows(2) { assert!(w[0].distance(w[1]) >= BUBBLE_R * 2.0, "{count}: {:?}", w); }
             for p in &fan { assert!(!key.contains(*p), "bolha em cima da própria tecla"); }
         }
+    }
+
+    #[test]
+    fn palavra_longa_encolhe() {
+        assert_eq!(word_font_size(80.0, 200.0), 16.0, "cabe: tamanho normal");
+        let size = word_font_size(400.0, 200.0);
+        assert!(size < 16.0 && size >= 9.0);
+        assert!((400.0 * size / 16.0) <= 200.0 || size == 9.0);
+    }
+
+    #[test]
+    fn digitar_tem_limite() {
+        assert_eq!(push_typed("ね", "ko"), "ねこ");
+        let long = "あ".repeat(511);
+        assert_eq!(push_typed(&long, "aaa").chars().count(), 512);
+    }
+
+    /// Desenha um quadro do teclado (com ou sem um menu cobrindo a janela) e devolve o texto.
+    fn frame(ctx: &egui::Context, kb: &mut KanaKeyboard, value: &mut String, events: Vec<egui::Event>, cover: bool) {
+        let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(340.0, 420.0))), events, ..Default::default() };
+        let _ = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let learned = Learned { chars: ['ね', 'こ'].into_iter().collect(), mark: false, small: false };
+                kb.show(ui, Rect::from_min_size(pos2(40.0, 230.0), vec2(260.0, 151.0)), ctx.screen_rect(), &learned, value, true, true);
+            });
+            if cover { egui::Area::new(egui::Id::new("menu")).order(egui::Order::Foreground).fixed_pos(Pos2::ZERO).show(ctx, |ui| { ui.allocate_space(vec2(340.0, 420.0)); }); }
+        });
+    }
+
+    fn press_back(cover: bool) -> String {
+        let ctx = egui::Context::default();
+        let mut fonts = egui::FontDefinitions::default();
+        for name in ["kana", "bold", "title"] { let base = fonts.families[&egui::FontFamily::Proportional].clone(); fonts.families.insert(egui::FontFamily::Name(name.into()), base); }
+        ctx.set_fonts(fonts);
+        let mut kb = KanaKeyboard::new();
+        let mut value = "ねこ".to_string();
+        let back = grid_rects(Rect::from_min_size(pos2(40.0, 230.0), vec2(260.0, 151.0)))[11].center();
+        for _ in 0..2 { frame(&ctx, &mut kb, &mut value, vec![], cover); }
+        let press = vec![egui::Event::PointerMoved(back), egui::Event::PointerButton { pos: back, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }];
+        frame(&ctx, &mut kb, &mut value, press, cover);
+        value
+    }
+
+    #[test]
+    fn clique_no_menu_nao_passa_para_o_teclado() {
+        assert_eq!(press_back(false), "ね", "sem menu, o ⌫ apaga");
+        assert_eq!(press_back(true), "ねこ", "com menu por cima, o clique é do menu");
     }
 
     #[test]

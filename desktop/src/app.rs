@@ -394,6 +394,8 @@ impl App {
     /// Faixa ⇄ janela inteira, com o tamanho animado (mola `SOFT`; um pedido de tamanho por quadro no máximo).
     fn set_compact(&mut self, ctx: &egui::Context, compact: bool, width: f32) {
         let want = if compact { vec2(width.max(300.0), STRIP_SIZE) } else { vec2(width.max(FULL_SIZE[0]), FULL_SIZE[1]) };
+        // Na faixa não há painel: virar faixa fecha o que estiver aberto.
+        if compact { self.panel = Panel::None; }
         let now = ctx.screen_rect().size();
         let (mut w, mut h) = self.size_anim.take().unwrap_or((Spring::new(now.x, presets::SOFT), Spring::new(now.y, presets::SOFT)));
         w.aim(want.x, 0.0); h.aim(want.y, 0.0);
@@ -691,8 +693,11 @@ impl App {
         let kb_w = body.width().min(280.0);
         let kb = Rect::from_min_size(pos2(cx - kb_w / 2.0, strip.bottom() + 10.0), vec2(kb_w, kb_h));
         let bounds = card.shrink(2.0);
-        let asking = self.phase == Phase::Asking;
-        self.keyboard.show(ui, kb, bounds, &self.learned, &mut self.input, asking);
+        // Com um menu na tela (abrindo, aberto ou fechando), o teclado não recebe cliques.
+        let menus = [&self.menu_main, &self.menu_mode, &self.menu_modules, &self.menu_missed].iter().any(|m| m.is_visible());
+        let asking = self.phase == Phase::Asking && self.panel == Panel::None && !menus;
+        let dim = self.phase == Phase::Asking;
+        self.keyboard.show(ui, kb, bounds, &self.learned, &mut self.input, asking, dim);
 
         let msg_y = kb.bottom() + 15.0;
         match self.phase {
@@ -850,9 +855,10 @@ impl App {
             if want && !m.is_open() { m.open(rows); if kind == Panel::Missed { self.missed_bars.clear(); } } else if !want && m.is_open() { m.close(); }
         }
         if self.panel != Panel::None && strip {
-            // Janela ainda na faixa (crescendo depois do clique): Esc ou qualquer clique cancela.
-            if ctx.input(|i| i.key_pressed(Key::Escape) || (i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|p| p.y > rect.top() + BAR_H))) { self.panel = Panel::None; }
-            ctx.request_repaint();
+            // Janela ainda na faixa crescendo depois do clique: espera (Esc ou qualquer clique cancela). Na faixa sem crescer
+            // (encolheu com o painel aberto), o painel fecha — senão o app ficaria redesenhando parado.
+            let cancel = ctx.input(|i| i.key_pressed(Key::Escape) || (i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|p| p.y > rect.top() + BAR_H)));
+            if cancel || self.size_anim.is_none() { self.panel = Panel::None; } else { ctx.request_repaint(); }
         }
         let bounds = Rect::from_min_max(pos2(rect.left() + 4.0, rect.top() + BAR_H + 2.0), pos2(rect.right() - 4.0, rect.bottom() - 4.0));
         let mut target_rect = None;
@@ -869,12 +875,12 @@ impl App {
             let (a, r) = match kind {
                 Panel::Mode => {
                     let width = (rect.width() - 50.0).clamp(200.0, 262.0);
-                    let sheet = use_sheet(rect, 3.0 * 46.0 + 12.0);
+                    let sheet = use_sheet(rect, menu.wanted_h(3.0 * 46.0 + 12.0));
                     let current = self.mode;
                     menu.show(ctx, "mode-panel", pos2(rect.left() + 22.0, rect.top() + BAR_H + 66.0), width, bounds, sheet, live, |mu| Self::mode_menu(mu, current, sheet))
                 }
                 Panel::Menu => {
-                    let sheet = use_sheet(rect, 7.0 * 34.0 + 24.0);
+                    let sheet = use_sheet(rect, menu.wanted_h(7.0 * 34.0 + 24.0));
                     let ctx_menu = self.menu_info();
                     let ((a, o), r) = menu.show(ctx, "menu-panel", pos2(rect.right() - 238.0, rect.top() + BAR_H + 4.0), 218.0, bounds, sheet, live, |mu| Self::main_menu(mu, &ctx_menu));
                     if live { origin = o; }
@@ -882,7 +888,7 @@ impl App {
                 }
                 Panel::Modules => {
                     let width = (rect.width() - 36.0).clamp(190.0, 300.0);
-                    let sheet = use_sheet(rect, 260.0);
+                    let sheet = use_sheet(rect, menu.wanted_h(260.0));
                     let modules = self.modules.clone();
                     let mut selected = self.selected.clone();
                     let max_h = (bounds.height() - if sheet { 140.0 } else { 104.0 }).max(48.0);
@@ -892,7 +898,7 @@ impl App {
                 }
                 _ => {
                     let width = (rect.width() - 36.0).clamp(200.0, 300.0);
-                    let sheet = use_sheet(rect, 320.0);
+                    let sheet = use_sheet(rect, menu.wanted_h(320.0));
                     let list: Vec<(String, String, u32, u32, f32)> = deck::missed_ranking(&self.all_words, &self.stats).into_iter().take(8)
                         .map(|m| (self.all_words[m.word].kana.clone(), self.all_words[m.word].meaning.clone(), m.wrong, m.seen, m.rate)).collect();
                     while self.missed_bars.len() < list.len() { let i = self.missed_bars.len(); let mut b = Spring::new(0.0, presets::SETTLE); b.aim(1.0, 0.12 + 0.05 * i as f32); self.missed_bars.push(b); }
@@ -1175,7 +1181,7 @@ impl App {
         // Teclado de hiragana na tela: o teclado do computador continua valendo (romaji vira hiragana ao digitar).
         if kb_typing {
             let (typed, back) = ctx.input(|i| (i.events.iter().filter_map(|e| if let egui::Event::Text(t) = e { Some(t.as_str()) } else { None }).collect::<String>(), i.key_pressed(Key::Backspace)));
-            if !typed.is_empty() { let joined = format!("{}{}", self.input, typed); self.input = deck::romaji_to_kana(&joined); }
+            if !typed.is_empty() { self.input = crate::keyboard::push_typed(&self.input, &typed); }
             if back { self.input = kana::backspace(&self.input); }
             if enter { self.submit(); return; }
         }

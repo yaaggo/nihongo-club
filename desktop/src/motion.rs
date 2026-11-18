@@ -102,7 +102,8 @@ impl Spring {
             let left = left - dt;
             if left <= 0.0 { self.t = target; self.pending = None; } else { self.pending = Some((left, target)); }
         }
-        if reduced_motion() { if self.pending.is_none() { self.x = self.t; self.v = 0.0; } return; }
+        // Animações desligadas: nada espera (nem as cascatas) — vai direto ao alvo final.
+        if reduced_motion() { if let Some((_, t)) = self.pending.take() { self.t = t; } self.x = self.t; self.v = 0.0; return; }
         let h = dt.clamp(0.0, 1.0 / 30.0) / 4.0;
         for _ in 0..4 {
             let a = -self.k * (self.x - self.t) - self.c * self.v;
@@ -163,6 +164,18 @@ mod tests {
         let mut max: f32 = 0.0;
         for _ in 0..60 { s.step(1.0 / 60.0); max = max.max(s.x); }
         assert!(max > 1.02, "max = {max}");
+    }
+
+    #[test]
+    fn movimento_reduzido_nao_espera_atraso() {
+        set_reduced_for_test(true);
+        let mut s = Spring::new(0.0, presets::ROLL);
+        s.aim(1.0, 0.5);
+        s.step(1.0 / 60.0);
+        let done = s.settled();
+        set_reduced_for_test(false);
+        assert_eq!(s.x, 1.0, "cascata não espera com animações desligadas");
+        assert!(done);
     }
 
     #[test]

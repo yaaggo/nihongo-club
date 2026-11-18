@@ -71,6 +71,8 @@ impl SpringMenu {
     }
 
     pub fn is_open(&self) -> bool { self.open }
+    /// Altura que o menu pede: a medida do último desenho, ou `guess` antes da primeira medida.
+    pub fn wanted_h(&self, guess: f32) -> f32 { if self.content_h > 1.0 { self.content_h } else { guess } }
     pub fn is_visible(&self) -> bool { self.open || self.height.as_ref().is_some_and(|h| h.x > 0.01) }
 
     pub fn step(&mut self, dt: f32) -> bool {
@@ -109,6 +111,9 @@ impl SpringMenu {
             }
         };
         let external_bg = self.external_bg;
+        // Lista suspensa mais alta que o espaço: o conteúdo rola (nada fica escondido embaixo).
+        let room = (bounds.bottom() - at.y.max(bounds.top()) - 12.0).max(24.0);
+        let scroll = sheet || self.content_h > room + 12.5;
         let (enter, up, down) = if interactive && self.open {
             ctx.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown)))
         } else { (false, false, false) };
@@ -143,7 +148,8 @@ impl SpringMenu {
                 rects = mu.rects;
                 r
             };
-            let r = if sheet { egui::ScrollArea::vertical().id_salt(id).max_height(inner.height()).auto_shrink([false, true]).show(&mut child, |ui| run(ui)).inner } else { run(&mut child) };
+            let max_h = if sheet { inner.height() } else { room };
+            let r = if scroll { egui::ScrollArea::vertical().id_salt(id).max_height(max_h).auto_shrink([false, true]).show(&mut child, |ui| run(ui)).inner } else { run(&mut child) };
             content_h = child.min_rect().height() + 12.0;
             ui.expand_to_include_rect(panel);
             (r, hl_idx, painter, inner.left(), inner.right())
@@ -265,6 +271,15 @@ mod tests {
     fn folha_quando_nao_cabe() {
         assert!(use_sheet(Rect::from_min_size(pos2(0.0, 0.0), vec2(340.0, 260.0)), 240.0));
         assert!(!use_sheet(Rect::from_min_size(pos2(0.0, 0.0), vec2(340.0, 420.0)), 240.0));
+    }
+
+    #[test]
+    fn altura_medida_decide_a_folha() {
+        // "Mais erradas" com 8 palavras mede ~415 px: na janela padrão (420) não cabe como lista suspensa.
+        let mut m = SpringMenu::default();
+        assert_eq!(m.wanted_h(320.0), 320.0, "sem medida, vale o palpite");
+        m.content_h = 415.0;
+        assert!(use_sheet(Rect::from_min_size(pos2(0.0, 0.0), vec2(340.0, 420.0)), m.wanted_h(320.0)));
     }
 
     #[test]
